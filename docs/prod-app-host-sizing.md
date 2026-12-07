@@ -26,7 +26,7 @@ bash scripts/prod-sizing-preflight.sh --phase boot --seconds 600 --gate
 bash scripts/prod-sizing-preflight.sh --phase deploy --seconds 900 --gate
 ```
 
-Use the existing [guarded release workflow](deploy-runbook.md) for the candidate deployment, including the API/worker canary if that is the actual normal release path. Capture its receipt and public or isolated HTTPS smoke, API dependency health, worker heartbeat/job canary, CloudWatch credit trend and normal workload coverage separately. The script watches active container IDs and detects container replacement for the deploy window. It does not prove the canary, real load or pre-observer boot period occurred. Keep both snapshots and the deployment receipt. Do not use AWS stop/start, an intentionally failed health probe, or an artificial memory spike against production to obtain evidence.
+For the offline candidate use the rehearsal below; the [guarded release workflow](deploy-runbook.md) remains the production release reference. Capture its receipt and public or isolated HTTPS smoke, API dependency health, worker heartbeat/job canary, CloudWatch credit trend and normal workload coverage separately. The script watches active container IDs and detects container replacement for the deploy window. It does not prove the canary, real load or pre-observer boot period occurred. Keep both snapshots and the deployment receipt. Do not use AWS stop/start, an intentionally failed health probe, or an artificial memory spike against production to obtain evidence.
 
 Gate opinion: on the 2 GiB-class candidate, require at least 512 MiB minimum observed `MemAvailable`, no observed swap I/O/OOM/restarts/failed post-start Docker observations and no more than one second of full memory stall, with all six services healthy for the final minute. A late or transition-free startup window fails as unproven. The gate does not recommend or execute any production change. No capacity or cost is claimed saved before a successful authorized cutover.
 
@@ -36,102 +36,91 @@ After candidate boot and normal release evidence pass, propose a dated low-traff
 
 If authorized, monitor the same six service health checks plus HTTPS/login/API/worker checks immediately after starting. Revert to t4g.medium in the same maintenance window if any health, memory or smoke gate fails. That rollback also needs a stop/modify/start. Preserve images, data, network and secrets; do not prune or delete anything. Check actual EC2 usage after cutover rather than reporting projected savings as realized.
 
-## Offline six-service boot and deploy-overlap rehearsal
+## Offline rehearsal on one isolated candidate
 
-Run this only on an explicitly approved, empty Linux ARM64 2 GiB candidate, never on the live host or a remote Docker context. The fixture uses one candidate and counts its local Postgres/Valkey in host memory; that makes host memory conservative versus the managed dependencies, but its workload and backend `NODE_ENV=test` are not production-equivalent. No public ports, no production credentials, no real mail, no production data, no external network for containers. The generator never runs Docker, provisions anything, or fetches images.
+Dedicated, explicitly approved Linux ARM64 2 GiB candidate only; never production, a shared host, or a remote Docker daemon. Python 3 with PyYAML, Compose v2, Bash and systemd are required. The six backend/frontend images, local PostgreSQL 18 and Valkey 7.2 are pinned to the native ARM manifests verified in [the checked-in lock](sizing-rehearsal-arm64-lock.json). The [base-to-release comparison](https://github.com/Robertpaschal/rootmail/compare/0aeffbf81004925e3ec8e72b665e5473f9b3910a...90f9d2e64a985219261dec07c924cf0879a56b12) is four commits. API/worker pool configuration changed; Drizzle's migrator, schema and migration directory did not. Apply the baseline schema only to a disposable DB. No real mail, credentials, published ports or production data. Local dependencies count against the 2 GiB, which is conservative for memory; synthetic load, backend test mode and absence of SES/proxy traffic do not constitute production acceptance.
 
-Use Python 3 with PyYAML, Docker Compose v2, and the release workflow's native ARM images. Prepare a JSON lock file from approved, locally obtained artifact metadata. Schema: `{"namespace":"pachal","baseline":{"revision":"<40 hex>","digests":{...}},"release":{"revision":"<40 hex>","digests":{...}},"fixtures":{"postgres":"sha256:<64 hex>","valkey":"sha256:<64 hex>"}}`. Each application digest map must have api, worker, marketing, developers, dashboard and admin. Baseline and release must be separate real releases, and fixtures should be pinned ARM PostgreSQL 18/Valkey 7.2 as used by existing ARM acceptance. Verify each exact image reference and native architecture locally before entering the measured window; don't substitute moving tags or pull during the trial. Have the fixture DB seeded with baseline migration only and use a release pair that requires no database migration; migration-heavy releases need separate evidence.
-
-Generate from a clean checkout of the actual production Compose topology:
+**Prepare (before reboot, as the candidate operator).** Keep the checkout and plans on disk that survives reboot; in the examples the checkout is `/opt/rootmail-sizing`. Execute commands from a shell with `set -euo pipefail`. A nonempty Docker host or pre-existing rehearsal network is a stop, not a cleanup instruction.
 
 ```sh
-python3 scripts/render-sizing-rehearsal.py --compose docker-compose.prod.yml \
-  --pins rehearsal-locked-images.json --out /tmp/rootmail-sizing-plan
-cd /tmp/rootmail-sizing-plan || exit 1
+set -euo pipefail
+cd /opt/rootmail-sizing
 unset DOCKER_HOST DOCKER_CONTEXT COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES
 export COMPOSE_DISABLE_ENV_FILE=1
-test "$(uname -m)" = aarch64 || exit 1
-test "$(docker context show)" = default || exit 1
-test -z "$(docker ps -aq)" || exit 1
-test -z "$(docker network ls --filter name='^rootmail-sizing-isolated
-for input in *.json; do
-  docker compose -f "$input" config -q || exit 1
-  for image in $(docker compose -f "$input" config --images); do
-    test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" = linux/arm64 || exit 1
-  done
+test "$(uname -m)" = aarch64
+test "$(docker context show)" = default
+containers=$(docker ps -aq)
+networks=$(docker network ls --filter name='^rootmail-sizing-isolated$' -q)
+test -z "$containers"
+test -z "$networks"
+python3 scripts/render-sizing-rehearsal.py --compose docker-compose.prod.yml \
+  --pins docs/sizing-rehearsal-arm64-lock.json --out ./rehearsal-plan
+cd rehearsal-plan
+for plan in deps.json baseline.json canary.json release.json; do
+  docker compose -f "$plan" config -q
+  refs=$(docker compose -f "$plan" config --images)
+  while IFS= read -r ref; do
+    # Preload on the approved candidate before the measured window only.
+    docker image inspect "$ref" >/dev/null 2>&1 || docker pull --platform linux/arm64 "$ref"
+    test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$ref")" = linux/arm64
+  done <<< "$refs"
 done
-docker compose -f deps.json up -d --no-build --pull never --wait || exit 1
-test "$(docker network inspect --format '{{.Internal}}/{{index .Labels "rootmail.sizing"}}' rootmail-sizing-isolated)" = true/true || exit 1
+docker compose -f deps.json up -d --no-build --pull never --wait
+test "$(docker network inspect --format '{{.Internal}}/{{index .Labels "rootmail.sizing"}}' rootmail-sizing-isolated)" = true/true
 docker compose -f baseline.json run --rm --no-deps -T api pnpm db:migrate
+docker compose -f deps.json stop
 ```
 
-Before the measured clean boot, the dedicated candidate operator must verify the fixture DB remains intact across the rehearsal reboot, that the baseline app stack is absent, and arrange to start the memory observer within 120 seconds of host boot. Do not use production automation. Start the sampler in one terminal and activate the six services in another:
+**Earliest boot observer.** Before the approved **candidate-only** reboot, create and enable (do not start) `rootmail-sizing-observer.service` on that candidate. Use a persistent checkout and boot logs. Start no apps until the journal contains the first tab-separated sample (not just the header). The observer measures from Docker readiness, not initial kernel boot; its own gate rejects starts after 120 seconds.
+
+```ini
+[Unit]
+Description=Rootmail offline candidate boot observer
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/bash /opt/rootmail-sizing/scripts/prod-sizing-preflight.sh --phase boot --seconds 600 --gate
+
+[Install]
+WantedBy=multi-user.target
+```
+
+After reboot, inspect `journalctl -b -u rootmail-sizing-observer.service` and confirm it has started, then on the same verified candidate:
 
 ```sh
-# Terminal A, within 120 seconds of boot, before activating the applications:
-bash /path/to/rootmail/scripts/prod-sizing-preflight.sh --phase boot --seconds 600 --gate
-# Terminal B:
-test "$(uname -m)" = aarch64 || exit 1
-docker compose -f deps.json up -d --no-build --pull never --wait || exit 1
-test "$(docker network inspect --format '{{.Internal}}/{{index .Labels "rootmail.sizing"}}' rootmail-sizing-isolated)" = true/true || exit 1
-docker compose -f baseline.json up -d --no-build --pull never --wait || exit 1
-```
-
-After accepting the boot result, start the deployment sampler separately. Reproduce overlap: the old stack stays up while the new API starts, then the candidate API is removed before the normal API and worker replacement order. Keep both receipts. The existing SES canary launcher is intentionally not used: it has production-address and live delivery checks. The following is a memory and isolated dependency health rehearsal, not SES/event, proxy, full smoke or workload acceptance.
-
-```sh
-# Terminal A:
-bash /path/to/rootmail/scripts/prod-sizing-preflight.sh --phase deploy --seconds 900 --gate
-# Terminal B; execute all lines on the same verified candidate:
-test "$(docker network inspect --format '{{.Internal}}/{{index .Labels "rootmail.sizing"}}' rootmail-sizing-isolated)" = true/true || exit 1
-docker compose -f canary.json up -d --no-build --pull never --wait api-canary || exit 1
-docker compose -f baseline.json ps
-docker compose -f canary.json ps
-docker compose -f canary.json down || exit 1
-for svc in api worker marketing developers dashboard admin; do
-  docker compose -f release.json up -d --no-deps --no-build --pull never --wait "$svc" || exit 1
-done
-docker compose -f release.json ps
-```
-
-Do not perform an app release during the boot window. Stop after any failed gate; a single candidate is sufficient to collect the controlled evidence, not to eliminate AWS maintenance risk. Retain the JSON inputs, Compose health receipts and memory summaries. The optional mock message/queue end-to-end check is covered by the existing ARM runtime acceptance (`scripts/check-runtime-images.mjs`); its host-route smoke cannot be dropped into this network-isolated harness as written. No test traffic was sent by the generator.
- -q)" || exit 1
-for input in *.json; do
-  docker compose -f "$input" config -q || exit 1
-  for image in $(docker compose -f "$input" config --images); do
-    test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" = linux/arm64 || exit 1
-  done
-done
-docker compose -f deps.json up -d --no-build --pull never --wait || exit 1
-test "$(docker network inspect --format '{{.Internal}}/{{index .Labels "rootmail.sizing"}}' rootmail-sizing-isolated)" = true/true || exit 1
-docker compose -f baseline.json run --rm --no-deps -T api pnpm db:migrate
-```
-
-Before the measured clean boot, the dedicated candidate operator must verify the fixture DB remains intact across the rehearsal reboot, that the baseline app stack is absent, and arrange to start the memory observer within 120 seconds of host boot. Do not use production automation. Start the sampler in one terminal and activate the six services in another:
-
-```sh
-# Terminal A, within 120 seconds of boot, before activating the applications:
-bash /path/to/rootmail/scripts/prod-sizing-preflight.sh --phase boot --seconds 600 --gate
-# Terminal B, after proving the existing labeled network is still internal:
-docker compose -f deps.json up -d --no-build --pull never --wait || exit 1
+set -euo pipefail
+cd /opt/rootmail-sizing/rehearsal-plan
+unset DOCKER_HOST DOCKER_CONTEXT COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES
+export COMPOSE_DISABLE_ENV_FILE=1
+test "$(docker context show)" = default
+test "$(docker network inspect --format '{{.Internal}}/{{index .Labels "rootmail.sizing"}}' rootmail-sizing-isolated)" = true/true
+docker compose -f deps.json start --wait
+docker compose -f deps.json exec -T postgres psql -U rootmail -d rootmail -Atc \
+  "select count(*) > 0 from drizzle.__drizzle_migrations" | grep -qx t
 docker compose -f baseline.json up -d --no-build --pull never --wait
 ```
 
-After accepting the boot result, start the deployment sampler separately. Reproduce overlap: the old stack stays up while the new API starts, then the candidate API is removed before the normal API and worker replacement order. Keep both receipts. The existing SES canary launcher is intentionally not used: it has production-address and live delivery checks. The following is a memory and isolated dependency health rehearsal, not SES/event, proxy, full smoke or workload acceptance.
+Dependency restart uses `start` on the existing containers to keep PostgreSQL's volume and avoid remigration; never use `down`, `up --force-recreate`, or remove its volume between preparation and boot. If the retained DB check fails, stop and record a blocked boot trial. Don't fix it within the measured window. Keep the completed journal and only continue if it passes.
+
+**Deploy overlap (separate 900-second sampler).** Start `bash /opt/rootmail-sizing/scripts/prod-sizing-preflight.sh --phase deploy --seconds 900 --gate` before doing anything below. Wait for its first sample and verify the six baseline services are healthy. Then:
 
 ```sh
-# Terminal A:
-bash /path/to/rootmail/scripts/prod-sizing-preflight.sh --phase deploy --seconds 900 --gate
-# Terminal B; execute all lines on the same verified candidate:
-test "$(docker network inspect --format '{{.Internal}}/{{index .Labels "rootmail.sizing"}}' rootmail-sizing-isolated)" = true/true || exit 1
-docker compose -f canary.json up -d --no-build --pull never --wait api-canary || exit 1
+set -euo pipefail
+cd /opt/rootmail-sizing/rehearsal-plan
+unset DOCKER_HOST DOCKER_CONTEXT COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES
+export COMPOSE_DISABLE_ENV_FILE=1
+test "$(docker context show)" = default
+test "$(docker network inspect --format '{{.Internal}}/{{index .Labels "rootmail.sizing"}}' rootmail-sizing-isolated)" = true/true
+docker compose -f canary.json up -d --no-build --pull never --wait api-canary
 docker compose -f baseline.json ps
 docker compose -f canary.json ps
-docker compose -f canary.json down || exit 1
-for svc in api worker marketing developers dashboard admin; do
-  docker compose -f release.json up -d --no-deps --no-build --pull never --wait "$svc" || exit 1
+docker compose -f canary.json down
+for service in api worker marketing developers dashboard admin; do
+  docker compose -f release.json up -d --no-deps --no-build --pull never --wait "$service"
 done
 docker compose -f release.json ps
 ```
 
-Do not perform an app release during the boot window. Stop after any failed gate; a single candidate is sufficient to collect the controlled evidence, not to eliminate AWS maintenance risk. Retain the JSON inputs, Compose health receipts and memory summaries. The optional mock message/queue end-to-end check is covered by the existing ARM runtime acceptance (`scripts/check-runtime-images.mjs`); its host-route smoke cannot be dropped into this network-isolated harness as written. No test traffic was sent by the generator.
+The separate canary cannot receive an external request. Retain both sampler results, candidate Compose receipts and the lock. A pass supports a maintenance decision but does not approve resizing production.
