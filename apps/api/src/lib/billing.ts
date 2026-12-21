@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { AUDIENCE_PACK_SIZE, BYO_SMTP_DAILY_CAP, byoGloballyEnabled, CONTACT_PACK_SIZE, Errors, newId, platformReplyTo, type PlanDef } from "@rootmail/core";
+import { AUDIENCE_PACK_SIZE, BYO_SMTP_DAILY_CAP, byoGloballyEnabled, CONTACT_PACK_SIZE, Errors, newId, openTryDailyCap, platformReplyTo, type PlanDef } from "@rootmail/core";
 import {
   byoStateForOrg,
   db,
@@ -43,7 +43,9 @@ export async function capOrg<T extends BillableOrg>(org: T): Promise<T> {
   // SMTP has no bounce feedback, so it gets a ceiling instead of the tier's full
   // rate — for every org on it, beta or not.
   const smtp = byo.connection.provider === "smtp";
-  if (!org.isBeta && !smtp) return org;
+  // An open try-out account with its own provider active must lose the try-out
+  // cap exactly as a tester loses the beta cap, so it is marked too.
+  if (!org.isBeta && !smtp && openTryDailyCap(org) === null) return org;
   return { ...org, byoActive: true, byoDailyCap: smtp ? BYO_SMTP_DAILY_CAP : null };
 }
 
@@ -436,6 +438,14 @@ export async function assertTransactionalSendCapacity(org: BillableOrg, n = 1): 
       throw Errors.quotaExceeded(
         `That's your ${daily} test sends for today — it resets at midnight UTC. This limit is ours, not the product's: rootmail is in a closed beta, our email provider still has us on the limits every new sender starts under, and every seat shares them. They stay until our request for production access is approved. It has nothing to do with what rootmail can send in production — if this cap is in your way, email ${platformReplyTo()} and tell us.`,
         { transactional_daily_used: usedToday, transactional_daily_limit: daily, beta: true },
+      );
+    }
+    // An open try-out account hitting the try-out cap: same honesty as above,
+    // plus the two ways past it that need nobody's permission.
+    if (openTryDailyCap(org) !== null) {
+      throw Errors.quotaExceeded(
+        `That's your ${daily} sends on rootmail's own route for today — it resets at midnight UTC. While our email provider still has us on starter limits, accounts without a beta seat share a small daily allowance. The Sandbox workspace's test addresses keep working, and connecting your own SES or Mailgun in Settings → Sending removes this cap. Want a beta seat? Email ${platformReplyTo()}.`,
+        { transactional_daily_used: usedToday, transactional_daily_limit: daily, open_try: true },
       );
     }
     throw Errors.quotaExceeded(

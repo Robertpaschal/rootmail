@@ -133,6 +133,15 @@ const EnvSchema = z.object({
   // the same 96/day and buys a real loop: send, read the results, change
   // something, send again.
   BETA_DAILY_SEND_CAP: z.coerce.number().int().min(0).default(12),
+  // Open try-out (see packages/core/src/open-try.ts): while "true", signup
+  // needs no invite code. Accounts made that way are not beta testers; while our
+  // SES account is sandboxed their own-route sends are held to
+  // OPEN_TRY_DAILY_SEND_CAP per wing per day. Defaults OFF.
+  OPEN_TRY: z.string().optional(),
+  // Small on purpose: every own-route send to a confirmed inbox comes out of the
+  // same ~200/day sandbox allowance the beta and our own mail share. Simulator
+  // sends from the Sandbox workspace are bounded separately (50/day).
+  OPEN_TRY_DAILY_SEND_CAP: z.coerce.number().int().min(0).default(3),
   MAIL_PROVIDER: z.enum(["mock", "ses", "mailgun", "sendgrid"]).default("mock"),
   MAILDIR: z.string().default(".maildir"),
   // SES configuration set attached to every send — REQUIRED for delivery/open/click

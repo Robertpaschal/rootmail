@@ -1,4 +1,4 @@
-import { ADD_ONS, ADD_ON_IDS, BASE_SEATS, BASE_WORKSPACES, BLOCK_SIZE, FREE_MK_CONTACTS, WING_TIERS, blocksMonthlyPrice, defaultTierId, env, marketingDailyLimit, marketingMonthlyPrice, marketingSendAllowance, txDailyLimit, type AddOnId, type PlanDef, type PlanFeature, type PlanId, type TierDef, type Wing } from "@rootmail/core";
+import { ADD_ONS, ADD_ON_IDS, BASE_SEATS, BASE_WORKSPACES, BLOCK_SIZE, FREE_MK_CONTACTS, WING_TIERS, blocksMonthlyPrice, defaultTierId, env, marketingDailyLimit, marketingMonthlyPrice, marketingSendAllowance, openTryDailyCap, txDailyLimit, type AddOnId, type PlanDef, type PlanFeature, type PlanId, type TierDef, type Wing } from "@rootmail/core";
 import { db, type PricingTier, pricingTiers as pricingTiersTable } from "@rootmail/db";
 
 // Per-wing pricing resolution (PRICING-WINGS-SPEC.md) — THE entitlements model.
@@ -153,6 +153,10 @@ export function txDailyLimitForOrg(org: WingOrg): number {
   // spend everyone else's — including the invites that let the next tester in.
   // `unmetered` deliberately is NOT consulted here.
   if (org.isBeta && !org.isInternal && !org.byoActive) return env.BETA_DAILY_SEND_CAP;
+  // An open try-out account is held to a smaller own-route cap while we are
+  // sandboxed, for the same reason (see packages/core/src/open-try.ts).
+  const tryCap = openTryDailyCap(org);
+  if (tryCap !== null) return tryCap;
   return withByoCeiling(org, txDailyLimit(txTierFor(org), org.transactionalBlocks ?? 0));
 }
 
@@ -176,6 +180,8 @@ export function marketingDailyLimitForOrg(org: WingOrg): number {
   // our email provider as the ceiling on the whole beta. Same reasoning as
   // txDailyLimitForOrg: unmetered() hands out CAPABILITY, never volume.
   if (org.isBeta && !org.isInternal && !org.byoActive) return env.BETA_DAILY_SEND_CAP;
+  const tryCap = openTryDailyCap(org);
+  if (tryCap !== null) return tryCap;
   return withByoCeiling(org, marketingDailyLimit(mkTierFor(org), org.marketingContacts ?? 0));
 }
 

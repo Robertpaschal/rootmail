@@ -5,6 +5,8 @@ export interface BetaStatus {
   seatsTotal: number;
   seatsLeft: number;
   accepting: boolean;
+  /** Open try-out: account creation needs no code even while `closed`. */
+  openTry: boolean;
 }
 
 /**
@@ -41,14 +43,16 @@ export async function betaStatus(): Promise<BetaStatus> {
       seats_total?: number;
       seats_left?: number;
       accepting?: boolean;
+      open_try?: boolean;
     };
     return {
       closed: d.closed ?? true,
       seatsTotal: d.seats_total ?? 0,
       seatsLeft: d.seats_left ?? 0,
       accepting: d.accepting ?? false,
+      openTry: d.open_try ?? false,
     };
   } catch {
-    return { closed: true, seatsTotal: 0, seatsLeft: 0, accepting: true };
+    return { closed: true, seatsTotal: 0, seatsLeft: 0, accepting: true, openTry: false };
   }
 }

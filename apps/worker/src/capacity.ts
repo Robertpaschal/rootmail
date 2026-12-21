@@ -7,6 +7,7 @@ import {
   getTierDef,
   marketingDailyLimit,
   marketingSendAllowance,
+  openTryDailyCap,
   type TierDef,
   txDailyLimit,
 } from "@rootmail/core";
@@ -76,7 +77,8 @@ export async function dailyCapOverride(
     return tierDaily > 0 ? Math.min(tierDaily, BYO_SMTP_DAILY_CAP) : BYO_SMTP_DAILY_CAP;
   }
   if (org.isBeta && !ownActive) return env.BETA_DAILY_SEND_CAP;
-  return null;
+  // Open try-out accounts, while our route is sandboxed: same cap the API applies.
+  return openTryDailyCap({ isBeta: org.isBeta, isInternal: org.isInternal, byoActive: ownActive });
 }
 
 /**

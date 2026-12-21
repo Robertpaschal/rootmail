@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { admitSubscriber, contacts, db } from "@rootmail/db";
-import { AppError, Errors } from "@rootmail/core";
+import { AppError, Errors, openTryEnabled } from "@rootmail/core";
 import { betaInviteRequired } from "../lib/beta";
 import { resendClientIp, resendTesterConfirmation, takeResendSlot, track } from "../lib/beta-resend";
 import { autoAdmitRemaining, betaWaitlistAudience } from "../lib/beta-waitlist";
@@ -207,6 +207,10 @@ export async function betaWaitlistRoutes(app: FastifyInstance): Promise<void> {
       // Whether an invite code is needed at all — one env var flips the whole
       // site's copy the day we open up.
       closed: betaInviteRequired(),
+      // Open try-out: account creation needs no code even while closed is
+      // true. The marketing site uses it to send "Start free" straight to
+      // signup instead of the invite form.
+      open_try: openTryEnabled(),
       seats_total: seats.limit,
       seats_left: seats.left,
       // The distinction that matters to a visitor: can I get in NOW, or am I
