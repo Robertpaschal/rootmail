@@ -473,10 +473,29 @@ export default async function OverviewPage() {
             </Link>
           </div>
           {recent.length === 0 ? (
-            <p className="pt-5 text-sm text-muted-foreground">
-              The first message you send appears here within seconds, with the line showing how far
-              it got.
-            </p>
+            <div className="flex flex-col items-center px-4 py-10 text-center">
+              {/* Three ghost rows: the shape of what will land here. */}
+              <div aria-hidden="true" className="w-full max-w-sm space-y-2">
+                {[0.9, 0.7, 0.5].map((o, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-well px-3 py-2.5"
+                    style={{ opacity: o }}
+                  >
+                    <span className="size-2 rounded-full bg-foreground/20" />
+                    <span className="h-2 flex-1 rounded-full bg-foreground/10" />
+                    <span className="h-2 w-10 rounded-full bg-foreground/10" />
+                  </div>
+                ))}
+              </div>
+              <p className="mt-5 max-w-sm text-sm text-muted-foreground">
+                The first message you send appears here within seconds, with the line showing how far
+                it got.
+              </p>
+              <Link href="/messages/new" className={cn(buttonVariants({ size: "sm" }), "mt-4")}>
+                <Send className="size-4" /> Send your first email
+              </Link>
+            </div>
           ) : (
             /* The same object as /messages, at ten rows: the line leads, the
                recipient identifies, the subject is secondary. A four-column
