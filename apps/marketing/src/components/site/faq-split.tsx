@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
 /**
@@ -10,7 +10,18 @@ import { ArrowRight } from "lucide-react";
  */
 export function FaqSplit({ faqs }: { faqs: { q: string; a: string }[] }) {
   const [open, setOpen] = useState(0);
+  // Built only on wide screens, after load: phones keep the server-rendered
+  // accordion and never pay for a second copy of every answer.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const apply = () => setWide(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
   const current = faqs[open];
+  if (!wide) return null;
   return (
     <div className="hidden gap-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div role="tablist" aria-orientation="vertical" aria-label="Questions" className="flex flex-col gap-1">

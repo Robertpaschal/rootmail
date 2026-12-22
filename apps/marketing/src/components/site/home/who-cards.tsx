@@ -9,7 +9,7 @@ import { WhoScroll } from "./who-scroll";
  */
 export function WhoCards() {
   return (
-    <section className="relative isolate overflow-x-clip py-16 md:py-24">
+    <section className="relative isolate overflow-x-clip py-16 max-lg:[contain-intrinsic-size:auto_900px] max-lg:[content-visibility:auto] md:py-24">
       <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-10 opacity-60 [mask-image:linear-gradient(transparent,black_15%,black_85%,transparent)]" />
       <WhoScroll />
       <p className="container mt-10 text-center text-sm text-ink-muted">

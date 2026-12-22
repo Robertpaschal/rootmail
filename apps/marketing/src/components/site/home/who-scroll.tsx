@@ -266,6 +266,9 @@ function SceneCard({ s, index, pinned }: { s: Scene; index: number; pinned: bool
       className={`${s.bg} ${s.fg} relative isolate flex w-[86vw] shrink-0 snap-center overflow-hidden rounded-[2rem] p-6 shadow-e3 sm:w-[34rem] sm:p-8 lg:h-[min(34rem,70vh)] lg:w-[min(64rem,78vw)] lg:rounded-[2.5rem] lg:p-12`}
     >
       {/* Drifting props: each moves at its own rate as the section scrolls. */}
+      {/* Phones skip the drifting props entirely: they are decoration, and a
+          swipe row has no scroll position for them to follow. */}
+      {pinned ? (
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         {s.props.map((p, j) => (
           <span
@@ -274,7 +277,7 @@ function SceneCard({ s, index, pinned }: { s: Scene; index: number; pinned: bool
             style={{
               left: p.x,
               top: p.y,
-              transform: pinned ? `translate3d(calc((var(--p, 0) * ${SCENES.length - 1} - ${index}) * ${-p.depth}px), 0, 0)` : undefined,
+              transform: `translate3d(calc((var(--p, 0) * ${SCENES.length - 1} - ${index}) * ${-p.depth}px), 0, 0)`,
             }}
           >
             {p.Icon ? (
@@ -285,6 +288,7 @@ function SceneCard({ s, index, pinned }: { s: Scene; index: number; pinned: bool
           </span>
         ))}
       </div>
+      ) : null}
 
       <div className="grid w-full items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
         <div>

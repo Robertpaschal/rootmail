@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Messy in, clear out. Raw provider replies drift in from the left as grey
@@ -21,6 +21,17 @@ const CLEAR =
 
 export function Ribbon() {
   const svg = useRef<SVGSVGElement>(null);
+  // The drawing is mounted only on screens wide enough to read it, after the
+  // page has loaded, so phones never build or hydrate it. Its box is reserved
+  // up front (aspect-ratio), so nothing moves when it appears.
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const apply = () => setShow(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
@@ -34,10 +45,11 @@ export function Ribbon() {
     });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [show]);
 
   return (
-    <div aria-hidden="true" className="relative mx-auto -mb-6 mt-10 hidden max-w-[90rem] md:block">
+    <div aria-hidden="true" className="relative mx-auto -mb-6 mt-10 hidden aspect-[1440/220] max-w-[90rem] md:block">
+      {show ? (
       <svg ref={svg} viewBox="0 0 1440 220" className="h-auto w-full overflow-visible">
         <defs>
           <path id="rm-in" d="M -40 170 C 220 40, 420 210, 690 118" />
@@ -65,6 +77,7 @@ export function Ribbon() {
           </text>
         </g>
       </svg>
+      ) : null}
     </div>
   );
 }
