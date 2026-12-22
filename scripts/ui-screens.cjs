@@ -11,7 +11,8 @@
  *                   one per theme/size pass, because the API rate-limits per
  *                   credential
  *   OUT             output directory (default ./ui-screens)
- *   ONLY            optional comma list of groups: marketing,auth,app,developers
+ *   FRESH_TOKEN     a session for an account that has not finished onboarding
+ *   ONLY            optional comma list of groups: marketing,auth,app,onboarding,developers
  *
  * CommonJS on purpose: the workflow installs Playwright outside the
  * workspace and resolves it through NODE_PATH, which `require` honours.
@@ -41,11 +42,17 @@ const groups = {
     base: process.env.DASHBOARD_URL,
     signedIn: true,
     routes: [
-      "/overview", "/onboarding", "/messages", "/messages/new", "/compose", "/inbox", "/contacts",
+      "/overview", "/messages", "/messages/new", "/compose", "/inbox", "/contacts",
       "/lists", "/templates", "/campaigns", "/sequences", "/analytics", "/deliverability",
       "/activity", "/sub-tenants", "/api-keys", "/webhooks", "/settings", "/settings/sender",
       "/billing", "/members", "/test-inbox", "/assistant",
     ],
+  },
+  onboarding: {
+    base: process.env.DASHBOARD_URL,
+    signedIn: true,
+    fresh: true,
+    routes: ["/onboarding"],
   },
   developers: {
     base: process.env.DEVELOPERS_URL,
@@ -84,7 +91,7 @@ async function shoot() {
         const tokens = (process.env.SESSION_TOKENS || "").split(",").filter(Boolean);
         if (cfg.signedIn && tokens.length) {
           const u = new URL(cfg.base);
-          const token = tokens[(THEMES.indexOf(theme) * SIZES.length + SIZES.indexOf(size)) % tokens.length];
+          const token = cfg.fresh && process.env.FRESH_TOKEN ? process.env.FRESH_TOKEN : tokens[(THEMES.indexOf(theme) * SIZES.length + SIZES.indexOf(size)) % tokens.length];
           await context.addCookies([
             { name: "rm_session", value: token, domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" },
             { name: "rm_signed_in", value: "1", domain: u.hostname, path: "/", sameSite: "Lax" },
