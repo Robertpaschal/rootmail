@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import { FaqSplit } from "./faq-split";
 
 /**
  * "What am I still worried about?"
@@ -77,10 +78,14 @@ const faqs = [
 export function Faq() {
   return (
     <section className="cv-auto slab settle ground-linen">
-      <div className="container grid gap-10 py-14 md:py-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-20">
-        <h2 className="display-m lg:sticky lg:top-28 lg:self-start">Questions, <em>answered</em></h2>
+      <div className="container py-14 md:py-24">
+        <div className="mx-auto mb-10 max-w-2xl text-center">
+          <h2 className="display-l text-balance">Good questions, <em>plain answers.</em></h2>
+        </div>
 
-        <div className="rounded-2xl bg-well p-2 shadow-well sm:p-3">
+        <FaqSplit faqs={faqs} />
+
+        <div className="rounded-2xl bg-well p-2 shadow-well sm:p-3 lg:hidden">
           <div className="ruled">
             {faqs.map((f) => (
               /* `name` makes this an EXCLUSIVE accordion natively — opening one

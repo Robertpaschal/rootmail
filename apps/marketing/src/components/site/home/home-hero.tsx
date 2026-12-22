@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FloatingTiles } from "./floating-tiles";
 import { TrySend } from "./try-send";
+import { Ribbon } from "./ribbon";
 
 /**
  * The hero: one plain promise, then the product itself to try (§14, owner
@@ -37,7 +38,9 @@ export function HomeHero() {
       </div>
       </div>
 
-      <div className="mt-14 px-0 sm:px-2 md:mt-16">
+      <Ribbon />
+
+      <div className="mt-14 px-0 sm:px-2 md:mt-10">
         <TrySend />
       </div>
     </section>

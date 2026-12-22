@@ -21,56 +21,67 @@ const OURS = [
 
 export function TwoTuesdays() {
   return (
-    <section className="cv-auto container py-16 md:py-24">
-      <div className="mx-auto max-w-2xl text-center">
-        <h2 className="display-l text-balance">
-          One email, <em>two very different Tuesdays.</em>
-        </h2>
-        <p className="lead mt-5 text-ink-muted">
-          Most email tools stop at &ldquo;sent&rdquo;. Rootmail keeps going until there is nothing left to tell you.
-        </p>
-      </div>
-
-      <div className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-2">
-        <div className="rounded-[1.75rem] border border-dashed border-ink/20 p-6 sm:p-8">
-          <p className="text-sm font-semibold text-ink-muted">The usual way</p>
-          <ol className="mt-6 space-y-5">
-            {USUAL.map((r, i) => (
-              <li key={i} className="flex gap-4">
-                <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-dashed border-ink/30 text-ink-muted">
-                  <HelpCircle className="size-3.5" aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="font-mono text-xs text-ink-muted">{r.at}</p>
-                  <p className="font-medium text-ink-muted">{r.text}</p>
-                  <p className="text-sm text-ink-muted/80">{r.note}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+    <section className="cv-auto slab ground-ink relative isolate overflow-hidden rounded-[2.5rem] md:rounded-[3.5rem]">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-0 -z-10 h-[30rem] w-[40rem] rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.22),transparent)]" />
+      <div className="container py-16 md:py-28">
+        <div className="mx-auto max-w-2xl text-center">
+          <h2 className="display-l text-balance">
+            One email, <em>two very different Tuesdays.</em>
+          </h2>
+          <p className="lead mt-5 text-ink-muted">
+            Most email tools stop at &ldquo;sent&rdquo;. Rootmail keeps going until there is nothing left to tell you.
+          </p>
         </div>
 
-        <div className="rounded-[1.75rem] bg-card p-6 shadow-e3 sm:p-8">
-          <p className="text-sm font-semibold">With rootmail</p>
-          <ol className="mt-6 space-y-5">
-            {OURS.map((r, i) => (
-              <li key={i} className="flex gap-4">
-                <span
-                  className={
-                    r.kind === "confirmed"
-                      ? "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-witnessed-tint text-witnessed"
-                      : "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-brass-tint text-brass-text"
-                  }
-                >
-                  {r.kind === "confirmed" ? <Check className="size-3.5" aria-hidden="true" /> : <Sparkles className="size-3.5" aria-hidden="true" />}
-                </span>
-                <div>
-                  <p className="font-mono text-xs text-ink-muted">{r.at}</p>
-                  <p className="font-medium">{r.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+        <div className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="rounded-[1.75rem] border border-dashed border-ink/25 p-6 sm:p-8">
+            <p className="text-sm font-semibold text-ink-muted">The usual way</p>
+            <p className="mt-4 flex items-baseline gap-3">
+              <span className="display-num text-7xl leading-none text-ink-muted">1</span>
+              <span className="text-ink-muted">thing you hear</span>
+            </p>
+            <ol className="mt-8 space-y-5">
+              {USUAL.map((r, i) => (
+                <li key={i} className="flex gap-4">
+                  <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-dashed border-ink/30 text-ink-muted">
+                    <HelpCircle className="size-3.5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-mono text-xs text-ink-muted">{r.at}</p>
+                    <p className="font-medium text-ink-muted">{r.text}</p>
+                    <p className="text-sm text-ink-muted/80">{r.note}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="rounded-[1.75rem] bg-card p-6 text-foreground shadow-e3 sm:p-8">
+            <p className="text-sm font-semibold">With rootmail</p>
+            <p className="mt-4 flex items-baseline gap-3">
+              <span className="display-num text-7xl leading-none">{OURS.length}</span>
+              <span className="text-ink-muted">things you know, in plain words</span>
+            </p>
+            <ol className="mt-8 space-y-5">
+              {OURS.map((r, i) => (
+                <li key={i} className="flex gap-4">
+                  <span
+                    className={
+                      r.kind === "confirmed"
+                        ? "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-witnessed-tint text-witnessed"
+                        : "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-brass-tint text-brass-text"
+                    }
+                  >
+                    {r.kind === "confirmed" ? <Check className="size-3.5" aria-hidden="true" /> : <Sparkles className="size-3.5" aria-hidden="true" />}
+                  </span>
+                  <div>
+                    <p className="font-mono text-xs text-ink-muted">{r.at}</p>
+                    <p className="font-medium">{r.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </div>
     </section>
