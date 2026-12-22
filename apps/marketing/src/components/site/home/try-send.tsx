@@ -177,7 +177,7 @@ export function TrySend() {
                   if (sent) reset();
                 }}
                 aria-label="Recipient's first name"
-                className="min-h-9 w-full rounded-lg bg-transparent px-2 font-medium outline-none ring-brass-text/40 transition-shadow focus:bg-well focus:ring-2"
+                className="-ml-2 min-h-9 w-full rounded-lg bg-transparent px-2 font-medium outline-none ring-brass-text/40 transition-shadow focus:bg-well focus:ring-2"
               />
             </label>
             <div className="flex items-center gap-3 border-b border-ink/10 px-4 py-3 text-sm">
@@ -211,33 +211,34 @@ export function TrySend() {
         {/* ── What happened ─────────────────────────────────────── */}
         <section aria-label="What happened to it" className="relative flex flex-col gap-4 rounded-[1.5rem] bg-well p-5 sm:p-6">
           {/* The recipient's phone, small. */}
-          <div className="mx-auto w-full max-w-[19rem] rounded-[2.25rem] bg-foreground p-2 shadow-e2">
-            <div className="relative overflow-hidden rounded-[1.75rem] bg-[linear-gradient(160deg,hsl(var(--brass)/0.35),hsl(150_35%_62%/0.30))] px-3 pb-4 pt-3">
-              <div className="flex items-center justify-between px-2 text-[11px] font-semibold text-foreground/80">
+          <div className="mx-auto w-full max-w-[19rem] rounded-[2.25rem] bg-[hsl(30_8%_9%)] p-2 shadow-e3 ring-1 ring-white/10">
+            <div className="relative overflow-hidden rounded-[1.75rem] bg-[linear-gradient(165deg,hsl(44_92%_84%),hsl(32_70%_74%)_55%,hsl(150_24%_66%))] px-3 pb-4 pt-3 text-[hsl(30_10%_12%)]">
+              <div className="flex items-center justify-between px-2 text-[11px] font-semibold opacity-80">
                 <span>{k.steps[0].at.slice(0, 5)}</span>
-                <span className="h-4 w-16 rounded-full bg-foreground/90" aria-hidden="true" />
+                <span className="h-4 w-16 rounded-full bg-[hsl(30_8%_9%)]" aria-hidden="true" />
                 <span>{who}&apos;s phone</span>
               </div>
               <div className="mt-6 min-h-[8.5rem]">
                 {arrived ? (
-                  <div className="animate-fade-rise rounded-2xl bg-card/95 p-3 shadow-e2">
-                    <div className="flex items-center gap-2 text-[11px] text-ink-muted">
+                  <div className="animate-fade-rise rounded-2xl bg-[hsl(40_33%_98%/0.92)] p-3 text-[hsl(30_10%_12%)] shadow-e2 backdrop-blur">
+                    <div className="flex items-center gap-2 text-[11px] text-[hsl(30_5%_37%)]">
                       <span className="grid size-5 place-items-center rounded-md bg-brass text-brass-ink">
                         <Mail className="size-3" aria-hidden="true" />
                       </span>
-                      <span className="font-semibold text-foreground">{k.sender}</span>
+                      <span className="font-semibold text-[hsl(30_10%_12%)]">{k.sender}</span>
                       <span className="ml-auto">now</span>
                     </div>
                     <p className="mt-1.5 text-sm font-semibold">{k.subject}</p>
-                    <p className="line-clamp-2 text-xs text-ink-muted">{k.body(who)}</p>
+                    <p className="line-clamp-2 text-xs text-[hsl(30_5%_37%)]">{k.body(who)}</p>
                   </div>
                 ) : (
-                  <p className="pt-8 text-center text-sm font-medium text-foreground/70">
-                    {sent ? "On its way…" : "Nothing here yet."}
-                  </p>
+                  <div className="pt-2 text-center">
+                    <p className="text-5xl font-semibold leading-none tracking-tight tabular-nums">{k.steps[0].at.slice(0, 5)}</p>
+                    <p className="mt-2 text-xs font-medium opacity-70">{sent ? "Something's on its way…" : "Tuesday · no new mail"}</p>
+                  </div>
                 )}
                 {replied ? (
-                  <div className="ml-6 mt-3 animate-fade-rise rounded-2xl rounded-br-md bg-foreground px-3 py-2 text-xs leading-relaxed text-background shadow-e1">
+                  <div className="ml-6 mt-3 animate-fade-rise rounded-2xl rounded-br-md bg-[hsl(30_8%_9%)] px-3 py-2 text-xs leading-relaxed text-[hsl(40_33%_96%)] shadow-e1">
                     <span className="mb-0.5 flex items-center gap-1 font-semibold">
                       <CornerDownLeft className="size-3" aria-hidden="true" /> {who} replied
                     </span>
