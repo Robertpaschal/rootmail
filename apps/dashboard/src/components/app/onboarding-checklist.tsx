@@ -150,7 +150,7 @@ export async function OnboardingChecklist() {
     },
     {
       done: replyDecided,
-      label: "Set up your Replies inbox",
+      label: "Choose where replies arrive",
       desc: "Choose whether replies arrive here or in your own mailbox.",
       href: "/inbox",
       minutes: 1,

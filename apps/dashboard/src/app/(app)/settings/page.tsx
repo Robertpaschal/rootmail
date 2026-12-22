@@ -108,9 +108,9 @@ export default async function SettingsHubPage() {
         {
           id: "replies",
           label: "Where replies go",
-          blurb: "Into your Replies inbox here, or straight to your own mailbox.",
+          blurb: "Into your Rootmail inbox here, or straight to your own mailbox.",
           href: "/settings/sender",
-          value: org?.reply_mode === "own_mailbox" ? "Your own mailbox" : "Replies inbox",
+          value: org?.reply_mode === "own_mailbox" ? "Your own mailbox" : "Rootmail inbox",
           tone: "ok",
           keywords: ["reply", "replies", "inbox", "conversation", "reply-to"],
         },
