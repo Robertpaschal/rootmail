@@ -13,12 +13,27 @@ function dashboardOrigin(): string {
   return (env.DASHBOARD_URL ?? "http://localhost:3001").replace(/\/$/, "");
 }
 
+/**
+ * §14 house style for the mail rootmail itself sends: the same ink pill as the
+ * product's primary button, on the same warm white, with the brass mark. Inline
+ * styles and a table frame only, because mail clients strip <style> and most
+ * layout CSS. Text versions are unchanged and stay the source of truth.
+ */
 function button(href: string, label: string): string {
-  return `<a href="${href}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;border-radius:6px;text-decoration:none;font-weight:600">${label}</a>`;
+  return `<a href="${href}" style="display:inline-block;padding:12px 22px;background:#181614;color:#fbfaf7;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px">${label}</a>`;
 }
 
 function wrap(inner: string): string {
-  return `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5;color:#111;max-width:480px">${inner}</div>`;
+  return (
+    `<div style="background:#f7f5f0;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto"><tr><td>` +
+    `<p style="margin:0 0 20px;font-size:16px;font-weight:600;color:#181614;letter-spacing:-.01em">` +
+    `<span style="display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:7px;background:#f2b530;color:#1f1608;font-size:14px;vertical-align:middle;margin-right:8px">&#9993;</span>` +
+    `<span style="vertical-align:middle">rootmail</span></p>` +
+    `<div style="background:#ffffff;border:1px solid #ebe6dd;border-radius:20px;padding:28px 28px 24px;line-height:1.6;color:#181614;font-size:15px">${inner}</div>` +
+    `<p style="margin:18px 4px 0;color:#7a746c;font-size:12px;line-height:1.5">rootmail · business email, accounted for</p>` +
+    `</td></tr></table></div>`
+  );
 }
 
 /** Escape user-controlled text before interpolating into email HTML. */

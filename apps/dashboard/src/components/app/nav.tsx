@@ -154,8 +154,8 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "ui-nav-link relative flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-        active ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+        "ui-nav-link relative flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+        active ? "text-foreground" : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
       )}
     >
       {active ? (
@@ -163,7 +163,7 @@ function NavLink({
           aria-hidden="true"
           initial={false}
           layoutId={indicatorId}
-          className="pointer-events-none absolute inset-0 rounded-md ring-1 ring-inset ring-brass/20"
+          className="pointer-events-none absolute inset-0 rounded-xl bg-foreground/[0.08] shadow-[inset_0_1px_0_hsl(0_0%_100%/0.05)] before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brass"
           transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 38, mass: 0.8 }}
         />
       ) : null}
@@ -348,7 +348,7 @@ export function MobileNav({ workspaceName = null, sandbox = false }: NavContext)
     <div className="flex min-w-0 items-center border-b bg-card md:hidden">
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Trigger asChild>
-          <button type="button" aria-label="Open all pages" className="ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-medium">
+          <button type="button" aria-label="Open all pages" className="ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-medium">
             <Menu aria-hidden="true" className="size-4" /> Menu
           </button>
         </Dialog.Trigger>
@@ -380,9 +380,9 @@ export function MobileNav({ workspaceName = null, sandbox = false }: NavContext)
             href={it.href}
             aria-current={isActive(it.href, it.exact) ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors",
+              "flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
               isActive(it.href, it.exact)
-                ? "bg-secondary text-foreground"
+                ? "bg-foreground text-background"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
