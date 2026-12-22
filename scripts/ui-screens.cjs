@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+/*
+ * Screenshots of every public page and the main signed-in screens, at phone,
+ * tablet and desktop widths, in light and dark. Run by
+ * .github/workflows/ui-screens.yml against a real local stack (mock mail), so
+ * a design change can be seen on every screen size before it is released.
+ *
+ * Environment:
+ *   MARKETING_URL, DASHBOARD_URL, DEVELOPERS_URL  base URLs (no trailing /)
+ *   SESSION_TOKEN   a signed-in dashboard session (rm_session)
+ *   OUT             output directory (default ./ui-screens)
+ *   ONLY            optional comma list of groups: marketing,auth,app,developers
+ *
+ * CommonJS on purpose: the workflow installs Playwright outside the
+ * workspace and resolves it through NODE_PATH, which `require` honours.
+ */
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const OUT = process.env.OUT || "ui-screens";
+const SIZES = [
+  { name: "phone", width: 390, height: 844, mobile: true },
+  { name: "tablet", width: 820, height: 1180, mobile: true },
+  { name: "desktop", width: 1440, height: 900, mobile: false },
+];
+const THEMES = ["light", "dark"];
+
+const groups = {
+  marketing: {
+    base: process.env.MARKETING_URL,
+    routes: ["/", "/pricing", "/beta", "/about", "/blog", "/docs", "/changelog", "/contact", "/check", "/careers", "/legal/privacy"],
+  },
+  auth: {
+    base: process.env.DASHBOARD_URL,
+    routes: ["/login", "/signup", "/forgot-password"],
+  },
+  app: {
+    base: process.env.DASHBOARD_URL,
+    signedIn: true,
+    routes: [
+      "/overview", "/onboarding", "/messages", "/messages/new", "/compose", "/inbox", "/contacts",
+      "/lists", "/templates", "/campaigns", "/sequences", "/analytics", "/deliverability",
+      "/activity", "/sub-tenants", "/api-keys", "/webhooks", "/settings", "/settings/sender",
+      "/billing", "/members", "/test-inbox", "/assistant",
+    ],
+  },
+  developers: {
+    base: process.env.DEVELOPERS_URL,
+    routes: ["/", "/docs"],
+  },
+};
+
+const only = (process.env.ONLY || "").split(",").map((s) => s.trim()).filter(Boolean);
+const slug = (r) => (r === "/" ? "home" : r.replace(/^\//, "").replace(/[\/\[\]]+/g, "_"));
+
+async function shoot() {
+  const browser = await chromium.launch();
+  const failures = [];
+  let count = 0;
+  for (const [group, cfg] of Object.entries(groups)) {
+    if (only.length && !only.includes(group)) continue;
+    if (!cfg.base) {
+      console.log(`skip ${group}: no base URL`);
+      continue;
+    }
+    for (const theme of THEMES) {
+      for (const size of SIZES) {
+        const context = await browser.newContext({
+          viewport: { width: size.width, height: size.height },
+          deviceScaleFactor: 1,
+          isMobile: size.mobile,
+          hasTouch: size.mobile,
+          colorScheme: theme,
+          reducedMotion: "reduce",
+        });
+        // Every app reads localStorage 'theme' before paint; set it so the
+        // theme is deterministic whatever the app's default is.
+        await context.addInitScript((t) => {
+          try { localStorage.setItem("theme", t); } catch {}
+        }, theme);
+        if (cfg.signedIn && process.env.SESSION_TOKEN) {
+          const u = new URL(cfg.base);
+          await context.addCookies([
+            { name: "rm_session", value: process.env.SESSION_TOKEN, domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" },
+            { name: "rm_signed_in", value: "1", domain: u.hostname, path: "/", sameSite: "Lax" },
+          ]);
+        }
+        const page = await context.newPage();
+        for (const route of cfg.routes) {
+          const dir = path.join(OUT, group, slug(route));
+          fs.mkdirSync(dir, { recursive: true });
+          const file = path.join(dir, `${size.name}-${theme}.jpg`);
+          try {
+            const res = await page.goto(cfg.base + route, { waitUntil: "networkidle", timeout: 45_000 });
+            await page.waitForTimeout(400);
+            const h = await page.evaluate(() => document.documentElement.scrollHeight);
+            await page.screenshot({
+              path: file,
+              type: "jpeg",
+              quality: 72,
+              fullPage: h <= 9000,
+            });
+            // Horizontal overflow is the most common responsive bug and is
+            // invisible in a cropped screenshot, so record it.
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+            if (overflow > 1) failures.push(`${group}${route} ${size.name}/${theme}: page is ${overflow}px wider than the screen`);
+            if (res && res.status() >= 400) failures.push(`${group}${route} ${size.name}/${theme}: HTTP ${res.status()}`);
+            count++;
+          } catch (err) {
+            failures.push(`${group}${route} ${size.name}/${theme}: ${err.message.split("\n")[0]}`);
+          }
+        }
+        await context.close();
+      }
+    }
+  }
+  await browser.close();
+  fs.writeFileSync(path.join(OUT, "report.txt"), [`${count} screenshots`, ...failures].join("\n") + "\n");
+  console.log(`${count} screenshots`);
+  for (const f of failures) console.log("WARN", f);
+}
+
+shoot().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
