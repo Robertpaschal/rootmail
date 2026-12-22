@@ -1,4 +1,4 @@
-# Rootmail redesign: audit and direction (December 2026)
+# Rootmail redesign: audit and direction
 
 **Owner request, 22 December 2026:** a thorough overhaul of the whole UI for
 desktop, tablet and phone, held to the polish of products like Wispr Flow;
@@ -54,58 +54,65 @@ Measured on rootmail.io at 1440, 820 and 390 pixels wide, light and dark.
 - **Copy.** The September story order and the honesty rules stay. Words are
   edited only where layout needs it.
 
-## 3. What we bring over from heypascal.me
+## 3. What we take from heypascal.me
 
-- **Headline type:** a strong geometric sans for the headline with one word or
-  phrase set in an italic serif ("Send your business's email, *and know what
-  happened.*"). It is the owner's own type taste and it reads instantly.
-- **Ink pill buttons** with an arrow in a circle for the primary action.
-- **Colour-blocked, slightly tilted cards** for the three ways into the product
-  and for "who it's for".
-- **Eyebrow labels with a short rule** in front, in small caps tracking.
-- **Numbered story steps** (`01 / 03`) for walk-throughs.
-- **A soft gradient ground** with faint orbit lines behind the hero.
+- **Headline type:** a strong geometric sans with one phrase set in an italic
+  serif ("Send your business's email. *See what happens next.*").
+- **Ink pill buttons** with an arrow in a disc for the primary action.
+- **Tilted, colour-blocked cards** for "who it's for".
 
-## 4. What we bring over from Wispr Flow (inspiration only)
+Rootmail is not a copy of heypascal. It has no eyebrow labels with rules, no
+plum band and no tagline line over the hero.
 
-- **Air.** Generous section spacing and short lines; one idea per screen.
-- **A calm, centred hero** with the product demo directly under the promise.
-- **Italic emphasis** in section headings as the house voice.
-- **A split FAQ** (questions in a column, answer beside them on desktop,
-  accordion on phone).
-- **A large, quiet closing call to action** on its own band.
-- **Motion with purpose:** small text and line animations that show the
-  product working, never decoration, and nothing that hides content.
+## 4. What we take from Wispr Flow and T3 Code (inspiration only)
 
-No branding, artwork, wording or assets from either site are copied.
+- **The product is tried, not described.** The hero holds a small, honest
+  sandbox: pick an email, change the name, press send, and watch each step
+  arrive in plain words with whether it is confirmed or a guess, and the
+  email land on a phone. Nothing is sent.
+- **Before and after side by side** (Wispr's keyboard versus voice): the same
+  email on an ordinary Tuesday, the usual way and the Rootmail way.
+- **Text that does something** (T3 Code): sentences with tappable chips and
+  icons that change the preview beside them; small controls (a domain box, an
+  unsubscribe toggle, list thresholds, a reply) that show how Rootmail behaves.
+- **Depth behind text:** dotted grounds, warm light, floating icon tiles that
+  lean towards the pointer on desktop, tilted postcards.
+- **Italic emphasis** in section headings, a quiet split FAQ, one dark band.
+
+No branding, artwork, wording or assets from these sites are copied.
 
 ## 5. Direction
 
-**Name:** Clear ledger. A light, warm, very legible product with one strong
-brand colour, ink-black controls and the line as its moving picture.
+A warm, light, very legible product that people understand by pressing it.
 
 - **Type.** Geist (SIL OFL 1.1, self-hosted, variable) for headlines, UI and
   figures; Instrument Serif italic only as an accent inside headlines; Geist
   Mono for ids, timestamps and recorded values. Headlines 600 weight, tight
-  tracking, leading about 1.02.
-- **Colour.** Light: warm white canvas, white raised cards, near-black ink,
-  brass for brand and focus, plum as the one inverted band. Dark: warm
-  charcoal canvas, lifted cards, cream ink, the same brass. State colours
-  (witnessed, acted, stopped) are unchanged in meaning.
-- **Controls.** Primary actions are ink pills (cream on dark). Secondary is an
-  outlined pill. Brass marks the brand, links and focus.
-- **Surfaces.** Two grounds per page plus one plum band and at most one brass
-  band. Cards are white with a hairline ring and a soft shadow.
-- **Motion.** Two tiers stay (100ms interaction, 700ms narrative), plus hover
-  lift on cards, press scale on buttons, line draw and travelling dash.
-  Everything respects reduced motion and nothing waits on animation to be
-  readable.
-- **Responsive rules.** Phone first: one column, 20px gutters, 44px touch
-  targets, the call to action above the fold. Tablet: two columns where the
-  content is paired. Desktop: 1200px content width, 12-column grid.
+  tracking.
+- **Colour.** Light: warm white canvas, white cards, near-black ink, brass for
+  brand and focus, sage as the soft second tint, and warm ink as the one dark
+  band. Dark: warm charcoal, lifted cards, cream ink, the same brass. State
+  colours (witnessed, acted, stopped) keep their meaning.
+- **Controls.** Primary actions are ink pills (cream on dark), secondary is an
+  outlined pill, brass marks links and focus. Inputs are rounded with a brass
+  focus ring.
+- **Surfaces.** Cards are white with a hairline ring and a soft shadow, lift on
+  hover and press in on click. One dark band per page at most.
+- **Motion.** 100ms for interaction, 700ms for narrative, a slow float on hero
+  tiles. Reduced motion shows every end state at once; nothing waits on
+  animation to be readable.
+- **Onboarding and the dashboard** follow the same rules without changing what
+  pages exist or where they live: the address step shows the newsletter footer
+  it fills in, empty lists show the shape of what will arrive, and sign-in pages
+  sit beside a warm ink panel.
+- **Responsive rules.** Phone first: one column, 44px touch targets, the call
+  to action above the fold, decorative tiles hidden. Tablet: paired content in
+  two columns. Desktop: up to 1200px content.
 - **Performance budget.** Mobile Lighthouse performance 90+ on the homepage,
-  pricing and sign-in; LCP under 2.5s; CLS under 0.05; fonts self-hosted,
-  latin subset preloaded, two families only.
+  pricing and sign-in; LCP under 2.5s on a fast connection, CLS under 0.05.
+  Sections below the first screen use `content-visibility: auto`; the
+  homepage shows pricing as two numbers and leaves the calculators to
+  `/pricing`.
 
 ## 6. How it is checked
 

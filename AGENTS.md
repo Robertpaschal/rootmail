@@ -138,8 +138,8 @@ The owner explicitly approved a new visual direction, including fonts, for a
 dashboard-first usability pass. `codex/dashboard-ux-polish` uses Manrope for UI
 and console figures, and adds an opaque
 espresso-brown customer sidebar in both themes, with the canvas using the public
-marketing palette. (Public headlines are now Instrument Serif and every figure is
-Manrope: Philosophy §13, December 2026.) Navigation destinations, table controls
+marketing palette. (Type is now Geist for headlines, UI and figures with an Instrument Serif
+italic accent: Philosophy §14, December 2026.) Navigation destinations, table controls
 and the four-state rendering law are preserved. Read design philosophy **§12**
 for the updated type roles and `docs/design/06-CONSOLE-UX-QA.md` for verification
 and limitations. The historical production snapshot below does not describe this

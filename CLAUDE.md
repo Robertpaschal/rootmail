@@ -73,10 +73,10 @@ remains independently unverified; receipt alone does not confirm subscription.
 ## Released UX direction (September 2026)
 
 The owner approved changing the visual identity, including fonts, for the
-dashboard-first usability pass on `codex/dashboard-ux-polish`. Manrope carries
-UI and every figure; Instrument Serif sets public headlines (Philosophy **§13**,
-December 2026, replaced Fraunces at the owner's request). The customer
-sidebar is opaque espresso brown in both themes; the canvas inherits the public
+dashboard-first usability pass on `codex/dashboard-ux-polish`. Geist carries
+headlines, UI and every figure, with Instrument Serif italic as a headline
+accent (Philosophy **§14**, December 2026, at the owner's request). The customer
+sidebar is an opaque warm near-black rail in both themes; the canvas inherits the public
 marketing palette. Navigation, sorting/filtering/paging
 and the four-state rendering law remain intact. Philosophy **§13** supersedes
 older font assignments; `docs/design/06-CONSOLE-UX-QA.md` records checks and
@@ -336,9 +336,9 @@ stay `.slab.ground-ink` because two classes beat one.
 
 **§10 reversed several §5/§9 rules — do not restore them from memory.** Radius is
 `1rem` with a full scale (not `0.25rem`); depth is a token (`shadow-e1/e2/e3`),
-not banned; type is **three** roles — today Instrument Serif for public headlines,
-Manrope for UI and every figure, JetBrains Mono for ids/timestamps/sourcing
-lines only (§13 replaced §10's Fraunces/Schibsted assignments).
+not banned; type is **three** roles — today Geist for headlines, UI and every figure,
+Instrument Serif italic only as a headline accent, Geist Mono for
+ids/timestamps/sourcing lines only (§14 replaced §13's assignments).
 Colour is no longer only ever state: **brass = what you can act on** (buttons,
 links, focus), while `witnessed`/`acted`/`stopped` mean what happened to a
 message and never appear on a control. `01-REFERENCES.md` is the measured evidence,
