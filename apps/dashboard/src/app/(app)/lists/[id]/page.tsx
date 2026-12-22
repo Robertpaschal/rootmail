@@ -183,7 +183,7 @@ export default async function ListDetailPage({
         /* From empty to scale: the three ways to fill an audience */
         <Reveal className="space-y-6" delay={0.05}>
           <div className="rounded-lg border border-dashed p-8 text-center">
-            <span className="mx-auto grid size-12 place-items-center rounded border border-rule text-ink-muted">
+            <span className="mx-auto grid size-12 place-items-center rounded-xl bg-brass-tint text-brass-text">
               <Users className="size-6" />
             </span>
             <h2 className="mt-3 text-lg font-semibold">This audience is empty</h2>

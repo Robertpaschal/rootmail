@@ -34,13 +34,13 @@ export function FollowUp({ campaignId, sequences }: { campaignId: string; sequen
       <Card>
         <CardContent className="flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded border border-rule text-ink-muted"><Workflow className="size-4" /></span>
+            <span className="grid size-9 place-items-center rounded-xl bg-brass-tint text-brass-text"><Workflow className="size-4" /></span>
             <div>
               <p className="text-sm font-medium">Follow up automatically</p>
               <p className="text-xs text-muted-foreground">Build a sequence, then nurture the people who engaged with this campaign.</p>
             </div>
           </div>
-          <Link href="/sequences/new" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent">
+          <Link href="/sequences/new" className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-medium hover:bg-accent">
             Create a sequence <ArrowRight className="size-3.5" />
           </Link>
         </CardContent>

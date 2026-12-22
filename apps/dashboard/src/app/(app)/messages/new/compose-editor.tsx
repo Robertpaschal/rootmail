@@ -113,7 +113,7 @@ export function ComposeEditor({
           />
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={runAi} disabled={ai.busy}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60">
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60">
               {ai.busy ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />} {ai.busy ? "Drafting…" : "Draft it"}
             </button>
             <button type="button" onClick={() => setAi({ open: false, prompt: "", busy: false })} className="rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground">

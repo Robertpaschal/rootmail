@@ -470,7 +470,7 @@ export function InboxView({
     return (
       <div className="grid min-h-[50vh] place-items-center rounded-lg border border-dashed">
         <div className="max-w-md space-y-3 p-8 text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded border border-rule text-ink-muted">
+          <span className="mx-auto grid size-12 place-items-center rounded-xl bg-brass-tint text-brass-text">
             <Inbox className="size-6" />
           </span>
           <h2 className="text-lg font-semibold">No conversations yet</h2>
@@ -737,7 +737,7 @@ export function InboxView({
               {/* A brand-new subject = a brand-new thread — full composer, prefilled. */}
               <Link
                 href={`/messages/new?to=${encodeURIComponent(contact.email)}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
               >
                 <PenSquare className="size-3.5" /> New email
               </Link>

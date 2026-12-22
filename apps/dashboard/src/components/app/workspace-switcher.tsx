@@ -308,7 +308,7 @@ export function WorkspaceSwitcher({
                     type="button"
                     disabled={pending || !name.trim()}
                     onClick={onCreate}
-                    className="inline-flex h-8 flex-1 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                    className="inline-flex h-8 flex-1 items-center justify-center rounded-full bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
                   >
                     {pending ? "Creating…" : "Create"}
                   </button>
@@ -320,7 +320,7 @@ export function WorkspaceSwitcher({
                       setName("");
                       setError(null);
                     }}
-                    className="inline-flex h-8 items-center justify-center rounded-md border px-3 text-xs font-medium transition-colors hover:bg-accent"
+                    className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium transition-colors hover:bg-accent"
                   >
                     Cancel
                   </button>

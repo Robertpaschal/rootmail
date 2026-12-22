@@ -607,7 +607,7 @@ export function AssistantLauncher() {
       <div ref={scrollRef} onScroll={(event) => { const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {resuming ? <p role="status" className="py-6 text-center text-sm text-muted-foreground">Opening conversation…</p> : messages.length === 0 ? (
           <div className="flex min-h-full flex-col items-center justify-center gap-4 py-3 text-center">
-            <span className="grid size-11 place-items-center rounded border border-rule text-ink-muted">
+            <span className="grid size-11 place-items-center rounded-xl bg-brass-tint text-brass-text">
               <Sparkles className="size-5" />
             </span>
             <p className="max-w-xs text-base leading-relaxed text-muted-foreground">

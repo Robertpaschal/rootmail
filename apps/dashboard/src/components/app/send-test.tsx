@@ -139,7 +139,7 @@ export function SendTest({
                 onClick={() => send(myEmail)}
                 className="flex w-full items-start gap-2.5 border-b p-3 text-left transition-colors hover:bg-accent/50 disabled:opacity-60"
               >
-                <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded border border-rule text-ink-muted">
+                <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-xl bg-brass-tint text-brass-text">
                   {busy === myEmail ? <SendActivity pending className="size-3.5" /> : <Mail className="size-3.5" />}
                 </span>
                 <span className="min-w-0">

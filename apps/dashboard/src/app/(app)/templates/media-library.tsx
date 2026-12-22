@@ -172,7 +172,7 @@ export function MediaLibraryHost() {
                   type="button"
                   onClick={upload}
                   disabled={busy}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
                 >
                   {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
                   {busy ? "Uploading…" : "Upload new"}

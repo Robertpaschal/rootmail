@@ -181,7 +181,7 @@ export function TransactionalBilling({
             <CardContent className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="grid size-9 place-items-center rounded border border-rule text-ink-muted">
+                  <span className="grid size-9 place-items-center rounded-xl bg-brass-tint text-brass-text">
                     <Zap className="size-5" />
                   </span>
                   <div>
@@ -483,7 +483,7 @@ function SizingQuiz({
               <X className="size-4" />
             </button>
             <div className="flex items-center gap-2">
-              <span className="grid size-9 place-items-center rounded border border-rule text-ink-muted">
+              <span className="grid size-9 place-items-center rounded-xl bg-brass-tint text-brass-text">
                 <Wand2 className="size-5" />
               </span>
               <div>

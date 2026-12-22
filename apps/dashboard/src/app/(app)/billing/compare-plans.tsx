@@ -210,7 +210,7 @@ function WingPitch({ pitch: p, priceLine, gated }: { pitch: Pitch; priceLine: st
   return (
     <div className="mx-auto max-w-2xl overflow-hidden rounded-lg border bg-card shadow-sm">
       <div className="border-b bg-muted/30 p-6 text-center">
-        <span className="inline-grid size-11 place-items-center rounded border border-rule text-ink-muted">
+        <span className="inline-grid size-11 place-items-center rounded-xl bg-brass-tint text-brass-text">
           <p.icon className="size-6" />
         </span>
         <h3 className="mt-3 text-xl font-bold">{p.title}</h3>

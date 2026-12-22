@@ -181,7 +181,7 @@ export function CampaignComposer({
       <Step n={2} title="Who gets it?" hint="pick an audience" delay={0.05}>
         {lists.length === 0 ? (
           <div className="rounded-lg border border-dashed px-6 py-10 text-center">
-            <span className="mx-auto grid size-11 place-items-center rounded border border-rule text-ink-muted">
+            <span className="mx-auto grid size-11 place-items-center rounded-xl bg-brass-tint text-brass-text">
               <Users className="size-5" />
             </span>
             <p className="mt-3 text-sm font-medium">You&apos;ll need an audience first</p>
@@ -190,10 +190,10 @@ export function CampaignComposer({
               thing you can&apos;t skip. It takes a minute, and you&apos;ll come back here.
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <Link href="/contacts?tab=audiences&create=1" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+              <Link href="/contacts?tab=audiences&create=1" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
                 <ListChecks className="size-4" /> Create an audience
               </Link>
-              <Link href="/contacts?add=import" className="inline-flex items-center gap-1.5 rounded-md border px-3.5 py-2 text-sm font-medium hover:bg-accent">
+              <Link href="/contacts?add=import" className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium hover:bg-accent">
                 Import contacts from a file
               </Link>
             </div>
@@ -271,13 +271,13 @@ export function CampaignComposer({
           <Card>
             <CardContent className="flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <span className="grid size-9 place-items-center rounded border border-rule text-ink-muted"><FileText className="size-4" /></span>
+                <span className="grid size-9 place-items-center rounded-xl bg-brass-tint text-brass-text"><FileText className="size-4" /></span>
                 <div>
                   <p className="text-sm font-medium">No templates yet</p>
                   <p className="text-xs text-muted-foreground">Design the email once in the studio, then send it to any audience.</p>
                 </div>
               </div>
-              <Link href="/templates/new" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent">
+              <Link href="/templates/new" className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-medium hover:bg-accent">
                 Open the design studio <ArrowRight className="size-3.5" />
               </Link>
             </CardContent>

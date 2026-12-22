@@ -141,7 +141,7 @@ export function FeatureLocked({ info, blurb }: { info: FeatureLockedInfo; blurb?
       <div className="grid gap-0 md:grid-cols-5">
         {/* The value — what this section achieves for them. */}
         <div className="p-8 md:col-span-3">
-          <div className="mb-4 grid size-10 place-items-center rounded border border-rule text-ink-muted">
+          <div className="mb-4 grid size-10 place-items-center rounded-xl bg-brass-tint text-brass-text">
             <Lock className="size-5" />
           </div>
           <h3 className="text-lg font-semibold leading-snug">

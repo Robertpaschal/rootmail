@@ -157,7 +157,7 @@ function PillarCard({
   return (
     <Card className="h-full">
       <CardContent className="flex h-full flex-col p-5">
-        <span className="mb-3 grid size-9 place-items-center rounded border border-rule text-ink-muted">
+        <span className="mb-3 grid size-9 place-items-center rounded-xl bg-brass-tint text-brass-text">
           <p.icon className="size-4" />
         </span>
         <p className="text-sm font-semibold">{p.title}</p>
@@ -237,7 +237,7 @@ export default async function DeliverabilityPage({
             action={
               <Link
                 href="/settings/sender"
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
               >
                 Verify your sending domain <ArrowRight className="size-4" />
               </Link>

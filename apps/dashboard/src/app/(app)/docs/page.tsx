@@ -17,7 +17,7 @@ export default function DocsIndex() {
             href="https://developers.rootmail.io/docs"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
+            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
           >
             Full reference site <ExternalLink className="size-3.5" />
           </a>

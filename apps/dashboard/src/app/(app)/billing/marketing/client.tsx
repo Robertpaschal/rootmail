@@ -114,7 +114,7 @@ export function MarketingBilling({
       <Card className="border-primary/30 bg-primary/5">
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
-            <span className="grid size-8 place-items-center rounded border border-rule text-ink-muted">
+            <span className="grid size-8 place-items-center rounded-xl bg-brass-tint text-brass-text">
               <Users className="size-4" />
             </span>
             <div>
@@ -363,7 +363,7 @@ function OrderBar({
 
             {/* Collapsed row — always visible, stays uncramped at any order size. */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded border border-rule text-ink-muted">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brass-tint text-brass-text">
                 <ShoppingCart className="size-4" />
               </span>
               {/* No truncation here — the summary and the "add extras" nudge WRAP
@@ -535,7 +535,7 @@ function MarketingAddons({
     <Card>
       <CardContent className="p-5">
         <div className="flex items-center gap-2">
-          <span className="grid size-8 place-items-center rounded border border-rule text-ink-muted">
+          <span className="grid size-8 place-items-center rounded-xl bg-brass-tint text-brass-text">
             <Plus className="size-4" />
           </span>
           <div>

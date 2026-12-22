@@ -707,7 +707,7 @@ function BlocksPalette({ editor, onInserted, onAiSubject }: { editor: Editor; on
               placeholder="A friendly welcome for new users of my running-shoe store, with a discount button."
               className="w-full resize-none rounded-md border bg-background p-2 text-sm outline-none focus:ring-1 focus:ring-primary" />
             <div className="flex gap-2">
-              <button type="button" onClick={runAi} disabled={aiBusy} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60">
+              <button type="button" onClick={runAi} disabled={aiBusy} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60">
                 {aiBusy ? "Drafting…" : "Draft it"}
               </button>
               <button type="button" onClick={() => setAiOpen(false)} className="rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground">Cancel</button>
