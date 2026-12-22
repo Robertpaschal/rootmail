@@ -94,8 +94,8 @@ export function PriceDial({
             <dt className="text-white/70">Mailing list{contactCost > 0 && plan ? `, ${plan.name}` : ""}</dt>
             <dd className="tabular-nums">{contactCost === 0 ? "Free" : money(contactCost)}</dd>
           </div>
-          <p className="pt-2 text-xs text-white/60">Everything else is included. Each meter bills on its own.</p>
         </dl>
+        <p className="relative pt-3 text-xs text-white/60">Everything else is included. Each meter bills on its own.</p>
       </div>
     </div>
   );

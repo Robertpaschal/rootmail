@@ -48,7 +48,9 @@ export default function HomePage() {
         <Suspense><HandsOn /></Suspense>
         <Suspense><WhoCards /></Suspense>
         <Suspense><ProofBand /></Suspense>
-        <Suspense><PriceTeaser /></Suspense>
+        {/* Not wrapped: it is async (it reads the live prices), and a boundary
+            around it would stream it in late and push the footer down. */}
+        <PriceTeaser />
         <Suspense><Faq /></Suspense>
         <Suspense><Cta /></Suspense>
       </main>

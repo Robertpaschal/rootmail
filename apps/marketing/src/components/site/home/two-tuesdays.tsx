@@ -56,7 +56,7 @@ export function TwoTuesdays() {
             </ol>
           </div>
 
-          <div className="rounded-[1.75rem] bg-card p-6 text-foreground shadow-e3 sm:p-8">
+          <div className="rounded-[1.75rem] bg-card p-6 text-foreground shadow-[0_0_80px_-12px_hsl(var(--brass)/0.45)] ring-1 ring-brass/40 sm:p-8">
             <p className="text-sm font-semibold">With rootmail</p>
             <p className="mt-4 flex items-baseline gap-3">
               <span className="display-num text-7xl leading-none">{OURS.length}</span>

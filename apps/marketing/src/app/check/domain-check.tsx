@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Fact, Line, Metric } from "@rootmail/design";
 import { checkDomains } from "./actions";
 import {
@@ -59,6 +59,18 @@ export function DomainCheck() {
   const clientValue =
     done?.[1]?.result.domain ?? (state.kind === "error" ? raw.client : undefined);
 
+  // Arriving from the homepage with ?domain=…: fill the box and put focus on
+  // the button, so one press runs the check. Nothing is looked up until then.
+  const domainInput = useRef<HTMLInputElement>(null);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const d = new URLSearchParams(window.location.search).get("domain");
+    if (d && domainInput.current && !domainInput.current.value) {
+      domainInput.current.value = d.slice(0, 253);
+      submitButton.current?.focus();
+    }
+  }, []);
+
   return (
     <div className="flex flex-col gap-10">
       <form action={formAction} className="flex flex-col gap-4">
@@ -68,6 +80,7 @@ export function DomainCheck() {
               Your domain
             </label>
             <input
+              ref={domainInput}
               id="check-domain"
               name="domain"
               type="text"
@@ -82,6 +95,7 @@ export function DomainCheck() {
             />
           </div>
           <button
+            ref={submitButton}
             type="submit"
             className="h-11 shrink-0 rounded-sm bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors duration-interaction ease-interaction hover:opacity-90 disabled:opacity-70"
             disabled={pending}

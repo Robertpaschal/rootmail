@@ -13,7 +13,7 @@ export function ProofBand() {
       <div className="container grid gap-12 py-16 md:py-24 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center lg:gap-16">
         <blockquote className="text-[clamp(1.6rem,3vw,2.6rem)] font-semibold leading-[1.3] tracking-[-0.025em]">
           If the provider told us, we say{" "}
-          <span className="inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-witnessed-tint px-2.5 py-0.5 align-middle text-[0.7em] text-witnessed">
+          <span className="inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-[hsl(152_45%_22%)] px-2.5 py-0.5 align-middle text-[0.7em] text-[hsl(150_60%_86%)]">
             <Check className="size-[0.9em]" aria-hidden="true" /> confirmed
           </span>
           . If we&apos;re guessing, we say{" "}
