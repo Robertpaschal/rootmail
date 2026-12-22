@@ -39,8 +39,7 @@
   /* Figures. The display face at size, with lining tabular digits so columns
      align and nothing jitters between renders. */
   .display-num {
-    font-family: var(--font-display);
-    font-variation-settings: var(--display-vf-num);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: -0.02em;
   }
@@ -71,32 +70,33 @@
 
 @layer components {
   /* ---- Display type -------------------------------------------------
-     Weight 510, leading at or below 1.0, tracking as a ratio of the size.
+     Instrument Serif at 400 (its only weight), leading at 1.0, light tracking.
+     Sized up from the Fraunces scale: it is narrower, with a smaller x-height.
      Presence comes from SIZE and TIGHTNESS, never from weight — a witness
      giving an account does not raise its voice, so nothing here is 700. */
   .display-xl {
     font-family: var(--font-display);
     font-variation-settings: var(--display-vf);
-    font-size: clamp(2.25rem, 5.6vw, 4.25rem);
-    line-height: 0.95;
+    font-size: clamp(2.5rem, 6.4vw, 4.75rem);
+    line-height: 1;
     letter-spacing: var(--track-display);
-    font-weight: 600;
+    font-weight: 400;
   }
   .display-l {
     font-family: var(--font-display);
     font-variation-settings: var(--display-vf);
-    font-size: clamp(1.875rem, 3.6vw, 3rem);
+    font-size: clamp(2.125rem, 4.2vw, 3.5rem);
     line-height: 1;
     letter-spacing: var(--track-display);
-    font-weight: 600;
+    font-weight: 400;
   }
   .display-m {
     font-family: var(--font-display);
     font-variation-settings: var(--display-vf);
-    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    font-size: clamp(1.75rem, 2.8vw, 2.375rem);
     line-height: 1.05;
     letter-spacing: -0.02em;
-    font-weight: 600;
+    font-weight: 400;
   }
   .display-s {
     font-size: 1.125rem;

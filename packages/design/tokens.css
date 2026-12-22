@@ -36,9 +36,9 @@
 
 :root {
   /* ---- Type: THREE roles, not two ------------------------------------ */
-  /* §12: display carries public narrative headlines; sans carries UI and
-     console figures. Neither role is squeezed into a recorded-value mono. */
-  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  /* §13: display carries public narrative headlines only; sans carries UI and
+     every figure. Neither role is squeezed into a recorded-value mono. */
+  --font-display: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   /* Mono now marks ids, timestamps and sourcing lines only — still "this is a
@@ -46,12 +46,13 @@
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, "SF Mono",
     Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* Fraunces variable axes. WONK is the angled terminal that gives it warmth;
-     SOFT rounds the corners. Both dialled back for figures (see --display-vf-num). */
-  --display-vf: "opsz" 120, "SOFT" 24, "WONK" 1;
-  --display-vf-num: "opsz" 144, "SOFT" 20, "WONK" 0;
+  /* Instrument Serif is a static face (one weight, roman and italic), so there
+     are no axes to set. Kept as tokens so nothing that reads them breaks. */
+  --display-vf: normal;
+  --display-vf-num: normal;
 
-  --track-display: -0.028em;
+  /* Instrument Serif is already narrow, so display tracking is light. */
+  --track-display: -0.012em;
   --track-heading: -0.02em;
   --track-body: -0.008em;
 
@@ -356,4 +357,13 @@ time,
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* The display face has one weight. Never let a browser fake a bolder one from
+   it: a `font-semibold` that reaches a headline renders at 400 instead. */
+.font-display,
+.display-xl,
+.display-l,
+.display-m {
+  font-synthesis-weight: none;
 }

@@ -6,20 +6,21 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { MotionPreferences } from "@/components/app/motion";
 
-// §12: Manrope carries UI and console figures; Fraunces keeps the public
-// narrative voice. JetBrains Mono marks ids, timestamps and recorded values.
+// §13: Manrope carries UI and every figure; Instrument Serif keeps the public
+// narrative headlines. JetBrains Mono marks ids, timestamps and recorded values.
 // See docs/design/00-PHILOSOPHY.md for the owner-approved type roles.
 // Self-hosted copies of the Google Fonts files (see src/fonts/README.md).
 // next/font/local loads and preloads the latin subset; ../fonts/fonts.css adds
 // the other subsets and the metric-adjusted fallbacks named in `fallback`.
 // next/font needs literal options, so the latin unicode-range is repeated.
 const display = localFont({
-  src: "../fonts/Fraunces-latin.woff2",
-  weight: "100 900",
-  style: "normal",
-  variable: "--font-fraunces",
+  src: [
+    { path: "../fonts/InstrumentSerif-latin-normal.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/InstrumentSerif-latin-italic.woff2", weight: "400", style: "italic" },
+  ],
+  variable: "--font-instrument-serif",
   display: "swap",
-  fallback: ["rootmail Fraunces Subsets", "rootmail Fraunces Fallback"],
+  fallback: ["rootmail Instrument Serif Subsets", "rootmail Instrument Serif Fallback"],
   adjustFontFallback: false,
   declarations: [
     {

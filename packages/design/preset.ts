@@ -22,8 +22,8 @@ export const rootmailPreset = {
       fontFamily: {
         sans: ["var(--font-sans)"],
         mono: ["var(--font-mono)"],
-        /* Headlines and figures. Pair with `font-variation-settings` via the
-           `.display` / `.display-num` utilities so the Fraunces axes apply. */
+        /* Public narrative headlines (Instrument Serif, 400 only). Figures use
+           the sans: see `.display-num`. */
         display: ["var(--font-display)"],
       },
       colors: {
