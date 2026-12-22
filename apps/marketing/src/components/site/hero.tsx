@@ -193,7 +193,7 @@ export function Hero() {
                 the page. */}
             <p className="eyebrow mb-6">Business email, accounted for</p>
             <h1 className="display-xl text-balance">
-              Send your business&apos;s email, <em>and know what happened to every one.</em>
+              Send your business&apos;s email, and know what happened to <em>every one.</em>
             </h1>
 
             <p className="lead mt-6 max-w-md text-ink-muted">

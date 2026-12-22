@@ -622,11 +622,11 @@
        bar — see `nav-island.tsx`. `--card` is the fallback because it is what
        the first section paints on most pages, so a browser that never runs the
        script still lands on the right colour nearly everywhere. */
-    background-color: hsl(var(--paper-raised) / 0.72);
+    /* At rest the island is solid (no blur to paint on every scroll frame);
+       it turns to glass only once it is floating over content. */
+    background-color: hsl(var(--paper-raised));
     border: 1px solid hsl(var(--rule) / 0.8);
     box-shadow: var(--elev-1);
-    backdrop-filter: blur(18px) saturate(1.6);
-    -webkit-backdrop-filter: blur(18px) saturate(1.6);
     transition:
       background-color var(--t-interaction) var(--ease-interaction),
       border-color var(--t-interaction) var(--ease-interaction),

@@ -67,7 +67,7 @@
      does not raise its voice, so nothing here is 700. */
   .display-xl {
     font-family: var(--font-display);
-    font-size: clamp(2.6rem, 6.2vw, 5.25rem);
+    font-size: clamp(2.5rem, 5.6vw, 4.75rem);
     line-height: 1.0;
     letter-spacing: -0.042em;
     font-weight: 600;
@@ -690,11 +690,11 @@
        bar — see `nav-island.tsx`. `--card` is the fallback because it is what
        the first section paints on most pages, so a browser that never runs the
        script still lands on the right colour nearly everywhere. */
-    background-color: hsl(var(--paper-raised) / 0.72);
+    /* At rest the island is solid (no blur to paint on every scroll frame);
+       it turns to glass only once it is floating over content. */
+    background-color: hsl(var(--paper-raised));
     border: 1px solid hsl(var(--rule) / 0.8);
     box-shadow: var(--elev-1);
-    backdrop-filter: blur(18px) saturate(1.6);
-    -webkit-backdrop-filter: blur(18px) saturate(1.6);
     transition:
       background-color var(--t-interaction) var(--ease-interaction),
       border-color var(--t-interaction) var(--ease-interaction),
@@ -919,7 +919,9 @@
       simply renders the resting state, which is the finished state.
    ────────────────────────────────────────────────────────────────────────── */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  /* §14 budget: scroll-driven ambience is a tablet-and-up treat; phones skip
+     the per-section timelines, which cost main-thread time on slow CPUs. */
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
     .settle {
       animation: slab-settle linear both;
       animation-timeline: view();
@@ -984,7 +986,9 @@
    `@supports`. An element that never animates is 14px low and fully readable,
    which is the only bar this has to clear. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  /* §14 budget: scroll-driven ambience is a tablet-and-up treat; phones skip
+     the per-section timelines, which cost main-thread time on slow CPUs. */
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
     .rise {
       animation: rise linear both;
       animation-timeline: view();
@@ -2054,7 +2058,9 @@
 }
 
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  /* §14 budget: scroll-driven ambience is a tablet-and-up treat; phones skip
+     the per-section timelines, which cost main-thread time on slow CPUs. */
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
     .cta-wash {
       animation: cta-wash-drift linear both;
       animation-timeline: view();
@@ -2109,7 +2115,9 @@
    Scroll-driven, transform-only, `@supports`-gated: worst case the figure is
    fourteen pixels low and completely readable. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  /* §14 budget: scroll-driven ambience is a tablet-and-up treat; phones skip
+     the per-section timelines, which cost main-thread time on slow CPUs. */
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
     .figure-rise {
       animation: figure-rise linear both;
       animation-timeline: view();
