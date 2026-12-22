@@ -64,7 +64,7 @@ const groups = {
   admin: {
     base: process.env.ADMIN_URL,
     staff: true,
-    routes: ["/", "/orgs", "/messages", "/leads", "/support", "/analytics", "/staff", "/pricing", "/content"],
+    routes: ["/", "/orgs", "/leads", "/support", "/analytics", "/staff", "/pricing", "/content"],
   },
 };
 
