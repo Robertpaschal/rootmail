@@ -9,6 +9,7 @@ import {
   generateTotpSecret,
   hashPassword,
   newId,
+  openTryEnabled,
   sendSystemEmail,
   sha256Hex,
   signMfaChallenge,
@@ -169,15 +170,23 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     // a failed signup after this point costs a seat — the safe direction. The
     // message never distinguishes expired from used-up from never-existed; that
     // difference only helps someone guessing at codes.
+    //
+    // Open try-out (OPEN_TRY) keeps the code meaningful without making it the
+    // door: a valid code still makes a beta tester, and no code makes an
+    // ordinary account whose own-route sending stays capped while we are
+    // sandboxed (packages/core/src/open-try.ts). An expired or used-up code
+    // is not refused either: the people most likely to arrive with an old code
+    // are the ones we invited and lost, and turning them away a second time is
+    // the failure this switch exists to fix.
     let betaInviteId: string | null = null;
     if (betaInviteRequired()) {
       const invite = body.invite_code ? await redeemBetaInvite(body.invite_code) : null;
-      if (!invite) {
+      if (!invite && !openTryEnabled()) {
         throw Errors.forbidden(
           "rootmail is in closed beta. You'll need an invite code to create an account.",
         );
       }
-      betaInviteId = invite.id;
+      betaInviteId = invite?.id ?? null;
     }
 
     const account = await provisionAccount({
@@ -297,12 +306,14 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       const [known] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
       if (!known) {
         const invite = body.invite_code ? await redeemBetaInvite(body.invite_code) : null;
-        if (!invite) {
+        // Same rule as the password form: with open try-out on, no code (or
+        // a stale one) makes an ordinary capped account instead of a refusal.
+        if (!invite && !openTryEnabled()) {
           throw Errors.forbidden(
             "rootmail is in closed beta. You'll need an invite code to create an account — ask for one at rootmail.io/beta, then sign up with it.",
           );
         }
-        betaInviteId = invite.id;
+        betaInviteId = invite?.id ?? null;
       }
     }
 

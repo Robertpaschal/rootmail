@@ -248,3 +248,16 @@ reasoning for each rule is in it.
 | `docs/deploy-runbook.md` | hosts, commands, and the two traps that have bitten |
 | `docs/COLLAB.md` | channel to the positioning agent — append when you change what we can honestly claim |
 | `ROADMAP.md` | what is built and what is next |
+
+## Open try-out (`OPEN_TRY`, off by default)
+
+`OPEN_TRY=true` lets anyone create an account without an invite code while
+`BETA_INVITE_REQUIRED` stays on. A codeless (or stale-code) account is an
+ordinary account, not a beta tester. While our SES account is sandboxed its
+own-route sends are held to `OPEN_TRY_DAILY_SEND_CAP` (default 3) per wing per
+day, at the same three call sites as the beta cap (API transactional, API
+marketing, worker `dailyCapOverride`). The Sandbox workspace's test recipients
+work at once; an active own provider (BYO) lifts the cap, as it does for
+testers. `/v1/beta/status` reports `open_try`. To route the marketing site's
+"Start free" buttons to signup, also build marketing with
+`NEXT_PUBLIC_BETA_CLOSED=false`. See `packages/core/src/open-try.ts`.

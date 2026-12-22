@@ -422,6 +422,19 @@ Gotchas learned building it:
   two consoles were near-indistinguishable, in exactly the case that matters.
   It now has one dark ground and its (now meaningless) theme toggle is gone.
 
+## Open try-out (`OPEN_TRY`, off by default)
+
+`OPEN_TRY=true` lets anyone create an account without an invite code while
+`BETA_INVITE_REQUIRED` stays on. A codeless (or stale-code) account is an
+ordinary account, not a beta tester. While our SES account is sandboxed its
+own-route sends are held to `OPEN_TRY_DAILY_SEND_CAP` (default 3) per wing per
+day, at the same three call sites as the beta cap (API transactional, API
+marketing, worker `dailyCapOverride`). The Sandbox workspace's test recipients
+work at once; an active own provider (BYO) lifts the cap, as it does for
+testers. `/v1/beta/status` reports `open_try`. To route the marketing site's
+"Start free" buttons to signup, also build marketing with
+`NEXT_PUBLIC_BETA_CLOSED=false`. See `packages/core/src/open-try.ts`.
+
 ## Conventions
 - Public ids are prefixed: `newId("message")` → `msg_…` (`packages/core/src/ids.ts`).
 - API keys: `rm_live_…` / `rm_test_…`; only the SHA-256 hash is stored. **Signup mints no

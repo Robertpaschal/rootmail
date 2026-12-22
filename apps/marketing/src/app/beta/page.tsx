@@ -154,7 +154,11 @@ export default async function BetaPage() {
         {/* ── B3 · one ruled row ─────────────────────────────────────────── */}
         <section className="container py-12 md:py-16">
           <p className="border-y border-rule py-6 text-[0.9375rem] text-ink-muted">
-            Already have an invite code?{" "}
+            {/* With open try-out on, the code is no longer the door: say so
+                here, where someone who came to ask for one is already looking. */}
+            {beta.openTry
+              ? "You don't need an invite code to try rootmail. A beta seat adds a bigger daily sending allowance on our route."
+              : "Already have an invite code?"}{" "}
             <a
               href="https://app.rootmail.io/signup"
               className="font-medium text-brass-text underline underline-offset-4"
