@@ -658,3 +658,33 @@ This supersedes the font assignments in §10 and §12:
 The swap lives in `packages/design/tokens.css` (`--font-display`) and each
 app's `layout.tsx` and `src/fonts/`. Nothing about navigation, page structure or
 controls changed.
+
+## 14. Tried, not described (owner request, December 2026)
+
+The owner asked for a thorough overhaul of every surface for phone, tablet and
+desktop, at the polish of products like Wispr Flow, with an experience that
+lets people understand Rootmail by using it. This supersedes the type and
+colour assignments in §10, §12 and §13. `07-REDESIGN.md` records the audit and
+what was borrowed.
+
+- **Type.** **Geist** (SIL OFL 1.1, self-hosted, variable 100 to 900, latin and
+  latin-ext) carries headlines at 600, UI text and every figure.
+  **Instrument Serif italic** appears only as a short accent inside a headline
+  (`h1 em`, `h2 em`, `.accent`). **Geist Mono** sets ids, timestamps and
+  recorded values. Manrope, JetBrains Mono and Instrument Serif roman are gone.
+- **Colour.** Warm white canvas and white cards in light; warm charcoal in dark.
+  Near-black ink, brass for the brand, links and focus, a soft sage as the
+  second tint, and warm ink as the one dark band (the `--plum` tokens keep their
+  name and now hold warm ink). State colours keep their meaning.
+- **Controls.** Primary buttons are ink pills (cream on dark) with an arrow in
+  a disc where they lead somewhere; secondary is an outlined pill. Inputs are
+  rounded with a brass focus ring. Cards lift on hover and press in on click.
+- **Pages show the product working.** The homepage hero is a sandbox you press,
+  sentences carry tappable chips, and backgrounds carry depth (dots, warm light,
+  floating tiles). Nothing claims a capability that is not built, and nothing
+  waits on animation to be readable.
+- **Budget.** Mobile Lighthouse 90+ on the homepage, pricing and sign-in, CLS
+  under 0.05. Off-screen sections use `content-visibility: auto`.
+
+The dashboard's information architecture and the four-state line are untouched
+by this section.

@@ -13,7 +13,7 @@ export function Greeting({ name }: { name: string }) {
   }, []);
   return (
     <>
-      {hi}, {name}
+      {hi}, <em className="accent">{name}.</em>
     </>
   );
 }

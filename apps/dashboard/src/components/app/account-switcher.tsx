@@ -99,7 +99,7 @@ export function AccountSwitcher({ view }: { view: AccountsView }) {
       {open ? (
         <div
           role="menu"
-          className="ui-menu-enter absolute left-4 right-4 top-full z-50 mt-1.5 w-auto overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg sm:left-auto sm:right-0 sm:w-[19rem]"
+          className="phone-sheet ui-menu-enter absolute left-4 right-4 top-full z-50 mt-1.5 w-auto overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg sm:left-auto sm:right-0 sm:w-[19rem]"
         >
           {/* Who you are right now, and where inside that account you are. */}
           <div className="flex items-center gap-3 border-b px-3 py-3">

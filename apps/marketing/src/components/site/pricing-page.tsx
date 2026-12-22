@@ -1,4 +1,23 @@
 import Link from "next/link";
+import {
+  Building2,
+  Check,
+  CreditCard,
+  FileCheck2,
+  Globe2,
+  Infinity as InfinityIcon,
+  KeyRound,
+  LayoutGrid,
+  ListPlus,
+  PauseCircle,
+  Plus,
+  Server,
+  ShieldCheck,
+  Sparkles,
+  UserPlus,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PublicPricing } from "@/lib/pricing";
@@ -84,17 +103,28 @@ const edges = [
 /* ═══ P1 · the claim, on the bare page ground ══════════════════════════════ */
 export function PricingClaim() {
   return (
-    <section className="container py-14 md:py-24">
-      <Reveal className="max-w-3xl">
-        <h1 className="display-xl text-balance">You pay for volume, not for permission.</h1>
-        <p className="lead mt-6 max-w-xl text-ink-muted">
-          The calculators below run the same maths the product bills on, against the live catalog. A
-          number here and a number at checkout cannot disagree.
-        </p>
-        <p className="mt-6 font-mono text-[12.5px] text-ink-muted" data-fact>
-          two wings · two bills · either one can be $0
-        </p>
-      </Reveal>
+    <section className="relative isolate overflow-hidden">
+      <div aria-hidden className="bg-dots pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(70%_70%_at_50%_30%,black,transparent)]" />
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 -z-10 h-72 w-[42rem] -translate-x-1/2 rounded-full bg-brass/20 blur-3xl" />
+      <div className="container py-14 text-center md:py-24">
+        <Reveal className="mx-auto max-w-3xl">
+          <h1 className="display-xl text-balance">
+            You pay for volume, <em>never for features.</em>
+          </h1>
+          <p className="lead mx-auto mt-6 max-w-xl text-ink-muted">
+            Drag the numbers below to your size. They run the same sums checkout bills on, against the
+            live price list, so the two can&apos;t disagree.
+          </p>
+          <ul className="mt-7 flex flex-wrap justify-center gap-2 text-sm">
+            {["Free to start", "No card", "Either meter can be $0"].map((t) => (
+              <li key={t} className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-card px-3 py-1">
+                <Check className="h-3.5 w-3.5 text-witnessed" aria-hidden />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+      </div>
     </section>
   );
 }
@@ -105,9 +135,9 @@ export function PricingMeters({ pricing }: { pricing: PublicPricing }) {
     <section id="pricing" className="slab settle lit lit-edge">
       <div className="container py-14 md:py-20">
         <Reveal inView className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
-          <h2 className="display-m text-balance">Size it yourself.</h2>
-          <p className="font-mono text-[12.5px] text-ink-muted" data-fact>
-            live catalog · sale prices included
+          <h2 className="display-m text-balance">Size it <em>yourself.</em></h2>
+          <p className="text-sm text-ink-muted" data-fact>
+            Live prices, sales included
           </p>
         </Reveal>
 
@@ -151,21 +181,30 @@ export function PricingMeters({ pricing }: { pricing: PublicPricing }) {
 export function PricingFloor({ pricing }: { pricing: PublicPricing }) {
   const tx = pricing.wings.transactional;
   const mk = pricing.wings.marketing;
+  const promises = [
+    { icon: InfinityIcon, title: "No expiry", text: `${num(tx.free_sends)} emails a month and ${num(mk.free_contacts)} contacts stay free for as long as you like.` },
+    { icon: PauseCircle, title: "Pauses at the limit", text: "Go past the free amount and sending waits for you. It doesn't quietly start billing." },
+    { icon: CreditCard, title: "Never charges by itself", text: "You start paying only when you choose a plan. No card is asked for to begin." },
+  ];
   return (
     <section className="slab settle">
-      <div className="container max-w-3xl py-14 md:py-20">
-        <Reveal inView>
-          <h2 className="display-l text-balance">The free tier is not a trial.</h2>
-          <p className="mt-6 font-mono text-[12.5px] text-ink-muted" data-fact>
-            transactional · {num(tx.free_sends)} sends/mo · free · no expiry
-          </p>
-          <p className="mt-1.5 font-mono text-[12.5px] text-ink-muted" data-fact>
-            marketing · {num(mk.free_contacts)} contacts · free · no expiry
-          </p>
-          <p className="mt-1.5 font-mono text-[12.5px] text-ink-muted" data-fact>
-            both · pause at the cap · never auto-charge
-          </p>
+      <div className="container py-14 md:py-20">
+        <Reveal inView className="mx-auto max-w-2xl text-center">
+          <h2 className="display-l text-balance">The free tier is <em>not a trial.</em></h2>
         </Reveal>
+        <div className="mx-auto mt-10 grid max-w-5xl gap-4 md:grid-cols-3">
+          {promises.map(({ icon: Icon, title, text }, i) => (
+            <Reveal key={title} inView delay={0.05 * i}>
+              <div className="lift h-full rounded-3xl bg-card p-6 shadow-e1">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brass-tint text-brass-text">
+                  <Icon className="h-5 w-5" aria-hidden />
+                </span>
+                <h3 className="mt-5 font-semibold">{title}</h3>
+                <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-muted">{text}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -232,55 +271,69 @@ export function PricingIncluded() {
    which is a wall of text with hairlines in it. The price is the thing a
    reader is here for, so it is set as a FIGURE in the display face at the foot
    of each cell rather than as another line of small mono. */
+const ADDON_ICONS: Record<string, LucideIcon> = {
+  extra_seat: UserPlus,
+  workspace_pack: LayoutGrid,
+  ai_credit_pack: Sparkles,
+  subtenant_pack: Building2,
+  dedicated_ip: Server,
+  custom_roles: KeyRound,
+  sso_scim: ShieldCheck,
+  proof_exports: FileCheck2,
+  contact_pack: Users,
+  audience_pack: ListPlus,
+  data_residency: Globe2,
+};
+
 export function PricingAddons({ pricing }: { pricing: PublicPricing }) {
   const { addons } = pricing;
   return (
     <section className="slab settle">
-      <div className="container max-w-5xl py-16 md:py-24">
-        <Reveal
-          inView
-          className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 border-b border-rule pb-3 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted"
-        >
-          <span>add-ons · priced per one</span>
-          <span data-fact>no plan required · buy one on its own</span>
+      <div className="container max-w-6xl py-16 md:py-24">
+        <Reveal inView className="mx-auto max-w-2xl text-center">
+          <h2 className="display-l text-balance">
+            Add what you need, <em>one at a time.</em>
+          </h2>
+          <p className="lead mt-4 text-ink-muted" data-fact>
+            No plan required. Buying one never changes the bill you already have.
+          </p>
         </Reveal>
 
-        <Reveal inView delay={0.05} className="mt-8 grid gap-x-12 sm:grid-cols-2">
-          {addons.map((a) => {
-            const onSale = a.sale_price != null;
-            const price = `$${onSale ? a.sale_price : a.unit_amount}`;
-            return (
-              <div
-                key={a.id}
-                className="flex min-h-[12rem] flex-col border-b border-rule py-8"
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="display-s">{a.name}</p>
-                  {onSale ? (
-                    <span className="shrink-0 font-mono text-[12px] text-acted" data-fact>
-                      {a.sale_percent_off}% off
+        <Reveal inView delay={0.05} className="mt-10">
+          <div className="grid gap-3 rounded-[2rem] bg-well p-3 shadow-well sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
+            {addons.map((a) => {
+              const onSale = a.sale_price != null;
+              const price = `$${onSale ? a.sale_price : a.unit_amount}`;
+              const Icon = ADDON_ICONS[a.id] ?? Plus;
+              return (
+                <div key={a.id} className="lift group flex h-full flex-col rounded-2xl bg-card p-5 shadow-e1">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-brass-tint text-brass-text transition-transform duration-interaction group-hover:-rotate-6">
+                      <Icon className="h-5 w-5" aria-hidden />
                     </span>
-                  ) : null}
+                    {onSale ? (
+                      <span className="rounded-full bg-acted-tint px-2 py-0.5 font-mono text-[12px] text-acted" data-fact>
+                        {a.sale_percent_off}% off
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-4 font-semibold">{a.name}</p>
+                  <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-muted">{a.description}</p>
+                  <p className="mt-4 flex items-baseline gap-2 border-t border-rule pt-3">
+                    <span className="display-num text-2xl font-semibold leading-none" data-fact>
+                      {price}
+                    </span>
+                    {onSale ? (
+                      <span className="font-mono text-[12.5px] text-ink-muted line-through">${a.unit_amount}</span>
+                    ) : null}
+                    <span className="text-[12.5px] text-ink-muted" data-fact>
+                      a month per {a.unit}
+                    </span>
+                  </p>
                 </div>
-                <p className="mt-2 flex-1 text-[0.9375rem] leading-relaxed text-ink-muted">
-                  {a.description}
-                </p>
-                <p className="mt-4 flex items-baseline gap-2">
-                  <span className="display-num text-2xl font-semibold leading-none" data-fact>
-                    {price}
-                  </span>
-                  {onSale ? (
-                    <span className="font-mono text-[12.5px] text-ink-muted line-through">
-                      ${a.unit_amount}
-                    </span>
-                  ) : null}
-                  <span className="font-mono text-[12.5px] text-ink-muted" data-fact>
-                    /mo per {a.unit}
-                  </span>
-                </p>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </Reveal>
       </div>
     </section>
@@ -327,11 +380,9 @@ export function PricingEdges() {
 /* ═══ P7 · back on the bare ground ═════════════════════════════════════════ */
 export function PricingClose() {
   return (
-    <section className="container flex flex-col items-start gap-6 py-16 md:py-24">
-      <h2 className="display-l max-w-2xl text-balance">Start on the free tier. Both of them.</h2>
-      <p className="font-mono text-[12.5px] text-ink-muted" data-fact>
-        no card · no sales call · both wings free to start
-      </p>
+    <section className="container flex flex-col items-center gap-6 py-16 text-center md:py-24">
+      <h2 className="display-l max-w-2xl text-balance">Start free. <em>Both meters.</em></h2>
+      <p className="text-ink-muted">No card and no sales call.</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         <CtaButton label="Start free" size="lg" arrow />
         <Link

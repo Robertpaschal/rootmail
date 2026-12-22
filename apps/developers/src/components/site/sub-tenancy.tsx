@@ -270,7 +270,8 @@ export function SubTenancy() {
               <Beat n="03" note={`${branch.domain} · its own key, its own score`}>
                 and then they are their own sender
               </Beat>
-              <dl className="ruled mt-2 rounded-lg bg-well px-3 shadow-well">
+              <div className="ruled mt-2 rounded-lg bg-well px-3 shadow-well">
+                <dl className="ruled">
                 <div className="flex gap-3 py-2 font-mono text-[12.5px]">
                   <dt className="w-16 shrink-0 text-ink-muted">From</dt>
                   <dd className="min-w-0 break-all" data-fact>
@@ -283,6 +284,7 @@ export function SubTenancy() {
                     rootmail._domainkey.{branch.domain}
                   </dd>
                 </div>
+                </dl>
                 <div className="flex flex-wrap items-end gap-x-8 gap-y-4 py-3">
                   <Metric
                     value={branch.bounce}
@@ -301,8 +303,8 @@ export function SubTenancy() {
                     size="sm"
                   />
                   <div className="min-w-0 pb-1">
-                    <dt className="sr-only">Sending</dt>
-                    <dd
+                    <p className="sr-only">Sending</p>
+                    <p
                       className={
                         branch.throttled
                           ? "font-mono text-[12.5px] text-acted"
@@ -311,10 +313,10 @@ export function SubTenancy() {
                       data-fact
                     >
                       {branch.sending}
-                    </dd>
+                    </p>
                   </div>
                 </div>
-              </dl>
+              </div>
             </div>
           </div>
         </div>

@@ -98,7 +98,7 @@ export function ClientSwitcher({
       {open ? (
         <div
           role="menu"
-          className="ui-menu-enter absolute left-4 right-4 top-full z-50 mt-1.5 w-auto overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg sm:left-auto sm:right-0 sm:w-72"
+          className="phone-sheet ui-menu-enter absolute left-4 right-4 top-full z-50 mt-1.5 w-auto overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg sm:left-auto sm:right-0 sm:w-72"
         >
           <div className="px-3 py-2 text-[12.5px] font-medium uppercase tracking-wide text-muted-foreground">
             View as

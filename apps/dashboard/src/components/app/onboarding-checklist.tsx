@@ -150,7 +150,7 @@ export async function OnboardingChecklist() {
     },
     {
       done: replyDecided,
-      label: "Set up your Replies inbox",
+      label: "Choose where replies arrive",
       desc: "Choose whether replies arrive here or in your own mailbox.",
       href: "/inbox",
       minutes: 1,
@@ -164,16 +164,44 @@ export async function OnboardingChecklist() {
   const donePct = Math.round((doneCount / steps.length) * 100);
 
   return (
-    <Card className="mb-6 border-primary/30 bg-primary/5">
-      <CardHeader className="space-y-3 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-lg">Finish setting up rootmail</CardTitle>
-          <span className="text-sm text-muted-foreground">
-            {doneCount}/{steps.length} done · about {minutesLeft} min left
-          </span>
-        </div>
-        <div role="progressbar" aria-label="Account setup" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount} aria-valuetext={`${doneCount} of ${steps.length} steps complete`} className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
-          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${donePct}%` }} />
+    <Card className="relative mb-6 overflow-hidden border-transparent bg-card shadow-e2">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-brass/15 blur-3xl" />
+      <CardHeader className="relative p-5 sm:p-6">
+        <div className="flex items-center gap-4">
+          {/* A ring that fills as steps are done. */}
+          <div
+            role="progressbar"
+            aria-label="Account setup"
+            aria-valuemin={0}
+            aria-valuemax={steps.length}
+            aria-valuenow={doneCount}
+            aria-valuetext={`${doneCount} of ${steps.length} steps complete`}
+            className="relative grid size-16 shrink-0 place-items-center"
+          >
+            <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden="true">
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="hsl(var(--secondary))" strokeWidth="3.5" />
+              <circle
+                cx="18"
+                cy="18"
+                r="15.5"
+                fill="none"
+                stroke="hsl(var(--brass))"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeDasharray={`${(donePct / 100) * 97.4} 97.4`}
+                className="transition-[stroke-dasharray] duration-narrative ease-narrative"
+              />
+            </svg>
+            <span className="text-sm font-semibold tabular-nums">
+              {doneCount}/{steps.length}
+            </span>
+          </div>
+          <div className="min-w-0">
+            <CardTitle className="text-xl tracking-heading">Finish setting up rootmail</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {doneCount} of {steps.length} done, about {minutesLeft} minutes left.
+            </p>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4 px-5 pb-5 sm:px-6 sm:pb-6">
@@ -182,8 +210,8 @@ export async function OnboardingChecklist() {
           <div
             key={s.label}
             className={cn(
-              "flex items-start gap-3 rounded-lg border bg-background p-4",
-              !s.done && s.crucial && "border-acted/50 ring-1 ring-acted/20",
+              "group/step flex items-start gap-3 rounded-2xl border border-border/70 bg-background p-4 transition-[transform,box-shadow] duration-interaction hover:-translate-y-0.5 hover:shadow-e2",
+              !s.done && s.crucial && "border-acted/40 bg-acted-tint/40 ring-1 ring-acted/20",
             )}
           >
             {s.done ? (
@@ -220,9 +248,12 @@ export async function OnboardingChecklist() {
               <Link
                 href={s.href}
                 aria-label={`${s.crucial ? "Set up" : "Continue"}: ${s.label}`}
-                className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-medium text-brass-text hover:underline"
+                className={cn(
+                  "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors duration-interaction",
+                  s.crucial ? "bg-foreground text-background hover:bg-foreground/90" : "border border-border bg-card hover:border-foreground/30",
+                )}
               >
-                {s.crucial ? "Set up" : "Go"} <ArrowRight className="size-3" />
+                {s.crucial ? "Set up" : "Go"} <ArrowRight className="size-3.5 transition-transform duration-interaction group-hover/step:translate-x-0.5" />
               </Link>
             ) : null}
           </div>

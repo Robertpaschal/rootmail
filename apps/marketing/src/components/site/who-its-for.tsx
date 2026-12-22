@@ -154,7 +154,7 @@ export function WhoItsFor() {
         <div className="container text-center">
           <p className="deck-eyebrow">Who it&apos;s for</p>
           <h2 className="display-l mx-auto mt-4 max-w-3xl text-balance">
-            If your business reaches people by email, it fits.
+            If your business reaches people by email, <em>it fits.</em>
           </h2>
           {/* The owner, 2026-09-01, on the line this replaces — *"These six
               are the ones we built for first, and the reason is different in

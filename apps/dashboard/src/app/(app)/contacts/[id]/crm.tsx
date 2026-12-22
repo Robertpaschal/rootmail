@@ -478,11 +478,11 @@ export function ContactCrm({
           <div className="flex items-center gap-2">
             <Link
               href={`/messages/new?to=${encodeURIComponent(contact.email)}`}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
               <PenSquare className="size-3.5" /> Email them
             </Link>
-            <Link href="/inbox" className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent">
+            <Link href="/inbox" className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium hover:bg-accent">
               <CornerUpLeft className="size-3.5" /> Conversations
             </Link>
             <div className="relative">

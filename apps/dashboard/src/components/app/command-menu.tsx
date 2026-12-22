@@ -7,6 +7,11 @@ import { ArrowRight, Plus, Search } from "lucide-react";
 
 const OPEN_EVENT = "rootmail:open-command";
 
+/** Opens the command menu from anywhere (the phone tab bar's search button). */
+export function openCommandMenu() {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
 // Each entry carries keyword synonyms so search is forgiving (Spotlight-like):
 // typing "billing", "spf", or "domain" finds the right place even if the label
 // doesn't contain the word. `value` = label + keywords; children render the label.
@@ -19,14 +24,14 @@ interface Item {
 const SHARED: Item[] = [
   { label: "Messages", href: "/messages", kw: "home mail sends log history every email one-to-one transactional" },
   { label: "Settings", href: "/settings", kw: "account workspace preferences profile security" },
-  { label: "Overview", href: "/overview", kw: "setup checklist dashboard furniture" },
+  { label: "Home", href: "/overview", kw: "overview setup checklist dashboard start" },
   { label: "What changed", href: "/activity", kw: "activity interventions alerts reputation dns drift history" },
   { label: "Assistant", href: "/assistant", kw: "ai help chat copilot diagnose" },
 ];
 
 // Mirrors the sidebar's IA: one product fabric, grouped by what things are FOR.
 const EMAIL: Item[] = [
-  { label: "Replies", href: "/inbox", kw: "inbox conversations threads responses" },
+  { label: "Inbox", href: "/inbox", kw: "replies conversations threads responses" },
   { label: "Campaigns", href: "/campaigns", kw: "broadcast blast newsletter marketing" },
   { label: "Sequences", href: "/sequences", kw: "automation drip flow onboarding" },
   { label: "Audience — people", href: "/contacts", kw: "contacts people subscribers tags subsets" },

@@ -38,7 +38,7 @@ export default async function InboxPage() {
   return (
     <>
       <PageHeader
-        title="Replies"
+        title="Inbox"
         description="Every send opens a thread under its contact — one per subject, replies attached where they belong."
       />
       {failed ? (

@@ -147,9 +147,11 @@ export default function DevelopersHome() {
             Underneath, the call/response diptych is unchanged. It was already
             the right shape — the call on the left, the word back on the right,
             which is the headline read left to right. */}
-        <section className="container py-14 md:py-20">
+        <section className="relative isolate container py-14 md:py-20">
+          <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(70%_70%_at_30%_20%,black,transparent)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-0 -z-10 h-80 w-[40rem] rounded-full bg-brass/15 blur-3xl" />
           <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
-            <h1 className="display-xl text-balance">One call to send. One honest word back.</h1>
+            <h1 className="display-xl text-balance">One call to send. <em>One honest word back.</em></h1>
             <div className="lg:pb-1">
               <p className="lead text-ink-muted">
                 Send email, run campaigns, and receive replies through one API. Try a sandbox
@@ -187,7 +189,7 @@ export default function DevelopersHome() {
             <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
               <div className="lg:sticky lg:top-24 lg:self-start">
                 <h2 className="display-m text-balance">
-                  We record what we did, not only what happened.
+                  We record what we did, <em>not only what happened.</em>
                 </h2>
                 <p className="lead mt-4 text-ink-muted">
                   One append-only trail. Your customers&apos; throttles and DNS drift arrive on the
@@ -210,7 +212,7 @@ export default function DevelopersHome() {
                 the reader to look for a relationship the layout was not
                 drawing. The artifact draws it now: one key in at the top, one
                 message out at the bottom. */}
-            <h2 className="display-m max-w-2xl text-balance">The same key twice sends once.</h2>
+            <h2 className="display-m max-w-2xl text-balance">The same key twice <em>sends once.</em></h2>
             <p className="lead mt-4 max-w-xl text-ink-muted">
               One key. Two requests. One message — and a response header that names the replay.
             </p>
@@ -231,7 +233,7 @@ export default function DevelopersHome() {
           <div className="container py-14 md:py-24">
             <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
               <h2 className="display-m text-balance">
-                One integration. A branch for every customer you send for.
+                One integration. <em>A branch for every customer you send for.</em>
               </h2>
               <p className="text-sm text-ink-muted lg:pb-1">
                 Their domain, their DKIM key, their reputation — hanging off the one API key you
@@ -249,7 +251,7 @@ export default function DevelopersHome() {
             that fails on purpose, and it earns the size. */}
         <section id="proof" className="slab settle">
           <div className="container py-14 md:py-24">
-            <h2 className="display-l max-w-2xl text-balance">Sign it, verify it, then break it.</h2>
+            <h2 className="display-l max-w-2xl text-balance">Sign it, verify it, <em>then break it.</em></h2>
             <div className="mt-10">
               <Proof />
             </div>
@@ -419,7 +421,7 @@ export default function DevelopersHome() {
             {FREE_SENDS_A_DAY} a day, no card.{" "}
             <Link
               href="/docs/sandbox"
-              className="whitespace-nowrap text-brass-text underline-offset-4 transition-colors duration-interaction ease-interaction hover:underline"
+              className="whitespace-nowrap text-brass-text underline decoration-brass-text/40 underline-offset-4 transition-colors duration-interaction ease-interaction hover:decoration-brass-text"
             >
               Sandbox sends
             </Link>{" "}

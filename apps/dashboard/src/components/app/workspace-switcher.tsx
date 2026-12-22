@@ -171,7 +171,7 @@ export function WorkspaceSwitcher({
       {open ? (
         <div
           role="menu"
-          className="ui-menu-enter absolute left-4 right-4 top-full z-50 mt-1.5 w-auto overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg sm:left-0 sm:right-auto sm:w-64"
+          className="phone-sheet ui-menu-enter absolute left-4 right-4 top-full z-50 mt-1.5 w-auto overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg sm:left-0 sm:right-auto sm:w-64"
         >
           {inSandbox && firstLive ? (
             <button
@@ -308,7 +308,7 @@ export function WorkspaceSwitcher({
                     type="button"
                     disabled={pending || !name.trim()}
                     onClick={onCreate}
-                    className="inline-flex h-8 flex-1 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                    className="inline-flex h-8 flex-1 items-center justify-center rounded-full bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
                   >
                     {pending ? "Creating…" : "Create"}
                   </button>
@@ -320,7 +320,7 @@ export function WorkspaceSwitcher({
                       setName("");
                       setError(null);
                     }}
-                    className="inline-flex h-8 items-center justify-center rounded-md border px-3 text-xs font-medium transition-colors hover:bg-accent"
+                    className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium transition-colors hover:bg-accent"
                   >
                     Cancel
                   </button>

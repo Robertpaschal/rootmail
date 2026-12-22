@@ -368,7 +368,7 @@ export function TheBreak() {
           <div>
             <div className="lg:sticky lg:top-28">
               <h2 className="display-l text-balance">
-                When email stops working, nobody tells you.
+                When email stops working, <em>nobody tells you.</em>
               </h2>
               <p className="lead mt-6 max-w-md text-ink-muted">
                 It does not break. It quietly starts landing in spam folders, and you find out

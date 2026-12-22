@@ -25,12 +25,10 @@
   h1,
   h2 {
     font-family: var(--font-display);
-    /* Instrument Serif has one weight: 400, with faux bold switched off, so a
-       `font-semibold` on a heading can't squeeze it. */
-    font-weight: 400;
-    font-synthesis-weight: none;
+    /* §14: Geist at 600; an `<em>` inside is the italic serif accent. */
+    font-weight: 600;
     letter-spacing: var(--track-display);
-    line-height: 1.05;
+    line-height: 1.04;
   }
   h3 {
     letter-spacing: var(--track-heading);
@@ -58,7 +56,7 @@
        site is denser with figures than the marketing one — status codes,
        latencies, hashes, selectors — and the default `1` with its bottom serif
        sits badly beside a JetBrains Mono column. */
-    font-feature-settings: "cv01", "ss03";
+    /* Geist needs no feature overrides. */
   }
   body {
     @apply text-foreground;
@@ -66,7 +64,7 @@
     text-rendering: optimizeLegibility;
     /* THE GROUND THE SLABS SIT ON — a touch deeper than the card they carry,
        so the gutter between sections reads as space rather than as a gap. */
-    background-color: hsl(var(--paper-lift));
+    background-color: hsl(var(--background));
   }
 }
 
@@ -78,42 +76,57 @@
      giving an account does not raise its voice, so nothing here is 700. */
   .display-xl {
     font-family: var(--font-display);
-    font-variation-settings: var(--display-vf);
-    font-size: clamp(2.5rem, 6.4vw, 4.75rem);
-    line-height: 1;
-    letter-spacing: var(--track-display);
-    font-weight: 400;
+    font-size: clamp(2.6rem, 6.2vw, 5.25rem);
+    line-height: 1.0;
+    letter-spacing: -0.042em;
+    font-weight: 600;
   }
   .display-l {
     font-family: var(--font-display);
-    font-variation-settings: var(--display-vf);
     font-size: clamp(2.125rem, 4.2vw, 3.5rem);
-    line-height: 1;
-    letter-spacing: var(--track-display);
-    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.036em;
+    font-weight: 600;
   }
   .display-m {
     font-family: var(--font-display);
-    font-variation-settings: var(--display-vf);
-    font-size: clamp(1.75rem, 2.8vw, 2.375rem);
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-    font-weight: 400;
+    font-size: clamp(1.625rem, 2.6vw, 2.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.028em;
+    font-weight: 600;
   }
   /* Small headings read better in the sans: a narrow serif at 18px loses
      its shapes. */
   .display-s {
     font-family: var(--font-sans);
     font-size: 1.125rem;
-    line-height: 1.15;
-    letter-spacing: -0.017em;
+    line-height: 1.25;
+    letter-spacing: -0.016em;
     font-weight: 600;
   }
 
+    .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: hsl(var(--ink-muted));
+  }
+    .eyebrow::before {
+    content: "";
+    width: 1.5rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.6;
+  }
+
   .lead {
-    font-size: 1.0625rem;
-    line-height: 1.5;
-    letter-spacing: -0.011em;
+    font-size: 1.125rem;
+    line-height: 1.55;
+    letter-spacing: -0.008em;
   }
 
   /* ---- The inverted band --------------------------------------------
@@ -123,45 +136,54 @@
      knockout ring — which must use the ground token and never white — keeps
      working inside it. */
   .ground-ink {
-    --background: 30 18% 10%;
-    --foreground: 40 20% 97%;
-    --ink: 40 20% 97%;
-    --ink-muted: 36 10% 64%;
-    --rule: 30 8% 22%;
-    --line-dim: 30 8% 34%;
-    --paper-raised: 30 14% 14%;
-    --card: 30 14% 14%;
+    --background: var(--plum);
+    --well: 28 16% 10%;
+    --foreground: 40 30% 96%;
+    --ink: 40 30% 96%;
+    --ink-muted: 36 10% 72%;
+    --rule: 28 8% 26%;
+    --line-dim: 28 8% 40%;
+    --paper-raised: var(--plum-raised);
+    --card: var(--plum-raised);
     --card-foreground: var(--ink);
-    --muted: 30 12% 16%;
+    --muted: 28 9% 20%;
     --muted-foreground: var(--ink-muted);
-    --secondary: 30 12% 16%;
+    --secondary: 28 9% 20%;
     --secondary-foreground: var(--ink);
+    --accent: 28 9% 22%;
+    --accent-foreground: var(--ink);
+    --plate: 28 10% 22%;
+    --plate-rule: 28 8% 30%;
+    --plate-ink-muted: 36 10% 74%;
+    --plate-line-dim: 28 8% 44%;
+    --plate-elev: inset 0 1px 0 0 hsl(0 0% 100% / 0.06), 0 0 0 1px hsl(var(--plate-rule));
+    --plate-elev-open: inset 0 1px 0 0 hsl(0 0% 100% / 0.1),
+      0 24px 52px -24px hsl(0 0% 0% / 0.7), 0 0 0 1px hsl(var(--plate-rule));
+    --brass-text: 42 92% 68%;
+    --brass-tint: 38 40% 18%;
+    --brass-rule: 40 46% 40%;
     --border: var(--rule);
     --input: var(--rule);
-    --ring: var(--ink);
-    --primary: var(--ink);
-    --primary-foreground: 30 18% 10%;
-    --witnessed: 152 50% 52%;
-    --acted: 35 88% 60%;
-    --stopped: 2 75% 62%;
+    --ring: var(--brass-text);
+    --primary: 40 30% 96%;
+    --primary-foreground: var(--plum);
+    --elev-1: inset 0 1px 0 hsl(0 0% 100% / 0.05), 0 0 0 1px hsl(0 0% 100% / 0.07);
+    --elev-2: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 0 0 1px hsl(0 0% 100% / 0.08),
+              0 20px 44px -22px hsl(0 0% 0% / 0.6);
+    --elev-3: inset 0 1px 0 hsl(0 0% 100% / 0.09), 0 0 0 1px hsl(0 0% 100% / 0.09),
+              0 32px 68px -26px hsl(0 0% 0% / 0.7);
+    --elev-well: inset 0 1px 3px hsl(0 0% 0% / 0.4), 0 0 0 1px hsl(var(--rule));
+    --witnessed: 150 50% 60%;
+    --acted: 38 88% 64%;
+    --stopped: 6 80% 70%;
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
   }
   .dark .ground-ink {
-    --background: 40 20% 97%;
-    --foreground: 30 18% 11%;
-    --ink: 30 18% 11%;
-    --ink-muted: 30 8% 40%;
-    --rule: 36 12% 86%;
-    --line-dim: 36 10% 78%;
-    --paper-raised: 40 30% 99%;
-    --card: 40 30% 99%;
-    --muted: 40 14% 93%;
-    --secondary: 40 14% 93%;
-    --primary-foreground: 40 30% 99%;
-    --witnessed: 152 55% 34%;
-    --acted: 35 90% 45%;
-    --stopped: 2 70% 45%;
+    --background: 28 12% 10%;
+    --card: 28 9% 15%;
+    --paper-raised: 28 9% 15%;
+    --well: 28 14% 6%;
   }
 }
 
@@ -207,15 +229,7 @@
   body .ground-ink .text-stopped {
     color: hsl(2 82% 70%);
   }
-  .dark body .ground-ink .text-witnessed {
-    color: hsl(152 58% 26%);
-  }
-  .dark body .ground-ink .text-acted {
-    color: hsl(35 96% 27%);
-  }
-  .dark body .ground-ink .text-stopped {
-    color: hsl(2 76% 39%);
-  }
+
 
   /* A ruled row. Records are flat: separation is a hairline and a ground
      shift, never elevation. */
@@ -456,10 +470,13 @@
 @layer components {
   .slab {
     position: relative;
+    z-index: 1;
     border-radius: var(--radius-slab);
-    background: hsl(var(--card));
-    border: 1px solid hsl(var(--rule) / 0.7);
-    box-shadow: var(--elev-2);
+    background: hsl(var(--background));
+    /* `clip` rather than `hidden`: it contains the ambient glow, which is bled
+       past the edge on purpose, WITHOUT creating a scroll container that would
+       break `position: sticky` for anything inside. */
+    overflow: clip;
   }
 
   /* ─── THE NAV ISLAND ───────────────────────────────────────────────────
@@ -562,18 +579,27 @@
      clears AA against every band in both themes. The badge is unaffected — it
      sits on opaque `--secondary` and never composited against anything. */
   .beta-strip {
-    background-color: hsl(var(--brass-tint) / 0.72);
-    border-bottom: 1px solid hsl(var(--brass-rule) / 0.45);
-    --ink-muted: 30 14% 24%;
-    --muted-foreground: 30 14% 24%;
+    /* §14: an opaque plum strip with cream text, in both themes. Opaque on
+       purpose: a sticky translucent strip changes contrast with every band
+       that scrolls under it, which cost this strip AA twice. */
+    background-color: hsl(var(--plum));
+    color: hsl(40 30% 96%);
+    border-bottom: 1px solid hsl(28 8% 24%);
+    --ink: 40 30% 96%;
+    --foreground: 40 30% 96%;
+    --ink-muted: 36 12% 80%;
+    --muted-foreground: 36 12% 80%;
+    --secondary: 28 10% 24%;
+    --secondary-foreground: 40 30% 96%;
+    --brass-text: 42 92% 70%;
+    --rule: 28 8% 30%;
   }
 
   /* Dark's cut is lighter than the page's for the usual reason: over the
      inverted bands this strip's ground LIGHTENS, and 82% measured 3.92:1
      there. 90% holds at 4.73 without spending any of the transparency. */
   .dark .beta-strip {
-    --ink-muted: 36 20% 90%;
-    --muted-foreground: 36 20% 90%;
+    background-color: hsl(28 12% 12%);
   }
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -588,9 +614,11 @@
        bar — see `nav-island.tsx`. `--card` is the fallback because it is what
        the first section paints on most pages, so a browser that never runs the
        script still lands on the right colour nearly everywhere. */
-    background-color: var(--nav-rest, hsl(var(--card)));
-    border: 1px solid transparent;
-    box-shadow: none;
+    /* At rest the island is solid (no blur to paint on every scroll frame);
+       it turns to glass only once it is floating over content. */
+    background-color: hsl(var(--paper-raised));
+    border: 1px solid hsl(var(--rule) / 0.8);
+    box-shadow: var(--elev-1);
     transition:
       background-color var(--t-interaction) var(--ease-interaction),
       border-color var(--t-interaction) var(--ease-interaction),
@@ -612,8 +640,8 @@
        Right lever: leave the glass alone and cut the text for the surface it is
        on. These hold 4.5:1 against the WORST band at 70%, so the bar can stay
        glass. */
-    --ink-muted: 30 12% 16%;
-    --muted-foreground: 30 12% 16%;
+    --ink-muted: 30 6% 24%;
+    --muted-foreground: 30 6% 24%;
   }
 
   /* Dark inverts the swing: this bar's ground LIGHTENS over the inverted
@@ -665,7 +693,7 @@
      alpha would copy the defect into a bar that sits over five different
      grounds all day. These are as low as the numbers allow. */
   .nav-island[data-stuck="true"] {
-    background-color: hsl(var(--background) / 0.55);
+    background-color: hsl(var(--paper-raised) / 0.78);
     backdrop-filter: blur(22px) saturate(1.9);
     -webkit-backdrop-filter: blur(22px) saturate(1.9);
     border-color: hsl(var(--rule) / 0.7);
@@ -673,7 +701,7 @@
   }
 
   .dark .nav-island[data-stuck="true"] {
-    background-color: hsl(var(--background) / 0.65);
+    background-color: hsl(var(--paper-raised) / 0.78);
   }
 
   /* Browsers without `backdrop-filter` get the opaque ground rather than a
@@ -695,8 +723,7 @@
      than glass with an opaque chip set into it. */
   .nav-group {
     border-radius: 9999px;
-    background: hsl(var(--well) / 0.55);
-    box-shadow: var(--elev-well);
+    background: transparent;
   }
 
   /* A hairline of light along the top edge — the "lit from above" read that an
@@ -767,3 +794,10 @@
     transform: none;
   }
 }
+
+/* State text on the dark slab reads as the light cut in both themes, since the
+   slab is dark in both. Outside any layer and at (0,2,2) so nothing above it
+   can pull the paper-ground cut back in. */
+html body .ground-ink .text-witnessed { color: hsl(152 52% 58%); }
+html body .ground-ink .text-acted { color: hsl(35 90% 64%); }
+html body .ground-ink .text-stopped { color: hsl(2 82% 70%); }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/app/logo";
+import { AuthShell } from "@/components/app/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,11 +44,7 @@ export default async function SsoPage({
   const { error, add } = await searchParams;
   const adding = add === "1";
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex justify-center">
-          <Logo className="text-lg" />
-        </div>
+    <AuthShell>
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">
@@ -86,7 +82,6 @@ export default async function SsoPage({
             Back to sign in
           </Link>
         </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

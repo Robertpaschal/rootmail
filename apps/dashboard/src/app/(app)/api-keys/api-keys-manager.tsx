@@ -185,14 +185,14 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
       <Card>
         <CardContent className="flex flex-col items-start justify-between gap-3 p-5 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded border border-rule text-ink-muted"><BookOpen className="size-5" /></span>
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brass-tint text-brass-text"><BookOpen className="size-5" /></span>
             <div>
               <p className="text-sm font-medium">How to send with your key</p>
               <p className="text-xs text-muted-foreground">Quickstart, the REST reference, SDK, and CLI — with copy-paste examples.</p>
             </div>
           </div>
           <div className="flex gap-2">
-            <Link href="/docs/quickstart" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent">Quickstart <ArrowRight className="size-3.5" /></Link>
+            <Link href="/docs/quickstart" className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent">Quickstart <ArrowRight className="size-3.5" /></Link>
             <Link href="/docs/authentication" className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">Authentication</Link>
           </div>
         </CardContent>

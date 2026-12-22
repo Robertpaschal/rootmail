@@ -240,7 +240,7 @@ export function SubTenancy() {
       <div className="container py-14 md:py-24">
         <div className="max-w-3xl">
           <h2 className="display-l text-balance">
-            When you send for other people, you inherit their behaviour.
+            When you send for other people, <em>you inherit their behaviour.</em>
           </h2>
           <p className="lead mt-5 text-ink-muted">
             One of your customers buys a mailing list. Two days later your own mail is landing in

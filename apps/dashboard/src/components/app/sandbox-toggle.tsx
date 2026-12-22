@@ -69,7 +69,7 @@ export function SandboxToggle({
         type="button"
         disabled={pending}
         onClick={() => go(sandboxId)}
-        className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent disabled:opacity-60"
       >
         {pending ? <Loader2 className="size-3.5 animate-spin" /> : <FlaskConical className="size-3.5" />}
         Open the sandbox

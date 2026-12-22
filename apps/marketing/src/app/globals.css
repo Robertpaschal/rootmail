@@ -13,12 +13,11 @@
   h1,
   h2 {
     font-family: var(--font-display);
-    /* Instrument Serif has one weight: 400, with faux bold switched off, so a
-       `font-semibold` on a heading can't squeeze it. */
-    font-weight: 400;
-    font-synthesis-weight: none;
+    /* §14: Geist at 600 with tight tracking; one word may be an `<em>`, which
+       tokens.css sets in the Instrument Serif italic accent. */
+    font-weight: 600;
     letter-spacing: var(--track-display);
-    line-height: 1.05;
+    line-height: 1.04;
   }
   h3 {
     letter-spacing: var(--track-heading);
@@ -48,7 +47,7 @@
        that stop a Google-Fonts grotesque from reading as the default one. The
        site is dense with figures — thresholds, rates, counts — and the default
        `1` with its bottom serif sits badly beside a mono column. */
-    font-feature-settings: "cv01", "ss03";
+    /* Geist's own defaults are already the "authored" cuts; no overrides. */
   }
   body {
     @apply bg-background text-foreground;
@@ -68,470 +67,191 @@
      does not raise its voice, so nothing here is 700. */
   .display-xl {
     font-family: var(--font-display);
-    font-variation-settings: var(--display-vf);
-    font-size: clamp(2.5rem, 6.4vw, 4.75rem);
-    line-height: 1;
-    letter-spacing: var(--track-display);
-    font-weight: 400;
+    font-size: clamp(2.5rem, 5.6vw, 4.75rem);
+    line-height: 1.0;
+    letter-spacing: -0.042em;
+    font-weight: 600;
   }
   .display-l {
     font-family: var(--font-display);
-    font-variation-settings: var(--display-vf);
     font-size: clamp(2.125rem, 4.2vw, 3.5rem);
-    line-height: 1;
-    letter-spacing: var(--track-display);
-    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.036em;
+    font-weight: 600;
   }
   .display-m {
     font-family: var(--font-display);
-    font-variation-settings: var(--display-vf);
-    font-size: clamp(1.75rem, 2.8vw, 2.375rem);
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-    font-weight: 400;
+    font-size: clamp(1.625rem, 2.6vw, 2.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.028em;
+    font-weight: 600;
   }
-  /* Small headings read better in the sans: a narrow serif at 18px loses
-     its shapes. */
   .display-s {
     font-family: var(--font-sans);
     font-size: 1.125rem;
-    line-height: 1.15;
-    letter-spacing: -0.017em;
+    line-height: 1.25;
+    letter-spacing: -0.016em;
     font-weight: 600;
+  }
+
+  /* An eyebrow: small caps tracking with a short rule in front (§14). */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: hsl(var(--ink-muted));
+  }
+  .eyebrow::before {
+    content: "";
+    width: 1.5rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.6;
   }
 
   /* The lead paragraph under a display heading. 17px/1.5 — the references sit
      at 15–18px and the one at 13px is the one nobody is meant to read. */
   .lead {
-    font-size: 1.0625rem;
-    line-height: 1.5;
-    letter-spacing: -0.011em;
+    font-size: 1.125rem;
+    line-height: 1.55;
+    letter-spacing: -0.008em;
   }
 
-  /* ---- The inverted band --------------------------------------------
-     "Dark" is a compositional device here, not a user preference: two of the
-     references have no dark mode at all and invert SECTIONS instead. One band
-     on the page carries the ink ground, and in dark mode it flips the other
-     way so the band is always the opposite of its page.
+  /* ---- Grounds (§14) -------------------------------------------------
+     Three grounds besides the page, each a full restatement of the tokens a
+     card, a well and the text on them depend on (§11.2 still holds):
 
-     It re-points the ground tokens rather than hardcoding colours, so the
-     line's knockout ring — which must use the ground token and never white —
-     keeps working inside it.
-
-     ── THE LIGHT-MODE BAND IS ITS OWN DESIGN (2026-08-31) ────────────────
-     The owner: *"in all the redesign, make sure the dark and the light mode
-     make sense. It mustn't be a complementary version of the dark mode."* They
-     named this section — `break.tsx`, "Email fails quietly" — as the one to
-     fix first, and on a light page this band is the darkest thing on the site,
-     so it was the most tempting place to just paste the dark theme in. That is
-     exactly what it used to be: `30 18% 10%` against the dark theme's own
-     `30 22% 8%`, two points apart, same hue, same near-zero chroma.
-
-     It is not that any more, and the difference is a rule rather than a nudge:
-
-     **The light page's planes BLEACH as they rise. This band's planes DEEPEN
-     IN COLOUR as they rise.** The band's raised card is `25 32% 17%` — more
-     saturated than its own ground and far more saturated than anything in the
-     dark theme, which keeps chroma flat and moves lightness. So the band reads
-     as inked board and pressed leather rather than as a screenshot of dark
-     mode, and it stops being derivable from the other half of the file.
-
-     ── AND IT RESTATES ELEVATION, WHICH IS A BUG FIX ────────────────────
-     `--elev-*` in the light theme are warm DROP shadows. On a near-black band
-     a drop shadow is invisible, so every `shadow-e1/e2/e3` in this section did
-     nothing at all — the precise failure `docs/design/` records for admin,
-     where tokens an override did not restate silently kept their page values.
-     The band now carries the emitted-light model: an inset top highlight and a
-     far brass glow. `.dark .ground-ink` restates the light ones for the same
-     reason in the other direction. */
+       ink    the plum band. The one strong inversion on a page, and it stays
+              dark in BOTH themes (in dark it is a deeper plum than the page).
+       linen  a soft alternate ground: the page's own warm white, one step
+              deeper. For a calm change of section, not a statement.
+       brass  the brand band. Used once at most. */
   .ground-ink {
-    --background: 26 34% 12%;
-    /* The recessed plane has to be re-pointed with everything else or
-       `bg-well` inside an inverted band is a LIGHT panel on a near-black
-       ground. Deeper than both the band's ground and the slab it paints. */
-    --well: 24 40% 8%;
-    --foreground: 40 44% 96%;
-    --ink: 40 44% 96%;
-    --ink-muted: 34 16% 68%;
-    --rule: 28 18% 26%;
-    --line-dim: 28 14% 38%;
-    /* Rising DEEPENS the colour here — the opposite of the light page it sits
-       on, and the whole reason this band is not the dark theme in disguise. */
-    --paper-raised: 25 32% 17%;
-    --card: 25 32% 17%;
+    --background: var(--plum);
+    --well: 28 16% 10%;
+    --foreground: 40 30% 96%;
+    --ink: 40 30% 96%;
+    --ink-muted: 36 10% 72%;
+    --rule: 28 8% 26%;
+    --line-dim: 28 8% 40%;
+    --paper-raised: var(--plum-raised);
+    --card: var(--plum-raised);
     --card-foreground: var(--ink);
-    --muted: 27 24% 18%;
+    --muted: 28 9% 20%;
     --muted-foreground: var(--ink-muted);
-    --secondary: 27 24% 18%;
+    --secondary: 28 9% 20%;
     --secondary-foreground: var(--ink);
-    /* THE PLATE, RESTATED — §11.2, and this one is a landmine cleared rather
-       than a bug fixed. Nothing in an ink band uses `.deck-row` TODAY. The
-       reason it is here is that I put one in, for about ten minutes, and got a
-       near-black card painted on a light band with no error anywhere: this
-       block re-points `--background`, `--card` and `--well` and said nothing
-       about `--plate`, so a plate inside the band kept the cut tuned for the
-       page outside it. Typecheck cannot see it and the audit does not scan for
-       it; the only signal is looking at the page.
-
-       Values: the band's ground is 12%, so the plate RISES to 21% — below ~1.3
-       there is no room left going darker (WCAG's +0.05 flare term caps
-       pure-black-on-12% at about 1.3), so the step has to be made by lifting,
-       which is the same reason the dark theme's plate rises. 1.38:1, matching
-       the plate step everywhere else. Its text cuts rise with it. */
-    --plate: 27 30% 21%;
-    --plate-rule: 30 20% 31%;
-    --plate-ink-muted: 34 16% 72%;
-    --plate-line-dim: 30 14% 42%;
-    /* The plate's own elevation has to flip with it. `--plate-elev` on the page
-       outside is a LIGHT-page recipe — an inset dark shade plus a white top
-       hairline — and it is invisible on a 12% ground. This is the dark recipe. */
-    --plate-elev: inset 0 1px 0 0 hsl(40 60% 90% / 0.09), 0 0 0 1px hsl(var(--plate-rule));
-    --plate-elev-open: inset 0 1px 0 0 hsl(40 60% 90% / 0.16),
-      0 24px 52px -24px hsl(0 0% 0% / 0.9), 0 0 0 1px hsl(var(--plate-rule));
-    --brass-tint: 34 42% 21%;
-    --brass-rule: 36 46% 42%;
+    --accent: 28 9% 22%;
+    --accent-foreground: var(--ink);
+    --plate: 28 10% 22%;
+    --plate-rule: 28 8% 30%;
+    --plate-ink-muted: 36 10% 74%;
+    --plate-line-dim: 28 8% 44%;
+    --plate-elev: inset 0 1px 0 0 hsl(0 0% 100% / 0.06), 0 0 0 1px hsl(var(--plate-rule));
+    --plate-elev-open: inset 0 1px 0 0 hsl(0 0% 100% / 0.1),
+      0 24px 52px -24px hsl(0 0% 0% / 0.7), 0 0 0 1px hsl(var(--plate-rule));
+    --brass-text: 42 92% 68%;
+    --brass-tint: 38 40% 18%;
+    --brass-rule: 40 46% 40%;
     --border: var(--rule);
     --input: var(--rule);
-    --ring: var(--ink);
-    --primary: var(--ink);
-    --primary-foreground: 26 34% 12%;
-    /* Emitted light, not drop shadow — see the note above. */
-    --elev-1: 0 1px 0 0 hsl(42 70% 90% / 0.07) inset, 0 8px 20px -12px hsl(0 0% 0% / 0.75);
-    --elev-2: 0 1px 0 0 hsl(42 70% 90% / 0.10) inset,
-              0 20px 44px -22px hsl(0 0% 0% / 0.88),
-              0 0 100px -56px hsl(var(--brass));
-    --elev-3: 0 1px 0 0 hsl(42 70% 90% / 0.15) inset,
-              0 32px 68px -26px hsl(0 0% 0% / 0.92),
-              0 0 130px -48px hsl(var(--brass));
-    --elev-well: inset 0 2px 10px -2px hsl(0 0% 0% / 0.7), 0 0 0 1px hsl(28 18% 26% / 0.9);
-    /* Signals lift so they hold against the dark ground. */
-    --witnessed: 152 50% 52%;
-    --acted: 35 88% 60%;
-    --stopped: 2 75% 62%;
+    --ring: var(--brass-text);
+    --primary: 40 30% 96%;
+    --primary-foreground: var(--plum);
+    --elev-1: inset 0 1px 0 hsl(0 0% 100% / 0.05), 0 0 0 1px hsl(0 0% 100% / 0.07);
+    --elev-2: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 0 0 1px hsl(0 0% 100% / 0.08),
+              0 20px 44px -22px hsl(0 0% 0% / 0.6);
+    --elev-3: inset 0 1px 0 hsl(0 0% 100% / 0.09), 0 0 0 1px hsl(0 0% 100% / 0.09),
+              0 32px 68px -26px hsl(0 0% 0% / 0.7);
+    --elev-well: inset 0 1px 3px hsl(0 0% 0% / 0.4), 0 0 0 1px hsl(var(--rule));
+    --witnessed: 150 50% 60%;
+    --acted: 38 88% 64%;
+    --stopped: 6 80% 70%;
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
   }
-  /* On a dark page the band is the LIGHT one, so it takes the light theme's
-     material model whole: bleached card, linen well, and real drop shadows
-     with a warm bounce. Restating the elevation here is not optional — the
-     dark theme's `--elev-*` are inset highlights and a brass glow, which are
-     invisible on a near-white surface. */
   .dark .ground-ink {
-    --background: 42 40% 97%;
-    /* THE WELL IS DEEPER HERE THAN ON THE LIGHT PAGE, ON PURPOSE — 88% → 80%.
-       `the-line`'s three records are a `bg-card` plane sitting INSIDE this
-       tray, so what the eye compares them against is the well, not the band.
-       At 88% that step measured **1.27:1** — the owner has twice rejected a
-       step of about that size with the words "it seems to be the same colour".
-       At 80% the record stands off its tray at 1.53 and the tray sits in the
-       band at 1.48, so the recess reads as a recess.
-
-       Measured against the ink band's own two steps (band 12% → well 8% →
-       card 17%), which were already right; this half had simply never been
-       checked with something in it. */
-    --well: 30 36% 80%;
-    --foreground: 28 32% 11%;
-    --ink: 28 32% 11%;
-    /* A PLANE CHANGE DRAGS ITS TEXT CUTS WITH IT — the rule `:root` already
-       records for the plate, applied here for the well. Deepening the tray to
-       80% (above) dropped `text-ink-muted` sitting DIRECTLY on it to 3.87:1,
-       an AA failure, and the text on a well is not decoration: it is the
-       figcaption that prints the message id and the "one email, at three
-       moments" line, plus the caption under the features figure. At 34% it is
-       4.53:1 on the well, 6.70 on the band and 6.96 on a card. */
-    --ink-muted: 30 12% 34%;
-    --rule: 32 24% 86%;
-    --line-dim: 34 16% 76%;
-    --paper-raised: 44 46% 99%;
-    --card: 44 46% 99%;
-    --muted: 32 32% 92%;
-    --secondary: 32 32% 92%;
-    /* THE PLATE, AGAIN — and this half is the one that actually bit.
-       `.dark .ground-ink` INVERTS: on a dark page this band is the LIGHT one.
-       So every plate token has to come back to its light cut, or it inherits
-       the near-black plate declared in `.ground-ink` above and paints a dark
-       card on a 97% ground — which is exactly what I watched it do. These are
-       the root light values verbatim, and that is the point: inside this band
-       a plate should look like a plate on the light page, because that is
-       what this band is. */
-    --plate: 30 38% 84%;
-    --plate-rule: 30 26% 76%;
-    --plate-ink-muted: 30 14% 34%;
-    --plate-line-dim: 32 16% 66%;
-    --plate-elev: inset 0 2px 6px -3px hsl(26 46% 14% / 0.28),
-      inset 0 -1px 0 0 hsl(46 70% 100% / 0.4), 0 0 0 1px hsl(var(--plate-rule));
-    --plate-elev-open: inset 0 1px 0 0 hsl(46 80% 100% / 0.6),
-      0 26px 54px -28px hsl(26 40% 20% / 0.34),
-      0 0 0 1px hsl(var(--plate-rule));
-    --brass-tint: 40 76% 91%;
-    --brass-rule: 38 62% 72%;
-    --primary-foreground: 44 46% 99%;
-    --elev-1: 0 1px 1px -0.5px hsl(26 42% 18% / 0.13),
-              0 3px 8px -3px hsl(28 30% 22% / 0.10);
-    --elev-2: 0 1px 0 0 hsl(46 80% 100% / 0.85) inset,
-              0 1px 2px -1px hsl(26 44% 16% / 0.16),
-              0 10px 22px -10px hsl(28 32% 20% / 0.17),
-              0 26px 50px -30px hsl(30 26% 24% / 0.20);
-    --elev-3: 0 1px 0 0 hsl(46 84% 100% / 0.95) inset,
-              0 2px 3px -1px hsl(26 44% 16% / 0.15),
-              0 18px 38px -14px hsl(28 32% 20% / 0.20),
-              0 44px 76px -36px hsl(30 26% 24% / 0.26);
-    --elev-well: inset 0 2px 5px -2px hsl(26 46% 14% / 0.20),
-                 inset 0 -1px 0 0 hsl(46 70% 100% / 0.60),
-                 0 0 0 1px hsl(var(--rule));
-    --witnessed: 152 55% 34%;
-    --acted: 35 90% 45%;
-    --stopped: 2 70% 45%;
+    --background: 28 12% 10%;
+    --card: 28 9% 15%;
+    --paper-raised: 28 9% 15%;
+    --well: 28 14% 6%;
   }
 
-  /* ═══ THE ALTERNATION ═══════════════════════════════════════════════════
-     THE OWNER SAID THIS THREE TIMES, ABOUT THREE DIFFERENT PAIRS:
-
-       *"it seems to be the same colour with the main header … having it the
-       same brown as the top one doesn't make it easily distinguishable or
-       engaging in its own right. I think that second one can be yellow on
-       brown or something else."*
-
-       *"I don't think it's good to have two sections on brown and on brown.
-       We can invert the colours, maybe yellow and brown … the one on top of
-       it and the one below it, they are all on brown backgrounds."*
-
-     They were right and the cause was structural, not a taste call. Every
-     `.slab` paints itself `hsl(var(--card))`. In dark mode `--card` is
-     `30 20% 11%` — one brown — so nine of the eleven homepage sections were
-     the SAME GROUND, and the only relief on the page was the two `.ground-ink`
-     bands. A reader scrolling that learns the rhythm by section three and
-     stops seeing section boundaries at all.
-
-     ── THE RULE THAT REPLACES "EVERY SLAB IS A CARD" ──────────────────────
-     **Adjacent grounds need a minimum PERCEPTUAL STEP — roughly 1.5:1 at the
-     seam, in BOTH themes.** There are four grounds and the homepage cycles
-     them; `page.tsx` carries the measured table and is the place to check it.
-
-       paper   the default `.slab` — bleached sheet (light) / raised brown (dark)
-       linen   RECESSED. A deeper, more saturated sheet. Not "paper minus 4%":
-               it also loses its lift, so it reads as a different material.
-       brass   the pigment sheet. The owner's "yellow on brown". Used ONCE.
-       ink     the inverted band (`.ground-ink`, above). Used four times.
-
-     ── WHY "DIFFERENT VALUES" WAS THE WRONG TEST (2026-09-01) ─────────────
-     The first cut of this rule was checked by comparing computed backgrounds
-     for EQUALITY, and it passed with zero duplicates while the owner went on
-     reporting seams. Measured afterwards, three of them sat at **1.17:1** —
-     every one of them paper→linen, in both directions. Two different tokens
-     and one apparent ground.
-
-     paper→linen is the pair to watch, and it is the pair this file's own
-     comments predicted: linen is 90% against paper's 99% in light and 4%
-     against 11% in dark. Those are real, deliberate steps for a plane change
-     under a card; they are not enough to say "new section" across a seam.
-     Where a seam needs to READ, use ink or brass, and measure it.
-
-     ── WHY A BRASS GROUND DOES NOT BREAK "BRASS = WHAT YOU CAN ACT ON" ────
-     That rule governs CONTROLS: a brass button, link or focus ring means
-     press me. A brass SHEET is paper stock, the same way `.ground-ink` is —
-     and it is safe for exactly the reason `.ground-ink` is safe: the band
-     re-points `--primary` off brass, so nothing inside it can be brass AND a
-     control at the same time. `--brass-text` is re-cut too, because the light
-     theme's brass link colour on a brass ground measures 1.6:1.
-
-     ── DESIGNED TWICE, NEVER INVERTED ONCE (§11) ──────────────────────────
-     Light's depth is MATERIAL: rising bleaches, sinking gains pigment. So a
-     light `linen` ground is deeper AND more saturated than the page, and the
-     card inside it stays bleached — two planes you could tell apart with the
-     lightness covered up.
-
-     Dark's depth is EMITTED LIGHT. So a dark `linen` ground goes DOWN in
-     lightness and gives up its glow: `.slab.ground-linen` in dark carries an
-     inset ring instead of `--elev-2`, which is what makes it read as pressed
-     into the page rather than as a slightly darker card. Neither half is
-     derivable from the other, which is the whole point of §11.
-
-     Every ground restates `--elev-*`. A ground that does not is the admin bug
-     in miniature — a token an override left alone keeps its page value while
-     sitting on the opposite surface, silently.
-     ═══════════════════════════════════════════════════════════════════════ */
-
-  /* ── LINEN, light: pressed sheet. More pigment than the page, less light. ── */
   .ground-linen {
-    /* 90%, not 92%. Measured against the default slab's bleached 99%: at 92%
-       the two grounds were 1.16:1 apart. At 90% with the chroma up it is
-       1.23:1, and — the part that actually does the work on a light page — it
-       is a visibly more PIGMENTED sheet, which is how the light theme is
-       supposed to say "lower plane" (§11). */
-    --background: 33 32% 90%;
-    --ink: 28 32% 11%;
-    --foreground: var(--ink);
-    /* 35%, not 38%: the page's muted cut is tuned against 96% paper and
-       measures 4.31:1 on 92% linen, which is an AA failure on the body copy
-       of a whole section. At 35% it is 5.03:1. */
-    --ink-muted: 30 14% 34%;
-    --rule: 32 22% 80%;
-    --line-dim: 32 16% 70%;
-    /* Rising BLEACHES — a card on linen is the same sheet the rest of the page
-       is written on, which is what makes it read as laid on top. */
-    --paper-raised: 44 46% 99%;
+    --background: var(--paper-lift);
     --card: var(--paper-raised);
-    --card-foreground: var(--ink);
-    --well: 28 32% 82%;
-    --muted: 32 26% 86%;
-    --muted-foreground: var(--ink-muted);
-    --secondary: 32 26% 88%;
-    --secondary-foreground: var(--ink);
-    --accent: 38 40% 87%;
-    --accent-foreground: var(--ink);
-    --brass-text: 33 78% 31%;
-    --brass-tint: 40 66% 88%;
-    --brass-rule: 38 56% 70%;
-    --border: var(--rule);
-    --input: var(--rule);
-    --elev-1: 0 1px 1px -0.5px hsl(26 42% 18% / 0.14),
-              0 3px 8px -3px hsl(28 30% 22% / 0.11);
-    --elev-2: 0 1px 0 0 hsl(46 80% 100% / 0.9) inset,
-              0 1px 2px -1px hsl(26 44% 16% / 0.18),
-              0 10px 22px -10px hsl(28 32% 20% / 0.19),
-              0 26px 50px -30px hsl(30 26% 24% / 0.22);
-    --elev-3: 0 1px 0 0 hsl(46 84% 100% / 0.95) inset,
-              0 2px 3px -1px hsl(26 44% 16% / 0.16),
-              0 18px 38px -14px hsl(28 32% 20% / 0.22),
-              0 44px 76px -36px hsl(30 26% 24% / 0.28);
-    --elev-well: inset 0 2px 5px -2px hsl(26 46% 14% / 0.22),
-                 inset 0 -1px 0 0 hsl(46 70% 100% / 0.5),
-                 0 0 0 1px hsl(var(--rule));
+    --paper-raised: 0 0% 100%;
+    --well: 38 22% 92%;
+    --rule: 36 14% 86%;
   }
-
-  /* ── LINEN, dark: the plane BELOW the page, so it gives up its glow. ── */
   .dark .ground-linen {
-    /* 4%, not 5%. Measured against the default slab's 11%: at 5% the two
-       grounds were 1.15:1 apart, which is the owner's "two sections on brown
-       and on brown" with an extra step in it. At 4% with the chroma raised it
-       is 1.29:1 AND a visibly different pigment, and the section's inset ring
-       does the rest. */
-    --background: 26 28% 4%;
-    --ink: 34 40% 92%;
-    --foreground: var(--ink);
-    --ink-muted: 30 12% 62%;
-    --rule: 28 16% 17%;
-    --line-dim: 30 10% 30%;
-    --paper-raised: 30 20% 13%;
-    --card: var(--paper-raised);
-    --well: 24 34% 2%;
-    --muted: 30 14% 14%;
-    --secondary: 30 14% 14%;
-    --accent: 30 14% 17%;
-    --brass-text: 38 78% 64%;
-    --brass-tint: 36 44% 13%;
-    --brass-rule: 38 46% 30%;
-    /* No brass glow at any level. A recessed plane does not emit. */
-    --elev-1: 0 1px 0 0 hsl(40 60% 90% / 0.04) inset, 0 8px 20px -12px hsl(0 0% 0% / 0.75);
-    --elev-2: 0 1px 0 0 hsl(40 60% 90% / 0.07) inset,
-              0 20px 44px -22px hsl(0 0% 0% / 0.9);
-    --elev-3: 0 1px 0 0 hsl(40 60% 90% / 0.11) inset,
-              0 32px 68px -26px hsl(0 0% 0% / 0.92);
-    --elev-well: inset 0 2px 10px -2px hsl(0 0% 0% / 0.8), 0 0 0 1px hsl(28 16% 17% / 0.9);
+    --background: 30 5% 9%;
+    --card: 30 5% 12%;
+    --paper-raised: 30 5% 12%;
+    --well: 30 6% 6%;
+    --rule: 30 5% 18%;
   }
 
-  /* ── BRASS, light: a real pigment sheet, not a wash over paper. ──
-     The light theme's linen family taken all the way: this is the most
-     saturated surface on the light page, and the card inside it is bleached,
-     so a panel on brass reads as paper laid on metal. */
   .ground-brass {
-    /* 84%, not 87%. At 87% this band measured **1.06:1 against the linen
-       section above it** — separated by hue alone, which is not enough on its
-       own and is nothing at all to a reader with a colour deficiency. At 84%
-       with the chroma up it is 1.15:1 against linen and 1.35:1 against paper,
-       and it is unmistakably a gold sheet rather than a warm white one. */
-    --background: 39 62% 80%;
-    --ink: 27 42% 12%;
+    --background: 42 90% 88%;
+    --ink: 30 40% 10%;
     --foreground: var(--ink);
-    /* 30%, not 38%: on an 87% brass sheet the page cut measures 4.05:1. */
-    --ink-muted: 28 24% 29%;
-    --rule: 36 36% 73%;
-    --line-dim: 36 28% 64%;
-    --paper-raised: 44 56% 97%;
+    --ink-muted: 30 24% 28%;
+    --rule: 40 50% 76%;
+    --line-dim: 38 30% 64%;
+    --paper-raised: 44 100% 98%;
     --card: var(--paper-raised);
     --card-foreground: var(--ink);
-    --well: 36 48% 75%;
-    --muted: 38 44% 80%;
+    --well: 42 70% 82%;
+    --muted: 42 70% 84%;
     --muted-foreground: var(--ink-muted);
-    --secondary: 38 44% 80%;
+    --secondary: 42 70% 84%;
     --secondary-foreground: var(--ink);
-    --accent: 38 48% 79%;
+    --accent: 42 70% 82%;
     --accent-foreground: var(--ink);
-    /* Brass link text on a brass ground is 1.6:1. Re-cut, dark. */
-    --brass-text: 26 84% 25%;
-    --brass-tint: 42 64% 93%;
-    --brass-rule: 34 46% 66%;
+    --brass-text: 28 86% 24%;
+    --brass-tint: 44 92% 95%;
+    --brass-rule: 38 56% 66%;
     --border: var(--rule);
     --input: var(--rule);
-    /* Nothing inside a brass band may be brass AND a control. */
     --primary: var(--ink);
-    --primary-foreground: 42 60% 95%;
+    --primary-foreground: 44 100% 97%;
     --ring: var(--ink);
-    --elev-1: 0 1px 1px -0.5px hsl(28 46% 20% / 0.15),
-              0 3px 8px -3px hsl(30 34% 24% / 0.12);
-    --elev-2: 0 1px 0 0 hsl(48 90% 100% / 0.9) inset,
-              0 1px 2px -1px hsl(28 48% 18% / 0.2),
-              0 10px 22px -10px hsl(30 36% 22% / 0.2),
-              0 26px 50px -30px hsl(32 30% 26% / 0.24);
-    --elev-3: 0 1px 0 0 hsl(48 92% 100% / 0.95) inset,
-              0 2px 3px -1px hsl(28 48% 18% / 0.17),
-              0 18px 38px -14px hsl(30 36% 22% / 0.23),
-              0 44px 76px -36px hsl(32 30% 26% / 0.3);
-    --elev-well: inset 0 2px 5px -2px hsl(28 50% 16% / 0.24),
-                 inset 0 -1px 0 0 hsl(48 80% 100% / 0.45),
-                 0 0 0 1px hsl(var(--rule));
   }
-
-  /* ── BRASS, dark: the one band on the page that is LIT. ──
-     Dark depth is emitted light, so the dark cut of this ground is not "brass
-     made darker" — it is a low-lightness, high-chroma ground carrying the
-     brightest glow in the elevation set. A pale brass fill here would be the
-     admin contrast bug exactly. */
   .dark .ground-brass {
-    /* 21%, not 13%. At 13% this band measured **1.09:1 against the section
-       under it** — which is the owner's complaint reproduced by the fix for
-       it. Dark's depth is emitted light, so the brass band goes UP in
-       lightness and UP in chroma rather than down: it is now 1.7:1 against the
-       default slab, it is the only ground on the dark page above 20%, and it
-       carries the widest brass glow in the elevation set. It reads as lit
-       metal, which is the "yellow on brown" that was asked for. */
-    --background: 35 54% 21%;
-    --ink: 44 56% 96%;
+    --background: 38 60% 16%;
+    --ink: 44 60% 95%;
     --foreground: var(--ink);
-    --ink-muted: 40 26% 78%;
-    --rule: 35 30% 35%;
-    --line-dim: 36 26% 48%;
-    --paper-raised: 34 42% 29%;
+    --ink-muted: 40 26% 76%;
+    --rule: 38 34% 28%;
+    --line-dim: 38 26% 42%;
+    --paper-raised: 38 44% 22%;
     --card: var(--paper-raised);
-    --well: 33 52% 12%;
-    --muted: 34 32% 28%;
-    --secondary: 34 32% 28%;
-    --accent: 34 34% 31%;
-    --brass-text: 44 92% 80%;
-    --brass-tint: 36 44% 29%;
-    --brass-rule: 40 54% 50%;
+    --well: 36 56% 10%;
+    --muted: 38 40% 22%;
+    --secondary: 38 40% 22%;
+    --accent: 38 40% 24%;
+    --brass-text: 44 92% 78%;
+    --brass-tint: 38 44% 24%;
+    --brass-rule: 40 54% 46%;
     --primary: var(--ink);
-    --primary-foreground: 33 40% 13%;
+    --primary-foreground: 38 60% 14%;
     --ring: var(--ink);
-    --elev-1: 0 1px 0 0 hsl(44 70% 90% / 0.08) inset, 0 8px 20px -12px hsl(0 0% 0% / 0.7);
-    --elev-2: 0 1px 0 0 hsl(44 70% 90% / 0.12) inset,
-              0 20px 44px -22px hsl(0 0% 0% / 0.85),
-              0 0 110px -50px hsl(var(--brass));
-    --elev-3: 0 1px 0 0 hsl(44 70% 90% / 0.17) inset,
-              0 32px 68px -26px hsl(0 0% 0% / 0.9),
-              0 0 140px -42px hsl(var(--brass));
-    --elev-well: inset 0 2px 10px -2px hsl(0 0% 0% / 0.72), 0 0 0 1px hsl(34 24% 26% / 0.9);
-    --witnessed: 150 46% 56%;
-    --acted: 38 84% 66%;
-    --stopped: 6 76% 66%;
   }
-
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+  /* A faint dotted field for depth behind a section (§14). */
+  .bg-dots {
+    background-image: radial-gradient(hsl(var(--ink) / 0.12) 1px, transparent 1.2px);
+    background-size: 22px 22px;
   }
 
   /* ---- State colour as TEXT ------------------------------------------
@@ -587,15 +307,6 @@
      `stopped` caption in the reputation figure, but the other two are one
      edit away from the same fault, so all three move together. Now 4.52,
      4.72 and 4.64 on the well, and 6.7–7.1 on the band itself. */
-  .dark body .ground-ink .text-witnessed {
-    color: hsl(152 58% 25%);
-  }
-  .dark body .ground-ink .text-acted {
-    color: hsl(35 96% 25%);
-  }
-  .dark body .ground-ink .text-stopped {
-    color: hsl(2 76% 38%);
-  }
   /* A ruled row. Records are flat: separation is a hairline and a ground
      shift, never elevation. 62 bordered cards is what a page builds when it
      has not decided which three things matter. */
@@ -759,16 +470,16 @@
   /* The ground the slabs sit on: a touch deeper than the card they carry, so
      the gutter between sections reads as space rather than as a gap. */
   body {
-    background-color: hsl(var(--paper-lift));
+    background-color: hsl(var(--background));
   }
 
   /* The upward cast a section throws onto the one it is climbing over. See
      `.slab + .slab`. Two physical models, two values — never one inverted. */
   :root {
-    --seam-cast: 0 -14px 26px -18px hsl(28 44% 18% / 0.32);
+    --seam-cast: none;
   }
   .dark {
-    --seam-cast: 0 -18px 32px -20px hsl(0 0% 0% / 0.7);
+    --seam-cast: none;
   }
 
   /* ── THE RECORD PLATE — the hero deck's own ground ─────────────────────
@@ -809,44 +520,23 @@
      surface (pure black) is only 1.25:1 against an 11% ground. Above 1.3 the
      step has to be made by rising, which is what this does. */
   :root {
-    --plate: 30 38% 84%;
-    --plate-rule: 30 26% 76%;
-    /* A PLANE CHANGE DRAGS ITS TEXT CUTS WITH IT. `--ink-muted` at 38% is
-       tuned against 96% paper; the tokens file already records that it drops
-       to 4.63:1 on the 88% well. On an 84% plate it measures **4.25:1 — an AA
-       failure**, and half the small text in a record is muted: the id, the
-       address, every `at` and `note` in the ledger. At 34% it is 4.97:1.
-       `--line-dim` and `--rule` move for the same reason: an 86% hairline on
-       an 84% ground is not a hairline. This is the `.ground-linen` recipe
-       applied one plane down, and it is why a ground token is never changed
-       on its own. */
-    --plate-ink-muted: 30 14% 34%;
-    --plate-line-dim: 32 16% 66%;
-    /* Material: the plate is pressed into the sheet, so it takes the well's
-       inset shading and a hairline, plus a bleached inner lip along the
-       bottom where a real recess catches the room light. */
-    --plate-elev: inset 0 2px 6px -3px hsl(26 46% 14% / 0.28),
-      inset 0 -1px 0 0 hsl(46 70% 100% / 0.4), 0 0 0 1px hsl(var(--plate-rule));
-    /* The open record, lifted clear of the others. */
-    --plate-elev-open: inset 0 1px 0 0 hsl(46 80% 100% / 0.6),
-      0 2px 3px -1px hsl(26 44% 16% / 0.16), 0 18px 38px -14px hsl(28 32% 20% / 0.24),
-      0 0 0 1px hsl(var(--plate-rule));
+    /* §14: a plate is a quiet recessed record tray on a white/warm page. */
+    --plate: 38 22% 95%;
+    --plate-rule: 36 14% 86%;
+    --plate-ink-muted: 30 5% 36%;
+    --plate-line-dim: 34 10% 74%;
+    --plate-elev: 0 0 0 1px hsl(var(--plate-rule));
+    --plate-elev-open: 0 0 0 1px hsl(30 20% 10% / 0.06), 0 1px 2px hsl(30 20% 10% / 0.05),
+      0 16px 40px -14px hsl(30 24% 12% / 0.18);
   }
   .dark {
-    --plate: 32 19% 19%;
-    --plate-rule: 34 16% 28%;
-    /* Dark's plate goes UP, so its muted cut has MORE room, not less: 62% on
-       a 19% plate is 4.86:1 (it is 5.44:1 on the 11% slab). It is restated
-       anyway — a token an override leaves alone keeps its other value while
-       sitting on the opposite surface, which is the admin bug this file has
-       been bitten by twice. */
-    --plate-ink-muted: 30 12% 64%;
-    --plate-line-dim: 30 10% 38%;
-    /* Emitted light: a lit top edge and a hairline, no drop shadow — a drop
-       shadow on near-black is the invisible-`shadow-e*` bug from admin. */
-    --plate-elev: inset 0 1px 0 0 hsl(40 60% 90% / 0.09), 0 0 0 1px hsl(var(--plate-rule));
-    --plate-elev-open: inset 0 1px 0 0 hsl(40 60% 90% / 0.16),
-      0 24px 52px -24px hsl(0 0% 0% / 0.9), 0 0 0 1px hsl(var(--plate-rule));
+    --plate: 30 5% 12%;
+    --plate-rule: 30 5% 20%;
+    --plate-ink-muted: 36 6% 66%;
+    --plate-line-dim: 30 6% 34%;
+    --plate-elev: inset 0 1px 0 0 hsl(0 0% 100% / 0.04), 0 0 0 1px hsl(var(--plate-rule));
+    --plate-elev-open: inset 0 1px 0 0 hsl(0 0% 100% / 0.07),
+      0 24px 52px -24px hsl(0 0% 0% / 0.8), 0 0 0 1px hsl(var(--plate-rule));
   }
 }
 
@@ -856,13 +546,14 @@
      the page read as one flat scroll. Each is now a rounded panel sitting ON
      the page ground, so the page reads as stacked layers — the curve belongs
      to the section itself, not only to the boxes inside it. */
+  /* §14: a section is open page, not a card. Sections sit flat on the
+     canvas with air between them; only a GROUND (plum, linen, brass) draws a
+     rounded panel, so a colour change is a deliberate event. */
   .slab {
     position: relative;
     z-index: 1;
     border-radius: var(--radius-slab);
-    background: hsl(var(--card));
-    box-shadow: var(--elev-2);
-    border: 1px solid hsl(var(--rule) / 0.7);
+    background: hsl(var(--background));
     /* `clip` rather than `hidden`: it contains the ambient glow, which is bled
        past the edge on purpose, WITHOUT creating a scroll container that would
        break `position: sticky` for anything inside. */
@@ -969,23 +660,32 @@
      clears AA against every band in both themes. The badge is unaffected — it
      sits on opaque `--secondary` and never composited against anything. */
   .beta-strip {
-    background-color: hsl(var(--brass-tint) / 0.72);
-    border-bottom: 1px solid hsl(var(--brass-rule) / 0.45);
-    --ink-muted: 30 14% 24%;
-    --muted-foreground: 30 14% 24%;
+    /* §14: an opaque plum strip with cream text, in both themes. Opaque on
+       purpose: a sticky translucent strip changes contrast with every band
+       that scrolls under it, which cost this strip AA twice. */
+    background-color: hsl(var(--plum));
+    color: hsl(40 30% 96%);
+    border-bottom: 1px solid hsl(28 8% 24%);
+    --ink: 40 30% 96%;
+    --foreground: 40 30% 96%;
+    --ink-muted: 36 12% 80%;
+    --muted-foreground: 36 12% 80%;
+    --secondary: 28 10% 24%;
+    --secondary-foreground: 40 30% 96%;
+    --brass-text: 42 92% 70%;
+    --rule: 28 8% 30%;
   }
 
   /* Dark's cut is lighter than the page's for the usual reason: over the
      inverted bands this strip's ground LIGHTENS, and 82% measured 3.92:1
      there. 90% holds at 4.73 without spending any of the transparency. */
   .dark .beta-strip {
-    --ink-muted: 36 20% 90%;
-    --muted-foreground: 36 20% 90%;
+    background-color: hsl(28 12% 12%);
   }
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .beta-strip {
-      background-color: hsl(var(--brass-tint));
+      background-color: hsl(var(--plum));
     }
   }
 
@@ -995,9 +695,11 @@
        bar — see `nav-island.tsx`. `--card` is the fallback because it is what
        the first section paints on most pages, so a browser that never runs the
        script still lands on the right colour nearly everywhere. */
-    background-color: var(--nav-rest, hsl(var(--card)));
-    border: 1px solid transparent;
-    box-shadow: none;
+    /* At rest the island is solid (no blur to paint on every scroll frame);
+       it turns to glass only once it is floating over content. */
+    background-color: hsl(var(--paper-raised));
+    border: 1px solid hsl(var(--rule) / 0.8);
+    box-shadow: var(--elev-1);
     transition:
       background-color var(--t-interaction) var(--ease-interaction),
       border-color var(--t-interaction) var(--ease-interaction),
@@ -1019,8 +721,8 @@
        Right lever: leave the glass alone and cut the text for the surface it is
        on. These hold 4.5:1 against the WORST band at 70%, so the bar can stay
        glass. */
-    --ink-muted: 30 12% 16%;
-    --muted-foreground: 30 12% 16%;
+    --ink-muted: 30 6% 24%;
+    --muted-foreground: 30 6% 24%;
   }
 
   /* Dark inverts the swing: this bar's ground LIGHTENS over the inverted
@@ -1072,7 +774,7 @@
      alpha would copy the defect into a bar that sits over five different
      grounds all day. These are as low as the numbers allow. */
   .nav-island[data-stuck="true"] {
-    background-color: hsl(var(--background) / 0.55);
+    background-color: hsl(var(--paper-raised) / 0.78);
     backdrop-filter: blur(22px) saturate(1.9);
     -webkit-backdrop-filter: blur(22px) saturate(1.9);
     border-color: hsl(var(--rule) / 0.7);
@@ -1080,7 +782,7 @@
   }
 
   .dark .nav-island[data-stuck="true"] {
-    background-color: hsl(var(--background) / 0.65);
+    background-color: hsl(var(--paper-raised) / 0.78);
   }
 
   /* Browsers without `backdrop-filter` get the opaque ground rather than a
@@ -1102,8 +804,7 @@
      than glass with an opaque chip set into it. */
   .nav-group {
     border-radius: 9999px;
-    background: hsl(var(--well) / 0.55);
-    box-shadow: var(--elev-well);
+    background: transparent;
   }
   /* Consecutive slabs overlap slightly and each new one sits above the last,
      so the seam reads as one sheet tucked under another rather than a rule.
@@ -1120,14 +821,7 @@
      black wash that eats the emitted light off the slab below, and the brass
      hairline of `.lit-edge` supplies the lit edge on top of it. */
   .slab + .slab {
-    margin-top: calc(var(--radius-slab) * -0.75);
-    box-shadow: var(--seam-cast), var(--elev-2);
-  }
-  .slab + .slab.ground-linen {
-    box-shadow: var(--seam-cast), var(--elev-well);
-  }
-  .slab + .slab.ground-brass {
-    box-shadow: var(--seam-cast), var(--elev-3);
+    margin-top: 0.75rem;
   }
 
   /* ── THE BAND WAS PAINTING ITSELF IN `--card`. ────────────────────────
@@ -1162,15 +856,13 @@
      dark mode were 12% vs 11% lightness — the exact "two sections on brown
      and on brown" the owner is complaining about, reintroduced by me. */
   .slab.ground-linen {
-    box-shadow: var(--elev-well);
-    border-color: hsl(var(--rule));
+    box-shadow: none;
   }
 
   /* The brass band is the loudest ground on the page and it is used ONCE, so
      it may carry the deepest lift in the set. */
   .slab.ground-brass {
-    box-shadow: var(--elev-3);
-    border-color: hsl(var(--brass-rule) / 0.5);
+    box-shadow: none;
   }
 
   /* `.slab-ink` WAS HERE AND IS GONE — 2026-08-31. It painted the band by
@@ -1201,11 +893,9 @@
     height: 62%;
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(
-      58% 62% at 50% 0%,
-      hsl(var(--brass) / 0.16),
-      transparent 72%
-    );
+    background:
+      radial-gradient(40% 55% at 30% 0%, hsl(var(--brass) / 0.14), transparent 70%),
+      radial-gradient(40% 55% at 75% 5%, hsl(150 40% 60% / 0.08), transparent 70%);
   }
   .lit-edge::after {
     /* A hairline of light along the top edge — the "lit from above" read that
@@ -1216,7 +906,7 @@
     height: 1px;
     z-index: 1;
     pointer-events: none;
-    background: linear-gradient(90deg, transparent, hsl(var(--brass) / 0.45), transparent);
+    background: transparent;
   }
 }
 
@@ -1234,7 +924,9 @@
       simply renders the resting state, which is the finished state.
    ────────────────────────────────────────────────────────────────────────── */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  /* §14 budget: scroll-driven ambience is a tablet-and-up treat; phones skip
+     the per-section timelines, which cost main-thread time on slow CPUs. */
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
     .settle {
       animation: slab-settle linear both;
       animation-timeline: view();
@@ -1299,7 +991,9 @@
    `@supports`. An element that never animates is 14px low and fully readable,
    which is the only bar this has to clear. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  /* §14 budget: scroll-driven ambience is a tablet-and-up treat; phones skip
+     the per-section timelines, which cost main-thread time on slow CPUs. */
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
     .rise {
       animation: rise linear both;
       animation-timeline: view();
@@ -2369,7 +2063,9 @@
 }
 
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  /* §14 budget: scroll-driven ambience is a tablet-and-up treat; phones skip
+     the per-section timelines, which cost main-thread time on slow CPUs. */
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
     .cta-wash {
       animation: cta-wash-drift linear both;
       animation-timeline: view();
@@ -2424,7 +2120,9 @@
    Scroll-driven, transform-only, `@supports`-gated: worst case the figure is
    fourteen pixels low and completely readable. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  /* §14 budget: scroll-driven ambience is a tablet-and-up treat; phones skip
+     the per-section timelines, which cost main-thread time on slow CPUs. */
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
     .figure-rise {
       animation: figure-rise linear both;
       animation-timeline: view();
@@ -2512,3 +2210,67 @@
   opacity: 1;
   box-shadow: 0 0 0 3px hsl(var(--ink) / 0.14);
 }
+
+/* Sections below the first screen skip layout and paint until they come near
+   the viewport. On a phone the homepage is ~13,000px tall; laying all of it out
+   on load was most of its blocked main-thread time.
+   Wide screens only: on a phone the placeholder heights never matched the
+   real ones, so the page jumped when sections were laid out for real. Phones
+   are kept fast by mounting decoration on wide screens only and by hydrating
+   section by section instead. */
+@layer utilities {
+  @media (min-width: 768px) {
+    .cv-auto {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 900px;
+    }
+  }
+}
+
+/* The homepage price sliders: a warm track that fills to the thumb, a big
+   ink thumb that is easy to grab with a thumb. */
+.price-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2.75rem;
+  background: transparent;
+  cursor: pointer;
+}
+.price-range::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: linear-gradient(to right, hsl(var(--brass)) var(--pct), hsl(var(--well)) var(--pct));
+  box-shadow: inset 0 0 0 1px hsl(var(--rule));
+}
+.price-range::-moz-range-track {
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: linear-gradient(to right, hsl(var(--brass)) var(--pct), hsl(var(--well)) var(--pct));
+}
+.price-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -0.625rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: hsl(var(--foreground));
+  border: 4px solid hsl(var(--card));
+  box-shadow: 0 4px 12px -4px hsl(var(--ink) / 0.5);
+  transition: transform var(--duration-interaction, 100ms) var(--ease-interaction);
+}
+.price-range::-moz-range-thumb {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background: hsl(var(--foreground));
+  border: 4px solid hsl(var(--card));
+}
+.price-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.price-range:focus-visible { outline: none; }
+.price-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px hsl(var(--ring) / 0.35); }
+
+/* A wash of the element's own text colour, for scenes whose colours flip. */
+.tint-current-10 { background-color: color-mix(in srgb, currentColor 10%, transparent); }
+.tint-current-4 { background-color: color-mix(in srgb, currentColor 5%, transparent); }
+.ring-current\/15 { --tw-ring-color: color-mix(in srgb, currentColor 15%, transparent); }
+.ring-current\/10 { --tw-ring-color: color-mix(in srgb, currentColor 10%, transparent); }

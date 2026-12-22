@@ -19,6 +19,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // One lookup powers the verify-email nudge and the impersonation banner (never
   // block the shell if it fails).
+  // Conversations waiting on a reply, for the Inbox count. Started alongside
+  // the session lookup; ten is enough to say "9+".
+  const inboxCount = api
+    .listThreads({ status: "needs_reply", limit: 10 })
+    .then((r) => r.data.length)
+    .catch(() => 0);
   let me = null;
   try {
     me = await api.me();
@@ -54,7 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // vs live decides which sections can actually function (deliverability and
   // client domains need real sending).
   const ws = me?.active_workspace ?? me?.workspaces?.[0] ?? null;
-  const navCtx = { workspaceName: ws?.name ?? null, sandbox: ws?.environment === "test" };
+  const navCtx = { workspaceName: ws?.name ?? null, sandbox: ws?.environment === "test", inboxCount: await inboxCount };
   // The sandbox always offers the way back to a real workspace.
   const live = me?.workspaces?.find((w) => w.environment === "live") ?? null;
 
@@ -89,7 +95,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {unverified ? <VerifyEmailBanner blocked={me?.email_verification_blocked ?? false} /> : null}
           {/* Agency mode: while acting as a client, name them on every page. */}
         <ClientScopeBanner />
-        <main id="main-content" tabIndex={-1} className="dashboard-content mx-auto min-w-0 max-w-6xl p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-24">{children}</main>
+        <main id="main-content" tabIndex={-1} className="dashboard-content mx-auto min-w-0 max-w-6xl p-4 pb-44 sm:p-6 sm:pb-44 md:pb-24 lg:p-8 lg:pb-24">{children}</main>
         </ShellMain>
       </div>
       {/* The assistant, one tap away on every page (hides itself on /assistant). */}

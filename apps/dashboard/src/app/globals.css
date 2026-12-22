@@ -14,7 +14,7 @@
   h1 {
     font-family: var(--font-sans);
     font-weight: 650;
-    letter-spacing: var(--track-display);
+    letter-spacing: var(--track-heading);
     line-height: 1.15;
   }
 }
@@ -183,7 +183,7 @@
 }
 .topbar-control:hover { background: hsl(var(--secondary)); border-color: hsl(var(--ink-muted) / .5); }
 .topbar-control[aria-expanded="true"] { background: hsl(var(--brass-tint)); border-color: hsl(var(--brass-rule)); }
-.topbar-icon, .topbar-create, .topbar-search, .topbar-account { width: 2.75rem; padding: 0; }
+.topbar-icon, .topbar-create, .topbar-search, .topbar-assistant, .topbar-account { width: 2.75rem; padding: 0; }
 .topbar-workspace, .topbar-client { width: 100%; min-width: 0; justify-content: space-between; }
 .topbar-control > svg { flex-shrink: 0; }
 @media (min-width: 768px) {
@@ -195,6 +195,7 @@
 @media (min-width: 1280px) {
   .topbar-create { width: 6rem; padding-inline: 14px; }
   .topbar-search { width: 9rem; padding-inline: 14px; }
+  .topbar-assistant { width: auto; padding-inline: 14px; }
 }
 @media (min-width: 1536px) {
   .topbar-account { width: 10.5rem; padding-left: 8px; padding-right: 12px; }
@@ -322,4 +323,304 @@
   float: left;
   height: 0;
   pointer-events: none;
+}
+
+
+/* §14: the plum brand panel beside sign-in, sign-up and onboarding forms.
+   A full ground restatement (§11.2), identical to marketing's `.ground-ink`,
+   so the product and the site share one inverted surface. */
+  .plum-panel {
+  --background: var(--plum);
+  --well: 28 16% 10%;
+  --foreground: 40 30% 96%;
+  --ink: 40 30% 96%;
+  --ink-muted: 36 10% 72%;
+  --rule: 28 8% 26%;
+  --line-dim: 28 8% 40%;
+  --paper-raised: var(--plum-raised);
+  --card: var(--plum-raised);
+  --card-foreground: var(--ink);
+  --muted: 28 9% 20%;
+  --muted-foreground: var(--ink-muted);
+  --secondary: 28 9% 20%;
+  --secondary-foreground: var(--ink);
+  --accent: 28 9% 22%;
+  --accent-foreground: var(--ink);
+  --plate: 28 10% 22%;
+  --plate-rule: 28 8% 30%;
+  --plate-ink-muted: 36 10% 74%;
+  --plate-line-dim: 28 8% 44%;
+  --plate-elev: inset 0 1px 0 0 hsl(0 0% 100% / 0.06), 0 0 0 1px hsl(var(--plate-rule));
+  --plate-elev-open: inset 0 1px 0 0 hsl(0 0% 100% / 0.1),
+    0 24px 52px -24px hsl(0 0% 0% / 0.7), 0 0 0 1px hsl(var(--plate-rule));
+  --brass-text: 42 92% 68%;
+  --brass-tint: 38 40% 18%;
+  --brass-rule: 40 46% 40%;
+  --border: var(--rule);
+  --input: var(--rule);
+  --ring: var(--brass-text);
+  --primary: 40 30% 96%;
+  --primary-foreground: var(--plum);
+  --elev-1: inset 0 1px 0 hsl(0 0% 100% / 0.05), 0 0 0 1px hsl(0 0% 100% / 0.07);
+  --elev-2: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 0 0 1px hsl(0 0% 100% / 0.08),
+            0 20px 44px -22px hsl(0 0% 0% / 0.6);
+  --elev-3: inset 0 1px 0 hsl(0 0% 100% / 0.09), 0 0 0 1px hsl(0 0% 100% / 0.09),
+            0 32px 68px -26px hsl(0 0% 0% / 0.7);
+  --elev-well: inset 0 1px 3px hsl(0 0% 0% / 0.4), 0 0 0 1px hsl(var(--rule));
+  --witnessed: 150 50% 60%;
+  --acted: 38 88% 64%;
+  --stopped: 6 80% 70%;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+  .dark .plum-panel {
+  --background: 28 12% 10%;
+  --card: 28 9% 15%;
+  --paper-raised: 28 9% 15%;
+  --well: 28 14% 6%;
+}
+
+/* §14: an eyebrow label with a short rule in front. */
+.eyebrow { display: inline-flex; align-items: center; gap: 0.75rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: hsl(var(--ink-muted)); }
+.eyebrow::before { content: ""; width: 1.5rem; height: 1px; background: currentColor; opacity: 0.6; }
+
+/* ── Page ambience (Philosophy §14) ───────────────────────────────────────
+   Every signed-in page opens on a little warm light and a fading dot grid
+   behind its header, so a page of text never sits on a blank sheet. It is
+   painted once, behind content, and never moves. */
+.dashboard-content {
+  position: relative;
+  isolation: isolate;
+}
+.dashboard-content::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 22rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38rem 14rem at 12% 0%, hsl(var(--brass) / 0.13), transparent 70%),
+    radial-gradient(30rem 12rem at 88% 4%, hsl(var(--lilac) / 0.9), transparent 70%),
+    radial-gradient(circle at 1px 1px, hsl(var(--ink) / 0.07) 1px, transparent 0) 0 0 / 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 100% at 40% 0%, black 35%, transparent 80%);
+  mask-image: radial-gradient(ellipse 75% 100% at 40% 0%, black 35%, transparent 80%);
+}
+.dark .dashboard-content::before {
+  background:
+    radial-gradient(38rem 14rem at 12% 0%, hsl(var(--brass) / 0.10), transparent 70%),
+    radial-gradient(30rem 12rem at 88% 4%, hsl(var(--lilac) / 0.55), transparent 70%),
+    radial-gradient(circle at 1px 1px, hsl(var(--ink) / 0.06) 1px, transparent 0) 0 0 / 22px 22px;
+}
+
+/* The rail gets a soft brass glow at its top, so it reads as a lit surface
+   rather than a black bar. */
+.console-nav {
+  background-image:
+    radial-gradient(18rem 12rem at 0% 0%, hsl(41 90% 58% / 0.14), transparent 70%),
+    radial-gradient(14rem 10rem at 100% 100%, hsl(96 30% 50% / 0.08), transparent 70%);
+}
+
+/* Phone tab bar: liquid glass. A translucent pill that blurs and brightens
+   whatever scrolls under it, with a specular rim along the top edge and a
+   soft lens behind the current tab. It shrinks to the current tab while you
+   scroll down to read. Only opacity, transform and max-width move, so the
+   page never re-lays out under it. */
+.glass-bar {
+  position: relative;
+  border-radius: 9999px;
+  background: hsl(var(--card) / 0.58);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
+  backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
+  border: 1px solid hsl(0 0% 100% / 0.55);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.75),
+    inset 0 -1px 0 hsl(0 0% 100% / 0.18),
+    0 10px 30px -8px hsl(30 20% 10% / 0.28),
+    0 2px 6px hsl(30 20% 10% / 0.08);
+  isolation: isolate;
+}
+/* The refraction: a bright band that bends round the top of the pill and a
+   faint warm caustic low on it, as light does through curved glass. */
+.glass-bar::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background:
+    linear-gradient(180deg, hsl(0 0% 100% / 0.55) 0%, hsl(0 0% 100% / 0.08) 38%, transparent 60%),
+    radial-gradient(60% 90% at 50% 120%, hsl(var(--brass) / 0.14), transparent 70%);
+}
+.dark .glass-bar {
+  background: hsl(30 6% 12% / 0.55);
+  border-color: hsl(0 0% 100% / 0.14);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.18),
+    inset 0 -1px 0 hsl(0 0% 100% / 0.05),
+    0 12px 32px -8px hsl(0 0% 0% / 0.6);
+}
+.dark .glass-bar::before {
+  background:
+    linear-gradient(180deg, hsl(0 0% 100% / 0.14) 0%, transparent 45%),
+    radial-gradient(60% 90% at 50% 120%, hsl(var(--brass) / 0.12), transparent 70%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-bar { background: hsl(var(--card) / 0.96); }
+}
+.glass-tab { -webkit-tap-highlight-color: transparent; }
+/* The lens behind the current tab. */
+.glass-tab[aria-current="page"]:not(:has(.bg-primary)) {
+  background: hsl(var(--foreground) / 0.07);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.5);
+}
+.dark .glass-tab[aria-current="page"]:not(:has(.bg-primary)) {
+  background: hsl(0 0% 100% / 0.1);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12);
+}
+.glass-item {
+  max-width: 5rem;
+  overflow: hidden;
+}
+.glass-item[data-hidden] {
+  max-width: 0;
+  opacity: 0;
+  transform: translateY(140%) scale(0.6);
+  pointer-events: none;
+}
+.glass-bar-wrap[data-collapsed] .glass-bar { padding: 0.25rem; }
+.glass-bar-wrap[data-collapsed] .glass-tab { height: 3rem; min-width: 3rem; }
+.glass-bar-wrap[data-collapsed] .glass-label { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .glass-item {
+    transition:
+      max-width 420ms cubic-bezier(.32, .72, 0, 1),
+      opacity 260ms ease,
+      transform 420ms cubic-bezier(.32, .72, 0, 1);
+  }
+  .glass-bar { transition: padding 420ms cubic-bezier(.32, .72, 0, 1); }
+  .glass-tab { transition: height 420ms cubic-bezier(.32, .72, 0, 1), min-width 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction), color var(--t-interaction) var(--ease-interaction); }
+  .glass-tab:active { scale: .92; }
+}
+.glass-sheet {
+  background: hsl(var(--card) / 0.82);
+  -webkit-backdrop-filter: blur(28px) saturate(1.7);
+  backdrop-filter: blur(28px) saturate(1.7);
+  border: 1px solid hsl(0 0% 100% / 0.5);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 24px 60px -12px hsl(30 20% 10% / 0.4);
+}
+.dark .glass-sheet { background: hsl(30 6% 11% / 0.82); border-color: hsl(0 0% 100% / 0.12); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12), 0 24px 60px -12px hsl(0 0% 0% / 0.7); }
+
+/* The compact title only exists on phones; wider screens keep the full bar. */
+.topbar-title { display: none; }
+
+/* ---- Phones: the dashboard as an app --------------------------------------
+   One floating glass header row, padded for the notch; the page's own large
+   title collapses into it on scroll. Menus that drop down on a desktop rise
+   from the bottom as sheets. Touches answer with a small press. */
+@media (max-width: 767px) {
+  .dashboard-topbar {
+    background: transparent;
+    padding: calc(env(safe-area-inset-top) + 8px) 10px 6px;
+  }
+  .topbar-island {
+    position: relative;
+    isolation: isolate;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 9999px;
+    border-color: hsl(0 0% 100% / 0.55);
+    background: transparent;
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.7),
+      0 8px 24px -10px hsl(30 20% 10% / 0.25);
+  }
+  /* The glass is on a layer behind the row, not the row itself, so the
+     sheets inside can still be fixed to the screen. */
+  .topbar-island::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background:
+      linear-gradient(180deg, hsl(0 0% 100% / 0.45) 0%, transparent 55%),
+      hsl(var(--card) / 0.6);
+    -webkit-backdrop-filter: blur(22px) saturate(1.8);
+    backdrop-filter: blur(22px) saturate(1.8);
+  }
+  .dark .topbar-island { border-color: hsl(0 0% 100% / 0.14); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.16), 0 10px 28px -10px hsl(0 0% 0% / 0.6); }
+  .dark .topbar-island::before { background: linear-gradient(180deg, hsl(0 0% 100% / 0.1) 0%, transparent 50%), hsl(30 6% 12% / 0.58); }
+  .topbar-brand { padding-inline: 4px; }
+  .topbar-actions { grid-column: 2; grid-row: 1; justify-content: center; }
+  .topbar-context { flex: 0 1 auto; justify-content: center; }
+  .topbar-context > div { flex: 0 1 12rem; }
+  .topbar-utilities { gap: 4px; }
+  .topbar-utilities .topbar-control, .topbar-context .topbar-control { border-color: transparent; background: hsl(var(--foreground) / 0.05); }
+  .topbar-title {
+    position: absolute; inset: 0 6.75rem 0 3.5rem; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em;
+    opacity: 0; translate: 0 8px; pointer-events: none;
+  }
+  .dashboard-topbar[data-condensed] .topbar-title { opacity: 1; translate: 0 0; }
+  .dashboard-topbar[data-condensed] .topbar-context { opacity: 0; translate: 0 -8px; pointer-events: none; }
+
+  .phone-sheet {
+    position: fixed !important;
+    inset: auto 0.5rem calc(0.5rem + env(safe-area-inset-bottom)) 0.5rem !important;
+    margin: 0 !important;
+    width: auto !important;
+    max-height: 75dvh;
+    overflow-y: auto;
+    z-index: 60 !important;
+    border-radius: 1.75rem !important;
+    padding: 0.5rem !important;
+    background: hsl(var(--card) / 0.86) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(1.7);
+    backdrop-filter: blur(28px) saturate(1.7);
+    border: 1px solid hsl(0 0% 100% / 0.5) !important;
+    box-shadow: 0 0 0 100vmax hsl(0 0% 0% / 0.38), inset 0 1px 0 hsl(0 0% 100% / 0.6), 0 24px 60px -12px hsl(0 0% 0% / 0.4) !important;
+  }
+  .dark .phone-sheet { background: hsl(30 6% 11% / 0.86) !important; border-color: hsl(0 0% 100% / 0.12) !important; }
+  .phone-sheet :is([role="menuitem"], a, button) { min-height: 3rem; border-radius: 0.875rem; }
+
+  .glass-bar-wrap[data-collapsed] .glass-search { width: 3.5rem; height: 3.5rem; }
+
+  /* Help & chat becomes a small glass button above the search button. */
+  .ui-help-trigger {
+    width: 3.25rem; min-height: 3.25rem; height: 3.25rem; padding: 0; justify-content: center;
+    color: hsl(var(--foreground)); background: hsl(var(--card) / 0.6);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+    border-color: hsl(0 0% 100% / 0.55);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 8px 24px -10px hsl(30 20% 10% / 0.3);
+  }
+  .dark .ui-help-trigger { background: hsl(30 6% 12% / 0.58); border-color: hsl(0 0% 100% / 0.14); }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .topbar-title, .topbar-context { transition: opacity 240ms ease, translate 320ms cubic-bezier(.32, .72, 0, 1); }
+  .phone-sheet { animation: phone-sheet-up 380ms cubic-bezier(.32, .72, 0, 1) both; }
+  .glass-search { transition: width 420ms cubic-bezier(.32, .72, 0, 1), height 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction); }
+}
+@keyframes phone-sheet-up { from { translate: 0 110%; } }
+@media (hover: none) {
+  html { -webkit-tap-highlight-color: transparent; }
+}
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .dashboard-content :is(button, [role="button"], a.rounded-full, a[class*="rounded-xl"]):active { scale: 0.97; }
+  .dashboard-content :is(button, [role="button"], a.rounded-full, a[class*="rounded-xl"]) { transition: scale 120ms ease; }
+}
+
+/* Phones: a row of filters scrolls sideways in one line instead of wrapping
+   into a stack; a wide table keeps its first column pinned while the rest
+   scrolls, the way a spreadsheet app does. */
+@media (max-width: 767px) {
+  .phone-scroll-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+  .phone-scroll-row::-webkit-scrollbar { display: none; }
+  .phone-scroll-row > * { flex-shrink: 0; scroll-snap-align: start; }
+  .phone-table { scrollbar-width: none; }
+  .phone-table::-webkit-scrollbar { display: none; }
+  .phone-table :is(th, td):first-child {
+    position: sticky; left: 0; z-index: 1;
+    background: hsl(var(--card));
+    box-shadow: 1px 0 0 hsl(var(--rule));
+  }
 }

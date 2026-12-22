@@ -89,7 +89,7 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
               { icon: ArrowRight, title: "Retried & observable", body: "Failed deliveries retry with backoff; the delivery log here shows every attempt and its response." },
             ].map((s) => (
               <Card key={s.title}><CardContent className="p-5">
-                <span className="mb-3 grid size-8 place-items-center rounded border border-rule text-ink-muted"><s.icon className="size-4" /></span>
+                <span className="mb-3 grid size-8 place-items-center rounded-xl bg-brass-tint text-brass-text"><s.icon className="size-4" /></span>
                 <p className="text-sm font-medium">{s.title}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{s.body}</p>
               </CardContent></Card>

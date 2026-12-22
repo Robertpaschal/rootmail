@@ -164,7 +164,7 @@ export function OnboardingWizard({
     <div>
       {/* Progress. The fifth segment exists only while the optional plan step is
           open — otherwise the last label would name a scene nobody is looking at. */}
-      <div className="mx-auto mb-10 flex max-w-2xl items-center gap-2">
+      <div className={cn("mx-auto mb-10 flex items-center gap-2", step === 0 ? "max-w-5xl" : "max-w-2xl")}>
         {(step === 4 ? [...steps, "Size your plan"] : steps).map((label, i) => (
           <div key={label} className="flex flex-1 flex-col gap-1.5">
             <div className={cn("h-1 rounded-full", i <= step ? "bg-primary" : "bg-secondary")} />
@@ -176,15 +176,16 @@ export function OnboardingWizard({
       </div>
 
       {step === 0 ? (
-        <section className="mx-auto max-w-2xl">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {userName ? `Welcome, ${userName.split(" ")[0]}` : "Welcome"}
+        <section className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+          <div>
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {userName ? `Welcome, ${userName.split(" ")[0]}.` : "Welcome."}{" "}
+            <em className="accent">Tell us who&apos;s sending.</em>
           </h1>
-          <p className="mt-2 text-muted-foreground">
-            First, the business behind your email. Anti-spam law (CAN-SPAM and equivalents)
-            requires a real postal address on marketing email, and we add it to those footers
-            for you. Receipts, sign-in links and other transactional mail don&apos;t need it, so
-            you can leave the address for later and add it under Settings → Sending.
+          <p className="mt-3 max-w-xl text-muted-foreground">
+            By law (CAN-SPAM and its equivalents), marketing email has to show a real postal
+            address. We add it to those footers for you. Receipts and sign-in links don&apos;t need
+            it, so the address can wait and you can add it later under Settings → Sending.
           </p>
 
           <div className="mt-8 space-y-4">
@@ -225,7 +226,7 @@ export function OnboardingWizard({
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 required
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm focus:outline-none focus:ring-4 focus:ring-ring/15 focus:border-ring"
               >
                 <option value="" disabled>
                   Select your country
@@ -249,6 +250,15 @@ export function OnboardingWizard({
               Continue <ArrowRight className="size-4" />
             </Button>
           </div>
+          </div>
+          <FooterPreview
+            name={businessName}
+            line={addressLine}
+            city={city}
+            state={state}
+            postalCode={postalCode}
+            country={country}
+          />
         </section>
       ) : null}
 
@@ -640,5 +650,61 @@ function VolumePitch({
         </Button>
       </div>
     </section>
+  );
+}
+
+/**
+ * Where the address ends up, drawn live as it is typed: the bottom of a
+ * newsletter, which is the only place it is ever shown. A person filling in a
+ * legal footer sees the footer, not a paragraph about one.
+ */
+function FooterPreview({
+  name,
+  line,
+  city,
+  state,
+  postalCode,
+  country,
+}: {
+  name: string;
+  line: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+}) {
+  const place = [city, [state, postalCode].filter(Boolean).join(" "), country].filter(Boolean).join(", ");
+  const hasAddress = Boolean(line || place);
+  return (
+    <aside aria-label="Where your address appears" className="hidden lg:sticky lg:top-8 lg:block">
+      <p className="mb-3 text-xs font-medium text-muted-foreground">Where this shows up</p>
+      <div className="overflow-hidden rounded-3xl bg-card shadow-e2 ring-1 ring-border">
+        <div className="space-y-3 p-5">
+          <div className="flex items-center gap-2">
+            <span className="grid size-7 place-items-center rounded-lg bg-brass text-[12px] font-semibold text-brass-ink">
+              {(name || "Y").trim().charAt(0).toUpperCase()}
+            </span>
+            <span className="truncate text-sm font-medium">{name || "Your business"}</span>
+            <span className="ml-auto text-[11px] text-muted-foreground">Newsletter</span>
+          </div>
+          <div className="h-24 rounded-2xl bg-[linear-gradient(135deg,hsl(var(--brass-tint)),hsl(var(--lilac)))]" />
+          <div className="space-y-1.5">
+            <div className="h-2.5 w-3/4 rounded-full bg-foreground/15" />
+            <div className="h-2.5 w-full rounded-full bg-foreground/10" />
+            <div className="h-2.5 w-5/6 rounded-full bg-foreground/10" />
+          </div>
+        </div>
+        <div className="border-t border-dashed border-border bg-well px-5 py-4 text-center text-[11.5px] leading-relaxed text-muted-foreground">
+          <p className="font-medium text-foreground">{name || "Your business"}</p>
+          <p className={cn("transition-colors duration-interaction", hasAddress ? "text-foreground/80" : "italic")}>
+            {hasAddress ? [line, place].filter(Boolean).join(", ") : "Your address appears here"}
+          </p>
+          <p className="mt-1 underline underline-offset-2">Unsubscribe</p>
+        </div>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+        Receipts, resets and sign-in links never show it.
+      </p>
+    </aside>
   );
 }

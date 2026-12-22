@@ -73,10 +73,10 @@ remains independently unverified; receipt alone does not confirm subscription.
 ## Released UX direction (September 2026)
 
 The owner approved changing the visual identity, including fonts, for the
-dashboard-first usability pass on `codex/dashboard-ux-polish`. Manrope carries
-UI and every figure; Instrument Serif sets public headlines (Philosophy **§13**,
-December 2026, replaced Fraunces at the owner's request). The customer
-sidebar is opaque espresso brown in both themes; the canvas inherits the public
+dashboard-first usability pass on `codex/dashboard-ux-polish`. Geist carries
+headlines, UI and every figure, with Instrument Serif italic as a headline
+accent (Philosophy **§14**, December 2026, at the owner's request). The customer
+sidebar is an opaque warm near-black rail in both themes; the canvas inherits the public
 marketing palette. Navigation, sorting/filtering/paging
 and the four-state rendering law remain intact. Philosophy **§13** supersedes
 older font assignments; `docs/design/06-CONSOLE-UX-QA.md` records checks and
@@ -164,7 +164,7 @@ captures the non-obvious things an agent needs to work here productively.
 - `apps/api` — Fastify REST gateway (auth, idempotency, rate-limit, routes)
 - `apps/worker` — BullMQ send pipeline (suppression → render → provider → audit)
 - `apps/marketing` — Next.js (App Router) marketing site; standalone, **no backend deps** (keeps the modular boundary clean). Tailwind v3 + hand-written shadcn/ui (new-york).
-- `apps/dashboard` — Next.js (App Router) operator console. Talks to the API **server-side only** (Server Components/Actions), authenticating as the **user**: the session token (`rm_session` httpOnly cookie) is sent as the Bearer, and the API accepts **both** session tokens and API keys (`apps/api/src/plugins/auth.ts`). So everyday use needs **no API key** — keys are an opt-in developer feature. Nav is grouped (Messaging/Audience/Content/Insights/Developers/Workspace) with a `/settings` hub. `ROOTMAIL_API_URL` (default `http://localhost:4000`).
+- `apps/dashboard` — Next.js (App Router) operator console. Talks to the API **server-side only** (Server Components/Actions), authenticating as the **user**: the session token (`rm_session` httpOnly cookie) is sent as the Bearer, and the API accepts **both** session tokens and API keys (`apps/api/src/plugins/auth.ts`). So everyday use needs **no API key** — keys are an opt-in developer feature. The menu (owner-approved, Dec 2026) is Home and Inbox (with a waiting-on-reply count), then Send (Messages, Campaigns, Sequences, Templates), People (Audience), Results (Analytics, Deliverability, Proof & compliance), and two folded groups: the workspace (Plan & usage, Team, Client domains, Settings) and Developers. The assistant sits in the top bar beside Search. Phones get a bottom bar (Home, Inbox, Send, People, More). `/settings` is the settings hub; `apps/dashboard/src/components/app/nav.tsx` is the source. `ROOTMAIL_API_URL` (default `http://localhost:4000`).
 - `apps/admin` — Next.js (App Router) **internal staff** console (Phase 7). Same server-side pattern as the dashboard but a **separate staff session** (`rm_staff_session` httpOnly cookie) over the cross-org `/v1/admin/*` API. Distinct near-black theme so staff can't confuse it with the customer dashboard. `pnpm admin` (dev). No staff are seeded — bootstrap the first one (a superadmin) via the gated, one-time `POST /v1/admin/auth/bootstrap` (`{email,password,secret:INTERNAL_API_SECRET}`; allowed only while zero staff exist, then closed). The superadmin manages the rest in-app (roles superadmin/billing/support/readonly, enforced by capability via `STAFF_ROLE_PERMISSIONS`).
 - `packages/core` — ids, env, crypto, DKIM, DNS verify, queue, render, errors, shared `constants`
 - `packages/db` — Drizzle schema (single `src/schema.ts`), client, migrations, seed
@@ -336,9 +336,9 @@ stay `.slab.ground-ink` because two classes beat one.
 
 **§10 reversed several §5/§9 rules — do not restore them from memory.** Radius is
 `1rem` with a full scale (not `0.25rem`); depth is a token (`shadow-e1/e2/e3`),
-not banned; type is **three** roles — today Instrument Serif for public headlines,
-Manrope for UI and every figure, JetBrains Mono for ids/timestamps/sourcing
-lines only (§13 replaced §10's Fraunces/Schibsted assignments).
+not banned; type is **three** roles — today Geist for headlines, UI and every figure,
+Instrument Serif italic only as a headline accent, Geist Mono for
+ids/timestamps/sourcing lines only (§14 replaced §13's assignments).
 Colour is no longer only ever state: **brass = what you can act on** (buttons,
 links, focus), while `witnessed`/`acted`/`stopped` mean what happened to a
 message and never appear on a control. `01-REFERENCES.md` is the measured evidence,

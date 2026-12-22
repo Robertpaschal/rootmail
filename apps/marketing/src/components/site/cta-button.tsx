@@ -57,9 +57,14 @@ export function CtaButton({
   }
 
   return (
-    <Link href={href ?? signupHref} className={cn(buttonVariants({ variant, size }), className)}>
+    <Link href={href ?? signupHref} className={cn(buttonVariants({ variant, size }), "group", className)}>
       {label}
-      {arrow && <ArrowRight className="size-4" />}
+      {arrow && (
+        // §14: the arrow sits in its own small disc and nudges right on hover.
+        <span className="-mr-2 inline-flex size-7 items-center justify-center rounded-full bg-primary-foreground/15 transition-transform duration-interaction ease-interaction group-hover:translate-x-0.5">
+          <ArrowRight className="size-4" />
+        </span>
+      )}
     </Link>
   );
 }

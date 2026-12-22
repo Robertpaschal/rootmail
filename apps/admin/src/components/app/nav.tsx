@@ -95,17 +95,17 @@ export function Nav() {
                 href={it.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
                   active
-                    ? "text-primary-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
                 )}
               >
                 {/* The highlight GLIDES to the section you open (shared layoutId). */}
                 {active ? (
                   <motion.span
                     layoutId={reducedMotion ? undefined : "admin-nav-active"}
-                    className="absolute inset-0 rounded-md bg-primary"
+                    className="absolute inset-0 rounded-xl bg-foreground/[0.08] shadow-[inset_0_1px_0_hsl(0_0%_100%/0.05)] before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brass"
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
                   />
                 ) : null}

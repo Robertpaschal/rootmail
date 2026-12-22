@@ -1,179 +1,119 @@
 /*
- * rootmail design tokens — "Ledger Luminous".
+ * rootmail design tokens — "Clear ledger" (§14, December 2026).
  *
- * A ledger's authority, lit from above, with generous curves.
- * Read `docs/design/00-PHILOSOPHY.md` §9 before changing a value.
- *
- * WHAT CHANGED, AND WHY (2026-08-28)
- * ----------------------------------
- * The previous system was coherent and the owner's verdict on it was "flat and
- * boring and square". Three rules had compounded: a 0.25rem radius, "rings and
- * hairlines, never shadows", and "saturated colour is reserved for state" —
- * which left no colour anywhere else. The mistake was conflating EPISTEMIC
- * HONESTY (never claim what we did not observe) with VISUAL AUSTERITY. They are
- * separable: everything below still draws an inferred station hollow and still
- * prints a window and a method under every number. It is simply alive.
- *
- * THE RULE THAT REPLACED "COLOUR IS ONLY EVER STATE"
- * Brass is for what YOU can act on — buttons, links, focus. Green / amber / red
- * stay reserved for what happened to a message, and never appear on a control.
- * A coloured thing is still unambiguous: brass means press it, the others mean
- * the system is telling you something.
+ * Read `docs/design/00-PHILOSOPHY.md` §14 and `docs/design/07-REDESIGN.md`
+ * before changing a value. The rendering law (solid / hollow / dotted /
+ * severed) and "brass never means message state" are unchanged.
  *
  * WHY THIS FILE REMAPS THE SHADCN NAMES
- * Four apps and ~45k lines of TSX already consume `--background`, `--primary`
- * and friends, so those names are re-pointed at this palette. Importing this
- * file re-grounds an entire app without touching its components. New work
- * should prefer the semantic names (`--ink`, `--brass`, `--witnessed`).
+ * Four apps and ~45k lines of TSX consume `--background`, `--primary` and
+ * friends, so those names are re-pointed at this palette. Importing this file
+ * re-grounds an entire app without touching its components. New work should
+ * prefer the semantic names (`--ink`, `--brass`, `--witnessed`).
  *
  * NO `@layer base` WRAPPER, deliberately. Next resolves this import as its own
  * PostCSS module, so `@layer base` here has no matching `@tailwind base` in the
  * same file and Tailwind fails the build with a webpack error that names only
  * the generated module, never the cause.
  *
+ * Every token a ground override depends on must be restated by that override
+ * (§11.2 still holds): admin restates the `.dark` half in its own globals.
+ *
  * Values are space-separated HSL channels unless noted, consumed as `hsl(var(--x))`.
  */
 
 :root {
-  /* ---- Type: THREE roles, not two ------------------------------------ */
-  /* §13: display carries public narrative headlines only; sans carries UI and
-     every figure. Neither role is squeezed into a recorded-value mono. */
-  --font-display: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system,
+  /* ---- Type: §14 "Clear ledger" ---------------------------------------
+     Geist carries headlines, UI and every figure. Instrument Serif survives
+     only as an ITALIC ACCENT inside a headline (`<em>` in an h1/h2, or
+     `.accent`). Geist Mono marks ids, timestamps and sourcing lines. */
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* Mono now marks ids, timestamps and sourcing lines only — still "this is a
-     value we recorded", just no longer at the expense of legibility. */
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, "SF Mono",
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-accent: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, "SF Mono",
     Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* Instrument Serif is a static face (one weight, roman and italic), so there
-     are no axes to set. Kept as tokens so nothing that reads them breaks. */
+  /* Kept as tokens so nothing that reads them breaks. */
   --display-vf: normal;
   --display-vf-num: normal;
 
-  /* Instrument Serif is already narrow, so display tracking is light. */
-  --track-display: -0.012em;
-  --track-heading: -0.02em;
-  --track-body: -0.008em;
+  /* A geometric sans at display size needs real negative tracking. */
+  --track-display: -0.035em;
+  --track-heading: -0.022em;
+  --track-body: -0.006em;
 
-  /* ---- Ground and ink — LIGHT MODE IS ITS OWN DESIGN -----------------
-     Read this before changing a value, because the light theme is not the
-     dark theme with the lightnesses swapped and must not become one.
+  /* ---- Ground and ink, LIGHT -----------------------------------------
+     §14 replaced the four hand-tuned tans (paper, linen, brass, board) with
+     a light, warm, very legible set: a warm white canvas, pure white raised
+     cards held off it by a hairline ring and a soft shadow, a faintly warm
+     recessed well, and near-black ink. Warmth stays (no cold grey), the mud
+     goes. Contrast on every text cut is measured in 07-REDESIGN.md. */
+  --paper: 40 33% 98%;
+  --paper-raised: 0 0% 100%;
+  --paper-lift: 38 26% 95%;
+  --well: 38 22% 95%;
+  --ink: 30 10% 9%;
+  /* 6.6:1 on white, 6.1:1 on the canvas, 5.6:1 on the well. */
+  --ink-muted: 30 5% 37%;
+  --rule: 36 14% 88%;
 
-     THE TWO THEMES USE TWO DIFFERENT PHYSICAL MODELS.
-
-     Dark mode's depth is EMITTED LIGHT. A raised plane is lighter, it carries
-     an inset top highlight, and distance is a wide brass glow. Chroma barely
-     moves between planes; lightness carries everything.
-
-     Light mode's depth is MATERIAL — pressed linen and bleached paper. Moving
-     UP a plane loses colour; moving DOWN gains it. The recessed well is the
-     most saturated surface on a light page (linen, 36% chroma), the page is
-     mid (ivory, 32%), and a raised card is nearly desaturated (bleached, and
-     the only surface that goes cool-white). So on a light page you can tell
-     two planes apart with the lightness difference covered up, which was never
-     true of the old ramp — it was three shades of one colour eight points
-     apart. Nothing about this is derivable from the dark half of the file.
-     ------------------------------------------------------------------- */
-  --paper: 36 32% 96%;
-  /* Bleached: the least coloured surface in the light theme, and the only one
-     whose hue leaves the ivory family. It reads as the sheet you write on. */
-  --paper-raised: 44 46% 99%;
-  --paper-lift: 32 26% 92%;
-  /* A RECESSED surface — for a panel that sits INSIDE a section and must read
-     as a different plane, not the same one a shade off. Panels were using
-     `--card`, which on a card-backed section made them the identical colour:
-     measured 1.00 contrast against their own section, i.e. invisible as a
-     panel. A well is deeper than whatever carries it, and it is ringed.
-     In light it is also the MOST SATURATED plane — linen under the paper. */
-  --well: 30 36% 88%;
-  --ink: 28 32% 11%;
-  /* 38%, not 40%. The light theme's recessed plane gained chroma and lost two
-     points of lightness when it became linen, and muted text ON that plane
-     measured 4.29:1 — an AA failure, and the tray is where half the small text
-     on the homepage lives (the defaults list, the features table, the pricing
-     meters). At 38% it is 4.63:1 on the tray and 5.92:1 on a card. */
-  --ink-muted: 30 12% 38%;
-  --rule: 32 24% 86%;
-
-  /* ---- Brass: the one thing you can press ---------------------------- */
-  --brass: 38 72% 52%;
-  /* A darker cut for brass TEXT on a light ground — the fill value is only
-     3.1:1 against paper, which fails AA for anything small. */
-  --brass-text: 33 78% 33%;
+  /* ---- Brass: the brand ---------------------------------------------
+     Brass is the logo, highlights, links and focus. It is no longer the
+     button colour: controls are ink (§14). */
+  --brass: 41 88% 54%;
+  --brass-text: 34 84% 30%;
   --brass-ink: 30 60% 8%;
-  /* A brass SURFACE. Light gets a real pigment wash — brass belongs to the
-     linen family here, so a brass panel is a warmer sheet rather than a
-     transparent overlay. Dark gets a low-lightness wash, because a pale tint
-     on a near-black ground is the contrast bug this system exists to stop. */
-  --brass-tint: 40 76% 91%;
-  --brass-rule: 38 62% 72%;
+  --brass-tint: 44 92% 93%;
+  --brass-rule: 40 70% 72%;
+
+  /* ---- The inverted band ---------------------------------------------
+     Rootmail's own: the warm ink of its logo, lit by brass. (Token names kept
+     as `plum` so existing selectors keep working.) `lilac` is a soft sage
+     wash for highlights. Neither is ever a control. */
+  --plum: 28 16% 10%;
+  --plum-raised: 28 12% 15%;
+  --lilac: 96 30% 94%;
+  --lilac-rule: 96 18% 82%;
 
   /* ---- State: what happened to a message ----------------------------- */
-  --witnessed: 145 45% 32%;
-  --acted: 36 78% 32%;
-  --stopped: 9 68% 43%;
-  --witnessed-tint: 145 40% 92%;
-  --acted-tint: 38 70% 92%;
-  --stopped-tint: 9 65% 94%;
+  --witnessed: 152 56% 29%;
+  --acted: 32 88% 34%;
+  --stopped: 4 72% 44%;
+  --witnessed-tint: 150 48% 94%;
+  --acted-tint: 40 90% 93%;
+  --stopped-tint: 6 80% 96%;
 
-  --line-dim: 34 16% 76%;
+  --line-dim: 34 10% 78%;
 
   /* ---- Code and app previews ------------------------------------- */
-  /* Deliberately dark in BOTH themes. A code block or an app preview is a
-     QUOTATION — a window onto something that is not this page — so it wants
-     contrast against the section rather than a tint of it. Brown code on a
-     brown section is the thing this fixes. The hue stays in the warm family so
-     it is complementary rather than a foreign colour dropped on the page. */
-  --code-bg: 26 24% 4%;
-  --code-fg: 40 22% 92%;
-  --code-ring: 34 18% 30%;
+  /* Dark in both themes: a code block is a quotation of another surface. */
+  --code-bg: 30 8% 8%;
+  --code-fg: 40 20% 92%;
+  --code-ring: 30 6% 20%;
 
   /* ---- Curves -------------------------------------------------------- */
-  /* Generous, but a scale rather than one bubble radius: dense app tables and
-     a marketing hero want different amounts of curve. */
   --radius: 1rem;
-  /* Section-scale curve. A slab needs more than a card or it reads as a
-     big card rather than as a sheet. */
   --radius-slab: 2rem;
-  /* Bar-scale curve, for the nav island. It steps DOWN from the slab it
-     floats above rather than matching it: at the slab's 2rem, a 3.25rem-tall
-     bar's corners meet in the middle and it becomes a capsule — which is a
-     different object, and a more app-like one, than the sheets below it. */
-  --radius-nav: 1.25rem;
+  --radius-nav: 9999px;
 
-  /* ---- Elevation, LIGHT: three sources, not one -----------------------
-     The dark theme's depth is one glow. The light theme's is a lit room, and
-     every level names all three of its sources in the same order:
-
-       1. a CONTACT shadow  — tight, warm umber, high alpha, 1–3px
-       2. an AMBIENT shadow — wide, soft, and dropping in saturation as it
-          spreads, the way a real penumbra does
-       3. a BOUNCE          — a warm highlight along the top edge, from the
-          paper the card is lying on, not from a light above it
-
-     The old values were two neutral drop shadows at 0.08–0.22 on every level,
-     so a card at e1 and a card at e3 differed only in blur radius. */
-  --elev-1: 0 1px 1px -0.5px hsl(26 42% 18% / 0.13),
-            0 3px 8px -3px hsl(28 30% 22% / 0.10);
-  --elev-2: 0 1px 0 0 hsl(46 80% 100% / 0.85) inset,
-            0 1px 2px -1px hsl(26 44% 16% / 0.16),
-            0 10px 22px -10px hsl(28 32% 20% / 0.17),
-            0 26px 50px -30px hsl(30 26% 24% / 0.20);
-  /* A well is pressed IN, so its depth is an inset shadow plus a ring — the
-     opposite of a card, which is lifted out. The bottom inset highlight is the
-     linen catching light where the recess ends; without it a pressed tray on a
-     light page reads as a flat grey rectangle. */
-  --elev-well: inset 0 2px 5px -2px hsl(26 46% 14% / 0.20),
-               inset 0 -1px 0 0 hsl(46 70% 100% / 0.60),
-               0 0 0 1px hsl(var(--rule));
-  --elev-3: 0 1px 0 0 hsl(46 84% 100% / 0.95) inset,
-            0 2px 3px -1px hsl(26 44% 16% / 0.15),
-            0 18px 38px -14px hsl(28 32% 20% / 0.20),
-            0 44px 76px -36px hsl(30 26% 24% / 0.26);
+  /* ---- Elevation, LIGHT ---------------------------------------------
+     Soft, neutral-warm shadows with a hairline ring built in, so a white card
+     always has an edge on a warm-white canvas. */
+  --elev-1: 0 0 0 1px hsl(30 20% 10% / 0.06),
+            0 1px 2px hsl(30 20% 10% / 0.06);
+  --elev-2: 0 0 0 1px hsl(30 20% 10% / 0.06),
+            0 1px 2px hsl(30 20% 10% / 0.05),
+            0 12px 32px -12px hsl(30 24% 12% / 0.16);
+  --elev-well: inset 0 0 0 1px hsl(var(--rule));
+  --elev-3: 0 0 0 1px hsl(30 20% 10% / 0.05),
+            0 2px 4px hsl(30 20% 10% / 0.05),
+            0 32px 64px -20px hsl(30 24% 12% / 0.24);
 
   --ease-interaction: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ease-narrative: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --t-interaction: 0.1s;
   --t-narrative: 0.7s;
 
@@ -184,67 +124,63 @@
   --card-foreground: var(--ink);
   --popover: var(--paper-raised);
   --popover-foreground: var(--ink);
-  /* Primary is BRASS now, not ink: primary is the thing you press. */
-  --primary: var(--brass);
-  --primary-foreground: var(--brass-ink);
-  /* Light: a secondary surface is LINEN-side, so it takes chroma rather than
-     just losing lightness — same rule as --well. */
-  --secondary: 32 32% 92%;
+  /* §14: the primary control is INK, a near-black pill. */
+  --primary: var(--ink);
+  --primary-foreground: 40 33% 98%;
+  --secondary: 38 20% 94%;
   --secondary-foreground: var(--ink);
-  --muted: 32 32% 92%;
+  --muted: 38 20% 94%;
   --muted-foreground: var(--ink-muted);
-  --accent: 38 46% 90%;
+  --accent: 38 24% 93%;
   --accent-foreground: var(--ink);
   --destructive: var(--stopped);
-  --destructive-foreground: 40 50% 99%;
+  --destructive-foreground: 0 0% 100%;
   --border: var(--rule);
-  --input: var(--rule);
-  --ring: var(--brass);
+  --input: 36 12% 84%;
+  --ring: var(--brass-text);
 }
 
 .dark {
-  --paper: 30 22% 8%;
-  --paper-raised: 30 20% 11%;
-  --paper-lift: 34 16% 15%;
-  /* Deeper than both the page ground (8%) and the slab it sits in (11%), so a
-     panel inside a slab still reads as a separate plane. */
-  --well: 26 24% 4%;
-  --ink: 34 40% 92%;
-  --ink-muted: 30 12% 62%;
-  --rule: 30 14% 20%;
+  /* Warm charcoal, not brown: depth is lift (lighter planes, an inset top
+     highlight and a hairline), never a glow. */
+  --paper: 30 6% 6.5%;
+  --paper-raised: 30 5% 10%;
+  --paper-lift: 30 5% 8.5%;
+  --well: 30 6% 4.5%;
+  --ink: 40 22% 94%;
+  /* 7.4:1 on the canvas, 6.6:1 on a card. */
+  --ink-muted: 36 6% 64%;
+  --rule: 30 5% 17%;
 
-  --brass: 38 72% 58%;
-  --brass-text: 38 78% 64%;
+  --brass: 41 90% 58%;
+  --brass-text: 42 92% 66%;
   --brass-ink: 30 60% 8%;
-  /* Dark's brass surface is a LOW-LIGHTNESS wash, not a pale pigment: the
-     light theme's 91% tint on a near-black ground is the exact contrast bug
-     `docs/design/` records for admin. */
-  --brass-tint: 36 44% 15%;
-  --brass-rule: 38 46% 34%;
+  --brass-tint: 38 46% 12%;
+  --brass-rule: 40 46% 32%;
 
-  /* Signals lift in lightness so they hold against a dark ground; tints become
-     low-alpha washes rather than pale fills — a `-100` tint on a dark ground is
-     the contrast bug this system exists to prevent. */
-  --witnessed: 145 42% 58%;
-  --acted: 38 80% 62%;
-  --stopped: 9 72% 62%;
-  --witnessed-tint: 145 35% 16%;
-  --acted-tint: 38 55% 16%;
-  --stopped-tint: 9 45% 18%;
+  --plum: 28 14% 4%;
+  --plum-raised: 28 10% 10%;
+  --lilac: 96 14% 14%;
+  --lilac-rule: 96 12% 24%;
 
-  --line-dim: 32 10% 32%;
+  --witnessed: 150 50% 56%;
+  --acted: 38 88% 62%;
+  --stopped: 6 80% 66%;
+  --witnessed-tint: 150 36% 12%;
+  --acted-tint: 38 50% 12%;
+  --stopped-tint: 6 46% 14%;
 
-  /* On a dark ground depth comes from LIGHT, not from a darker shadow: an
-     inset top highlight reads as "lit from above", and a wide, very dim brass
-     glow reads as distance. A pure drop shadow is invisible here. */
-  --elev-1: 0 1px 0 0 hsl(40 60% 90% / 0.05) inset, 0 8px 20px -12px hsl(0 0% 0% / 0.7);
-  --elev-2: 0 1px 0 0 hsl(40 60% 90% / 0.08) inset,
-            0 20px 44px -22px hsl(0 0% 0% / 0.85),
-            0 0 100px -58px hsl(var(--brass));
-  --elev-well: inset 0 2px 10px -2px hsl(0 0% 0% / 0.75), 0 0 0 1px hsl(var(--code-ring) / 0.9);
-  --elev-3: 0 1px 0 0 hsl(40 60% 90% / 0.13) inset,
-            0 32px 68px -26px hsl(0 0% 0% / 0.9),
-            0 0 130px -50px hsl(var(--brass));
+  --line-dim: 32 6% 30%;
+
+  --code-bg: 30 8% 4%;
+  --code-ring: 30 6% 18%;
+
+  --elev-1: inset 0 1px 0 hsl(40 30% 100% / 0.04), 0 0 0 1px hsl(40 20% 100% / 0.06);
+  --elev-2: inset 0 1px 0 hsl(40 30% 100% / 0.06), 0 0 0 1px hsl(40 20% 100% / 0.07),
+            0 16px 40px -16px hsl(0 0% 0% / 0.7);
+  --elev-well: inset 0 1px 3px hsl(0 0% 0% / 0.5), 0 0 0 1px hsl(var(--rule));
+  --elev-3: inset 0 1px 0 hsl(40 30% 100% / 0.08), 0 0 0 1px hsl(40 20% 100% / 0.08),
+            0 32px 72px -24px hsl(0 0% 0% / 0.85);
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -252,19 +188,19 @@
   --card-foreground: var(--ink);
   --popover: var(--paper-raised);
   --popover-foreground: var(--ink);
-  --primary: var(--brass);
-  --primary-foreground: var(--brass-ink);
-  --secondary: 32 14% 17%;
+  --primary: var(--ink);
+  --primary-foreground: 30 6% 7%;
+  --secondary: 30 5% 13%;
   --secondary-foreground: var(--ink);
-  --muted: 32 14% 17%;
+  --muted: 30 5% 13%;
   --muted-foreground: var(--ink-muted);
-  --accent: 32 14% 20%;
+  --accent: 30 5% 15%;
   --accent-foreground: var(--ink);
   --destructive: var(--stopped);
-  --destructive-foreground: 30 22% 8%;
+  --destructive-foreground: 30 6% 7%;
   --border: var(--rule);
-  --input: var(--rule);
-  --ring: var(--brass);
+  --input: 30 5% 20%;
+  --ring: var(--brass-text);
 }
 
 /* Figures never jitter between renders: a count that shifts horizontally reads
@@ -282,40 +218,40 @@ time,
 /* An opaque navigation plane in both themes. It never borrows light-theme
    text/tint values, even when the workspace beside it is a white sheet. */
 .console-nav {
-  --paper: 28 32% 11%;
-  --paper-raised: 30 20% 14%;
-  --paper-lift: 34 16% 18%;
-  --well: 26 24% 4%;
-  --ink: 34 40% 92%;
-  --ink-muted: 30 12% 70%;
-  --rule: 30 14% 25%;
-  --brass: 38 72% 58%;
-  --brass-text: 38 78% 64%;
+  --paper: 30 8% 9%;
+  --paper-raised: 30 6% 13%;
+  --paper-lift: 30 6% 15%;
+  --well: 30 8% 5%;
+  --ink: 40 22% 94%;
+  --ink-muted: 36 6% 68%;
+  --rule: 30 5% 20%;
+  --brass: 41 90% 58%;
+  --brass-text: 42 92% 66%;
   --brass-ink: 30 60% 8%;
-  --brass-tint: 36 32% 18%;
-  --brass-rule: 38 40% 38%;
-  --witnessed: 145 42% 64%;
-  --acted: 38 80% 68%;
-  --stopped: 9 72% 70%;
-  --witnessed-tint: 145 35% 16%;
-  --acted-tint: 38 55% 16%;
-  --stopped-tint: 9 45% 18%;
-  --line-dim: 32 10% 36%;
-  --secondary: 32 14% 20%;
-  --muted: 32 14% 20%;
-  --accent: 32 14% 23%;
+  --brass-tint: 38 40% 15%;
+  --brass-rule: 40 40% 34%;
+  --witnessed: 150 50% 60%;
+  --acted: 38 88% 66%;
+  --stopped: 6 80% 70%;
+  --witnessed-tint: 150 36% 14%;
+  --acted-tint: 38 50% 14%;
+  --stopped-tint: 6 46% 16%;
+  --line-dim: 32 6% 34%;
+  --secondary: 30 6% 15%;
+  --muted: 30 6% 15%;
+  --accent: 30 6% 16%;
   --elev-1: inset 0 1px 0 hsl(0 0% 100% / 0.04);
-  --elev-2: 0 12px 32px hsl(0 0% 0% / 0.22);
-  --elev-3: 12px 0 48px hsl(0 0% 0% / 0.28);
-  --elev-well: inset 0 2px 6px hsl(0 0% 0% / 0.3);
+  --elev-2: 0 12px 32px hsl(0 0% 0% / 0.3);
+  --elev-3: 12px 0 48px hsl(0 0% 0% / 0.32);
+  --elev-well: inset 0 1px 3px hsl(0 0% 0% / 0.4);
   --background: var(--paper);
   --foreground: var(--ink);
   --card: var(--paper-raised);
   --card-foreground: var(--ink);
   --popover: var(--paper-raised);
   --popover-foreground: var(--ink);
-  --primary: var(--brass);
-  --primary-foreground: var(--brass-ink);
+  --primary: var(--ink);
+  --primary-foreground: 30 8% 9%;
   --secondary-foreground: var(--ink);
   --muted-foreground: var(--ink-muted);
   --accent-foreground: var(--ink);
@@ -359,13 +295,89 @@ time,
   }
 }
 
-/* The display face has one weight. Never let a browser fake a bolder one from
-   it: a `font-semibold` that reaches a headline renders at 400 instead. */
-.font-display,
-h1,
-h2,
-.display-xl,
-.display-l,
-.display-m {
+/* §14: the italic serif ACCENT. One word or phrase inside a headline, set in
+   Instrument Serif italic a touch larger so its smaller x-height matches the
+   sans around it. It has one weight, so never fake a bold one. */
+:where(h1, h2, .display-xl, .display-l, .display-m) em,
+.accent {
+  font-family: var(--font-accent);
+  font-style: italic;
+  font-weight: 400;
   font-synthesis-weight: none;
+  letter-spacing: -0.01em;
+  font-size: 1.06em;
+  line-height: 0.9;
+}
+
+/* Interaction primitives shared by every app: a press gives way a little, a
+   lifted card rises. Both vanish under reduced motion (rule above). */
+.press {
+  transition: transform var(--t-interaction) var(--ease-interaction);
+}
+.press:active { transform: scale(0.97); }
+.lift {
+  transition: transform 0.25s var(--ease-narrative), box-shadow 0.25s var(--ease-narrative);
+}
+@media (hover: hover) {
+  .lift:hover { transform: translateY(-2px); box-shadow: var(--elev-3); }
+}
+
+/* A faint dotted field for depth behind text (Philosophy §14). */
+.bg-dots {
+  background-image: radial-gradient(hsl(var(--ink) / 0.12) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+/* ── Footer wordmark (Philosophy §14) ──────────────────────────────────────
+   Solid letterforms used as a window onto warm light: a brass glow rising
+   from the bottom edge plus a light that follows the pointer (--mx/--my, set
+   by footer-mark.tsx). Painted with background-clip so it stays one text
+   node and costs one layer. */
+.footer-mark {
+  --mx: 50%;
+  --my: 70%;
+}
+.footer-mark-word {
+  color: transparent;
+  background:
+    radial-gradient(22rem 16rem at var(--mx) var(--my), hsl(var(--brass) / 0.95), transparent 70%),
+    radial-gradient(120% 70% at 50% 120%, hsl(var(--brass) / 0.85), transparent 60%),
+    linear-gradient(180deg, hsl(var(--ink)) 0%, hsl(var(--ink) / 0.92) 55%, hsl(28 40% 22%) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  transition: background-position var(--duration-narrative, 700ms) var(--ease-narrative);
+}
+.dark .footer-mark-word {
+  background:
+    radial-gradient(22rem 16rem at var(--mx) var(--my), hsl(var(--brass) / 0.9), transparent 70%),
+    radial-gradient(120% 70% at 50% 120%, hsl(var(--brass) / 0.6), transparent 60%),
+    linear-gradient(180deg, hsl(var(--ink) / 0.95) 0%, hsl(var(--ink) / 0.7) 60%, hsl(30 30% 30%) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+
+/* Tilt (packages/design/src/tilt.tsx): a card that leans towards the pointer. */
+.rm-tilt { perspective: 1100px; }
+.rm-tilt-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  border-radius: inherit;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 700ms var(--ease-narrative, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.rm-tilt[data-active] .rm-tilt-inner { transition-duration: 120ms; }
+.rm-tilt [data-depth] { translate: 0 0 calc(var(--d, 30) * 1px); }
+.rm-tilt-glare {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(28rem 20rem at var(--gx, 50%) var(--gy, 0%), hsl(0 0% 100% / 0.18), transparent 60%);
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.rm-tilt[data-active] .rm-tilt-glare { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .rm-tilt-inner { transform: none; transition: none; }
 }

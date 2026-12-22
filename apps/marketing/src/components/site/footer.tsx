@@ -1,44 +1,19 @@
 import Link from "next/link";
+import { ArrowUp, Mail } from "lucide-react";
 import { CtaButton } from "./cta-button";
+import { Logo } from "./logo";
+import { Wordmark } from "@rootmail/design";
 
 /**
- * The footer is the wordmark, cropped.
+ * The footer: a last call to action, a small map of the site, and the name
+ * signed big.
  *
- * It used to be a four-column corporate sitemap — 21 links across Platform,
- * Developers, Company and Legal — which is the footer of a company with
- * departments. We are a closed beta. A directory that large also competes with
- * the top nav for the same job while implying a size we have not earned.
- *
- * So: everything that matters is in the top nav, everything else lives on the
- * page it belongs to, and this is a sign-off rather than a second navigation.
- *
- * THE MARK. `rootmail` is set at display scale and deliberately cropped by the
- * bottom of the page, so you read the top half of the letterforms and your eye
- * completes the rest. It is drawn in the page's own ink at low opacity — a
- * watermark pressed into the paper, not a banner laid on top — which is why it
- * sits BEHIND the last rule and never competes with the content above it.
- *
- * It is drawn as an OUTLINE — `text-transparent` with a `-webkit-text-stroke`
- * — so you read the silhouette of the letterforms rather than a solid tint.
- * A filled watermark reads as a faded logo; the outline reads as line art, and
- * it holds its edge on both grounds because a stroke keeps its weight where a
- * low-opacity fill washes out on light paper.
- *
- * It is `aria-hidden` and duplicated as a real, invisible-to-sight label,
- * because a logotype is an image of a word: a screen reader should hear the
- * company name once, not a stream of letters, and never lose it because we
- * chose to crop the glyphs.
- */
-/**
- * How to reach a human, what the company is, and the documents a reader is
- * entitled to.
- *
- * `Blog`, `Changelog` and `About` arrived here on 2026-08-31 when the top nav
- * was cut to `Pricing` and `Developers` (see `navbar.tsx` for the reasoning).
- * They are things a reader looks for AFTER the argument, not before it, which
- * is exactly what a sign-off is for. This is still a sign-off and not the
- * four-column, 21-link corporate sitemap it replaced — the test is that every
- * entry is either a person, an identity, or a legal document.
+ * Three groups of links (product, company, legal), each one a page a reader
+ * looks for after the argument rather than before it. Under them sits
+ * `rootmail` as a giant solid silhouette cropped by the bottom of the page,
+ * its letters a window onto warm light that follows the pointer
+ * (footer-mark.tsx). The wordmark is `aria-hidden`; the name is also given as
+ * text, so a screen reader hears it once.
  */
 /**
  * The free allowance, as data rather than typed into a sentence.
@@ -53,19 +28,38 @@ import { CtaButton } from "./cta-button";
 const FREE_SENDS_A_MONTH = "3,000";
 const FREE_CONTACTS = "500";
 
-const LINKS = [
-  { href: "/contact", label: "Talk to us" },
-  { href: "/about", label: "About" },
-  { href: "/blog", label: "Blog" },
-  { href: "/changelog", label: "Changelog" },
-  { href: "/legal/privacy", label: "Privacy" },
-  { href: "/legal/terms", label: "Terms" },
-  { href: "/legal/security", label: "Security" },
+const GROUPS = [
+  {
+    title: "Product",
+    links: [
+      { href: "/pricing", label: "Pricing" },
+      { href: "/check", label: "Check a domain" },
+      { href: "/changelog", label: "Changelog" },
+      { href: "/docs", label: "Docs" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "/about", label: "About" },
+      { href: "/blog", label: "Blog" },
+      { href: "/careers", label: "Careers" },
+      { href: "/contact", label: "Talk to us" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { href: "/legal/privacy", label: "Privacy" },
+      { href: "/legal/terms", label: "Terms" },
+      { href: "/legal/security", label: "Security" },
+    ],
+  },
 ];
 
 export function Footer() {
   return (
-    <footer className="relative mt-6 overflow-hidden border-t border-rule bg-paper">
+    <footer className="cv-auto relative mt-6 overflow-hidden border-t border-rule bg-paper">
       {/* The way out, repeated. Somebody who has read to the bottom has read
           the argument; making them scroll back up to act on it is the one
           navigation failure a footer can actually cause. Measured on the
@@ -77,7 +71,7 @@ export function Footer() {
             house shorthand for the rendering law, which is not a sentence a
             stranger who has just met us can parse. This one asks for the
             smallest possible first step, which is what a close is for. */}
-        <h2 className="display-l max-w-[16ch] text-balance">Send your first email today.</h2>
+        <h2 className="display-l max-w-[16ch] text-balance">Send your first email <em>today.</em></h2>
 
         {/* THE FIGURE IS THE STATEMENT — the treatment the owner pointed at:
             *"can we have the footer of the main marketing site have this kind
@@ -126,53 +120,46 @@ export function Footer() {
         </Link>
       </div>
 
-      <div className="container relative z-10 flex flex-col gap-6 py-12 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <p className="text-[13px] text-ink-muted">
-            One place for every email your business sends.
+      <div className="container relative z-10 grid gap-10 py-14 md:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]">
+        <div className="flex flex-col items-start gap-4">
+          <Logo />
+          <p className="max-w-[26ch] text-[15px] leading-relaxed text-ink-muted">
+            One place for every email your business sends, and for everything that happens after.
           </p>
-        </div>
-
-        <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {LINKS.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className="inline-flex min-h-11 items-center text-[13px] text-ink-muted underline-offset-4 transition-colors duration-interaction ease-interaction hover:text-foreground hover:underline"
-            >
-              {l.label}
-            </Link>
-          ))}
           <a
             href="mailto:hello@rootmail.io"
-            className="inline-flex min-h-11 items-center text-[13px] text-brass-text underline-offset-4 transition-colors duration-interaction ease-interaction hover:underline"
+            className="press inline-flex items-center gap-2 rounded-full border border-rule bg-card px-4 py-2 text-sm font-medium transition-colors duration-interaction hover:border-ink/30"
           >
-            hello@rootmail.io
+            <Mail className="size-4 text-brass-text" aria-hidden="true" /> hello@rootmail.io
           </a>
-        </nav>
+        </div>
+        {GROUPS.map((g) => (
+          <nav key={g.title} aria-label={g.title} className="flex flex-col">
+            <p className="mb-2 text-sm font-semibold">{g.title}</p>
+            {g.links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="group inline-flex min-h-10 items-center gap-1.5 text-[14px] text-ink-muted transition-colors duration-interaction ease-interaction hover:text-foreground"
+              >
+                <span className="h-px w-0 bg-brass transition-all duration-interaction group-hover:w-3" aria-hidden="true" />
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+        ))}
       </div>
 
-      {/* The cropped wordmark. `select-none` and `aria-hidden` because it is a
-          picture of the name; the accessible name is provided above it. The
-          negative bottom margin is what does the cropping — the glyphs run past
-          the end of the document and the page cuts them. */}
-      <span className="sr-only">rootmail</span>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none relative -mb-[0.22em] select-none px-4 text-center"
-      >
-        <span
-          className="block font-display text-[clamp(4rem,19vw,17rem)] font-semibold leading-[0.8] tracking-[-0.04em] text-transparent"
-          style={{
-            // The outline. A stroke rather than a low-opacity fill: it keeps a
-            // consistent weight on both the ivory and the near-black ground,
-            // where a 7% fill would simply disappear on paper.
-            WebkitTextStroke: "1.5px hsl(var(--ink) / 0.22)",
-          }}
-        >
-          rootmail
-        </span>
+      <div className="container relative z-10 flex flex-wrap items-center justify-between gap-3 border-t border-rule py-5 text-[13px] text-ink-muted">
+        <p>© {new Date().getFullYear()} Rootmail</p>
+        <a href="#top" className="group inline-flex min-h-10 items-center gap-1.5 hover:text-foreground">
+          Back to the top
+          <ArrowUp className="size-3.5 transition-transform duration-interaction group-hover:-translate-y-0.5" aria-hidden="true" />
+        </a>
       </div>
+
+      <span className="sr-only">rootmail</span>
+      <Wordmark />
     </footer>
   );
 }

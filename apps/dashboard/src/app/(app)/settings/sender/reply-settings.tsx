@@ -11,13 +11,13 @@ const OPTIONS: { id: Mode; title: string; desc: string; Icon: typeof Inbox }[] =
   {
     id: "inbox",
     title: "Bring replies into rootmail",
-    desc: "When someone replies, it lands in your Replies inbox as a conversation with that person — read and answer it right here. Nothing disappears into a no-reply void.",
+    desc: "When someone replies, it lands in your Rootmail inbox as a conversation with that person — read and answer it right here. Nothing disappears into a no-reply void.",
     Icon: Inbox,
   },
   {
     id: "own_mailbox",
     title: "Send replies to my own mailbox",
-    desc: "Replies go straight to your own address, so you handle them in Gmail, Outlook, or wherever you read email. Your Replies inbox stays empty.",
+    desc: "Replies go straight to your own address, so you handle them in Gmail, Outlook, or wherever you read email. Your Rootmail inbox stays empty.",
     Icon: MailCheck,
   },
 ];

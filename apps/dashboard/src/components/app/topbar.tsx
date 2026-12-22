@@ -4,6 +4,8 @@ import { listAccounts, type AccountsView, type ActiveIdentity } from "@/lib/acco
 import { api } from "@/lib/rootmail";
 import type { Workspace, WorkspaceLimit } from "@/lib/types";
 import { AccountSwitcher } from "./account-switcher";
+import { AssistantButton } from "./assistant-button";
+import { CompactTitle } from "./compact-title";
 import { ClientSwitcher } from "./client-switcher";
 import { CommandTrigger } from "./command-menu";
 import { loadNotifications } from "@/lib/notifications";
@@ -47,6 +49,7 @@ export async function Topbar() {
   return (
     <header className="dashboard-topbar sticky top-0 z-[45] bg-background px-3 py-3 sm:px-5 lg:px-6">
       <div className="topbar-island">
+      <CompactTitle />
       <div className="topbar-brand">
       <div className="md:hidden">
         <Link href="/" aria-label="rootmail">
@@ -65,8 +68,13 @@ export async function Topbar() {
       </div>
 
       <div className="topbar-actions">
-        <QuickCreate />
-        <CommandTrigger />
+        {/* On phones these live in the tab bar (Send, Search) and its More
+            sheet (Assistant), within thumb reach; the header keeps one row. */}
+        <div className="contents max-md:hidden">
+          <QuickCreate />
+          <CommandTrigger />
+          <AssistantButton />
+        </div>
         <div className="topbar-context">
         {workspaces.length > 0 ? (
           <WorkspaceSwitcher workspaces={workspaces} activeId={activeId} limit={limit} />
@@ -82,7 +90,7 @@ export async function Topbar() {
       </div>
       <div className="topbar-utilities">
         <NotificationCenter key={notifications?.scope ?? "unavailable"} initial={notifications} />
-        <ThemeToggle />
+        <ThemeToggle className="max-md:hidden" />
         {/* Identity, its other identities, and sign-out all live behind the
             avatar. Sign out used to be a bare button here; once a browser can
             hold several accounts an unqualified "Sign out" no longer says what

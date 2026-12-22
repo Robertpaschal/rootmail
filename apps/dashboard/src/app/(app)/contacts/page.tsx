@@ -302,7 +302,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
               <>
               {/* The empty CRM sells its own doors: grow, bring, or add. */}
               <div className="rounded-lg border border-dashed p-8 text-center">
-                <span className="mx-auto grid size-12 place-items-center rounded border border-rule text-ink-muted">
+                <span className="mx-auto grid size-12 place-items-center rounded-xl bg-brass-tint text-brass-text">
                   <Users className="size-6" />
                 </span>
                 <h2 className="mt-3 text-lg font-semibold">Your customers will live here</h2>
@@ -567,7 +567,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                 action={
                   <Link
                     href={hubUrl({ tab: "audiences", create: "1" })}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                   >
                     <Plus className="size-4" /> Create your first audience
                   </Link>

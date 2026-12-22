@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo } from "@/components/app/logo";
+import { AuthShell } from "@/components/app/auth-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OAuthButtons } from "../oauth-buttons";
 import { signupGate } from "@/lib/signup-gate";
@@ -24,11 +24,7 @@ export default async function SignupPage({
   const adding = add === "1";
   const { inviteRequired } = await signupGate();
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex justify-center">
-          <Logo className="text-lg" />
-        </div>
+    <AuthShell>
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">
@@ -85,7 +81,6 @@ export default async function SignupPage({
             </>
           ) : null}
         </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

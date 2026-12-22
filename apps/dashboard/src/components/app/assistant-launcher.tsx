@@ -607,7 +607,7 @@ export function AssistantLauncher() {
       <div ref={scrollRef} onScroll={(event) => { const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {resuming ? <p role="status" className="py-6 text-center text-sm text-muted-foreground">Opening conversation…</p> : messages.length === 0 ? (
           <div className="flex min-h-full flex-col items-center justify-center gap-4 py-3 text-center">
-            <span className="grid size-11 place-items-center rounded border border-rule text-ink-muted">
+            <span className="grid size-11 place-items-center rounded-xl bg-brass-tint text-brass-text">
               <Sparkles className="size-5" />
             </span>
             <p className="max-w-xs text-base leading-relaxed text-muted-foreground">
@@ -753,11 +753,11 @@ export function AssistantLauncher() {
         ref={triggerRef}
         type="button"
         onClick={() => { if (unread) setPane("support"); setOpen(true); }}
-        className={cn("ui-help-trigger fixed bottom-5 right-5 z-40 inline-flex min-h-12 items-center gap-2 rounded-full border border-brass-rule bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-e2 hover:brightness-110", open && "invisible")}
+        className={cn("ui-help-trigger fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full border border-brass-rule bg-primary px-4 sm:px-5 md:bottom-5 md:right-5 text-sm font-semibold text-primary-foreground shadow-e2 hover:brightness-110", open && "invisible")}
         aria-label="Get help — AI assistant or the support team"
         aria-expanded={open}
       >
-        <MessagesSquare className="size-4" /> Help & chat
+        <MessagesSquare className="size-4" /> <span className="max-sm:sr-only">Help & chat</span>
         {unread ? <span className="size-2 rounded-full bg-primary-foreground" aria-label="Unread support activity" /> : null}
       </button>
       <div ref={constraintsRef} aria-hidden className="pointer-events-none fixed inset-3" />

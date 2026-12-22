@@ -83,7 +83,7 @@ export default async function MessagesPage({
         }
       />
 
-      <nav aria-label="Filter messages by status" className="mb-5 flex flex-wrap items-center gap-2">
+      <nav aria-label="Filter messages by status" className="phone-scroll-row mb-5 flex flex-wrap items-center gap-2">
         {STATUSES.map((s, i) => (
           <Fragment key={s}>
             {/* A rule where the meaning changes: everything to the left is mail

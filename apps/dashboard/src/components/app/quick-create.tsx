@@ -58,7 +58,7 @@ export function QuickCreate() {
       </Button>
         {open ? (
           <div
-            className="ui-menu-enter absolute left-4 right-4 top-full z-50 mt-2 w-auto overflow-hidden rounded-lg border bg-popover p-1.5 shadow-lg sm:left-0 sm:right-auto sm:w-64"
+            className="phone-sheet ui-menu-enter absolute left-4 right-4 top-full z-50 mt-2 w-auto overflow-hidden rounded-lg border bg-popover p-1.5 shadow-lg sm:left-0 sm:right-auto sm:w-64"
             role="menu"
           >
             {ACTIONS.map((a) => (

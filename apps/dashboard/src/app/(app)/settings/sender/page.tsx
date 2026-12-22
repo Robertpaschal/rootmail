@@ -92,10 +92,10 @@ export default async function SenderSettingsPage() {
       >
         <SettingsItem
           label="Where replies land"
-          description="Into your Replies inbox here — or straight to your own mailbox. Rootmail beta addresses always capture replies here because they are not personal mailboxes."
+          description="Into your Rootmail inbox here — or straight to your own mailbox. Rootmail beta addresses always capture replies here because they are not personal mailboxes."
           value={
             <StateBadge tone="ok">
-              {org.reply_mode === "own_mailbox" ? "Your own mailbox" : "Replies inbox"}
+              {org.reply_mode === "own_mailbox" ? "Your own mailbox" : "Rootmail inbox"}
             </StateBadge>
           }
         >

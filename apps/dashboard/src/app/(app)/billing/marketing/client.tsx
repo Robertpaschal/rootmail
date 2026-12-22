@@ -114,7 +114,7 @@ export function MarketingBilling({
       <Card className="border-primary/30 bg-primary/5">
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
-            <span className="grid size-8 place-items-center rounded border border-rule text-ink-muted">
+            <span className="grid size-8 place-items-center rounded-xl bg-brass-tint text-brass-text">
               <Users className="size-4" />
             </span>
             <div>
@@ -305,7 +305,7 @@ function OrderBar({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}
           transition={{ duration: 0.22, ease: "easeOut" }}
-          className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 md:pl-[19rem] md:pr-6"
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 md:bottom-4 md:pl-[19rem] md:pr-6"
         >
           <div className="pointer-events-auto w-full max-w-3xl overflow-hidden rounded-lg border bg-card shadow-lg">
             {/* Expanded: the full order, itemized — everything worth knowing before checkout. */}
@@ -363,7 +363,7 @@ function OrderBar({
 
             {/* Collapsed row — always visible, stays uncramped at any order size. */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded border border-rule text-ink-muted">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brass-tint text-brass-text">
                 <ShoppingCart className="size-4" />
               </span>
               {/* No truncation here — the summary and the "add extras" nudge WRAP
@@ -535,7 +535,7 @@ function MarketingAddons({
     <Card>
       <CardContent className="p-5">
         <div className="flex items-center gap-2">
-          <span className="grid size-8 place-items-center rounded border border-rule text-ink-muted">
+          <span className="grid size-8 place-items-center rounded-xl bg-brass-tint text-brass-text">
             <Plus className="size-4" />
           </span>
           <div>

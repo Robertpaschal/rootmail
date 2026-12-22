@@ -109,7 +109,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
         {stage === 0 ? (
           <StageScene keyId="add" direction={dir}>
             <div className="rounded-lg border bg-card p-6">
-              <span className="inline-grid size-10 place-items-center rounded border border-rule text-ink-muted">
+              <span className="inline-grid size-10 place-items-center rounded-xl bg-brass-tint text-brass-text">
                 <Network className="size-5" />
               </span>
               <h2 className="mt-3 text-lg font-semibold">Whose domain are we setting up?</h2>
@@ -187,7 +187,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
         {stage === 1 && tenant ? (
           <StageScene keyId="dns" direction={dir}>
             <div className="rounded-lg border bg-card p-6">
-              <span className="inline-grid size-10 place-items-center rounded border border-rule text-ink-muted">
+              <span className="inline-grid size-10 place-items-center rounded-xl bg-brass-tint text-brass-text">
                 <KeyRound className="size-5" />
               </span>
               <h2 className="mt-3 text-lg font-semibold">
@@ -282,7 +282,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                   >
-                    <span className="inline-grid size-12 place-items-center rounded border border-rule text-ink-muted">
+                    <span className="inline-grid size-12 place-items-center rounded-xl bg-brass-tint text-brass-text">
                       <ShieldCheck className="size-6" />
                     </span>
                     <h2 className="mt-3 text-lg font-semibold">Let&apos;s check the records</h2>

@@ -102,8 +102,8 @@ export function Navbar() {
   return (
     <header ref={header} onKeyDown={(event) => { if (event.key === "Escape" && open) { setOpen(false); toggle.current?.focus(); } }} className="sticky top-[var(--beta-notice-h,0px)] z-50 w-full">
       {/* 0.375rem + 3.25rem + 0.375rem = 4rem. See the file note. */}
-      <div className="px-3 py-1.5 sm:px-5">
-        <NavIsland className="flex h-[3.25rem] items-center justify-between gap-3 pl-3 pr-2 sm:pl-4 sm:pr-3">
+      <div className="px-3 py-2 sm:px-5">
+        <NavIsland className="mx-auto flex h-[3.25rem] max-w-6xl items-center justify-between gap-3 pl-4 pr-2 sm:pl-5">
           <Link href="/" aria-label="rootmail home" className="shrink-0">
             <Logo />
           </Link>
@@ -186,7 +186,7 @@ export function Navbar() {
           the three scroll rigs with it — on a phone, mid-scroll, invisibly. */}
       {open && (
         <nav id="mobile-site-menu" aria-label="Mobile navigation" className="absolute inset-x-0 top-full px-3 pb-2 sm:px-5 md:hidden">
-          <div className="nav-island flex flex-col gap-1 p-2" data-stuck="true">
+          <div className="nav-island mx-auto flex max-w-6xl flex-col gap-1 rounded-3xl p-2" data-stuck="true">
             {links.map((l) => {
               const current = l.href === pathname;
               return (
@@ -196,7 +196,7 @@ export function Navbar() {
                   onClick={() => setOpen(false)}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors duration-interaction ease-interaction",
+                    "inline-flex min-h-11 items-center rounded-2xl px-4 text-sm font-medium transition-colors duration-interaction ease-interaction",
                     current
                       ? "bg-foreground text-background shadow-e1"
                       : "text-ink-muted hover:bg-foreground/10 hover:text-foreground",

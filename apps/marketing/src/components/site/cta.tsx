@@ -1,107 +1,68 @@
-import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CtaButton } from "./cta-button";
 
 /**
- * The close — `docs/design/04-EXPERIENCE.md` §5.9 and §7.4, handoff 9.
- *
- * Eight sections have shown the visitor a record of somebody else's message.
- * The close is the only one that asks them for something of their own, so it is
- * the only ask on the page that is not "make an account": it points at
- * `/check`, which looks up what public DNS actually publishes about a domain
- * they name and draws the answer under the same rendering law as everything
- * above it — solid where it verified, dotted where it could not.
- *
- * That is why the primary button is not "Start free". A stranger who has just
- * watched us decline to claim an open does not want a signup form; they want to
- * see the drawing pointed at themselves. The account link stays, second.
- *
- * WHAT LEFT THIS FILE, so nobody puts it back:
- *  - the 34-word "Make an account, send one message to yourself…" paragraph;
- *  - the four-station `<Line>` above the heading — the ninth line on the page
- *    and the only one carrying no data. The checker draws real ones.
- *
- * It is `py-32` where every other section is `py-24`: the one argued exception
- * in §7.2, so the close reads as arrival rather than as a tenth station.
- *
- * ── THE DRIFTING LAYER (2026-09-01) ─────────────────────────────────────────
- * The owner: *"this second-to-last section is good, it's not boring, but the
- * background — we can do a job with images floating behind it, maybe in a
- * translucent glassmorphism kind of way, because it is a CTA-heavy section.
- * Images floating behind the text, from left to right or up and down."*
- *
- * There are no images, because we have none and will not invent any. The stage
- * below is a colour wash with six frosted panes drifting over it at three
- * different rates, and **every pane is empty**. That is deliberate and it is
- * the constraint that keeps this legal: a pane containing a DNS row or a
- * message id would be information rendered at 6% opacity behind a 22px blur,
- * which is information we have hidden. There is nothing in there to hide.
- *
- * The whole stage is one `aria-hidden` div outside the reading order, it is
- * `pointer-events: none`, and its worst case — no scroll-driven animation
- * support — is a still background. The words, the figures and both controls
- * are in the layer above it and do not know it exists.
+ * The domain check, offered where it is useful: a bright brass sheet with the
+ * address box right in it. Submitting goes to /check?domain=…, which fills the
+ * box there and waits for one press; nothing is looked up from here. Behind
+ * the form, four record cards drift, drawn the way the check draws them:
+ * solid where a record was found, dotted where it wasn't.
  */
 export function Cta() {
   return (
-    <section id="cta" className="slab settle ground-ink lit-edge">
-      {/* Decoration, and nothing but. See the note above. */}
-      <div aria-hidden="true" className="cta-stage">
-        <div className="cta-wash" />
-        <div className="cta-glass cta-p1">
-          <div className="cta-mark" style={{ width: "62%" }} />
-          <div className="cta-mark" style={{ width: "38%" }} />
-          <div className="cta-mark-dim" style={{ width: "80%" }} />
-        </div>
-        <div className="cta-glass cta-p2">
-          <div className="cta-node" />
-          <div className="cta-mark" style={{ width: "74%" }} />
-          <div className="cta-mark" style={{ width: "52%" }} />
-          <div className="cta-mark-dim" style={{ width: "66%" }} />
-          <div className="cta-mark" style={{ width: "44%" }} />
-        </div>
-        <div className="cta-glass cta-p3">
-          <div className="cta-mark" style={{ width: "48%" }} />
-          <div className="cta-mark-dim" style={{ width: "72%" }} />
-        </div>
-        <div className="cta-glass cta-p4">
-          <div className="cta-mark" style={{ width: "70%" }} />
-          <div className="cta-mark" style={{ width: "40%" }} />
-        </div>
-        <div className="cta-glass cta-p5">
-          <div className="cta-mark" style={{ width: "56%" }} />
-          <div className="cta-mark-dim" style={{ width: "84%" }} />
-          <div className="cta-node" />
-          <div className="cta-mark" style={{ width: "36%" }} />
-        </div>
-        <div className="cta-glass cta-p6">
-          <div className="cta-mark-dim" style={{ width: "78%" }} />
-          <div className="cta-mark" style={{ width: "46%" }} />
-        </div>
+    <section id="cta" className="cv-auto slab ground-brass relative isolate overflow-hidden rounded-[2.5rem] md:rounded-[3.5rem]">
+      {/* Three record cards drifting behind the form: what the check draws. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        {[
+          { cls: "left-[4%] top-[14%] -rotate-6", rows: ["SPF", "found"], solid: true },
+          { cls: "right-[6%] top-[10%] rotate-6", rows: ["DKIM", "found"], solid: true },
+          { cls: "right-[10%] bottom-[12%] -rotate-3", rows: ["DMARC", "p=none"], solid: false },
+          { cls: "left-[8%] bottom-[10%] rotate-3", rows: ["BIMI", "not set"], solid: false },
+        ].map((c) => (
+          <div
+            key={c.rows[0]}
+            className={`absolute hidden w-44 rounded-2xl bg-card/80 p-4 shadow-e2 backdrop-blur-sm md:block motion-safe:animate-float ${c.cls}`}
+          >
+            <p className="font-mono text-xs font-semibold">{c.rows[0]}</p>
+            <div className="mt-2 flex items-center gap-2">
+              <span className={`h-0.5 flex-1 ${c.solid ? "bg-foreground" : "border-t-2 border-dotted border-foreground/50"}`} />
+              <span className="font-mono text-[11px] text-ink-muted">{c.rows[1]}</span>
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div className="container relative z-10 flex max-w-2xl flex-col items-start gap-6 py-20 md:py-32">
+      <div className="container relative z-10 flex max-w-2xl flex-col items-center gap-6 py-20 text-center md:py-28">
         <h2 className="display-l text-balance">
-          What does the internet actually say about your email?
+          What does the internet <em>actually say</em> about your email?
         </h2>
         <p className="lead text-ink-muted">
-          Type in your web address. We look up the records that tell mail providers your email is
-          really from you, and show you which are in place and which are missing. It takes about
-          five seconds, and it is the same drawing you have been reading all the way down this
-          page: solid where we checked it ourselves, dotted where we could not.
+          Type your web address. In about five seconds you&apos;ll see which records prove your email is
+          really from you, solid where we checked, dotted where we couldn&apos;t.
         </p>
 
-        <p className="font-mono text-[12.5px] text-ink-muted" data-fact>
-          no account · nothing sent · nothing stored
-        </p>
+        <form action="/check" method="get" className="mt-2 flex w-full max-w-lg flex-col gap-2 rounded-full bg-card p-2 shadow-e3 sm:flex-row">
+          <label htmlFor="cta-domain" className="sr-only">
+            Your web address
+          </label>
+          <input
+            id="cta-domain"
+            name="domain"
+            type="text"
+            required
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            autoComplete="off"
+            placeholder="yourbusiness.com"
+            className="h-12 min-w-0 flex-1 rounded-full bg-transparent px-5 font-mono text-[15px] outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+          />
+          <button type="submit" className={cn(buttonVariants({ size: "lg" }), "shrink-0")}>
+            Check it
+          </button>
+        </form>
 
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Link href="/check" className={cn(buttonVariants({ size: "lg" }))}>
-            Check your domain
-          </Link>
-          <CtaButton label="Create an account" variant="outline" size="lg" />
-        </div>
+        <p className="text-sm text-ink-muted">No account. Nothing sent. Nothing stored.</p>
       </div>
     </section>
   );

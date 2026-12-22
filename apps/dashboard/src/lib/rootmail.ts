@@ -362,7 +362,7 @@ export const api = {
   },
   deleteAsset: (id: string) => rmFetch<void>(`/v1/assets/${id}`, { method: "DELETE" }),
 
-  listThreads: (q: { status?: ThreadStatus } = {}) =>
+  listThreads: (q: { status?: ThreadStatus; limit?: number } = {}) =>
     rmFetch<ListResponse<Thread>>("/v1/threads", { query: q }),
   listProductUpdates: () => rmFetch<ListResponse<ProductUpdate>>("/v1/changelog"),
   getThread: (id: string) => rmFetch<Thread>(`/v1/threads/${id}`),

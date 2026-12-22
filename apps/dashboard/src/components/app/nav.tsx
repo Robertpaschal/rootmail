@@ -9,21 +9,23 @@ import {
   BarChart3,
   BookOpen,
   ChevronRight,
+  Ellipsis,
   CreditCard,
   FileCheck2,
   FileText,
   FlaskConical,
   Gauge,
+  House,
   Inbox,
   KeyRound,
-  LayoutDashboard,
   Mail,
-  Menu,
   Megaphone,
   Network,
+  Plus,
+  Search,
+  Sparkles,
   Send,
   Settings,
-  Sparkles,
   UserCog,
   Users,
   Webhook,
@@ -31,6 +33,8 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "./logo";
+import { openCommandMenu } from "./command-menu";
+import { ThemeToggle } from "./theme-toggle";
 import { useSidebar } from "./sidebar-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -38,8 +42,10 @@ import { cn } from "@/lib/utils";
 /** The sidebar's width in px — shared by the slide animation and the shell inset. */
 export const SIDEBAR_W = 256;
 
-type NavItem = { href: string; label: string; icon: typeof Mail; exact?: boolean };
+type NavItem = { href: string; label: string; icon: typeof Mail; exact?: boolean; badge?: number };
 type NavGroup = {
+  /** Remembers a folded group's open state across visits. */
+  id?: string;
   label?: string;
   items: NavItem[];
   /** Folded away until asked for — see the Developers group. */
@@ -49,56 +55,66 @@ type NavGroup = {
 };
 
 /**
- * ONE sidebar, grouped by what things are FOR — no transactional/marketing flip.
- * The product core (messages ↔ replies ↔ campaigns ↔ audience ↔ templates) is a
- * single fabric the user moves through; transactional vs marketing stays a
- * PRICING and metering dimension (billing pages, analytics scopes, usage
- * meters), not a navigation wall. Sections that only make sense against real
- * infrastructure (deliverability, client domains) hide in sandbox, and the
- * live-only sections hide in the sandbox — the nav always reflects what can
- * actually function right now.
+ * The menu reads as the five things people come here to do, in the order
+ * they do them: see where things stand (Home), answer people (Inbox), send
+ * (Send), look after who they send to (People), and see how it went
+ * (Results). The account behind it (the workspace group) and the developer
+ * tools fold away, because most visits never need them. The assistant lives
+ * in the top bar next to Search, since it answers questions about any page.
+ *
+ * Transactional vs marketing stays a pricing and metering dimension (billing
+ * pages, analytics scopes, usage meters), never a navigation wall. Sections
+ * that only work against real infrastructure (deliverability, client domains)
+ * hide in the sandbox, so the menu always reflects what can actually work.
+ *
+ * Approved by the owner, Dec 22 2026 (menu plan: Home, Inbox, Send, People,
+ * Results, folding Workspace and Developers, phone bottom bar).
  */
-function buildGroups(opts: { sandbox: boolean; workspaceName: string | null }): NavGroup[] {
-  const { sandbox, workspaceName } = opts;
+function buildGroups(opts: { sandbox: boolean; workspaceName: string | null; inboxCount?: number }): NavGroup[] {
+  const { sandbox, workspaceName, inboxCount = 0 } = opts;
   return [
     {
       items: [
-        // `/` redirects to the signed-in home (Mail), so Overview is linked at its
-        // real path. Restoring the full nav without this made "Overview" open Mail.
-        { href: "/overview", label: "Overview", icon: LayoutDashboard },
-        { href: "/assistant", label: "Assistant", icon: Sparkles },
+        // `/` redirects to the signed-in home, so Home is linked at its real path.
+        { href: "/overview", label: "Home", icon: House },
+        // The count is conversations waiting on a reply, not unread mail: a
+        // number you can bring to zero by answering people.
+        { href: "/inbox", label: "Inbox", icon: Inbox, badge: inboxCount },
       ],
     },
     {
-      // The product itself: every email, the conversations they open, the bulk
-      // engines that generate them, the people they go to, and the designs they
-      // share. Proof rides with the mail it certifies.
-      label: "Email",
+      // Everything that sends: one-offs, bulk, automated, and the designs they share.
+      label: "Send",
       items: [
         { href: "/messages", label: "Messages", icon: Mail },
-        { href: "/inbox", label: "Replies", icon: Inbox },
         { href: "/campaigns", label: "Campaigns", icon: Megaphone },
         { href: "/sequences", label: "Sequences", icon: Workflow },
-        { href: "/contacts", label: "Audience", icon: Users },
         { href: "/templates", label: "Templates", icon: FileText },
+      ],
+    },
+    {
+      // The people mail goes to. Lists, imports and segments live inside.
+      label: "People",
+      items: [{ href: "/contacts", label: "Audience", icon: Users }],
+    },
+    {
+      // How it went, and the proof of it. Both analytics pages scope by wing
+      // inside. Reputation needs real sends, so it's live-only.
+      label: "Results",
+      items: [
+        { href: "/analytics", label: "Analytics", icon: BarChart3 },
+        ...(sandbox ? [] : [{ href: "/deliverability", label: "Deliverability", icon: Gauge }]),
         { href: "/compliance", label: "Proof & compliance", icon: FileCheck2 },
       ],
     },
     {
-      // How it's all going. Both pages scope by wing INSIDE (one entry each —
-      // never duplicated per wing). Reputation needs real sends, so it's live-only.
-      label: "Insights",
-      items: [
-        { href: "/analytics", label: "Analytics", icon: BarChart3 },
-        ...(sandbox ? [] : [{ href: "/deliverability", label: "Deliverability", icon: Gauge }]),
-      ],
-    },
-    {
       // The account behind the product, titled by the workspace the user is
-      // actually in ("Production", not the abstract "Workspace"). Team carries
-      // roles + SSO inside; client domains (the agency surface) needs real DNS
-      // and sending, so it's live-only.
+      // actually in ("Production", not the abstract "Workspace"). Folded until
+      // asked for; it opens itself when you're inside it.
+      id: "workspace",
       label: workspaceName ?? "Workspace",
+      collapsible: true,
+      hint: "Plan, team and settings",
       items: [
         { href: "/billing", label: "Plan & usage", icon: CreditCard },
         { href: "/members", label: "Team", icon: UserCog },
@@ -109,8 +125,8 @@ function buildGroups(opts: { sandbox: boolean; workspaceName: string | null }): 
     {
       // LAST, and folded away by default: most people who send email here never
       // touch an API key. It opens itself when you're inside it, and stays open
-      // once you've opened it — so the people who live here pay no toll, and
-      // everyone else isn't asked to scroll past tools they'll never use.
+      // once you've opened it.
+      id: "developers",
       label: "Developers",
       collapsible: true,
       hint: "API keys, webhooks, docs, sandbox",
@@ -126,6 +142,11 @@ function buildGroups(opts: { sandbox: boolean; workspaceName: string | null }): 
   ];
 }
 
+/** "3", or "9+" once there are more than the menu fetched. */
+function badgeText(n: number) {
+  return n > 9 ? "9+" : String(n);
+}
+
 function useIsActive() {
   const pathname = usePathname();
   return (href: string, exact?: boolean) =>
@@ -139,12 +160,15 @@ function NavLink({
   isActive,
   indicatorId,
   onNavigate,
+  chevron,
 }: {
   item: NavItem;
   isActive: (h: string, e?: boolean) => boolean;
   indicatorId: string;
   /** Called on click — lets a floating sidebar dismiss itself after you pick. */
   onNavigate?: () => void;
+  /** A trailing chevron, as list rows have on a phone. */
+  chevron?: boolean;
 }) {
   const active = isActive(item.href, item.exact);
   const reduce = useReducedMotion();
@@ -154,8 +178,8 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "ui-nav-link relative flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-        active ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+        "ui-nav-link relative flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+        active ? "text-foreground" : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
       )}
     >
       {active ? (
@@ -163,18 +187,26 @@ function NavLink({
           aria-hidden="true"
           initial={false}
           layoutId={indicatorId}
-          className="pointer-events-none absolute inset-0 rounded-md ring-1 ring-inset ring-brass/20"
+          className="pointer-events-none absolute inset-0 rounded-xl bg-foreground/[0.08] shadow-[inset_0_1px_0_hsl(0_0%_100%/0.05)] before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brass"
           transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 38, mass: 0.8 }}
         />
       ) : null}
       <span className="ui-nav-label relative z-10 flex items-center gap-3">
         <item.icon className="size-4" /> {item.label}
       </span>
+      {item.badge ? (
+        <span className="relative z-10 ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-brass-tint px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold tabular-nums text-brass-text">
+          {badgeText(item.badge)}
+          <span className="sr-only">{item.badge > 9 ? " or more conversations" : item.badge === 1 ? " conversation" : " conversations"} waiting on your reply</span>
+        </span>
+      ) : chevron ? (
+        <ChevronRight aria-hidden="true" className="relative z-10 ml-auto size-4 text-muted-foreground/70" />
+      ) : null}
     </Link>
   );
 }
 
-const DEV_OPEN_KEY = "rm_nav_developers_open";
+const openKey = (id = "developers") => `rm_nav_${id}_open`;
 
 /**
  * A folded nav group. Developer tooling is a minority of this product's users,
@@ -201,13 +233,13 @@ function CollapsibleGroup({
   const [open, setOpen] = useState(hasActive);
   useEffect(() => {
     if (hasActive) return setOpen(true);
-    setOpen(window.localStorage.getItem(DEV_OPEN_KEY) === "1");
-  }, [hasActive]);
+    setOpen(window.localStorage.getItem(openKey(group.id)) === "1");
+  }, [hasActive, group.id]);
 
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    window.localStorage.setItem(DEV_OPEN_KEY, next ? "1" : "0");
+    window.localStorage.setItem(openKey(group.id), next ? "1" : "0");
   };
 
   return (
@@ -244,11 +276,13 @@ export interface NavContext {
   workspaceName?: string | null;
   /** True when the active workspace is the sandbox (test) environment. */
   sandbox?: boolean;
+  /** Conversations waiting on a reply (capped by the fetch; shown as 9+). */
+  inboxCount?: number;
 }
 
-export function Sidebar({ workspaceName = null, sandbox = false }: NavContext) {
+export function Sidebar({ workspaceName = null, sandbox = false, inboxCount = 0 }: NavContext) {
   const isActive = useIsActive();
-  const groups = buildGroups({ sandbox, workspaceName });
+  const groups = buildGroups({ sandbox, workspaceName, inboxCount });
   const { collapsed, overlay, closePeek } = useSidebar();
   return (
     // Labels remain in full on the compact navigation plane — no icon-only rail.
@@ -327,69 +361,202 @@ export function Sidebar({ workspaceName = null, sandbox = false }: NavContext) {
   );
 }
 
-export function MobileNav({ workspaceName = null, sandbox = false }: NavContext) {
+/**
+ * Phones get a floating liquid-glass tab bar: Home, Inbox, Send, People and
+ * More, on a translucent, blurred pill that lets the page show through.
+ *
+ * It adapts as you scroll, the way iOS tab bars do: scrolling down to read,
+ * it shrinks to the one button for the page you're on and the rest slide
+ * away; scrolling back up, reaching the top, or tapping the small pill brings
+ * them back. More opens the full menu as a sheet, same groups as the sidebar.
+ */
+export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 0 }: NavContext) {
   const isActive = useIsActive();
   const pathname = usePathname();
-  const groups = buildGroups({ sandbox, workspaceName });
-  const shown = groups.flatMap((g) => g.items);
+  const groups = buildGroups({ sandbox, workspaceName, inboxCount });
   const [open, setOpen] = useState(false);
-  const rail = useRef<HTMLElement>(null);
+  const collapsed = useScrollCollapse(pathname);
+  const [forcedOpen, setForcedOpen] = useState(false);
   const previousPath = useRef(pathname);
 
   useEffect(() => {
-    const nav = rail.current;
-    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (nav && active) nav.scrollLeft = active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.clientWidth) / 2;
     if (previousPath.current !== pathname) setOpen(false);
     previousPath.current = pathname;
   }, [pathname]);
+  // A new scroll gesture takes back a tap-to-open.
+  useEffect(() => {
+    if (!collapsed) setForcedOpen(false);
+  }, [collapsed]);
+
+  const tabs: (NavItem & { kind?: "send" })[] = [
+    { href: "/overview", label: "Home", icon: House },
+    { href: "/inbox", label: "Inbox", icon: Inbox, badge: inboxCount },
+    { href: "/messages/new", label: "Send", icon: Plus, kind: "send", exact: true },
+    { href: "/contacts", label: "People", icon: Users },
+  ];
+  const activeTab = tabs.find((t) => isActive(t.href, t.exact));
+  // "More" stands for every page that isn't one of the tabs.
+  const moreActive = !activeTab;
+  const small = collapsed && !forcedOpen && !open;
+  const expand = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setForcedOpen(true);
+  };
 
   return (
-    <div className="flex min-w-0 items-center border-b bg-card md:hidden">
-      <Dialog.Root open={open} onOpenChange={setOpen}>
-        <Dialog.Trigger asChild>
-          <button type="button" aria-label="Open all pages" className="ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-medium">
-            <Menu aria-hidden="true" className="size-4" /> Menu
-          </button>
-        </Dialog.Trigger>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
-          <Dialog.Content className="ui-panel-enter console-nav fixed inset-y-0 left-0 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col border-r shadow-e3">
-            <div className="flex items-center justify-between gap-3 border-b p-4">
-              <Dialog.Title className="text-lg font-semibold">All pages</Dialog.Title>
-              <Dialog.Close asChild>
-                <button type="button" aria-label="Close menu" className="inline-flex size-11 items-center justify-center rounded-md hover:bg-accent"><X className="size-5" /></button>
-              </Dialog.Close>
-            </div>
-            <Dialog.Description className="sr-only">Navigate your {workspaceName ?? "Rootmail"} workspace.</Dialog.Description>
-            <nav aria-label="All dashboard pages" className="dashboard-scroll space-y-5 overflow-y-auto p-4">
-              {groups.map((g, i) => (
-                <div key={g.label ?? i} className="space-y-1">
-                  {g.label ? <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{g.label}</p> : null}
-                  {g.items.map((it) => <NavLink key={it.href} item={it} isActive={isActive} indicatorId="mobile-menu-active" onNavigate={() => setOpen(false)} />)}
-                </div>
-              ))}
-            </nav>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-      <nav ref={rail} aria-label="Quick navigation" className="mobile-nav-scroll relative flex min-w-0 flex-1 gap-1 overflow-x-auto px-2 py-2">
-        {shown.map((it) => (
-          <Link
-            key={it.href}
-            href={it.href}
-            aria-current={isActive(it.href, it.exact) ? "page" : undefined}
-            className={cn(
-              "flex min-h-11 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors",
-              isActive(it.href, it.exact)
-                ? "bg-secondary text-foreground"
-                : "text-muted-foreground hover:text-foreground",
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <nav
+        aria-label="Main navigation"
+        data-collapsed={small ? "" : undefined}
+        className="glass-bar-wrap pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
+      >
+        <div className="pointer-events-auto flex items-end gap-2">
+        <ul className="glass-bar flex items-center gap-0.5 p-1.5">
+          {tabs.map((t) => {
+            const active = activeTab?.href === t.href;
+            const hidden = small && !active;
+            return (
+              <li key={t.href} className="glass-item" data-hidden={hidden ? "" : undefined} aria-hidden={hidden || undefined}>
+                <Link
+                  href={t.href}
+                  tabIndex={hidden ? -1 : undefined}
+                  aria-current={active ? "page" : undefined}
+                  aria-label={small && active ? `${t.label}. Show all tabs` : undefined}
+                  onClick={small && active ? expand : undefined}
+                  className={cn(
+                    "glass-tab relative flex h-14 min-w-[3.5rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium",
+                    t.kind === "send" ? "text-foreground" : active ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  {t.kind === "send" ? (
+                    <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-e2">
+                      <Plus aria-hidden="true" className="size-5" />
+                    </span>
+                  ) : (
+                    <span className="relative">
+                      <t.icon aria-hidden="true" className="size-[1.375rem]" />
+                      {t.badge ? (
+                        <span className="absolute -right-2.5 -top-1.5 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-brass px-1 font-mono text-[0.625rem] font-semibold leading-[1.125rem] text-brass-ink">
+                          {badgeText(t.badge)}
+                          <span className="sr-only"> waiting on your reply</span>
+                        </span>
+                      ) : null}
+                    </span>
+                  )}
+                  <span className="glass-label">{t.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+          <li className="glass-item" data-hidden={small && !moreActive ? "" : undefined} aria-hidden={(small && !moreActive) || undefined}>
+            {small && moreActive ? (
+              <button type="button" onClick={expand} aria-label="More. Show all tabs" aria-current="page" className="glass-tab flex h-14 min-w-[3.5rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium text-foreground">
+                <Ellipsis aria-hidden="true" className="size-[1.375rem]" />
+                <span className="glass-label">More</span>
+              </button>
+            ) : (
+              <Dialog.Trigger asChild>
+                <button
+                  type="button"
+                  tabIndex={small ? -1 : undefined}
+                  aria-current={moreActive ? "page" : undefined}
+                  className={cn(
+                    "glass-tab flex h-14 min-w-[3.5rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium",
+                    moreActive || open ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  <Ellipsis aria-hidden="true" className="size-[1.375rem]" />
+                  <span className="glass-label">More</span>
+                </button>
+              </Dialog.Trigger>
             )}
-          >
-            <it.icon className="size-4" /> {it.label}
-          </Link>
-        ))}
+          </li>
+        </ul>
+        {/* Search sits on its own beside the tabs, as on iOS, and stays when
+            the tabs fold away. */}
+        <button
+          type="button"
+          onClick={openCommandMenu}
+          aria-label="Search rootmail"
+          className="glass-bar glass-tab glass-search flex size-[3.875rem] items-center justify-center rounded-full text-foreground"
+        >
+          <Search aria-hidden="true" className="size-[1.375rem]" />
+        </button>
+        </div>
       </nav>
-    </div>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
+        <Dialog.Content className="ui-panel-enter glass-sheet fixed inset-x-2 bottom-2 z-50 flex max-h-[85dvh] flex-col rounded-[2rem] pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-3">
+            <Dialog.Title className="text-lg font-semibold">Everything</Dialog.Title>
+            <div className="flex items-center gap-1">
+            <ThemeToggle className="glass-sheet-btn" />
+            <Dialog.Close asChild>
+              <button type="button" aria-label="Close menu" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-foreground/[0.06]"><X className="size-5" /></button>
+            </Dialog.Close>
+            </div>
+          </div>
+          <Dialog.Description className="sr-only">Every page in your {workspaceName ?? "Rootmail"} workspace.</Dialog.Description>
+          <nav aria-label="All dashboard pages" className="dashboard-scroll grid gap-5 overflow-y-auto px-4 pb-6 pt-1">
+            <Link
+              href="/assistant"
+              onClick={() => setOpen(false)}
+              className="glass-tab flex min-h-14 items-center gap-3 rounded-2xl bg-brass-tint px-4 text-sm font-semibold text-foreground ring-1 ring-brass-rule"
+            >
+              <span className="flex size-9 items-center justify-center rounded-xl bg-brass text-brass-ink"><Sparkles aria-hidden="true" className="size-4" /></span>
+              Ask the assistant
+              <ChevronRight aria-hidden="true" className="ml-auto size-4 text-muted-foreground" />
+            </Link>
+            {groups.map((g, i) => (
+              <div key={g.label ?? i} className="space-y-1">
+                {g.label ? <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{g.label}</p> : null}
+                {g.items.map((it) => <NavLink key={it.href} item={it} isActive={isActive} indicatorId="mobile-menu-active" onNavigate={() => setOpen(false)} chevron />)}
+              </div>
+            ))}
+          </nav>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
+}
+
+/**
+ * True while the reader is scrolling DOWN past the first screenful; false on
+ * the way back up, near the top, and near the bottom of the page. One passive
+ * listener, read once per frame, and a 12px dead zone so a wobbling thumb
+ * doesn't make the bar flicker. State only changes when the answer does.
+ */
+function useScrollCollapse(resetKey: string) {
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    setCollapsed(false);
+    let last = window.scrollY;
+    let ticking = false;
+    let current = false;
+    const read = () => {
+      ticking = false;
+      const y = window.scrollY;
+      const nearBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 24;
+      let next = current;
+      if (y < 80 || nearBottom) next = false;
+      else if (y - last > 12) next = true;
+      else if (last - y > 12) next = false;
+      else return;
+      last = y;
+      if (next !== current) {
+        current = next;
+        setCollapsed(next);
+      }
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(read);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [resetKey]);
+  return collapsed;
 }

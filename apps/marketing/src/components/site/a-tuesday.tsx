@@ -26,7 +26,7 @@
  *
  * ── FROM A LINE TO A DECK, AND WHAT HAD TO SURVIVE THE MOVE ────────────────
  * The owner asked for the deck in "who is it for" and then: *"The same thing
- * can be applied to 'What an ordinary Tuesday looks like' as well."* Variations
+ * can be applied to 'What an <em>ordinary Tuesday</em> looks like' as well."* Variations
  * of it — so the rig is shared and four things differ, each for a reason that
  * belongs to this content rather than to the rig. They are listed in
  * `globals.css` under "AN ORDINARY TUESDAY — THE DECK'S VARIATION"; the short
