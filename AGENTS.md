@@ -209,7 +209,7 @@ frosted glass at a **measured** 90% opacity. Two constraints if you touch it:
 ## Verify your work
 
 ```bash
-pnpm infra:up                            # Docker Postgres :5435 + Redis :6380
+pnpm infra:up                            # Docker Postgres + Redis on POSTGRES_PORT / REDIS_PORT (default 5432 / 6379)
 pnpm typecheck && pnpm test && pnpm build
 pnpm exec tsx scripts/design-audit.ts    # must exit 0
 ```
