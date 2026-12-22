@@ -19,9 +19,12 @@
  *              so no person owns, confirms or reads an inbox, and AWS keeps
  *              simulator traffic out of our bounce and complaint rates.
  * verify-link  Waits for the verification email to that address in rootmail's
- *              own workspace (platform mail is a real message there) and
- *              prints "status <status>" and, once the stored copy has it,
- *              "link <path and query>": exactly the link the email carries.
+ *              own workspace (platform mail is a real message there) to be
+ *              handed to SES ("sent", or "delivered" where the platform
+ *              configuration set publishes delivery events; production's
+ *              publishes bounces and complaints only), and prints
+ *              "status <status>" and "link <path and query>": exactly the
+ *              link the email carries.
  * sandbox      Prints "workspace <id>" for the probe account's sandbox, where a
  *              stranger's first test send goes.
  * delete       Removes a probe account outright (organization, its workspaces
@@ -43,6 +46,8 @@ export const PROBE_DOMAIN = "simulator.amazonses.com";
 const PROBE_RE = /^success\+signup-probe-\d{14}-[0-9a-f]{8}@simulator\.amazonses\.com$/;
 const STALE_MS = 60 * 60 * 1000;
 export const VERIFY_SUBJECT = "Verify your email";
+/** SES accepted it (a later bounce or complaint would move it on). */
+const HANDED_OVER = new Set(["sent", "delivered"]);
 
 export function isProbeEmail(email: string): boolean {
   return PROBE_RE.test(email.trim().toLowerCase());
@@ -150,13 +155,13 @@ export async function runCli(argv: string[], io: CliIo): Promise<number> {
     let last: { status: string | null; link: string | null } = { status: null, link: null };
     for (let i = 0; i < waitS; i += 2) {
       last = await readVerification(email);
-      if (last.link && last.status === "delivered") break;
+      if (last.link && HANDED_OVER.has(last.status ?? "")) break;
       if (last.status && ["bounced", "complained", "failed", "suppressed"].includes(last.status)) break;
       await sleep(2000);
     }
     io.out(`status ${last.status ?? "none"}`);
     if (last.link) io.out(`link ${last.link}`);
-    return last.link && last.status === "delivered" ? 0 : 1;
+    return last.link && HANDED_OVER.has(last.status ?? "") ? 0 : 1;
   }
   if (cmd === "sandbox") {
     const id = await probeSandbox(email);

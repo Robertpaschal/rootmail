@@ -28,7 +28,7 @@ if(a.includes('src/cli/signup-probe.ts')) {
   const cmd=a[a.indexOf('src/cli/signup-probe.ts')+1];
   fs.appendFileSync('probe-calls', cmd+'\\n');
   if(cmd==='new-email') console.log('success+signup-probe-20261222140000-abcdef01@simulator.amazonses.com');
-  if(cmd==='verify-link') { if(process.env.SCENARIO==='open-no-mail') { console.log('status queued'); process.exit(1); } console.log('status delivered'); console.log('link /verify-email?token=tok_abc123'); }
+  if(cmd==='verify-link') { if(process.env.SCENARIO==='open-no-mail') { console.log('status queued'); process.exit(1); } console.log('status sent'); console.log('link /verify-email?token=tok_abc123'); }
   if(cmd==='sandbox') console.log('workspace ws_sandbox1');
   if(cmd==='delete') fs.writeFileSync('probe-deleted', a[a.length-1]);
   process.exit(0);
@@ -277,7 +277,7 @@ test('mint + open signup: stranger check signs up, follows the email link, opens
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.api, 'new'); assert.equal(r.worker, 'new');
   assert.match(r.stderr, /stranger check: signed up with no invite code/);
-  assert.match(r.stderr, /verification email delivered and its link confirmed the address/);
+  assert.match(r.stderr, /verification email sent and its link confirmed the address/);
   assert.match(r.stderr, /the dashboard opens for the new account \(lands on onboarding\)/);
   assert.match(r.stderr, /first send msg_1 delivered/);
   assert.match(r.stderr, /stranger check passed/);
