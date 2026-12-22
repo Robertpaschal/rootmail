@@ -155,7 +155,7 @@ export function PricingFloor({ pricing }: { pricing: PublicPricing }) {
     <section className="slab settle">
       <div className="container max-w-3xl py-14 md:py-20">
         <Reveal inView>
-          <h2 className="display-l text-balance">The free tier is not a trial.</h2>
+          <h2 className="display-l text-balance">The free tier is <em>not a trial.</em></h2>
           <p className="mt-6 font-mono text-[12.5px] text-ink-muted" data-fact>
             transactional · {num(tx.free_sends)} sends/mo · free · no expiry
           </p>

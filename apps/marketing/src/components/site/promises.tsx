@@ -279,7 +279,7 @@ export function Promises() {
         <div>
           <div className="lg:sticky lg:top-28">
             <h2 className="display-l text-balance">
-              The settings people get wrong, already set right.
+              The settings people get wrong, <em>already set right.</em>
             </h2>
             <p className="lead mt-5 max-w-sm text-ink-muted">
               Five choices that quietly decide whether your email helps you or hurts you. On the

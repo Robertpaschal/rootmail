@@ -83,7 +83,7 @@ export function Cta() {
 
       <div className="container relative z-10 flex max-w-2xl flex-col items-start gap-6 py-20 md:py-32">
         <h2 className="display-l text-balance">
-          What does the internet actually say about your email?
+          What does the internet <em>actually say</em> about your email?
         </h2>
         <p className="lead text-ink-muted">
           Type in your web address. We look up the records that tell mail providers your email is

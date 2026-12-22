@@ -68,7 +68,7 @@ export function Features() {
       <div className="container py-14 md:py-24">
         <div className="max-w-2xl">
           <h2 className="display-m text-balance">
-            Three weeks later, somebody asks what happened to one email.
+            Three weeks later, somebody asks <em>what happened to one email.</em>
           </h2>
           <p className="lead mt-5 text-ink-muted">
             Every answer comes out of one record. Point at a question and the part of the record

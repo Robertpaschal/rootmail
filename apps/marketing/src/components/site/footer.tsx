@@ -77,7 +77,7 @@ export function Footer() {
             house shorthand for the rendering law, which is not a sentence a
             stranger who has just met us can parse. This one asks for the
             smallest possible first step, which is what a close is for. */}
-        <h2 className="display-l max-w-[16ch] text-balance">Send your first email today.</h2>
+        <h2 className="display-l max-w-[16ch] text-balance">Send your first email <em>today.</em></h2>
 
         {/* THE FIGURE IS THE STATEMENT — the treatment the owner pointed at:
             *"can we have the footer of the main marketing site have this kind

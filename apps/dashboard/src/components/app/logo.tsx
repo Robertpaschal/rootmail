@@ -27,7 +27,7 @@ export function LogoMark({ className }: { className?: string }) {
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
-      <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+      <span className="grid size-7 place-items-center rounded-lg bg-brass text-brass-ink shadow-[inset_0_1px_0_hsl(0_0%_100%/0.35)]">
         <LogoMark className="size-[17px]" />
       </span>
       <span className="text-base">rootmail</span>

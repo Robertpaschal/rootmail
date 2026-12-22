@@ -182,7 +182,7 @@ export function TheLine() {
 
             <div>
               <h2 className="display-m text-balance">
-                Everything your email needs to just work.
+                Everything your email needs <em>to just work.</em>
               </h2>
               <p className="lead mt-5 max-w-md text-ink-muted">
                 One editor, one contact list, one address of your own. Below is a single email at

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { CtaButton } from "./cta-button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { HeroDeck, HeroDeckIndex, HeroDeckRadios } from "./hero-deck";
 import { HERO_RECORDS } from "./hero-records";
 
@@ -189,8 +191,9 @@ export function Hero() {
                 metadata title and the social card too, so the sentence a
                 stranger meets in a search result or a pasted link is the one on
                 the page. */}
+            <p className="eyebrow mb-6">Business email, accounted for</p>
             <h1 className="display-xl text-balance">
-              Send your business&apos;s email, and know what happened to every one.
+              Send your business&apos;s email, <em>and know what happened to every one.</em>
             </h1>
 
             <p className="lead mt-6 max-w-md text-ink-muted">
@@ -198,12 +201,9 @@ export function Hero() {
               — one system, one contact list, one address of your own.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <CtaButton label="Start free" size="lg" arrow />
-              <Link
-                href="/pricing"
-                className="inline-flex min-h-11 items-center text-[15px] font-medium text-ink-muted underline-offset-4 transition-colors duration-interaction ease-interaction hover:text-foreground hover:underline"
-              >
+              <Link href="/pricing" className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
                 See pricing
               </Link>
             </div>

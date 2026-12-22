@@ -9,7 +9,7 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
         // Depth is a token: `e1` is an inset top highlight plus a soft drop on
         // light, and on a dark ground it leads with the highlight and a far
         // brass glow, because a drop shadow is invisible there.
-        "rounded-lg border bg-card text-card-foreground shadow-e1",
+        "rounded-2xl border border-transparent bg-card text-card-foreground shadow-e1",
         className,
       )}
       {...props}

@@ -14,7 +14,7 @@
   h1 {
     font-family: var(--font-sans);
     font-weight: 650;
-    letter-spacing: var(--track-display);
+    letter-spacing: var(--track-heading);
     line-height: 1.15;
   }
 }

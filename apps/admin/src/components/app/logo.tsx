@@ -12,7 +12,7 @@ export function LogoMark({ className }: { className?: string }) {
 export function Logo() {
   return (
     <div className="flex items-center gap-2">
-      <div className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground">
+      <div className="grid size-7 place-items-center rounded-lg bg-brass text-brass-ink">
         <LogoMark className="size-[17px]" />
       </div>
       <span className="font-semibold tracking-tight">

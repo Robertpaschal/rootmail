@@ -80,6 +80,11 @@
      `--brass-text` at 3.48:1 and three invisible elevations. */
   --brass-tint: 36 44% 15%;
   --brass-rule: 38 46% 34%;
+  /* §14 tokens: restated at their dark cuts (§11.2). */
+  --plum: 280 14% 12%;
+  --plum-raised: 280 12% 17%;
+  --lilac: 268 24% 16%;
+  --lilac-rule: 268 20% 28%;
   --witnessed-tint: 152 40% 15%;
   --acted-tint: 35 60% 15%;
   --stopped-tint: 2 50% 17%;

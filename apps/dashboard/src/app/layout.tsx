@@ -6,8 +6,8 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { MotionPreferences } from "@/components/app/motion";
 
-// §13: Manrope carries UI and every figure; Instrument Serif keeps the public
-// narrative headlines. JetBrains Mono marks ids, timestamps and recorded values.
+// §14: Geist carries headlines, UI and every figure; Instrument Serif italic is
+// only an accent inside headlines; Geist Mono marks ids, timestamps and recorded values.
 // See docs/design/00-PHILOSOPHY.md for the owner-approved type roles.
 // Self-hosted copies of the Google Fonts files (see src/fonts/README.md).
 // next/font/local loads and preloads the latin subset; ../fonts/fonts.css adds
@@ -15,7 +15,6 @@ import { MotionPreferences } from "@/components/app/motion";
 // next/font needs literal options, so the latin unicode-range is repeated.
 const display = localFont({
   src: [
-    { path: "../fonts/InstrumentSerif-latin-normal.woff2", weight: "400", style: "normal" },
     { path: "../fonts/InstrumentSerif-latin-italic.woff2", weight: "400", style: "italic" },
   ],
   variable: "--font-instrument-serif",
@@ -31,35 +30,37 @@ const display = localFont({
   ],
 });
 const sans = localFont({
-  src: "../fonts/Manrope-latin.woff2",
-  weight: "200 800",
+  src: "../fonts/Geist-latin.woff2",
+  weight: "100 900",
   style: "normal",
-  variable: "--font-manrope",
+  variable: "--font-geist",
   display: "swap",
-  fallback: ["rootmail Manrope Subsets", "rootmail Manrope Fallback"],
+  fallback: ["rootmail Geist Subsets", "rootmail Geist Fallback"],
   adjustFontFallback: false,
   declarations: [
     {
       prop: "unicode-range",
       value:
-        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2197, U+2212, U+2215, U+2713, U+FEFF, U+FFFD",
     },
   ],
 });
 const mono = localFont({
-  src: [
-    { path: "../fonts/JetBrainsMono-latin.woff2", weight: "400", style: "normal" },
-    { path: "../fonts/JetBrainsMono-latin.woff2", weight: "500", style: "normal" },
-  ],
-  variable: "--font-jetbrains",
+  src: "../fonts/GeistMono-latin.woff2",
+  weight: "100 900",
+  style: "normal",
+  variable: "--font-geist-mono",
   display: "swap",
-  fallback: ["rootmail JetBrains Mono Subsets", "rootmail JetBrains Mono Fallback"],
+  // Ids and timestamps sit below the fold or inside product frames, so the
+  // mono face is not worth a preload on first paint.
+  preload: false,
+  fallback: ["rootmail Geist Mono Subsets", "rootmail Geist Mono Fallback"],
   adjustFontFallback: false,
   declarations: [
     {
       prop: "unicode-range",
       value:
-        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2197, U+2212, U+2215, U+2713, U+FEFF, U+FFFD",
     },
   ],
 });

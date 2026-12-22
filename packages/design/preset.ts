@@ -22,9 +22,10 @@ export const rootmailPreset = {
       fontFamily: {
         sans: ["var(--font-sans)"],
         mono: ["var(--font-mono)"],
-        /* Public narrative headlines (Instrument Serif, 400 only). Figures use
-           the sans: see `.display-num`. */
+        /* §14: headlines are Geist; `font-accent` is the Instrument Serif
+           italic used for one emphasised word inside a headline. */
         display: ["var(--font-display)"],
+        accent: ["var(--font-accent)"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -65,7 +66,10 @@ export const rootmailPreset = {
           tint: "hsl(var(--brass-tint))",
           rule: "hsl(var(--brass-rule))",
         },
-        paper: { DEFAULT: "hsl(var(--paper))", raised: "hsl(var(--paper-raised))" },
+        paper: { DEFAULT: "hsl(var(--paper))", raised: "hsl(var(--paper-raised))", lift: "hsl(var(--paper-lift))" },
+        /* §14: the one inverted band and its soft highlight. Never a control. */
+        plum: { DEFAULT: "hsl(var(--plum))", raised: "hsl(var(--plum-raised))" },
+        lilac: { DEFAULT: "hsl(var(--lilac))", rule: "hsl(var(--lilac-rule))" },
         rule: "hsl(var(--rule))",
         /* A recessed plane for panels that sit inside a section. */
         well: "hsl(var(--well))",
@@ -86,12 +90,13 @@ export const rootmailPreset = {
         // separating an authored page from a generic one — measured across
         // every reference in docs/design/01-REFERENCES.md. The one that reads
         // corporate is the only one above it.
-        display: "0.95",
-        tight: "1.0",
+        display: "1.02",
+        tight: "1.05",
       },
       transitionTimingFunction: {
         interaction: "var(--ease-interaction)",
         narrative: "var(--ease-narrative)",
+        spring: "var(--ease-spring)",
       },
       transitionDuration: {
         interaction: "100ms",
@@ -149,6 +154,13 @@ export const rootmailPreset = {
         /* Page entrance. TRANSFORM ONLY — no opacity — so a page that never
            gets a frame is eight pixels low rather than invisible. */
         "fade-rise": { from: { transform: "translateY(8px)" }, to: { transform: "translateY(0)" } },
+        /* Ambient drift for decorative cards. Transform only. */
+        float: { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-6px)" } },
+        /* A line that draws itself. It starts drawn-through at 0.15 so the
+           stroke is never invisible if the animation never runs. */
+        "draw-line": { from: { strokeDashoffset: "0.85" }, to: { strokeDashoffset: "0" } },
+        /* A loading shimmer on a surface that SAYS what it is waiting for. */
+        shimmer: { from: { backgroundPosition: "-200% 0" }, to: { backgroundPosition: "200% 0" } },
       },
       animation: {
         "fade-up": "fade-up 0.5s ease-out both",
@@ -159,6 +171,9 @@ export const rootmailPreset = {
         timer: "timer 7s linear forwards",
         "line-travel": "line-travel 1s linear infinite",
         "fade-rise": "fade-rise 0.7s var(--ease-narrative) both",
+        float: "float 6s ease-in-out infinite",
+        "draw-line": "draw-line 1.4s var(--ease-narrative) both",
+        shimmer: "shimmer 2.2s linear infinite",
       },
     },
   },

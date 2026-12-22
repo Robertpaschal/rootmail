@@ -3,26 +3,25 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "ui-button inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-[color,background-color,border-color,transform,filter,box-shadow,scale] duration-interaction ease-interaction motion-reduce:transition-none motion-reduce:hover:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  // §14: pill controls; a press gives way (scale 0.97), a hover lifts 1px.
+  "ui-button inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium ring-offset-background transition-[color,background-color,border-color,transform,box-shadow] duration-interaction ease-interaction active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 motion-reduce:hover:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        // Brass means "you can press this", so it is the one thing on screen
-        // that glows. 100ms on the interaction easing — a control that takes
-        // longer than that to answer feels slow.
+        // Ink: the primary action. Cream on the dark theme.
         default:
-          "bg-primary text-primary-foreground shadow-[0_8px_24px_-10px_hsl(var(--brass)/0.8)] hover:brightness-[1.07] hover:-translate-y-px active:translate-y-0",
+          "bg-primary text-primary-foreground shadow-[0_1px_0_0_hsl(0_0%_100%/0.12)_inset,0_4px_12px_-4px_hsl(var(--ink)/0.4)] hover:-translate-y-px hover:bg-primary/90",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         outline:
-          "border border-ink/25 bg-card shadow-e1 hover:border-ink/40 hover:bg-accent hover:text-accent-foreground hover:-translate-y-px active:translate-y-0",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
+          "border border-ink/15 bg-card shadow-e1 hover:-translate-y-px hover:border-ink/30 hover:text-accent-foreground",
+        ghost: "hover:bg-foreground/[0.06] hover:text-accent-foreground",
         destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
-        link: "text-brass-text underline-offset-4 hover:underline",
+        link: "rounded-none text-brass-text underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
-        lg: "h-11 rounded-md px-6 text-base",
+        default: "h-10 px-4",
+        sm: "h-9 px-3.5",
+        lg: "h-11 px-6 text-base",
         icon: "h-10 w-10",
       },
     },

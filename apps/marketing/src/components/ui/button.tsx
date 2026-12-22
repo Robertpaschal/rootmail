@@ -3,26 +3,27 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-[color,background-color,border-color,transform,filter,box-shadow] duration-interaction ease-interaction motion-reduce:transition-none motion-reduce:hover:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  // §14: every button is a pill. A press gives way a little (scale 0.97) and
+  // a hover lifts one pixel; both are 100ms and both vanish under reduced
+  // motion. 44px is the minimum touch target at the default size.
+  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium ring-offset-background transition-[color,background-color,border-color,transform,box-shadow] duration-interaction ease-interaction active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 motion-reduce:hover:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        // Brass means "you can press this", so it is the one thing on screen
-        // that glows. 100ms on the interaction easing — a control that takes
-        // longer than that to answer feels slow.
+        // Ink: the one thing on screen you are meant to press.
         default:
-          "bg-primary text-primary-foreground shadow-[0_8px_24px_-10px_hsl(var(--brass)/0.8)] hover:brightness-[1.07] hover:-translate-y-px active:translate-y-0",
+          "bg-primary text-primary-foreground shadow-[0_1px_0_0_hsl(0_0%_100%/0.12)_inset,0_6px_16px_-6px_hsl(var(--ink)/0.45)] hover:-translate-y-px hover:bg-primary/90",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         outline:
-          "border border-ink/25 bg-card shadow-e1 hover:border-ink/40 hover:bg-accent hover:text-accent-foreground hover:-translate-y-px active:translate-y-0",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+          "border border-ink/15 bg-card text-foreground shadow-e1 hover:-translate-y-px hover:border-ink/30",
+        ghost: "text-foreground hover:bg-foreground/[0.06]",
+        link: "rounded-none px-0 text-brass-text underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
-        lg: "h-11 rounded-md px-6 text-base",
-        icon: "h-10 w-10",
+        default: "h-11 px-5",
+        sm: "h-9 px-4",
+        lg: "h-12 px-6 text-base",
+        icon: "h-11 w-11",
       },
     },
     defaultVariants: {
