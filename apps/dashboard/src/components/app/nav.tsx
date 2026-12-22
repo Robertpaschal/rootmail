@@ -424,7 +424,7 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
                   aria-label={small && active ? `${t.label}. Show all tabs` : undefined}
                   onClick={small && active ? expand : undefined}
                   className={cn(
-                    "glass-tab relative flex h-14 min-w-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium",
+                    "glass-tab relative flex h-14 min-w-[3.5rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium",
                     t.kind === "send" ? "text-foreground" : active ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
@@ -450,7 +450,7 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
           })}
           <li className="glass-item" data-hidden={small && !moreActive ? "" : undefined} aria-hidden={(small && !moreActive) || undefined}>
             {small && moreActive ? (
-              <button type="button" onClick={expand} aria-label="More. Show all tabs" aria-current="page" className="glass-tab flex h-14 min-w-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium text-foreground">
+              <button type="button" onClick={expand} aria-label="More. Show all tabs" aria-current="page" className="glass-tab flex h-14 min-w-[3.5rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium text-foreground">
                 <Ellipsis aria-hidden="true" className="size-[1.375rem]" />
                 <span className="glass-label">More</span>
               </button>
@@ -461,7 +461,7 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
                   tabIndex={small ? -1 : undefined}
                   aria-current={moreActive ? "page" : undefined}
                   className={cn(
-                    "glass-tab flex h-14 min-w-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium",
+                    "glass-tab flex h-14 min-w-[3.5rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium",
                     moreActive || open ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
@@ -478,7 +478,7 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
           type="button"
           onClick={openCommandMenu}
           aria-label="Search rootmail"
-          className="glass-bar glass-tab glass-search flex size-[4.25rem] items-center justify-center rounded-full text-foreground"
+          className="glass-bar glass-tab glass-search flex size-[3.875rem] items-center justify-center rounded-full text-foreground"
         >
           <Search aria-hidden="true" className="size-[1.375rem]" />
         </button>

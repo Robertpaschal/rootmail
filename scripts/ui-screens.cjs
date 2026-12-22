@@ -178,6 +178,9 @@ async function shoot() {
   if (groups.app.base && tokensForBar.length && (!only.length || only.includes("app"))) {
     const dir = path.join(OUT, "app", "phone-tab-bar");
     fs.mkdirSync(dir, { recursive: true });
+    // The page passes above used every session; let the API's per-minute
+    // limit reset so the header loads its workspace and account.
+    await new Promise((r) => setTimeout(r, 61_000));
     for (const theme of THEMES) {
       const context = await browser.newContext({
         viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
