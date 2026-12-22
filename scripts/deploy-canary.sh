@@ -16,6 +16,15 @@
 #     a log check and a test send through it; either failing rolls it back.
 # Never prints secrets. Makes no SES, SNS or other AWS configuration change.
 #
+# CANARY_KEY=mint (the hands-off mode the GitHub deploy workflow uses): instead
+# of a key someone supplies, the script mints a short-lived key on a dedicated,
+# customer-shaped "release canary" account inside the new api image
+# (apps/api/src/cli/canary-key.ts; no invite seat, not the internal org),
+# sends both test sends to the SES mailbox simulator alias, and on every exit,
+# pass or fail, revokes the key and checks the prod API now answers it with
+# 401. Requires CANARY_TO=SIMULATOR_TO below. Nobody owns, confirms or reads
+# an inbox, and no person handles the key.
+#
 # CANARY_API_KEY is optional. Without it the canary is HEALTH-ONLY: /health,
 # GET /v1/beta/status and the signup probe (none need a key) on the canary,
 # and the worker's log check after its swap. Both test sends, and with them
@@ -29,7 +38,8 @@
 # canary worker can boot against prod without taking jobs; until then step 4.
 set -Eeuo pipefail
 
-ALLOWED_TO=(admin@rootmail.io nnamani.odinakarobert@gmail.com)
+SIMULATOR_TO="delivered@test.rootmail.dev"
+ALLOWED_TO=(admin@rootmail.io nnamani.odinakarobert@gmail.com "$SIMULATOR_TO")
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NS="${REGISTRY:-pachal}"
 TAG="${TAG:-}"
@@ -48,6 +58,14 @@ for a in "${ALLOWED_TO[@]}"; do [[ "$TO" == "$a" ]] && allowed=1; done
 [[ "$allowed" == 1 ]] || die "CANARY_TO must be exactly one of: ${ALLOWED_TO[*]}. Refusing to send anywhere else." 2
 HAVE_KEY=0
 [[ -n "${CANARY_API_KEY:-}" ]] && HAVE_KEY=1
+MINT=0
+if [[ "${CANARY_KEY:-}" == mint ]]; then
+  [[ "$HAVE_KEY" == 0 ]] || die "Give either CANARY_API_KEY or CANARY_KEY=mint, not both" 2
+  [[ "$TO" == "$SIMULATOR_TO" ]] || die "CANARY_KEY=mint sends only to the SES simulator: set CANARY_TO=$SIMULATOR_TO" 2
+  MINT=1
+elif [[ -n "${CANARY_KEY:-}" ]]; then
+  die "CANARY_KEY may only be 'mint'" 2
+fi
 [[ "$PORT" =~ ^[0-9]{4,5}$ && "$PORT" != 4000 ]] || die "CANARY_PORT must be a free port other than 4000" 2
 if [[ "${MIGRATE:-0}" == 1 && "${MIGRATION_BACKWARD_COMPATIBLE:-0}" != 1 ]]; then
   die "Migrations require explicit MIGRATION_BACKWARD_COMPATIBLE=1 after schema review" 2
@@ -73,6 +91,7 @@ dcc() { local tag="$1"; shift; sudo env REGISTRY="$NS" TAG="$tag" docker compose
 CANARY="rootmail-canary-api-$$"
 TMP="$(mktemp -d)"
 CANARY_UP=0
+KEY_ID=""
 
 remove_canary() {
   [[ "$CANARY_UP" == 1 ]] || return 0
@@ -92,6 +111,7 @@ finish() {
     "${D[@]}" logs --tail 100 "$CANARY" >&2
   fi
   remove_canary || result=1
+  revoke_minted_key || result=1
   rm -rf "$TMP"
   rmdir "$LOCK" || result=1
   exit "$result"
@@ -116,6 +136,33 @@ http() {
 }
 # First "name":"value" string field of the last body (no secrets are read this way).
 field() { { grep -o "\"$1\":\"[^\"]*\"" "$TMP/body" || true; } | head -n 1 | cut -d'"' -f4; }
+# CANARY_KEY=mint: one short-lived key, minted inside the new api image. Its
+# only line on stdout ("<key id> <key>") goes straight into a 0600 file; the
+# key never reaches a command line, the log or this script's output.
+mint_key() {
+  ( umask 077; dc "$TAG" run --rm --no-deps -T api pnpm --filter @rootmail/api exec tsx src/cli/canary-key.ts mint > "$TMP/minted" 2>"$TMP/mint.err" ) \
+    || { log "Could not mint the canary key:"; tail -n 20 "$TMP/mint.err" >&2; return 1; }
+  local line
+  line="$(grep -E '^key_[A-Za-z0-9_-]+ rm_live_[A-Za-z0-9_-]+$' "$TMP/minted" | tail -n 1 || true)"
+  [[ -n "$line" ]] || { log "The mint produced no key line"; return 1; }
+  KEY_ID="${line%% *}"
+  ( umask 077; printf 'Authorization: Bearer %s\n' "${line#* }" > "$TMP/auth" )
+  : > "$TMP/minted"
+  log "minted canary key $KEY_ID (revoked on exit)"
+}
+# Always runs from the EXIT trap once a key exists, pass or fail.
+revoke_minted_key() {
+  [[ -n "$KEY_ID" ]] || return 0
+  local id="$KEY_ID" code
+  KEY_ID=""
+  if ! dc "$TAG" run --rm --no-deps -T api pnpm --filter @rootmail/api exec tsx src/cli/canary-key.ts revoke "$id" >/dev/null 2>"$TMP/revoke.err"; then
+    log "URGENT: could not revoke canary key $id; revoke it in the admin console"; tail -n 20 "$TMP/revoke.err" >&2; return 1
+  fi
+  code="$(http GET "$PROD_API/v1/messages?limit=1" "" auth)"
+  if [[ "$code" != 401 ]]; then log "URGENT: canary key $id still answers HTTP $code after revoke"; return 1; fi
+  log "canary key $id revoked; the prod API rejects it (401)"
+}
+
 # The running image's sha-tag for a service, if it has one (for the rollback command).
 running_tag() {
   local cid image
@@ -139,6 +186,13 @@ health_ok() {
 # allowlisted address normally exists (409) or the closed-beta gate answers (403).
 signup_ok() {
   local pw code
+  if [[ "$TO" == "$SIMULATOR_TO" ]]; then
+    # Never create an account for the test alias, even with open signup on:
+    # an invalid body proves the route, rate limit and validation answer.
+    code="$(http POST "$1/v1/auth/signup" '{"email":"not-an-address","password":"x"}')"
+    if [[ "$code" == 400 ]]; then log "signup ok: route, rate limit and validation answered (nothing created)"; return 0; fi
+    log "signup probe failed: HTTP $code $(field message)"; return 1
+  fi
   pw="canary-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
   code="$(http POST "$1/v1/auth/signup" "{\"email\":\"$TO\",\"password\":\"$pw\"}")"
   case "$code" in
@@ -213,6 +267,11 @@ if [[ "${MIGRATE:-0}" == 1 ]]; then
   dc "$TAG" run --rm --no-deps api pnpm db:migrate
 fi
 
+if [[ "$MINT" == 1 ]]; then
+  mint_key
+  HAVE_KEY=1
+fi
+
 log "Starting the canary api on 127.0.0.1:$PORT"
 CANARY_UP=1
 dcc "$TAG" run -d --no-deps --name "$CANARY" -p "127.0.0.1:$PORT:4000" api >/dev/null
@@ -263,6 +322,15 @@ Rollback (previous containers' images are retained):
   TAG=${PREV_WORKER:-<previous sha tag>} ./deploy-host.sh worker
 Manual check recommended if this diff touches mail: send one email to $TO,
 reply to it, and confirm the reply appears in Replies and opens are tracked.
+DONE
+  exit 0
+fi
+if [[ "$TO" == "$SIMULATOR_TO" ]]; then
+  cat <<DONE
+api and worker verified on $TAG. Canary test sends to the SES mailbox simulator: ${SENT_IDS[*]}
+Rollback (previous containers' images are retained):
+  $API_ROLLBACK
+  TAG=${PREV_WORKER:-<previous sha tag>} ./deploy-host.sh worker
 DONE
   exit 0
 fi

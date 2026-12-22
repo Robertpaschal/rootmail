@@ -19,6 +19,11 @@ if(a[0]==='env') { tag=a.find(x=>x.startsWith('TAG=')).slice(4); a=a.slice(a.ind
 else if(a[0]==='docker') a=a.slice(1);
 const svc = a.includes('worker') ? 'worker' : 'api';
 const st = (s) => fs.existsSync('state-'+s) ? fs.readFileSync('state-'+s,'utf8') : 'old';
+if(a.includes('src/cli/canary-key.ts')) {
+  if(a.includes('mint')) { if(process.env.SCENARIO==='mint-fails') process.exit(1); console.log('key_minted1 rm_live_MINTED_secret_value'); }
+  if(a.includes('revoke')) { fs.writeFileSync('revoked', a[a.length-1]); if(process.env.SCENARIO==='revoke-fails') process.exit(1); }
+  process.exit(0);
+}
 if(a[0]==='compose') {
   const op=a.find(x=>['config','ps','up','run','down'].includes(x));
   if(op==='ps') console.log('cid-'+svc);
@@ -49,6 +54,8 @@ const canary = url.includes(':4100/'), S = process.env.SCENARIO;
 let code = 200, body = {};
 if(url.endsWith('/v1/beta/status')) body = { closed: true, seats_total: 8, seats_left: 8, accepting: true };
 else if(url.endsWith('/health')) body = { status: S==='canary-unhealthy'&&canary ? 'degraded' : 'ok', service: 'rootmail-api' };
+else if(url.includes('/v1/messages?limit=1')) { code = fs.existsSync('revoked') && S!=='key-still-live' ? 401 : 200; }
+else if(url.endsWith('/v1/auth/signup') && (a[a.indexOf('--data')+1]||'').includes('not-an-address')) { code = 400; body = { error: { message: 'Invalid email' } }; }
 else if(url.endsWith('/v1/auth/signup')) { code = 409; body = { error: { message: 'An account with that email already exists.' } }; }
 else if(method==='POST' && url.endsWith('/v1/messages')) {
   if(S==='send-fails'&&canary) { code = 500; body = { error: { message: 'boom' } }; }
@@ -60,7 +67,7 @@ fs.writeFileSync(out, JSON.stringify(body));
 process.stdout.write(String(code));
 `;
 
-function run(scenario, to = 'admin@rootmail.io', withKey = true) {
+function run(scenario, to = 'admin@rootmail.io', withKey = true, extraEnv = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'rootmail-canary-test-'));
   writeFileSync(join(dir, '.env.prod'), '');
   writeFileSync(join(dir, 'docker-compose.prod.yml'), '');
@@ -70,10 +77,10 @@ function run(scenario, to = 'admin@rootmail.io', withKey = true) {
   writeFileSync(join(dir, 'sleep'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   const r = spawnSync('bash', [script, '--canary'], {
     cwd: dir, encoding: 'utf8', timeout: 60000,
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, SCENARIO: scenario, TAG: sha, CANARY_TO: to, CANARY_API_KEY: withKey ? key : '', CANARY_EVENT_WAIT: '3' },
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, SCENARIO: scenario, TAG: sha, CANARY_TO: to, CANARY_API_KEY: withKey ? key : '', CANARY_EVENT_WAIT: '3', ...extraEnv },
   });
   const read = (f) => existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : '';
-  const res = { ...r, dir, docker: read('calls'), curl: read('curl-calls'), api: read('state-api') || 'old', worker: read('state-worker') || 'old', canary: existsSync(join(dir, 'canary')) };
+  const res = { ...r, dir, revoked: read('revoked'), docker: read('calls'), curl: read('curl-calls'), api: read('state-api') || 'old', worker: read('state-worker') || 'old', canary: existsSync(join(dir, 'canary')) };
   for (const l of ['.deploy-canary.lock', '.deploy-api.lock', '.deploy-worker.lock']) assert.equal(existsSync(join(dir, l)), false, l);
   rmSync(dir, { recursive: true, force: true });
   return res;
@@ -185,4 +192,59 @@ test('key set: no keyless probe or skip banner (behaviour unchanged)', () => {
   assert.equal(curlCalls(r).some((c) => c.at(-1).endsWith('/v1/beta/status')), false);
   assert.doesNotMatch(r.stderr + r.stdout, /SKIPPED|HEALTH-ONLY/);
   assert.equal(curlCalls(r).filter((c) => c.at(-1).endsWith('/v1/messages')).length, 2, 'canary + worker sends');
+});
+
+// CANARY_KEY=mint: the hands-off mode the deploy workflow uses.
+const SIM = 'delivered@test.rootmail.dev';
+const minted = 'rm_live_MINTED_secret_value';
+
+test('mint: key minted in the new image, both sends to the simulator, revoked and 401-checked, secret never shown', () => {
+  const r = run('healthy', SIM, false, { CANARY_KEY: 'mint' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.api, 'new'); assert.equal(r.worker, 'new'); assert.equal(r.canary, false);
+  isolation(r);
+  assert.equal(r.revoked, 'key_minted1');
+  const calls = curlCalls(r);
+  assert.equal(calls.filter((c) => c.at(-1).endsWith('/v1/messages')).length, 2, 'canary + worker sends');
+  for (const c of calls.filter((c) => c.includes('--data'))) {
+    const data = c[c.indexOf('--data') + 1];
+    if (c.at(-1).endsWith('/v1/messages')) assert.match(data, /"to":"delivered@test\.rootmail\.dev"/);
+    if (c.at(-1).endsWith('/v1/auth/signup')) assert.match(data, /not-an-address/, 'signup probe creates nothing');
+  }
+  assert.ok(calls.some((c) => c.at(-1).endsWith('/v1/messages?limit=1')), 'revocation verified against prod');
+  assert.match(r.stderr, /canary key key_minted1 revoked; the prod API rejects it \(401\)/);
+  assert.match(r.stdout, /SES mailbox simulator/);
+  assert.doesNotMatch(r.stdout, /Inbound reply check/);
+  for (const out of [r.stdout, r.stderr, r.docker, r.curl]) assert.equal(out.includes(minted), false, 'minted key never printed or on a command line');
+});
+
+test('mint: a failed canary still revokes the key, prod untouched', () => {
+  const r = run('send-fails', SIM, false, { CANARY_KEY: 'mint' });
+  assert.equal(r.status, 1);
+  assert.equal(r.api, 'old'); assert.equal(r.worker, 'old');
+  assert.equal(r.revoked, 'key_minted1');
+  assert.match(r.stderr, /revoked; the prod API rejects it/);
+});
+
+test('mint: a key that still answers after revoke fails the run loudly', () => {
+  const r = run('key-still-live', SIM, false, { CANARY_KEY: 'mint' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /URGENT: canary key key_minted1 still answers HTTP 200/);
+});
+
+test('mint: refuses any recipient but the simulator, and refuses a supplied key too', () => {
+  let r = run('healthy', 'admin@rootmail.io', false, { CANARY_KEY: 'mint' });
+  assert.equal(r.status, 2); assert.match(r.stderr, /sends only to the SES simulator/); assert.equal(r.docker, '');
+  r = run('healthy', SIM, true, { CANARY_KEY: 'mint' });
+  assert.equal(r.status, 2); assert.match(r.stderr, /not both/); assert.equal(r.docker, '');
+  r = run('healthy', SIM, false, { CANARY_KEY: 'yes' });
+  assert.equal(r.status, 2); assert.equal(r.docker, '');
+});
+
+test('mint: a failed mint stops before the canary starts, prod untouched', () => {
+  const r = run('mint-fails', SIM, false, { CANARY_KEY: 'mint' });
+  assert.equal(r.status, 1);
+  assert.equal(r.api, 'old'); assert.equal(r.worker, 'old'); assert.equal(r.canary, false);
+  assert.match(r.stderr, /Could not mint the canary key/);
+  assert.equal(r.revoked, '');
 });
