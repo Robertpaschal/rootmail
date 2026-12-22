@@ -7,7 +7,9 @@
  *
  * Environment:
  *   MARKETING_URL, DASHBOARD_URL, DEVELOPERS_URL  base URLs (no trailing /)
- *   SESSION_TOKEN   a signed-in dashboard session (rm_session)
+ *   SESSION_TOKENS  comma-separated signed-in dashboard sessions (rm_session);
+ *                   one per theme/size pass, because the API rate-limits per
+ *                   credential
  *   OUT             output directory (default ./ui-screens)
  *   ONLY            optional comma list of groups: marketing,auth,app,developers
  *
@@ -64,7 +66,7 @@ async function shoot() {
       console.log(`skip ${group}: no base URL`);
       continue;
     }
-    for (const theme of THEMES) {
+    await Promise.all(THEMES.map(async (theme) => {
       for (const size of SIZES) {
         const context = await browser.newContext({
           viewport: { width: size.width, height: size.height },
@@ -79,10 +81,12 @@ async function shoot() {
         await context.addInitScript((t) => {
           try { localStorage.setItem("theme", t); } catch {}
         }, theme);
-        if (cfg.signedIn && process.env.SESSION_TOKEN) {
+        const tokens = (process.env.SESSION_TOKENS || "").split(",").filter(Boolean);
+        if (cfg.signedIn && tokens.length) {
           const u = new URL(cfg.base);
+          const token = tokens[(THEMES.indexOf(theme) * SIZES.length + SIZES.indexOf(size)) % tokens.length];
           await context.addCookies([
-            { name: "rm_session", value: process.env.SESSION_TOKEN, domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" },
+            { name: "rm_session", value: token, domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" },
             { name: "rm_signed_in", value: "1", domain: u.hostname, path: "/", sameSite: "Lax" },
           ]);
         }
@@ -92,8 +96,11 @@ async function shoot() {
           fs.mkdirSync(dir, { recursive: true });
           const file = path.join(dir, `${size.name}-${theme}.jpg`);
           try {
-            const res = await page.goto(cfg.base + route, { waitUntil: "networkidle", timeout: 45_000 });
-            await page.waitForTimeout(400);
+            // "load" plus fonts, not "networkidle": signed-in pages poll, so
+            // networkidle waits out its full timeout on every one of them.
+            const res = await page.goto(cfg.base + route, { waitUntil: "load", timeout: 45_000 });
+            await page.evaluate(() => document.fonts && document.fonts.ready);
+            await page.waitForTimeout(600);
             const h = await page.evaluate(() => document.documentElement.scrollHeight);
             await page.screenshot({
               path: file,
@@ -113,7 +120,7 @@ async function shoot() {
         }
         await context.close();
       }
-    }
+    }));
   }
   await browser.close();
   fs.writeFileSync(path.join(OUT, "report.txt"), [`${count} screenshots`, ...failures].join("\n") + "\n");
