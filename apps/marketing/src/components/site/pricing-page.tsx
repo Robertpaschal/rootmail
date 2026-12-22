@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check, CreditCard, Infinity as InfinityIcon, PauseCircle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PublicPricing } from "@/lib/pricing";
@@ -84,17 +85,28 @@ const edges = [
 /* ═══ P1 · the claim, on the bare page ground ══════════════════════════════ */
 export function PricingClaim() {
   return (
-    <section className="container py-14 md:py-24">
-      <Reveal className="max-w-3xl">
-        <h1 className="display-xl text-balance">You pay for volume, not for permission.</h1>
-        <p className="lead mt-6 max-w-xl text-ink-muted">
-          The calculators below run the same maths the product bills on, against the live catalog. A
-          number here and a number at checkout cannot disagree.
-        </p>
-        <p className="mt-6 font-mono text-[12.5px] text-ink-muted" data-fact>
-          two wings · two bills · either one can be $0
-        </p>
-      </Reveal>
+    <section className="relative isolate overflow-hidden">
+      <div aria-hidden className="bg-dots pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(70%_70%_at_50%_30%,black,transparent)]" />
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 -z-10 h-72 w-[42rem] -translate-x-1/2 rounded-full bg-brass/20 blur-3xl" />
+      <div className="container py-14 text-center md:py-24">
+        <Reveal className="mx-auto max-w-3xl">
+          <h1 className="display-xl text-balance">
+            You pay for volume, <em>never for features.</em>
+          </h1>
+          <p className="lead mx-auto mt-6 max-w-xl text-ink-muted">
+            Drag the numbers below to your size. They run the same sums checkout bills on, against the
+            live price list, so the two can&apos;t disagree.
+          </p>
+          <ul className="mt-7 flex flex-wrap justify-center gap-2 text-sm">
+            {["Free to start", "No card", "Either meter can be $0"].map((t) => (
+              <li key={t} className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-card px-3 py-1">
+                <Check className="h-3.5 w-3.5 text-witnessed" aria-hidden />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+      </div>
     </section>
   );
 }
@@ -105,9 +117,9 @@ export function PricingMeters({ pricing }: { pricing: PublicPricing }) {
     <section id="pricing" className="slab settle lit lit-edge">
       <div className="container py-14 md:py-20">
         <Reveal inView className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
-          <h2 className="display-m text-balance">Size it yourself.</h2>
-          <p className="font-mono text-[12.5px] text-ink-muted" data-fact>
-            live catalog · sale prices included
+          <h2 className="display-m text-balance">Size it <em>yourself.</em></h2>
+          <p className="text-sm text-ink-muted" data-fact>
+            Live prices, sales included
           </p>
         </Reveal>
 
@@ -151,21 +163,30 @@ export function PricingMeters({ pricing }: { pricing: PublicPricing }) {
 export function PricingFloor({ pricing }: { pricing: PublicPricing }) {
   const tx = pricing.wings.transactional;
   const mk = pricing.wings.marketing;
+  const promises = [
+    { icon: InfinityIcon, title: "No expiry", text: `${num(tx.free_sends)} emails a month and ${num(mk.free_contacts)} contacts stay free for as long as you like.` },
+    { icon: PauseCircle, title: "Pauses at the limit", text: "Go past the free amount and sending waits for you. It doesn't quietly start billing." },
+    { icon: CreditCard, title: "Never charges by itself", text: "You start paying only when you choose a plan. No card is asked for to begin." },
+  ];
   return (
     <section className="slab settle">
-      <div className="container max-w-3xl py-14 md:py-20">
-        <Reveal inView>
+      <div className="container py-14 md:py-20">
+        <Reveal inView className="mx-auto max-w-2xl text-center">
           <h2 className="display-l text-balance">The free tier is <em>not a trial.</em></h2>
-          <p className="mt-6 font-mono text-[12.5px] text-ink-muted" data-fact>
-            transactional · {num(tx.free_sends)} sends/mo · free · no expiry
-          </p>
-          <p className="mt-1.5 font-mono text-[12.5px] text-ink-muted" data-fact>
-            marketing · {num(mk.free_contacts)} contacts · free · no expiry
-          </p>
-          <p className="mt-1.5 font-mono text-[12.5px] text-ink-muted" data-fact>
-            both · pause at the cap · never auto-charge
-          </p>
         </Reveal>
+        <div className="mx-auto mt-10 grid max-w-5xl gap-4 md:grid-cols-3">
+          {promises.map(({ icon: Icon, title, text }, i) => (
+            <Reveal key={title} inView delay={0.05 * i}>
+              <div className="lift h-full rounded-3xl bg-card p-6 shadow-e1">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brass-tint text-brass-text">
+                  <Icon className="h-5 w-5" aria-hidden />
+                </span>
+                <h3 className="mt-5 font-semibold">{title}</h3>
+                <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-muted">{text}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -327,11 +348,9 @@ export function PricingEdges() {
 /* ═══ P7 · back on the bare ground ═════════════════════════════════════════ */
 export function PricingClose() {
   return (
-    <section className="container flex flex-col items-start gap-6 py-16 md:py-24">
-      <h2 className="display-l max-w-2xl text-balance">Start on the free tier. Both of them.</h2>
-      <p className="font-mono text-[12.5px] text-ink-muted" data-fact>
-        no card · no sales call · both wings free to start
-      </p>
+    <section className="container flex flex-col items-center gap-6 py-16 text-center md:py-24">
+      <h2 className="display-l max-w-2xl text-balance">Start free. <em>Both meters.</em></h2>
+      <p className="text-ink-muted">No card and no sales call.</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         <CtaButton label="Start free" size="lg" arrow />
         <Link
