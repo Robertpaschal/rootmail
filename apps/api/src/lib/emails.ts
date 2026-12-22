@@ -31,7 +31,7 @@ function wrap(inner: string): string {
     `<span style="display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:7px;background:#f2b530;color:#1f1608;font-size:14px;vertical-align:middle;margin-right:8px">&#9993;</span>` +
     `<span style="vertical-align:middle">rootmail</span></p>` +
     `<div style="background:#ffffff;border:1px solid #ebe6dd;border-radius:20px;padding:28px 28px 24px;line-height:1.6;color:#181614;font-size:15px">${inner}</div>` +
-    `<p style="margin:18px 4px 0;color:#7a746c;font-size:12px;line-height:1.5">rootmail · business email, accounted for</p>` +
+    `<p style="margin:18px 4px 0;color:#7a746c;font-size:12px;line-height:1.5">You’re getting this because of your rootmail account.</p>` +
     `</td></tr></table></div>`
   );
 }
