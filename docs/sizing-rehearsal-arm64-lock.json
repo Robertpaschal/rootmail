@@ -1,0 +1,29 @@
+{
+  "namespace": "pachal",
+  "baseline": {
+    "revision": "0aeffbf81004925e3ec8e72b665e5473f9b3910a",
+    "digests": {
+      "api": "sha256:92be89db7416a10ad5959b42b1033302d0955bf4fcf9d79fb7763f6a7db0b21e",
+      "worker": "sha256:3c698004d5a5f3da2c55fd1297634dd667d6b3a4b6ef4ecefadfc3778b72dc50",
+      "marketing": "sha256:b9a79015028b82cf01917e507d96c6a17ebc3f549b213e68bf75193295cd5cd5",
+      "developers": "sha256:9a1cef4f501918b101e528dd3325441ccc5e2a205e014fe6deab7dec947bb083",
+      "dashboard": "sha256:41603877e27af2e9808fb1452617cb147de28274a198a202367d5f76e8824ea5",
+      "admin": "sha256:7728df9836073197c3b2d4f6e880580ede1c5a977d2c0a71a1987115dfe0c899"
+    }
+  },
+  "release": {
+    "revision": "90f9d2e64a985219261dec07c924cf0879a56b12",
+    "digests": {
+      "api": "sha256:b6670f35c5d2f8f5b0f04eb33a06522f4989451b7686b9697a85bd0d68052638",
+      "worker": "sha256:43f930ca5853a67d350fd53a746807a4cfacb5ece85c7fc444d0771157012f58",
+      "marketing": "sha256:d3cd0af532af360d7578478c7feaee42a22d6a4995f652fa2e713aabfeb9d414",
+      "developers": "sha256:76aa1401dbdd22c12f1c211b18199c403575a56432bdba7af562b944d159a9a1",
+      "dashboard": "sha256:fce60fe74fa65470915b3831ab45c1c6710549c460d3adf0048e5fd21b779e56",
+      "admin": "sha256:e63f9f05587f7b528726a793523b39a4f958163ee6be23cabc6ad38438081b3f"
+    }
+  },
+  "fixtures": {
+    "postgres": "sha256:c69207a837b37339d626d730b7fe0cdd5445733fa1a9f61a65c0297a525e761f",
+    "valkey": "sha256:363cfdaf21c6533b7261c84e8e1012cddd32450b894f459e11a47ed834b012be"
+  }
+}
