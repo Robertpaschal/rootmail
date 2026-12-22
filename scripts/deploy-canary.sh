@@ -289,7 +289,7 @@ journey_ok() {
 
   # 2. The verification email arrives, and its link works.
   probe_cli verify-link "$PROBE_EMAIL" "${CANARY_EVENT_WAIT:-60}" > "$TMP/verify" 2>"$TMP/verify.err" || {
-    log "stranger check: no delivered verification email ($(grep '^status ' "$TMP/verify" || echo 'status unknown'))"; return 1; }
+    log "stranger check: the verification email was not handed to SES ($(grep '^status ' "$TMP/verify" || echo 'status unknown'))"; return 1; }
   link="$(grep -E '^link /verify-email\?token=[A-Za-z0-9%._~-]+$' "$TMP/verify" | tail -n 1 | cut -d' ' -f2 || true)"
   : > "$TMP/verify"
   [[ -n "$link" ]] || { log "stranger check: the verification email has no link"; return 1; }
@@ -300,7 +300,7 @@ journey_ok() {
   [[ "$code" == 200 ]] && grep -q '"verified":true' "$TMP/body" || { log "stranger check: verifying the email answered HTTP $code $(field message)"; return 1; }
   code="$(http GET "$base/v1/auth/me" "" session)"
   [[ "$code" == 200 ]] && grep -q '"email_verified":true' "$TMP/body" || { log "stranger check: the account is not verified after the link (HTTP $code)"; return 1; }
-  log "stranger check: verification email delivered and its link confirmed the address"
+  log "stranger check: verification email sent and its link confirmed the address"
 
   # 3. The dashboard opens for them. A new account lands on onboarding first,
   # whose last step is the first send; once onboarding is done, Mail opens.

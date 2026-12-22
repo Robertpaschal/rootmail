@@ -82,6 +82,13 @@ describe("signup:probe accounts", () => {
     assert.equal(await runCli(["verify-link", email, "1"], { out: (l) => lines.push(l), err: () => {}, sleep: async () => {} }), 0);
     assert.deepEqual(lines, ["status delivered", "link /verify-email?token=tok123"]);
 
+    // Production's platform configuration set publishes no delivery events, so
+    // "sent" (SES accepted it) is enough; a queued one is not.
+    await db.update(messages).set({ status: "sent" }).where(eq(messages.id, msgId));
+    assert.equal(await runCli(["verify-link", email, "1"], { out: () => {}, err: () => {}, sleep: async () => {} }), 0);
+    await db.update(messages).set({ status: "queued" }).where(eq(messages.id, msgId));
+    assert.equal(await runCli(["verify-link", email, "1"], { out: () => {}, err: () => {}, sleep: async () => {} }), 1);
+
     // A real address is refused outright, and a real account survives.
     assert.equal(await runCli(["delete", "admin@rootmail.io"], { out: () => {}, err: () => {} }), 2);
     const real = await provisionAccount({ email: `real-${Date.now()}@example.test`, passwordHash: null });
