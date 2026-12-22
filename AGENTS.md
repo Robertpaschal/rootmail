@@ -261,3 +261,17 @@ work at once; an active own provider (BYO) lifts the cap, as it does for
 testers. `/v1/beta/status` reports `open_try`. To route the marketing site's
 "Start free" buttons to signup, also build marketing with
 `NEXT_PUBLIC_BETA_CLOSED=false`. See `packages/core/src/open-try.ts`.
+
+## Releasing (`.github/workflows/deploy.yml`)
+
+Production releases go through the `Deploy to production` workflow
+(`workflow_dispatch` from main): GitHub OIDC to a role that can only run
+`AWS-RunShellScript` on the production host, which fetches the release's
+scripts at the exact commit, checks their SHA-256 and runs
+`scripts/release-on-host.sh`. `target=backend` is the api + worker canary with
+`CANARY_KEY=mint` (a key minted and revoked by the canary itself, test sends
+only to the SES mailbox simulator); other targets are one web service. The
+only config value it can write is `OPEN_TRY` (`open_try` input). Setup and
+details: `docs/deploy-runbook.md`, "GitHub deploy workflow". Tests:
+`node --test scripts/deploy-canary.test.mjs scripts/release-on-host.test.mjs
+scripts/aws/setup-deploy-role.test.mjs` (run in CI).

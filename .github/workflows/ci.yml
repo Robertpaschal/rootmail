@@ -26,6 +26,8 @@ jobs:
       - run: pnpm typecheck
       - name: Deployment rollback regression tests
         run: node --test scripts/deploy-host.test.mjs
+      - name: Canary, hands-off release and deploy-role regression tests
+        run: node --test scripts/deploy-canary.test.mjs scripts/release-on-host.test.mjs scripts/aws/setup-deploy-role.test.mjs
       # abuse@ and postmaster@ are Google Workspace-reserved on rootmail.io;
       # nothing user-facing may publish them (reports go to security@).
       - name: Reserved mailbox regression tests
