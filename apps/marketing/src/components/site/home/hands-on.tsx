@@ -188,7 +188,7 @@ function Replies() {
 
 export function HandsOn() {
   return (
-    <section className="container py-16 md:py-24">
+    <section className="cv-auto container py-16 md:py-24">
       <div className="mx-auto max-w-2xl text-center">
         <h2 className="display-l text-balance">
           Built around <em>how you actually send.</em>

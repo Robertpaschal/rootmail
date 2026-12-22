@@ -60,8 +60,8 @@ export function BetaNotice() {
       {/* The nav sticks BELOW this strip rather than under it. Declaring the
           height here means an open beta — where nothing renders — leaves the
           nav flush at the top, with no constant to remember to remove. */}
-      <style>{":root{--beta-notice-h:37px}"}</style>
-      <div className="container flex flex-wrap items-center justify-center gap-x-3 gap-y-1 py-2 text-center text-sm">
+      <style>{":root{--beta-notice-h:52px}"}</style>
+      <div className="container flex flex-nowrap items-center justify-center gap-x-3 py-1 text-center text-sm sm:flex-wrap">
         {/* `text-brass-text`, not `text-primary`. The brass FILL is 2.05:1 on
             this ground at 12px/600 — measured — and `--brass-text` is the
             darker cut that exists for exactly this: 4.80:1. The fill value is
@@ -70,14 +70,17 @@ export function BetaNotice() {
           {openTry ? "Beta" : full ? "Beta full" : "Closed beta"}
         </span>
 
+        {/* On phones the sentence is left out so the strip is always one row:
+            its height then cannot change when the live status arrives, which
+            was the only layout shift on the site. Badge and link say enough. */}
         {openTry ? (
-          <span className="text-muted-foreground">No invite code needed to try it.</span>
+          <span className="hidden text-muted-foreground sm:inline">No invite code needed to try it.</span>
         ) : full ? (
-          <span className="text-muted-foreground">
+          <span className="hidden text-muted-foreground sm:inline">
             This round is full. Join the list for the next opening.
           </span>
         ) : (
-          <span className="text-muted-foreground">
+          <span className="hidden text-muted-foreground sm:inline">
             Invite-only access.{" "}
             {seats && seats.total > 0 ? (
               <span className="text-foreground">

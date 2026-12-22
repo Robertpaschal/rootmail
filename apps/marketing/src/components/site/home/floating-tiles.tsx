@@ -13,10 +13,10 @@ import { AtSign, CornerDownLeft, KeyRound, Megaphone, ReceiptText, ShieldCheck }
 const TILES = [
   { Icon: ReceiptText, label: "Receipt", className: "left-[4%] top-[8%] -rotate-12 bg-brass text-brass-ink", depth: 18 },
   { Icon: Megaphone, label: "Newsletter", className: "left-[10%] top-[58%] rotate-6 bg-card text-foreground", depth: 30 },
-  { Icon: KeyRound, label: "Reset", className: "left-[15%] top-[34%] rotate-3 bg-foreground text-background", depth: 12, small: true },
+  { Icon: KeyRound, label: "Reset", className: "left-[5%] top-[40%] rotate-3 bg-foreground text-background", depth: 12, small: true },
   { Icon: CornerDownLeft, label: "Reply", className: "right-[6%] top-[10%] rotate-12 bg-foreground text-background", depth: 24 },
   { Icon: AtSign, label: "Your address", className: "right-[12%] top-[56%] -rotate-6 bg-card text-foreground", depth: 16 },
-  { Icon: ShieldCheck, label: "Signed", className: "right-[16%] top-[36%] -rotate-3 bg-witnessed-tint text-witnessed", depth: 34, small: true },
+  { Icon: ShieldCheck, label: "Signed", className: "right-[4%] top-[40%] -rotate-3 bg-witnessed-tint text-witnessed", depth: 34, small: true },
 ];
 
 export function FloatingTiles() {

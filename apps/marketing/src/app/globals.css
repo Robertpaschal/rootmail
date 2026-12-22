@@ -2210,3 +2210,13 @@
   opacity: 1;
   box-shadow: 0 0 0 3px hsl(var(--ink) / 0.14);
 }
+
+/* Sections below the first screen skip layout and paint until they come near
+   the viewport. On a phone the homepage is ~13,000px tall; laying all of it out
+   on load was most of its blocked main-thread time. */
+@layer utilities {
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
+  }
+}

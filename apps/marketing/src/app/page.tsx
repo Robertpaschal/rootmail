@@ -5,7 +5,7 @@ import { TwoTuesdays } from "@/components/site/home/two-tuesdays";
 import { HandsOn } from "@/components/site/home/hands-on";
 import { WhoCards } from "@/components/site/home/who-cards";
 import { ProofBand } from "@/components/site/home/proof-band";
-import { Pricing } from "@/components/site/pricing";
+import { PriceTeaser } from "@/components/site/home/price-teaser";
 import { Faq } from "@/components/site/faq";
 import { Cta } from "@/components/site/cta";
 import { Footer } from "@/components/site/footer";
@@ -44,7 +44,7 @@ export default function HomePage() {
         <HandsOn />
         <WhoCards />
         <ProofBand />
-        <Pricing addons={false} />
+        <PriceTeaser />
         <Faq />
         <Cta />
       </main>

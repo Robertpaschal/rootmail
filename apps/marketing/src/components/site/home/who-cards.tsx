@@ -46,7 +46,7 @@ const CARDS = [
 
 export function WhoCards() {
   return (
-    <section className="relative isolate overflow-hidden py-16 md:py-28">
+    <section className="cv-auto relative isolate overflow-hidden py-16 md:py-28">
       <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-10 opacity-60 [mask-image:linear-gradient(transparent,black_30%,black_70%,transparent)]" />
       <div className="container">
         <div className="mx-auto max-w-2xl text-center">

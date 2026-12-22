@@ -45,7 +45,7 @@ import { CtaButton } from "./cta-button";
  */
 export function Cta() {
   return (
-    <section id="cta" className="slab settle ground-ink lit-edge">
+    <section id="cta" className="cv-auto slab settle ground-ink lit-edge">
       {/* Decoration, and nothing but. See the note above. */}
       <div aria-hidden="true" className="cta-stage">
         <div className="cta-wash" />

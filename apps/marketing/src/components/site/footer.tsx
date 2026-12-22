@@ -65,7 +65,7 @@ const LINKS = [
 
 export function Footer() {
   return (
-    <footer className="relative mt-6 overflow-hidden border-t border-rule bg-paper">
+    <footer className="cv-auto relative mt-6 overflow-hidden border-t border-rule bg-paper">
       {/* The way out, repeated. Somebody who has read to the bottom has read
           the argument; making them scroll back up to act on it is the one
           navigation failure a footer can actually cause. Measured on the

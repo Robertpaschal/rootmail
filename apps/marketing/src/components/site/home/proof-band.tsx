@@ -7,7 +7,7 @@ import { Check, HelpCircle, Minus, Stamp } from "lucide-react";
  */
 export function ProofBand() {
   return (
-    <section className="slab ground-ink relative isolate overflow-hidden">
+    <section className="cv-auto slab ground-ink relative isolate overflow-hidden">
       <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-40 -z-10 size-[40rem] rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.22),transparent)]" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 right-0 -z-10 size-[34rem] rounded-full bg-[radial-gradient(closest-side,hsl(150_40%_50%/0.14),transparent)]" />
       <div className="container grid gap-12 py-16 md:py-24 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center lg:gap-16">
