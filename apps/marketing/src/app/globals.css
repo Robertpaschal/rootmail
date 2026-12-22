@@ -2213,11 +2213,17 @@
 
 /* Sections below the first screen skip layout and paint until they come near
    the viewport. On a phone the homepage is ~13,000px tall; laying all of it out
-   on load was most of its blocked main-thread time. */
+   on load was most of its blocked main-thread time.
+   Wide screens only: on a phone the placeholder heights never matched the
+   real ones, so the page jumped when sections were laid out for real. Phones
+   are kept fast by mounting decoration on wide screens only and by hydrating
+   section by section instead. */
 @layer utilities {
-  .cv-auto {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 900px;
+  @media (min-width: 768px) {
+    .cv-auto {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 900px;
+    }
   }
 }
 

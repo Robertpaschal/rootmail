@@ -40,7 +40,7 @@ export function HomeHero() {
 
       <Ribbon />
 
-      <div className="mt-14 px-0 sm:px-2 md:mt-10">
+      <div className="mt-8 px-0 sm:px-2 md:mt-10">
         <TrySend />
       </div>
     </section>
