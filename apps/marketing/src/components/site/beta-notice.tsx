@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://api.rootmail.io";
+import { dashboardUrl } from "@/lib/links";
+import { useBetaStatus } from "@/lib/use-beta-status";
 
 /**
  * The strip that stops a stranger wasting their time.
@@ -30,8 +30,16 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://api.rootmail.io";
  * than an error or, worse, a wrong number.
  */
 export function BetaNotice() {
-  const [seats, setSeats] = useState<{ left: number; total: number } | null>(null);
-  const [closed, setClosed] = useState(true);
+  const status = useBetaStatus();
+  const closed = status?.closed !== false;
+  // Open try-out: the beta is still on, but nobody needs a code to get in.
+  // The strip then says so and points straight at signup, so it never tells a
+  // visitor to ask for something they don't need.
+  const openTry = closed && status?.open_try === true;
+  const seats =
+    status && typeof status.seats_left === "number"
+      ? { left: status.seats_left, total: status.seats_total ?? 0 }
+      : null;
   const strip = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!closed || !strip.current) return;
@@ -42,27 +50,10 @@ export function BetaNotice() {
     return () => { observer.disconnect(); document.documentElement.style.removeProperty("--beta-notice-h"); };
   }, [closed]);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`${API_URL}/v1/beta/status`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (cancelled || !d) return;
-        setClosed(d.closed !== false);
-        if (typeof d.seats_left === "number") {
-          setSeats({ left: d.seats_left, total: d.seats_total ?? 0 });
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   // The day the beta opens, this disappears on its own.
   if (!closed) return null;
 
-  const full = seats !== null && seats.total > 0 && seats.left < 1;
+  const full = !openTry && seats !== null && seats.total > 0 && seats.left < 1;
 
   return (
     <div ref={strip} className="beta-strip sticky top-0 z-[60] backdrop-blur">
@@ -76,10 +67,12 @@ export function BetaNotice() {
             darker cut that exists for exactly this: 4.80:1. The fill value is
             for things you press, not for words you read. */}
         <span className="rounded bg-secondary px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-brass-text">
-          {full ? "Beta full" : "Closed beta"}
+          {openTry ? "Beta" : full ? "Beta full" : "Closed beta"}
         </span>
 
-        {full ? (
+        {openTry ? (
+          <span className="text-muted-foreground">No invite code needed to try it.</span>
+        ) : full ? (
           <span className="text-muted-foreground">
             This round is full. Join the list for the next opening.
           </span>
@@ -95,10 +88,10 @@ export function BetaNotice() {
         )}
 
         <Link
-          href="/beta"
+          href={openTry ? `${dashboardUrl}/signup` : "/beta"}
           className="inline-flex min-h-11 items-center gap-1 font-medium text-foreground underline underline-offset-4"
         >
-          {full ? "Get on the list" : "Ask for an invite"}
+          {openTry ? "Start free" : full ? "Get on the list" : "Ask for an invite"}
           <ArrowRight className="size-3.5" />
         </Link>
       </div>

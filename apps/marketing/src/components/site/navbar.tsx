@@ -8,7 +8,8 @@ import { Logo } from "./logo";
 import { NavIsland } from "./nav-island";
 import { ThemeToggle } from "./theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
-import { dashboardUrl, loginUrl, readSignedInHint, signupUrl } from "@/lib/links";
+import { dashboardUrl, loginUrl, readSignedInHint } from "@/lib/links";
+import { useSignupHref } from "@/lib/use-beta-status";
 import { cn } from "@/lib/utils";
 
 /**
@@ -82,6 +83,7 @@ const links = [
 export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const signupHref = useSignupHref();
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -155,7 +157,7 @@ export function Navbar() {
                 <Link href={loginUrl} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "ml-1")}>
                   Sign in
                 </Link>
-                <Link href={signupUrl} className={cn(buttonVariants({ size: "sm" }))}>
+                <Link href={signupHref} className={cn(buttonVariants({ size: "sm" }))}>
                   Start sending
                 </Link>
               </>
@@ -222,7 +224,7 @@ export function Navbar() {
                   Sign in
                 </Link>
                 <Link
-                  href={signupUrl}
+                  href={signupHref}
                   onClick={() => setOpen(false)}
                   className={cn(buttonVariants({ size: "sm" }))}
                 >

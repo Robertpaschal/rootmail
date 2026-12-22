@@ -258,9 +258,14 @@ own-route sends are held to `OPEN_TRY_DAILY_SEND_CAP` (default 3) per wing per
 day, at the same three call sites as the beta cap (API transactional, API
 marketing, worker `dailyCapOverride`). The Sandbox workspace's test recipients
 work at once; an active own provider (BYO) lifts the cap, as it does for
-testers. `/v1/beta/status` reports `open_try`. To route the marketing site's
-"Start free" buttons to signup, also build marketing with
-`NEXT_PUBLIC_BETA_CLOSED=false`. See `packages/core/src/open-try.ts`.
+testers. `/v1/beta/status` reports `open_try`. The marketing nav, every
+`CtaButton` and the beta strip read that status in the browser
+(`apps/marketing/src/lib/use-beta-status.ts`) and send "Start free" to signup on
+their own, and the dashboard signup page drops its invite-code field
+(`apps/dashboard/src/lib/signup-gate.ts`). So opening signup is one backend
+release with `open_try=true`; no web rebuild. `NEXT_PUBLIC_BETA_CLOSED=false`
+only changes the first paint before that answer arrives. See
+`packages/core/src/open-try.ts`.
 
 ## Releasing (`.github/workflows/deploy.yml`)
 

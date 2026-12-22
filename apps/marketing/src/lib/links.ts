@@ -9,8 +9,13 @@ const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL ?? "https://app.root
  * While the beta is closed, every CTA on this site would otherwise land a
  * stranger on a form that refuses them — the worst possible first impression,
  * and one we'd never see ourselves because we all have codes. So they go to the
- * waitlist instead. Flip NEXT_PUBLIC_BETA_CLOSED to "false" on the day we open
- * and every button on the site changes with it.
+ * waitlist instead.
+ *
+ * This build-time value is only the first paint. The nav, every CtaButton and
+ * the beta strip ask the API (`useSignupHref`, lib/use-beta-status.ts) and
+ * switch to signup on their own once it takes codeless accounts, so opening
+ * signup needs no rebuild. NEXT_PUBLIC_BETA_CLOSED=false only saves a visitor
+ * the moment before that answer arrives.
  */
 const BETA_CLOSED = (process.env.NEXT_PUBLIC_BETA_CLOSED ?? "true") !== "false";
 export const signupUrl = BETA_CLOSED ? "/beta" : `${DASHBOARD_URL}/signup`;

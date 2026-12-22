@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, LayoutDashboard } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { dashboardUrl, readSignedInHint, signupUrl } from "@/lib/links";
+import { dashboardUrl, readSignedInHint } from "@/lib/links";
+import { useSignupHref } from "@/lib/use-beta-status";
 import { cn } from "@/lib/utils";
 
 type Variant = "default" | "secondary" | "outline" | "ghost" | "link";
@@ -13,7 +14,7 @@ type Size = "default" | "sm" | "lg" | "icon";
 export interface CtaButtonProps {
   /** The label shown to a signed-OUT visitor (e.g. "Start free — no card"). */
   label: string;
-  /** Where a signed-out visitor goes. Defaults to the signup page. */
+  /** Where a signed-out visitor goes. Defaults to the signup door the API reports. */
   href?: string;
   /** Label once the visitor is known to be signed in. */
   signedInLabel?: string;
@@ -36,7 +37,7 @@ export interface CtaButtonProps {
  */
 export function CtaButton({
   label,
-  href = signupUrl,
+  href,
   signedInLabel = "Go to dashboard",
   variant,
   size,
@@ -44,6 +45,7 @@ export function CtaButton({
   arrow = false,
 }: CtaButtonProps) {
   const [signedIn, setSignedIn] = useState(false);
+  const signupHref = useSignupHref();
   useEffect(() => setSignedIn(readSignedInHint()), []);
 
   if (signedIn) {
@@ -55,7 +57,7 @@ export function CtaButton({
   }
 
   return (
-    <Link href={href} className={cn(buttonVariants({ variant, size }), className)}>
+    <Link href={href ?? signupHref} className={cn(buttonVariants({ variant, size }), className)}>
       {label}
       {arrow && <ArrowRight className="size-4" />}
     </Link>
