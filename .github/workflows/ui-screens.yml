@@ -104,6 +104,15 @@ jobs:
           # Mock mail delivers nothing to click, so mark the address verified
           # directly; the screens then show the signed-in product, not the gate.
           PGPASSWORD=rootmail psql -h localhost -U rootmail -d rootmail -c "update users set email_verified_at = now() where email = '$EMAIL'"
+          # This account has finished onboarding, so the signed-in screens show
+          # the product. A second, fresh account is kept for the onboarding pages.
+          PGPASSWORD=rootmail psql -h localhost -U rootmail -d rootmail -c "update organizations set onboarding_completed_at = now() where name = 'Harbour Clinic'"
+          FRESH="fresh-${GITHUB_RUN_ID}@example.test"
+          FT=$(curl -sf -X POST http://localhost:4000/v1/auth/signup -H 'content-type: application/json' \
+            -d "{\"email\":\"$FRESH\",\"password\":\"screens correct horse\",\"organization_name\":\"Northgate Studio\",\"name\":\"Sam Reyes\"}" | jq -r .session_token)
+          PGPASSWORD=rootmail psql -h localhost -U rootmail -d rootmail -c "update users set email_verified_at = now() where email = '$FRESH'"
+          echo "::add-mask::$FT"
+          echo "fresh=$FT" >> "$GITHUB_OUTPUT"
           echo "::add-mask::$TOKEN"
           # The API rate-limits per credential (300 a minute), and one signed-in
           # page makes a dozen calls, so each theme/size pass gets its own
@@ -127,6 +136,7 @@ jobs:
           DASHBOARD_URL: http://localhost:3002
           DEVELOPERS_URL: http://localhost:3003
           SESSION_TOKENS: ${{ steps.account.outputs.token }}
+          FRESH_TOKEN: ${{ steps.account.outputs.fresh }}
           OUT: ui-screens
         run: node scripts/ui-screens.cjs
       - name: Lighthouse (mobile)
