@@ -4,12 +4,11 @@ import {
   Bot,
   FileCheck2,
   Inbox,
-  Megaphone,
   MousePointerClick,
-  Receipt,
   Webhook,
 } from "lucide-react";
 import { getPublicPricing } from "@/lib/pricing";
+import { PriceDial } from "./price-dial";
 import { CtaButton } from "../cta-button";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -39,13 +38,6 @@ export async function PriceTeaser() {
   const pricing = await getPublicPricing();
   const tx = pricing.wings.transactional;
   const mk = pricing.wings.marketing;
-  const firstBlock = tx.brackets[0];
-  // The cheapest PAID tier: the catalog can list the free tier first, at $0.
-  const firstTier = [...mk.tiers]
-    .filter((t) => (t.per_thousand_cents ?? 0) > 0)
-    .sort((a, b) => a.rank - b.rank)[0];
-  const perThousand = firstTier?.per_thousand_cents != null ? firstTier.per_thousand_cents / 100 : null;
-
   return (
     <section id="pricing" className="container py-16 md:py-24 cv-auto">
       <div className="mx-auto max-w-2xl text-center">
@@ -53,53 +45,12 @@ export async function PriceTeaser() {
           Free to start. <em>You pay for volume, not features.</em>
         </h2>
         <p className="lead mt-5 text-ink-muted">
-          One account. Use either meter, or both. A meter you don&apos;t use costs nothing.
+          Slide to your size. {n(tx.free_sends)} emails a month and {n(mk.free_contacts)} contacts are free, and a meter
+          you don&apos;t use costs nothing.
         </p>
       </div>
 
-      <div className="mx-auto mt-12 grid max-w-4xl gap-4 md:grid-cols-2">
-        <div className="lift group relative overflow-hidden rounded-3xl bg-card p-7 shadow-e2 md:p-8">
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-brass-tint text-brass-text">
-              <Receipt className="h-5 w-5" aria-hidden />
-            </span>
-            <p className="font-medium">Receipts, resets and alerts</p>
-          </div>
-          <p className="mt-8 display-num text-6xl leading-none tracking-tight" data-fact>
-            {n(tx.free_sends)}
-          </p>
-          <p className="mt-2 text-ink-muted">emails a month, free</p>
-          {firstBlock && firstBlock.per_block > 0 ? (
-            <p className="mt-6 border-t border-rule pt-4 text-sm text-ink-muted">
-              Then <span className="font-medium text-foreground" data-fact>${firstBlock.per_block}</span> for each{" "}
-              {n(tx.block_size)} more.
-            </p>
-          ) : null}
-        </div>
-
-        <div className="lift group relative overflow-hidden rounded-3xl bg-plum p-7 text-[hsl(40_33%_96%)] shadow-e2 md:p-8">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brass/25 blur-3xl"
-          />
-          <div className="relative flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-white/10 text-brass">
-              <Megaphone className="h-5 w-5" aria-hidden />
-            </span>
-            <p className="font-medium">Newsletters and campaigns</p>
-          </div>
-          <p className="relative mt-8 display-num text-6xl leading-none tracking-tight" data-fact>
-            {n(mk.free_contacts)}
-          </p>
-          <p className="relative mt-2 text-white/70">contacts, free</p>
-          {perThousand != null ? (
-            <p className="relative mt-6 border-t border-white/15 pt-4 text-sm text-white/70">
-              Then from <span className="font-medium text-white" data-fact>${perThousand}</span> a month for
-              each 1,000 contacts.
-            </p>
-          ) : null}
-        </div>
-      </div>
+      <PriceDial tx={tx} mk={mk} />
 
       <ul className="mx-auto mt-6 flex max-w-4xl flex-wrap justify-center gap-2" aria-label="Included on every plan">
         {INCLUDED.map(({ icon: Icon, label }) => (
