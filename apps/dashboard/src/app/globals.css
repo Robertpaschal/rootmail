@@ -599,3 +599,25 @@
   .dashboard-content :is(button, [role="button"], a.rounded-full, a[class*="rounded-xl"]):active { scale: 0.97; }
   .dashboard-content :is(button, [role="button"], a.rounded-full, a[class*="rounded-xl"]) { transition: scale 120ms ease; }
 }
+
+/* Phones: a row of filters scrolls sideways in one line instead of wrapping
+   into a stack; a wide table keeps its first column pinned while the rest
+   scrolls, the way a spreadsheet app does. */
+@media (max-width: 767px) {
+  .phone-scroll-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+  .phone-scroll-row::-webkit-scrollbar { display: none; }
+  .phone-scroll-row > * { flex-shrink: 0; scroll-snap-align: start; }
+  .phone-table { scrollbar-width: none; }
+  .phone-table::-webkit-scrollbar { display: none; }
+  .phone-table :is(th, td):first-child {
+    position: sticky; left: 0; z-index: 1;
+    background: hsl(var(--card));
+    box-shadow: 1px 0 0 hsl(var(--rule));
+  }
+}

@@ -33,7 +33,7 @@ const SCOPE_TABS: { id: Scope; label: string; icon: typeof Zap }[] = [
 
 function ScopeToggle({ active }: { active: Scope }) {
   return (
-    <nav aria-label="Analytics scope" className="inline-flex flex-wrap gap-1 rounded-lg border bg-secondary/60 p-1">
+    <nav aria-label="Analytics scope" className="phone-scroll-row inline-flex max-w-full flex-wrap gap-1 rounded-lg border bg-secondary/60 p-1">
       {SCOPE_TABS.map((t) => {
         const on = t.id === active;
         return (

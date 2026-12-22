@@ -12,6 +12,7 @@
  *                   credential
  *   OUT             output directory (default ./ui-screens)
  *   FRESH_TOKEN     a session for an account that has not finished onboarding
+ *   ADMIN_URL, STAFF_TOKEN  the staff console and a staff session (rm_staff_session)
  *   ONLY            optional comma list of groups: marketing,auth,app,onboarding,developers
  *   EMAIL_DIR       optional folder of rendered system mail (.html), pictured
  *                   at phone and desktop width under OUT/emails/
@@ -60,6 +61,11 @@ const groups = {
     base: process.env.DEVELOPERS_URL,
     routes: ["/", "/docs"],
   },
+  admin: {
+    base: process.env.ADMIN_URL,
+    staff: true,
+    routes: ["/", "/orgs", "/messages", "/leads", "/support", "/analytics", "/staff", "/pricing", "/content"],
+  },
 };
 
 const only = (process.env.ONLY || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -98,6 +104,10 @@ async function shoot() {
             { name: "rm_session", value: token, domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" },
             { name: "rm_signed_in", value: "1", domain: u.hostname, path: "/", sameSite: "Lax" },
           ]);
+        }
+        if (cfg.staff && process.env.STAFF_TOKEN) {
+          const u = new URL(cfg.base);
+          await context.addCookies([{ name: "rm_staff_session", value: process.env.STAFF_TOKEN, domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" }]);
         }
         const page = await context.newPage();
         // Uncaught errors in the page are recorded against the route that

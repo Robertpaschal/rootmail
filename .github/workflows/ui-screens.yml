@@ -15,6 +15,7 @@ on:
       - "apps/marketing/**"
       - "apps/dashboard/**"
       - "apps/developers/**"
+      - "apps/admin/**"
       - "packages/design/**"
       - "packages/docs/**"
       - "apps/api/src/lib/emails.ts"
@@ -73,6 +74,10 @@ jobs:
       # Mirrors production (images.yml), so first paint and layout shift match.
       NEXT_PUBLIC_BETA_CLOSED: "true"
       DASHBOARD_URL: http://localhost:3002
+      ROOTMAIL_DASHBOARD_URL: http://localhost:3002
+      # Only for this throwaway stack: lets the run create its first staff
+      # account so the admin console can be pictured too.
+      INTERNAL_API_SECRET: ui-screens-only-secret
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -89,7 +94,7 @@ jobs:
           pnpm db:migrate
           pnpm db:seed > /dev/null
       - name: Build the web apps
-        run: pnpm exec turbo run build --filter=@rootmail/marketing --filter=@rootmail/dashboard --filter=@rootmail/developers
+        run: pnpm exec turbo run build --filter=@rootmail/marketing --filter=@rootmail/dashboard --filter=@rootmail/developers --filter=@rootmail/admin
       - name: Start the stack
         run: |
           pnpm --filter @rootmail/api exec tsx src/index.ts > /tmp/api.log 2>&1 &
@@ -97,8 +102,9 @@ jobs:
           (cd apps/marketing && PORT=3001 pnpm exec next start > /tmp/marketing.log 2>&1 &)
           (cd apps/dashboard && PORT=3002 pnpm exec next start > /tmp/dashboard.log 2>&1 &)
           (cd apps/developers && PORT=3003 pnpm exec next start > /tmp/developers.log 2>&1 &)
+          (cd apps/admin && PORT=3004 pnpm exec next start > /tmp/admin.log 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://localhost:4000/health >/dev/null && break; sleep 2; done
-          for p in 3001 3002 3003; do for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:$p/ && break; sleep 2; done; done
+          for p in 3001 3002 3003 3004; do for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:$p/ && break; sleep 2; done; done
       - name: Sign up a fresh account
         id: account
         run: |
@@ -131,6 +137,13 @@ jobs:
             TOKENS="$TOKENS,$T"
           done
           echo "token=$TOKENS" >> "$GITHUB_OUTPUT"
+          # A staff account for the admin console screens.
+          curl -sf -X POST http://localhost:4000/v1/admin/auth/bootstrap -H 'content-type: application/json' \
+            -d '{"email":"screens-staff@example.test","name":"Screens Staff","password":"screens correct horse staff","secret":"ui-screens-only-secret"}' >/dev/null || true
+          ST=$(curl -sf -X POST http://localhost:4000/v1/admin/auth/login -H 'content-type: application/json' \
+            -d '{"email":"screens-staff@example.test","password":"screens correct horse staff"}' | jq -r .session_token)
+          echo "::add-mask::$ST"
+          echo "staff=$ST" >> "$GITHUB_OUTPUT"
       - name: Install Playwright
         run: |
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 lighthouse@12 >/dev/null
@@ -141,6 +154,8 @@ jobs:
           MARKETING_URL: http://localhost:3001
           DASHBOARD_URL: http://localhost:3002
           DEVELOPERS_URL: http://localhost:3003
+          ADMIN_URL: http://localhost:3004
+          STAFF_TOKEN: ${{ steps.account.outputs.staff }}
           SESSION_TOKENS: ${{ steps.account.outputs.token }}
           FRESH_TOKEN: ${{ steps.account.outputs.fresh }}
           OUT: ui-screens
@@ -198,4 +213,4 @@ jobs:
           echo "Screens: branch $BR" >> "$GITHUB_STEP_SUMMARY"
       - name: Service logs (on failure)
         if: failure()
-        run: tail -n 60 /tmp/api.log /tmp/marketing.log /tmp/dashboard.log /tmp/developers.log 2>/dev/null || true
+        run: tail -n 60 /tmp/api.log /tmp/marketing.log /tmp/dashboard.log /tmp/developers.log /tmp/admin.log 2>/dev/null || true
