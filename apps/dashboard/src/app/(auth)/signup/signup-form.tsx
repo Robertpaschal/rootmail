@@ -7,7 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function SignupForm({ inviteCode, add = false }: { inviteCode?: string; add?: boolean }) {
+export function SignupForm({
+  inviteCode,
+  add = false,
+  inviteRequired = true,
+}: {
+  inviteCode?: string;
+  add?: boolean;
+  inviteRequired?: boolean;
+}) {
   const [state, formAction, pending] = useActionState<AuthState | null, FormData>(signup, null);
 
   return (
@@ -17,16 +25,23 @@ export function SignupForm({ inviteCode, add = false }: { inviteCode?: string; a
           needs one while the beta is on, whichever door it comes through. */}
       {add ? <input type="hidden" name="add" value="1" /> : null}
       {/* Closed beta: the code is how you got here, so it is asked for first
-          rather than buried under the password. Harmless once the beta ends —
-          the API simply ignores it. */}
-      <div className="space-y-2">
-        <Label htmlFor="invite_code">Invite code</Label>
-        <Input id="invite_code" name="invite_code" placeholder="beta-XXXXXXXX" defaultValue={inviteCode} autoCapitalize="off" spellCheck={false} />
-        <p className="text-xs text-muted-foreground">
-          rootmail is in closed beta. Don&apos;t have one?{" "}
-          <a href="https://rootmail.io/beta" className="underline underline-offset-2">Ask for access</a>.
-        </p>
-      </div>
+          rather than buried under the password. Once the API stops requiring
+          one (open try-out, or the beta ending) the field goes away, because a
+          stranger has no code and should not be told they need one. A code that
+          arrived on the link still rides along, so an invited tester keeps the
+          seat it reserved. */}
+      {inviteRequired ? (
+        <div className="space-y-2">
+          <Label htmlFor="invite_code">Invite code</Label>
+          <Input id="invite_code" name="invite_code" placeholder="beta-XXXXXXXX" defaultValue={inviteCode} autoCapitalize="off" spellCheck={false} />
+          <p className="text-xs text-muted-foreground">
+            rootmail is in closed beta. Don&apos;t have one?{" "}
+            <a href="https://rootmail.io/beta" className="underline underline-offset-2">Ask for access</a>.
+          </p>
+        </div>
+      ) : inviteCode ? (
+        <input type="hidden" name="invite_code" value={inviteCode} />
+      ) : null}
       <div className="space-y-2">
         <Label htmlFor="name">Name</Label>
         <Input id="name" name="name" autoComplete="name" placeholder="Ada Lovelace" />

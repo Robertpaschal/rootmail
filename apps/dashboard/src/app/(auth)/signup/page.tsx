@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/app/logo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OAuthButtons } from "../oauth-buttons";
+import { signupGate } from "@/lib/signup-gate";
 import { SignupForm } from "./signup-form";
 
 // Render per-request so OAuth provider buttons reflect runtime env (the OAuth
@@ -21,6 +22,7 @@ export default async function SignupPage({
 }) {
   const { invite_code: inviteCode, error, add } = await searchParams;
   const adding = add === "1";
+  const { inviteRequired } = await signupGate();
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
       <div className="w-full max-w-md">
@@ -47,7 +49,7 @@ export default async function SignupPage({
               </p>
             ) : null}
             <OAuthButtons inviteCode={inviteCode} add={adding} />
-            <SignupForm inviteCode={inviteCode} add={adding} />
+            <SignupForm inviteCode={inviteCode} add={adding} inviteRequired={inviteRequired} />
             {/* Someone arriving straight from an invite link never saw
                 rootmail.io/beta, so this is their only warning that an
                 unfamiliar email from Amazon is coming — and until they click
