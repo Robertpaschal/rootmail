@@ -137,25 +137,25 @@
      working inside it. */
   .ground-ink {
     --background: var(--plum);
-    --well: 280 20% 10%;
+    --well: 28 16% 10%;
     --foreground: 40 30% 96%;
     --ink: 40 30% 96%;
-    --ink-muted: 275 10% 74%;
-    --rule: 280 12% 26%;
-    --line-dim: 280 8% 40%;
+    --ink-muted: 36 10% 72%;
+    --rule: 28 8% 26%;
+    --line-dim: 28 8% 40%;
     --paper-raised: var(--plum-raised);
     --card: var(--plum-raised);
     --card-foreground: var(--ink);
-    --muted: 280 13% 20%;
+    --muted: 28 9% 20%;
     --muted-foreground: var(--ink-muted);
-    --secondary: 280 13% 20%;
+    --secondary: 28 9% 20%;
     --secondary-foreground: var(--ink);
-    --accent: 280 13% 22%;
+    --accent: 28 9% 22%;
     --accent-foreground: var(--ink);
-    --plate: 280 14% 22%;
-    --plate-rule: 280 12% 30%;
-    --plate-ink-muted: 275 10% 76%;
-    --plate-line-dim: 280 8% 44%;
+    --plate: 28 10% 22%;
+    --plate-rule: 28 8% 30%;
+    --plate-ink-muted: 36 10% 74%;
+    --plate-line-dim: 28 8% 44%;
     --plate-elev: inset 0 1px 0 0 hsl(0 0% 100% / 0.06), 0 0 0 1px hsl(var(--plate-rule));
     --plate-elev-open: inset 0 1px 0 0 hsl(0 0% 100% / 0.1),
       0 24px 52px -24px hsl(0 0% 0% / 0.7), 0 0 0 1px hsl(var(--plate-rule));
@@ -180,10 +180,10 @@
     color: hsl(var(--foreground));
   }
   .dark .ground-ink {
-    --background: 280 16% 10%;
-    --card: 280 13% 15%;
-    --paper-raised: 280 13% 15%;
-    --well: 280 18% 6%;
+    --background: 28 12% 10%;
+    --card: 28 9% 15%;
+    --paper-raised: 28 9% 15%;
+    --well: 28 14% 6%;
   }
 }
 
@@ -592,22 +592,22 @@
        that scrolls under it, which cost this strip AA twice. */
     background-color: hsl(var(--plum));
     color: hsl(40 30% 96%);
-    border-bottom: 1px solid hsl(280 12% 24%);
+    border-bottom: 1px solid hsl(28 8% 24%);
     --ink: 40 30% 96%;
     --foreground: 40 30% 96%;
-    --ink-muted: 275 12% 80%;
-    --muted-foreground: 275 12% 80%;
-    --secondary: 280 14% 24%;
+    --ink-muted: 36 12% 80%;
+    --muted-foreground: 36 12% 80%;
+    --secondary: 28 10% 24%;
     --secondary-foreground: 40 30% 96%;
     --brass-text: 42 92% 70%;
-    --rule: 280 12% 30%;
+    --rule: 28 8% 30%;
   }
 
   /* Dark's cut is lighter than the page's for the usual reason: over the
      inverted bands this strip's ground LIGHTENS, and 82% measured 3.92:1
      there. 90% holds at 4.73 without spending any of the transparency. */
   .dark .beta-strip {
-    background-color: hsl(280 16% 12%);
+    background-color: hsl(28 12% 12%);
   }
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

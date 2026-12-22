@@ -68,13 +68,14 @@
   --brass-tint: 44 92% 93%;
   --brass-rule: 40 70% 72%;
 
-  /* ---- Plum: the one inverted band ----------------------------------
-     A deep aubergine ink for the band that breaks the page rhythm, and a
-     lilac wash for soft highlights. Never on a control. */
-  --plum: 280 18% 15%;
-  --plum-raised: 280 15% 21%;
-  --lilac: 268 72% 96%;
-  --lilac-rule: 268 40% 86%;
+  /* ---- The inverted band ---------------------------------------------
+     Rootmail's own: the warm ink of its logo, lit by brass. (Token names kept
+     as `plum` so existing selectors keep working.) `lilac` is a soft sage
+     wash for highlights. Neither is ever a control. */
+  --plum: 28 16% 10%;
+  --plum-raised: 28 12% 15%;
+  --lilac: 96 30% 94%;
+  --lilac-rule: 96 18% 82%;
 
   /* ---- State: what happened to a message ----------------------------- */
   --witnessed: 152 56% 29%;
@@ -157,10 +158,10 @@
   --brass-tint: 38 46% 12%;
   --brass-rule: 40 46% 32%;
 
-  --plum: 280 14% 12%;
-  --plum-raised: 280 12% 17%;
-  --lilac: 268 24% 16%;
-  --lilac-rule: 268 20% 28%;
+  --plum: 28 14% 4%;
+  --plum-raised: 28 10% 10%;
+  --lilac: 96 14% 14%;
+  --lilac-rule: 96 12% 24%;
 
   --witnessed: 150 50% 56%;
   --acted: 38 88% 62%;

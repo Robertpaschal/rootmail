@@ -330,25 +330,25 @@
    so the product and the site share one inverted surface. */
   .plum-panel {
   --background: var(--plum);
-  --well: 280 20% 10%;
+  --well: 28 16% 10%;
   --foreground: 40 30% 96%;
   --ink: 40 30% 96%;
-  --ink-muted: 275 10% 74%;
-  --rule: 280 12% 26%;
-  --line-dim: 280 8% 40%;
+  --ink-muted: 36 10% 72%;
+  --rule: 28 8% 26%;
+  --line-dim: 28 8% 40%;
   --paper-raised: var(--plum-raised);
   --card: var(--plum-raised);
   --card-foreground: var(--ink);
-  --muted: 280 13% 20%;
+  --muted: 28 9% 20%;
   --muted-foreground: var(--ink-muted);
-  --secondary: 280 13% 20%;
+  --secondary: 28 9% 20%;
   --secondary-foreground: var(--ink);
-  --accent: 280 13% 22%;
+  --accent: 28 9% 22%;
   --accent-foreground: var(--ink);
-  --plate: 280 14% 22%;
-  --plate-rule: 280 12% 30%;
-  --plate-ink-muted: 275 10% 76%;
-  --plate-line-dim: 280 8% 44%;
+  --plate: 28 10% 22%;
+  --plate-rule: 28 8% 30%;
+  --plate-ink-muted: 36 10% 74%;
+  --plate-line-dim: 28 8% 44%;
   --plate-elev: inset 0 1px 0 0 hsl(0 0% 100% / 0.06), 0 0 0 1px hsl(var(--plate-rule));
   --plate-elev-open: inset 0 1px 0 0 hsl(0 0% 100% / 0.1),
     0 24px 52px -24px hsl(0 0% 0% / 0.7), 0 0 0 1px hsl(var(--plate-rule));
@@ -373,10 +373,10 @@
   color: hsl(var(--foreground));
 }
   .dark .plum-panel {
-  --background: 280 16% 10%;
-  --card: 280 13% 15%;
-  --paper-raised: 280 13% 15%;
-  --well: 280 18% 6%;
+  --background: 28 12% 10%;
+  --card: 28 9% 15%;
+  --paper-raised: 28 9% 15%;
+  --well: 28 14% 6%;
 }
 
 /* §14: an eyebrow label with a short rule in front. */

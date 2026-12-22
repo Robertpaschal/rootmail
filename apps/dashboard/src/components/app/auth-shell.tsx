@@ -1,22 +1,20 @@
-import { Line, type Station } from "@rootmail/design";
 import { Logo } from "@/components/app/logo";
 
 /**
  * The frame every signed-out page shares (§14): the form on the left, and on
  * a wide screen a plum panel on the right that shows what the product is for
- * — one message walking its line, with the honest gap drawn honestly.
+ * — one example message, step by step, with guesses labelled as guesses.
  *
- * The panel is illustration, not data: it is labelled as an example and the
- * inferred station is hollow, exactly as it would be in the product. On a
+ * The panel is illustration, not data: the inferred step carries a dashed
+ * "a guess" chip, never a solid one, exactly as in the product. On a
  * phone or tablet the panel is left out so the form is the first thing on
  * screen, with the call to action above the fold.
  */
-const EXAMPLE: Station[] = [
-  { label: "Queued", state: "witnessed", at: "09:14:02" },
-  { label: "Sent", state: "witnessed", at: "09:14:03" },
-  { label: "Delivered", state: "witnessed", at: "09:14:07" },
-  { label: "Opened", state: "inferred", at: "09:41:55" },
-  { label: "Replied", state: "unknown" },
+const STEPS = [
+  { at: "09:14:02", text: "Sent from your address", guess: false },
+  { at: "09:14:06", text: "Accepted by Ana's mail provider", guess: false },
+  { at: "09:41:55", text: "Ana probably opened it", guess: true },
+  { at: "11:47:10", text: "Ana replied", guess: false },
 ];
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
@@ -30,45 +28,56 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <aside
-        aria-label="What rootmail records"
+        aria-label="What rootmail tells you"
         className="plum-panel relative hidden overflow-hidden lg:m-3 lg:flex lg:flex-col lg:justify-between lg:rounded-[2rem] lg:p-12 xl:p-16"
       >
         {/* Two soft lights and a faint orbit: decoration only. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <div className="absolute -left-24 -top-24 size-[28rem] rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.22),transparent)]" />
-          <div className="absolute -bottom-32 right-0 size-[32rem] rounded-full bg-[radial-gradient(closest-side,hsl(268_80%_70%/0.18),transparent)]" />
+          <div className="absolute -bottom-32 right-0 size-[32rem] rounded-full bg-[radial-gradient(closest-side,hsl(150_40%_55%/0.14),transparent)]" />
           <div className="absolute right-[-10rem] top-1/3 size-[36rem] rounded-full border border-ink/10" />
         </div>
 
-        <p className="eyebrow relative text-ink-muted">Business email, accounted for</p>
+        <p className="relative inline-flex w-fit items-center gap-2 rounded-full border border-ink/15 px-3 py-1 text-xs font-medium text-ink-muted"><span className="size-1.5 rounded-full bg-brass" aria-hidden="true" /> rootmail · in beta</p>
 
         <div className="relative">
           <h2 className="max-w-[14ch] text-[clamp(2.25rem,3.4vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
-            Every email, <em className="font-accent font-normal italic">accounted for.</em>
+            Send it. <em className="font-accent font-normal italic">See what happens next.</em>
           </h2>
           <p className="mt-5 max-w-md text-base leading-relaxed text-ink-muted">
             Send receipts, resets and newsletters from your own address, and see what happened to each
             one, step by step.
           </p>
 
-          <figure className="mt-10 rounded-3xl bg-card p-6 shadow-e2">
-            <div className="flex items-center justify-between gap-4 font-mono text-xs text-ink-muted">
-              <span>msg_01J9Q7F2XKB4M0RV</span>
-              <span>example</span>
+          <figure className="mt-10 rounded-3xl bg-card p-5 shadow-e2">
+            <div className="flex items-center justify-between gap-4 text-xs text-ink-muted">
+              <span className="font-medium text-foreground">Your booking is confirmed</span>
+              <span>to Ana</span>
             </div>
-            <p className="mt-3 text-sm font-medium">Your booking is confirmed</p>
-            <p className="text-sm text-ink-muted">to ana@sunsetvillas.com</p>
-            <div className="mt-6 overflow-x-auto">
-              <Line stations={EXAMPLE} scale="page" />
-            </div>
-            <figcaption className="mt-5 text-sm leading-relaxed text-ink-muted">
-              Filled means the mail provider confirmed it. Hollow means it&apos;s an inference, like an
-              open. Dotted means nothing has happened yet.
+            <ol className="mt-4 space-y-2">
+              {STEPS.map((st) => (
+                <li key={st.text} className="flex items-center gap-3 rounded-2xl bg-well px-3.5 py-2.5 text-sm">
+                  <span className="w-16 shrink-0 font-mono text-[11px] text-ink-muted">{st.at}</span>
+                  <span className="min-w-0 flex-1 font-medium">{st.text}</span>
+                  <span
+                    className={
+                      st.guess
+                        ? "shrink-0 rounded-full border border-dashed border-ink/35 px-2 py-0.5 text-[11px] font-semibold text-ink-muted"
+                        : "shrink-0 rounded-full bg-witnessed-tint px-2 py-0.5 text-[11px] font-semibold text-witnessed"
+                    }
+                  >
+                    {st.guess ? "A guess" : "Confirmed"}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <figcaption className="mt-4 text-sm leading-relaxed text-ink-muted">
+              Every step, in plain words, and an honest label on the ones we can only guess.
             </figcaption>
           </figure>
         </div>
 
-        <p className="relative text-sm text-ink-muted">In beta</p>
+        <p className="relative text-sm text-ink-muted">Nothing on this panel is a real message.</p>
       </aside>
     </div>
   );
