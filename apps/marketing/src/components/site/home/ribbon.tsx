@@ -59,8 +59,8 @@ export function Ribbon() {
         {show === "phone" ? (
           <svg ref={svg} viewBox="0 0 390 250" className="h-auto w-full overflow-visible">
             <defs>
-              <path id="rm-in-p" d="M -40 34 C 110 0, 70 132, 160 124" />
-              <path id="rm-out-p" d="M 232 124 C 320 120, 300 236, 440 214" />
+              <path id="rm-in-p" d="M -60 92 C 30 70, 90 132, 160 124" />
+              <path id="rm-out-p" d="M 232 124 C 300 116, 330 184, 450 176" />
             </defs>
             <text className="fill-muted-foreground" style={{ fontSize: 12.5, fontFamily: "var(--font-mono)" }}>
               <textPath href="#rm-in-p" startOffset="0">
