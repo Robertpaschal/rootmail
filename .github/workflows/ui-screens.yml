@@ -105,7 +105,17 @@ jobs:
           # directly; the screens then show the signed-in product, not the gate.
           PGPASSWORD=rootmail psql -h localhost -U rootmail -d rootmail -c "update users set email_verified_at = now() where email = '$EMAIL'"
           echo "::add-mask::$TOKEN"
-          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+          # The API rate-limits per credential (300 a minute), and one signed-in
+          # page makes a dozen calls, so each theme/size pass gets its own
+          # session rather than sharing one bucket.
+          TOKENS="$TOKEN"
+          for i in 1 2 3 4 5; do
+            T=$(curl -sf -X POST http://localhost:4000/v1/auth/login -H 'content-type: application/json' \
+              -d "{\"email\":\"$EMAIL\",\"password\":\"screens correct horse\"}" | jq -r .session_token)
+            echo "::add-mask::$T"
+            TOKENS="$TOKENS,$T"
+          done
+          echo "token=$TOKENS" >> "$GITHUB_OUTPUT"
       - name: Install Playwright
         run: |
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 lighthouse@12 >/dev/null
@@ -116,7 +126,7 @@ jobs:
           MARKETING_URL: http://localhost:3001
           DASHBOARD_URL: http://localhost:3002
           DEVELOPERS_URL: http://localhost:3003
-          SESSION_TOKEN: ${{ steps.account.outputs.token }}
+          SESSION_TOKENS: ${{ steps.account.outputs.token }}
           OUT: ui-screens
         run: node scripts/ui-screens.cjs
       - name: Lighthouse (mobile)
