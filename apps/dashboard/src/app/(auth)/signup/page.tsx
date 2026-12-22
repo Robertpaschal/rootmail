@@ -59,8 +59,8 @@ export default async function SignupPage({
             <div className="mt-5 rounded-lg border border-primary/25 bg-primary/5 p-3">
               <p className="text-sm font-medium">Expect one email from Amazon</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                While rootmail is in beta, our email provider asks every tester to confirm their
-                address once. It comes from{" "}
+                While rootmail is in beta, our email provider asks every new account to confirm its
+                address once, including Google and GitHub signups. It comes from{" "}
                 <span className="font-medium text-foreground">Amazon Web Services</span>, subject
                 &ldquo;Email Address Verification Request&rdquo;. It&apos;s genuine — click the link
                 inside, and everything from us arrives normally afterwards.

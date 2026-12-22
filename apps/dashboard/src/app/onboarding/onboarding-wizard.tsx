@@ -108,7 +108,13 @@ export function OnboardingWizard({
     if (region && REGION_TO_COUNTRY[region]) setCountry(REGION_TO_COUNTRY[region]);
   }, [country]);
 
-  const step1Valid = businessName.trim() && addressLine.trim() && city.trim() && country;
+  // The address is only needed before marketing or sales email (the API and
+  // worker refuse those without it, and say where to add it). Asking a stranger
+  // for a street address before they have sent anything was the first wall on
+  // the way to a first send, so a business name is enough to go on; a partly
+  // filled address still has to be finished.
+  const anyAddress = Boolean(addressLine.trim() || city.trim() || state.trim() || postalCode.trim());
+  const step1Valid = businessName.trim() && (!anyAddress || (addressLine.trim() && city.trim() && country));
 
   const toggleType = (id: string) =>
     setTypes((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
@@ -120,11 +126,16 @@ export function OnboardingWizard({
       setError(null);
       const res = await completeOnboarding({
         business_name: businessName.trim(),
-        address_line: addressLine.trim(),
-        city: city.trim(),
-        state: state.trim() || undefined,
-        postal_code: postalCode.trim() || undefined,
-        country,
+        // No address yet: send none, so a country alone never reads as one.
+        ...(anyAddress
+          ? {
+              address_line: addressLine.trim(),
+              city: city.trim(),
+              state: state.trim() || undefined,
+              postal_code: postalCode.trim() || undefined,
+              country,
+            }
+          : {}),
         business_types: types.includes("other") && otherType.trim()
           ? [...types.filter((t) => t !== "other"), `other:${otherType.trim()}`]
           : types,
@@ -170,9 +181,10 @@ export function OnboardingWizard({
             {userName ? `Welcome, ${userName.split(" ")[0]}` : "Welcome"}
           </h1>
           <p className="mt-2 text-muted-foreground">
-            First, the business behind your email. We ask because anti-spam law (CAN-SPAM and
-            equivalents) requires a real postal address on commercial email — we add it to your
-            marketing footers automatically, so you&apos;re compliant from day one.
+            First, the business behind your email. Anti-spam law (CAN-SPAM and equivalents)
+            requires a real postal address on marketing email, and we add it to those footers
+            for you. Receipts, sign-in links and other transactional mail don&apos;t need it, so
+            you can leave the address for later and add it under Settings → Sending.
           </p>
 
           <div className="mt-8 space-y-4">
@@ -181,19 +193,21 @@ export function OnboardingWizard({
               <Input id="ob-name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} required />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ob-addr">Street address</Label>
+              <Label htmlFor="ob-addr">
+                Street address <span className="font-normal text-muted-foreground">(optional for now)</span>
+              </Label>
               <Input
                 id="ob-addr"
                 value={addressLine}
                 onChange={(e) => setAddressLine(e.target.value)}
                 placeholder="Street, P.O. box, or registered agent address"
-                required
+                required={anyAddress}
               />
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor="ob-city">City</Label>
-                <Input id="ob-city" value={city} onChange={(e) => setCity(e.target.value)} required />
+                <Input id="ob-city" value={city} onChange={(e) => setCity(e.target.value)} required={anyAddress} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="ob-state">State / region</Label>
@@ -331,7 +345,7 @@ export function OnboardingWizard({
           {byoAvailable && provider && provider !== "none" ? (
             <p className="mt-4 text-sm text-muted-foreground">
               You can send through your own Amazon SES or Mailgun account instead of the beta&apos;s
-              shared one — no daily cap, any recipient. Set it up in Settings → Sender.
+              shared one — no daily cap, any recipient. Set it up in Settings → Sending.
             </p>
           ) : null}
           {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
