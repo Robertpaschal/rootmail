@@ -115,6 +115,18 @@ async function shoot() {
               quality: 62,
               fullPage: h <= 9000,
             });
+            // A page too tall for one capture is also shot in screen-high
+            // segments (at most ten), so every section can be reviewed.
+            if (h > 9000) {
+              const vh = size.height;
+              const n = Math.min(10, Math.ceil(h / vh));
+              for (let i = 1; i < n; i++) {
+                await page.evaluate((y) => window.scrollTo(0, y), i * vh);
+                await page.waitForTimeout(250);
+                await page.screenshot({ path: file.replace(/\.jpg$/, `-${String(i).padStart(2, "0")}.jpg`), type: "jpeg", quality: 62 });
+              }
+              await page.evaluate(() => window.scrollTo(0, 0));
+            }
             // Horizontal overflow is the most common responsive bug and is
             // invisible in a cropped screenshot, so record it.
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
