@@ -13,6 +13,8 @@
  *   OUT             output directory (default ./ui-screens)
  *   FRESH_TOKEN     a session for an account that has not finished onboarding
  *   ONLY            optional comma list of groups: marketing,auth,app,onboarding,developers
+ *   EMAIL_DIR       optional folder of rendered system mail (.html), pictured
+ *                   at phone and desktop width under OUT/emails/
  *
  * CommonJS on purpose: the workflow installs Playwright outside the
  * workspace and resolves it through NODE_PATH, which `require` honours.
@@ -168,6 +170,26 @@ async function shoot() {
         await context.close();
       }
     }));
+  }
+  // rootmail's own mail, rendered to files by apps/api/scripts/render-system-mail.ts.
+  // Light only: mail clients choose their own dark treatment.
+  if (process.env.EMAIL_DIR && fs.existsSync(process.env.EMAIL_DIR) && (!only.length || only.includes("emails"))) {
+    for (const size of SIZES.filter((s) => s.name !== "tablet")) {
+      const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1, isMobile: size.mobile });
+      const page = await context.newPage();
+      for (const f of fs.readdirSync(process.env.EMAIL_DIR).filter((n) => n.endsWith(".html")).sort()) {
+        const dir = path.join(OUT, "emails", f.replace(/\.html$/, ""));
+        fs.mkdirSync(dir, { recursive: true });
+        try {
+          await page.goto("file://" + path.resolve(process.env.EMAIL_DIR, f), { waitUntil: "load" });
+          await page.screenshot({ path: path.join(dir, `${size.name}-light.jpg`), type: "jpeg", quality: 70, fullPage: true });
+          count++;
+        } catch (err) {
+          failures.push(`emails/${f} ${size.name}: ${err.message.split("\n")[0]}`);
+        }
+      }
+      await context.close();
+    }
   }
   await browser.close();
   fs.writeFileSync(path.join(OUT, "report.txt"), [`${count} screenshots`, ...failures].join("\n") + "\n");

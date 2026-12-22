@@ -229,15 +229,7 @@
   body .ground-ink .text-stopped {
     color: hsl(2 82% 70%);
   }
-  .dark body .ground-ink .text-witnessed {
-    color: hsl(152 58% 26%);
-  }
-  .dark body .ground-ink .text-acted {
-    color: hsl(35 96% 27%);
-  }
-  .dark body .ground-ink .text-stopped {
-    color: hsl(2 76% 39%);
-  }
+
 
   /* A ruled row. Records are flat: separation is a hairline and a ground
      shift, never elevation. */
@@ -802,3 +794,10 @@
     transform: none;
   }
 }
+
+/* State text on the dark slab reads as the light cut in both themes, since the
+   slab is dark in both. Outside any layer and at (0,2,2) so nothing above it
+   can pull the paper-ground cut back in. */
+html body .ground-ink .text-witnessed { color: hsl(152 52% 58%); }
+html body .ground-ink .text-acted { color: hsl(35 90% 64%); }
+html body .ground-ink .text-stopped { color: hsl(2 82% 70%); }

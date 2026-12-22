@@ -52,7 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <a href="#main-content" className="skip-link">Skip to content</a>
       {/* Fixed, full-height sidebar — stays put while the page scrolls; the nav
           scrolls internally if it ever overflows. */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r bg-card md:flex">
+      <aside className="console-nav fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r bg-card text-foreground md:flex">
         <div className="flex h-14 items-center border-b px-5">
           <Logo />
         </div>

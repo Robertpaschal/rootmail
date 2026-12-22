@@ -152,7 +152,7 @@ const SCENES: Scene[] = [
     Icon: School,
     bg: "bg-[hsl(14_80%_62%)]",
     fg: "text-[hsl(14_50%_10%)]",
-    sub: "text-[hsl(14_50%_10%/0.75)]",
+    sub: "text-[hsl(14_55%_9%/0.88)]",
     card: "bg-[hsl(40_33%_98%)] text-[hsl(30_10%_10%)]",
     props: [
       { Icon: CalendarDays, x: "8%", y: "12%", depth: 70, size: "size-20", rot: "-rotate-12" },

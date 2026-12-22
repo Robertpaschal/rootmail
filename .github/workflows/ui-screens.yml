@@ -17,6 +17,8 @@ on:
       - "apps/developers/**"
       - "packages/design/**"
       - "packages/docs/**"
+      - "apps/api/src/lib/emails.ts"
+      - "apps/api/scripts/render-system-mail.ts"
       - "scripts/ui-screens.cjs"
       - ".github/workflows/ui-screens.yml"
   workflow_dispatch:
@@ -142,7 +144,10 @@ jobs:
           SESSION_TOKENS: ${{ steps.account.outputs.token }}
           FRESH_TOKEN: ${{ steps.account.outputs.fresh }}
           OUT: ui-screens
-        run: node scripts/ui-screens.cjs
+          EMAIL_DIR: /tmp/system-mail
+        run: |
+          pnpm --filter @rootmail/api exec tsx scripts/render-system-mail.ts /tmp/system-mail
+          node scripts/ui-screens.cjs
       - name: Lighthouse (mobile)
         env:
           NODE_PATH: /tmp/pw/node_modules

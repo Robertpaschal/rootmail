@@ -421,7 +421,7 @@ export default function DevelopersHome() {
             {FREE_SENDS_A_DAY} a day, no card.{" "}
             <Link
               href="/docs/sandbox"
-              className="whitespace-nowrap text-brass-text underline-offset-4 transition-colors duration-interaction ease-interaction hover:underline"
+              className="whitespace-nowrap text-brass-text underline decoration-brass-text/40 underline-offset-4 transition-colors duration-interaction ease-interaction hover:decoration-brass-text"
             >
               Sandbox sends
             </Link>{" "}
