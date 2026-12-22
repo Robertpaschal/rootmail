@@ -69,7 +69,8 @@ else if(open && url.endsWith('/v1/auth/signup') && sent.includes('signup-probe')
 else if(open && url.includes('/verify-email?token=')) { fs.writeFileSync(out, '<h3>Confirm your email</h3>'); process.stdout.write('200'); process.exit(0); }
 else if(open && url.endsWith('/v1/auth/verify-email')) body = { verified: true };
 else if(open && url.endsWith('/v1/auth/me')) body = { user: { email_verified: true } };
-else if(open && (url.endsWith('/messages') || url.endsWith('/compose')) && !url.includes('/v1/')) { fs.writeFileSync(out, '<main>Mail</main>'); process.stdout.write(S==='open-dashboard-down'?'500':'200'); process.exit(0); }
+else if(open && url.endsWith('/onboarding')) { fs.writeFileSync(out, '<li>Send your first email</li>'); process.stdout.write(S==='open-dashboard-down'?'500 ':'200 '); process.exit(0); }
+else if(open && (url.endsWith('/messages') || url.endsWith('/compose')) && !url.includes('/v1/')) { fs.writeFileSync(out, '<main>Mail</main>'); process.stdout.write('307 https://app.rootmail.io/onboarding'); process.exit(0); }
 else if(open && method==='DELETE' && url.endsWith('/v1/account')) { if(S==='open-delete-fails') { code = 500; body = { error: { message: 'boom' } }; } else body = { object: 'account', deleted: true }; }
 else if(open && url.endsWith('/v1/auth/login')) code = 401;
 else if(url.endsWith('/health')) body = { status: S==='canary-unhealthy'&&canary ? 'degraded' : 'ok', service: 'rootmail-api' };
@@ -277,7 +278,7 @@ test('mint + open signup: stranger check signs up, follows the email link, opens
   assert.equal(r.api, 'new'); assert.equal(r.worker, 'new');
   assert.match(r.stderr, /stranger check: signed up with no invite code/);
   assert.match(r.stderr, /verification email delivered and its link confirmed the address/);
-  assert.match(r.stderr, /dashboard Mail and Compose open/);
+  assert.match(r.stderr, /the dashboard opens for the new account \(lands on onboarding\)/);
   assert.match(r.stderr, /first send msg_1 delivered/);
   assert.match(r.stderr, /stranger check passed/);
   assert.doesNotMatch(r.signupBody, /invite_code/, 'no invite code');

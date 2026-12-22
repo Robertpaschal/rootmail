@@ -185,8 +185,9 @@ How it works:
    new api image before anything is swapped: it signs up with no invite code
    on a fresh SES-simulator address (`apps/api/src/cli/signup-probe.ts`), waits
    for the verification email in rootmail's own workspace and opens its link
-   on the live dashboard, confirms the address, opens the dashboard's Mail and
-   Compose pages with the new session, sends a first email from the account's
+   on the live dashboard, confirms the address, opens the dashboard with the new
+   session (a new account lands on onboarding, whose last step is the first
+   send), sends a first email from the account's
    Sandbox to the delivered test address and waits for the delivery event,
    then deletes the account through `DELETE /v1/account` and checks it can no
    longer sign in. Any failure stops the release with prod untouched; the

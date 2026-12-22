@@ -242,6 +242,13 @@ send_ok() {
 DASHBOARD="${DASHBOARD_URL:-https://app.rootmail.io}"
 PROBE_EMAIL=""
 PROBE_DELETED=0
+# dash_get PATH -> "<code> <redirect url>", the page body in $TMP/body, as the new account.
+dash_get() {
+  local out
+  : > "$TMP/body"
+  out="$(curl -sS -o "$TMP/body" -w '%{http_code} %{redirect_url}' --max-time 20 -H "@$TMP/cookie" "$DASHBOARD$1" 2>/dev/null)" || true
+  printf '%s' "${out:-000 }"
+}
 probe_cli() { dc "$TAG" run --rm --no-deps -T api pnpm --filter @rootmail/api exec tsx src/cli/signup-probe.ts "$@"; }
 # Always runs from the EXIT trap once a probe account may exist, pass or fail.
 cleanup_probe() {
@@ -295,14 +302,25 @@ journey_ok() {
   [[ "$code" == 200 ]] && grep -q '"email_verified":true' "$TMP/body" || { log "stranger check: the account is not verified after the link (HTTP $code)"; return 1; }
   log "stranger check: verification email delivered and its link confirmed the address"
 
-  # 3. The dashboard opens for them.
+  # 3. The dashboard opens for them. A new account lands on onboarding first,
+  # whose last step is the first send; once onboarding is done, Mail opens.
+  local out landed=""
   for page in /messages /compose; do
-    code="$(http GET "$DASHBOARD$page" "" cookie)"
+    out="$(dash_get "$page")"; code="${out%% *}"
+    if [[ "$code" =~ ^30[1278]$ && "${out#* }" == */onboarding ]]; then
+      out="$(dash_get /onboarding)"; code="${out%% *}"
+      if [[ "$code" != 200 ]] || ! grep -q 'Send your first email' "$TMP/body"; then
+        log "stranger check: onboarding answered HTTP $code for the new account"; return 1
+      fi
+      landed="onboarding"
+      continue
+    fi
     if [[ "$code" != 200 ]] || grep -q 'Cannot reach the rootmail API' "$TMP/body"; then
       log "stranger check: dashboard $page answered HTTP $code for the new account"; return 1
     fi
+    landed="${landed:-Mail}"
   done
-  log "stranger check: dashboard Mail and Compose open for the new account"
+  log "stranger check: the dashboard opens for the new account (lands on ${landed:-Mail})"
 
   # 4. A first send from their Sandbox, to the delivered test address.
   ws="$(probe_cli sandbox "$PROBE_EMAIL" 2>/dev/null | grep -E '^workspace ws_[A-Za-z0-9]+$' | tail -n 1 | cut -d' ' -f2 || true)"

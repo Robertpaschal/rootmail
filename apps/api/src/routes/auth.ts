@@ -324,6 +324,19 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       betaInviteId,
     });
 
+    // Sandbox: the same ask as the password form. A Google or GitHub signup
+    // proves the address to us, not to our email provider, so without this the
+    // new account's first send to its own address (what onboarding asks for)
+    // is refused until they find the in-app "send me the confirmation email".
+    // Best-effort and never awaited.
+    if (created && platformRecipientsRestricted()) {
+      void ensureTesterIdentity(email)
+        .then((r) => {
+          if (!r.ok) req.log.error({ email, reason: r.reason }, "tester verification failed at oauth signup");
+        })
+        .catch((err) => req.log.error({ err }, "tester verification threw at oauth signup"));
+    }
+
     // OAuth signups are verified on creation (they skip the verify-email step), so
     // welcome them here instead. Best-effort.
     if (created) {
