@@ -305,7 +305,7 @@ function OrderBar({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}
           transition={{ duration: 0.22, ease: "easeOut" }}
-          className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 md:pl-[19rem] md:pr-6"
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 md:bottom-4 md:pl-[19rem] md:pr-6"
         >
           <div className="pointer-events-auto w-full max-w-3xl overflow-hidden rounded-lg border bg-card shadow-lg">
             {/* Expanded: the full order, itemized — everything worth knowing before checkout. */}

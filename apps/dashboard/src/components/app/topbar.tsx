@@ -4,6 +4,7 @@ import { listAccounts, type AccountsView, type ActiveIdentity } from "@/lib/acco
 import { api } from "@/lib/rootmail";
 import type { Workspace, WorkspaceLimit } from "@/lib/types";
 import { AccountSwitcher } from "./account-switcher";
+import { AssistantButton } from "./assistant-button";
 import { ClientSwitcher } from "./client-switcher";
 import { CommandTrigger } from "./command-menu";
 import { loadNotifications } from "@/lib/notifications";
@@ -67,6 +68,7 @@ export async function Topbar() {
       <div className="topbar-actions">
         <QuickCreate />
         <CommandTrigger />
+        <AssistantButton />
         <div className="topbar-context">
         {workspaces.length > 0 ? (
           <WorkspaceSwitcher workspaces={workspaces} activeId={activeId} limit={limit} />

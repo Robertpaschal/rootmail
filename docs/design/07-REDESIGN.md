@@ -160,6 +160,20 @@ A warm, light, very legible product that people understand by pressing it.
   homepage shows pricing as two numbers and leaves the calculators to
   `/pricing`.
 
+## 5a. The dashboard menu
+
+The console menu is built around what people come to do, in order: Home (where
+things stand), Inbox (people waiting on an answer, with a count you can bring to
+zero), Send (Messages, Campaigns, Sequences, Templates), People (Audience) and
+Results (Analytics, Deliverability, Proof & compliance). The workspace group and
+Developers fold away and open themselves when you are inside them. The assistant
+is a top bar control beside Search, because it answers questions about any page.
+
+On phones a bottom bar carries Home, Inbox, a raised round Send, People and More.
+More opens the whole menu as a sheet with the same groups as the sidebar. The
+Help & chat launcher sits above the bar and shrinks to its icon. No page was
+removed; every old address still works.
+
 ## 6. How it is checked
 
 `.github/workflows/ui-screens.yml` screenshots every public page, the sign-in

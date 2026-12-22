@@ -17,7 +17,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
     if (err instanceof ApiError && err.status === 404) notFound();
     return (
       <>
-        <PageHeader title="Replies" backHref="/inbox" backLabel="Replies" />
+        <PageHeader title="Inbox" backHref="/inbox" backLabel="Inbox" />
         <ConnectionErrorCard
           message={err instanceof ConnectionError || err instanceof ApiError ? err.message : "An unexpected error occurred."}
           status={err instanceof ApiError ? err.status : undefined}

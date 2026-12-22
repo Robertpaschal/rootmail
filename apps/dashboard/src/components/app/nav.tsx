@@ -9,21 +9,21 @@ import {
   BarChart3,
   BookOpen,
   ChevronRight,
+  Ellipsis,
   CreditCard,
   FileCheck2,
   FileText,
   FlaskConical,
   Gauge,
+  House,
   Inbox,
   KeyRound,
-  LayoutDashboard,
   Mail,
-  Menu,
   Megaphone,
   Network,
+  Plus,
   Send,
   Settings,
-  Sparkles,
   UserCog,
   Users,
   Webhook,
@@ -38,8 +38,10 @@ import { cn } from "@/lib/utils";
 /** The sidebar's width in px — shared by the slide animation and the shell inset. */
 export const SIDEBAR_W = 256;
 
-type NavItem = { href: string; label: string; icon: typeof Mail; exact?: boolean };
+type NavItem = { href: string; label: string; icon: typeof Mail; exact?: boolean; badge?: number };
 type NavGroup = {
+  /** Remembers a folded group's open state across visits. */
+  id?: string;
   label?: string;
   items: NavItem[];
   /** Folded away until asked for — see the Developers group. */
@@ -49,56 +51,66 @@ type NavGroup = {
 };
 
 /**
- * ONE sidebar, grouped by what things are FOR — no transactional/marketing flip.
- * The product core (messages ↔ replies ↔ campaigns ↔ audience ↔ templates) is a
- * single fabric the user moves through; transactional vs marketing stays a
- * PRICING and metering dimension (billing pages, analytics scopes, usage
- * meters), not a navigation wall. Sections that only make sense against real
- * infrastructure (deliverability, client domains) hide in sandbox, and the
- * live-only sections hide in the sandbox — the nav always reflects what can
- * actually function right now.
+ * The menu reads as the five things people come here to do, in the order
+ * they do them: see where things stand (Home), answer people (Inbox), send
+ * (Send), look after who they send to (People), and see how it went
+ * (Results). The account behind it (the workspace group) and the developer
+ * tools fold away, because most visits never need them. The assistant lives
+ * in the top bar next to Search, since it answers questions about any page.
+ *
+ * Transactional vs marketing stays a pricing and metering dimension (billing
+ * pages, analytics scopes, usage meters), never a navigation wall. Sections
+ * that only work against real infrastructure (deliverability, client domains)
+ * hide in the sandbox, so the menu always reflects what can actually work.
+ *
+ * Approved by the owner, Dec 22 2026 (menu plan: Home, Inbox, Send, People,
+ * Results, folding Workspace and Developers, phone bottom bar).
  */
-function buildGroups(opts: { sandbox: boolean; workspaceName: string | null }): NavGroup[] {
-  const { sandbox, workspaceName } = opts;
+function buildGroups(opts: { sandbox: boolean; workspaceName: string | null; inboxCount?: number }): NavGroup[] {
+  const { sandbox, workspaceName, inboxCount = 0 } = opts;
   return [
     {
       items: [
-        // `/` redirects to the signed-in home (Mail), so Overview is linked at its
-        // real path. Restoring the full nav without this made "Overview" open Mail.
-        { href: "/overview", label: "Overview", icon: LayoutDashboard },
-        { href: "/assistant", label: "Assistant", icon: Sparkles },
+        // `/` redirects to the signed-in home, so Home is linked at its real path.
+        { href: "/overview", label: "Home", icon: House },
+        // The count is conversations waiting on a reply, not unread mail: a
+        // number you can bring to zero by answering people.
+        { href: "/inbox", label: "Inbox", icon: Inbox, badge: inboxCount },
       ],
     },
     {
-      // The product itself: every email, the conversations they open, the bulk
-      // engines that generate them, the people they go to, and the designs they
-      // share. Proof rides with the mail it certifies.
-      label: "Email",
+      // Everything that sends: one-offs, bulk, automated, and the designs they share.
+      label: "Send",
       items: [
         { href: "/messages", label: "Messages", icon: Mail },
-        { href: "/inbox", label: "Replies", icon: Inbox },
         { href: "/campaigns", label: "Campaigns", icon: Megaphone },
         { href: "/sequences", label: "Sequences", icon: Workflow },
-        { href: "/contacts", label: "Audience", icon: Users },
         { href: "/templates", label: "Templates", icon: FileText },
+      ],
+    },
+    {
+      // The people mail goes to. Lists, imports and segments live inside.
+      label: "People",
+      items: [{ href: "/contacts", label: "Audience", icon: Users }],
+    },
+    {
+      // How it went, and the proof of it. Both analytics pages scope by wing
+      // inside. Reputation needs real sends, so it's live-only.
+      label: "Results",
+      items: [
+        { href: "/analytics", label: "Analytics", icon: BarChart3 },
+        ...(sandbox ? [] : [{ href: "/deliverability", label: "Deliverability", icon: Gauge }]),
         { href: "/compliance", label: "Proof & compliance", icon: FileCheck2 },
       ],
     },
     {
-      // How it's all going. Both pages scope by wing INSIDE (one entry each —
-      // never duplicated per wing). Reputation needs real sends, so it's live-only.
-      label: "Insights",
-      items: [
-        { href: "/analytics", label: "Analytics", icon: BarChart3 },
-        ...(sandbox ? [] : [{ href: "/deliverability", label: "Deliverability", icon: Gauge }]),
-      ],
-    },
-    {
       // The account behind the product, titled by the workspace the user is
-      // actually in ("Production", not the abstract "Workspace"). Team carries
-      // roles + SSO inside; client domains (the agency surface) needs real DNS
-      // and sending, so it's live-only.
+      // actually in ("Production", not the abstract "Workspace"). Folded until
+      // asked for; it opens itself when you're inside it.
+      id: "workspace",
       label: workspaceName ?? "Workspace",
+      collapsible: true,
+      hint: "Plan, team and settings",
       items: [
         { href: "/billing", label: "Plan & usage", icon: CreditCard },
         { href: "/members", label: "Team", icon: UserCog },
@@ -109,8 +121,8 @@ function buildGroups(opts: { sandbox: boolean; workspaceName: string | null }): 
     {
       // LAST, and folded away by default: most people who send email here never
       // touch an API key. It opens itself when you're inside it, and stays open
-      // once you've opened it — so the people who live here pay no toll, and
-      // everyone else isn't asked to scroll past tools they'll never use.
+      // once you've opened it.
+      id: "developers",
       label: "Developers",
       collapsible: true,
       hint: "API keys, webhooks, docs, sandbox",
@@ -124,6 +136,11 @@ function buildGroups(opts: { sandbox: boolean; workspaceName: string | null }): 
       ],
     },
   ];
+}
+
+/** "3", or "9+" once there are more than the menu fetched. */
+function badgeText(n: number) {
+  return n > 9 ? "9+" : String(n);
 }
 
 function useIsActive() {
@@ -170,11 +187,17 @@ function NavLink({
       <span className="ui-nav-label relative z-10 flex items-center gap-3">
         <item.icon className="size-4" /> {item.label}
       </span>
+      {item.badge ? (
+        <span className="relative z-10 ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-brass-tint px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold tabular-nums text-brass-text">
+          {badgeText(item.badge)}
+          <span className="sr-only">{item.badge > 9 ? " or more conversations" : item.badge === 1 ? " conversation" : " conversations"} waiting on your reply</span>
+        </span>
+      ) : null}
     </Link>
   );
 }
 
-const DEV_OPEN_KEY = "rm_nav_developers_open";
+const openKey = (id = "developers") => `rm_nav_${id}_open`;
 
 /**
  * A folded nav group. Developer tooling is a minority of this product's users,
@@ -201,13 +224,13 @@ function CollapsibleGroup({
   const [open, setOpen] = useState(hasActive);
   useEffect(() => {
     if (hasActive) return setOpen(true);
-    setOpen(window.localStorage.getItem(DEV_OPEN_KEY) === "1");
-  }, [hasActive]);
+    setOpen(window.localStorage.getItem(openKey(group.id)) === "1");
+  }, [hasActive, group.id]);
 
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    window.localStorage.setItem(DEV_OPEN_KEY, next ? "1" : "0");
+    window.localStorage.setItem(openKey(group.id), next ? "1" : "0");
   };
 
   return (
@@ -244,11 +267,13 @@ export interface NavContext {
   workspaceName?: string | null;
   /** True when the active workspace is the sandbox (test) environment. */
   sandbox?: boolean;
+  /** Conversations waiting on a reply (capped by the fetch; shown as 9+). */
+  inboxCount?: number;
 }
 
-export function Sidebar({ workspaceName = null, sandbox = false }: NavContext) {
+export function Sidebar({ workspaceName = null, sandbox = false, inboxCount = 0 }: NavContext) {
   const isActive = useIsActive();
-  const groups = buildGroups({ sandbox, workspaceName });
+  const groups = buildGroups({ sandbox, workspaceName, inboxCount });
   const { collapsed, overlay, closePeek } = useSidebar();
   return (
     // Labels remain in full on the compact navigation plane — no icon-only rail.
@@ -327,69 +352,116 @@ export function Sidebar({ workspaceName = null, sandbox = false }: NavContext) {
   );
 }
 
-export function MobileNav({ workspaceName = null, sandbox = false }: NavContext) {
+/**
+ * Phones get a bottom bar for the four places people go most, with a round
+ * Send button in the middle, and More for everything else (the full menu,
+ * same groups as the sidebar). Thumbs reach the bottom of a phone; the old
+ * top rail of every page asked them to scroll sideways through fifteen pills.
+ */
+export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 0 }: NavContext) {
   const isActive = useIsActive();
   const pathname = usePathname();
-  const groups = buildGroups({ sandbox, workspaceName });
-  const shown = groups.flatMap((g) => g.items);
+  const groups = buildGroups({ sandbox, workspaceName, inboxCount });
   const [open, setOpen] = useState(false);
-  const rail = useRef<HTMLElement>(null);
   const previousPath = useRef(pathname);
 
   useEffect(() => {
-    const nav = rail.current;
-    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (nav && active) nav.scrollLeft = active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.clientWidth) / 2;
     if (previousPath.current !== pathname) setOpen(false);
     previousPath.current = pathname;
   }, [pathname]);
 
+  const tabs: (NavItem & { kind?: "send" })[] = [
+    { href: "/overview", label: "Home", icon: House },
+    { href: "/inbox", label: "Inbox", icon: Inbox, badge: inboxCount },
+    { href: "/messages/new", label: "Send", icon: Plus, kind: "send", exact: true },
+    { href: "/contacts", label: "People", icon: Users },
+  ];
+  // "More" lights up for every page that isn't one of the tabs.
+  const onTab = tabs.some((t) => isActive(t.href, t.exact));
+
   return (
-    <div className="flex min-w-0 items-center border-b bg-card md:hidden">
-      <Dialog.Root open={open} onOpenChange={setOpen}>
-        <Dialog.Trigger asChild>
-          <button type="button" aria-label="Open all pages" className="ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-medium">
-            <Menu aria-hidden="true" className="size-4" /> Menu
-          </button>
-        </Dialog.Trigger>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
-          <Dialog.Content className="ui-panel-enter console-nav fixed inset-y-0 left-0 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col border-r shadow-e3">
-            <div className="flex items-center justify-between gap-3 border-b p-4">
-              <Dialog.Title className="text-lg font-semibold">All pages</Dialog.Title>
-              <Dialog.Close asChild>
-                <button type="button" aria-label="Close menu" className="inline-flex size-11 items-center justify-center rounded-md hover:bg-accent"><X className="size-5" /></button>
-              </Dialog.Close>
-            </div>
-            <Dialog.Description className="sr-only">Navigate your {workspaceName ?? "Rootmail"} workspace.</Dialog.Description>
-            <nav aria-label="All dashboard pages" className="dashboard-scroll space-y-5 overflow-y-auto p-4">
-              {groups.map((g, i) => (
-                <div key={g.label ?? i} className="space-y-1">
-                  {g.label ? <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{g.label}</p> : null}
-                  {g.items.map((it) => <NavLink key={it.href} item={it} isActive={isActive} indicatorId="mobile-menu-active" onNavigate={() => setOpen(false)} />)}
-                </div>
-              ))}
-            </nav>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-      <nav ref={rail} aria-label="Quick navigation" className="mobile-nav-scroll relative flex min-w-0 flex-1 gap-1 overflow-x-auto px-2 py-2">
-        {shown.map((it) => (
-          <Link
-            key={it.href}
-            href={it.href}
-            aria-current={isActive(it.href, it.exact) ? "page" : undefined}
-            className={cn(
-              "flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
-              isActive(it.href, it.exact)
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <it.icon className="size-4" /> {it.label}
-          </Link>
-        ))}
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <nav
+        aria-label="Main navigation"
+        className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        <ul className="mx-auto grid max-w-md grid-cols-5 items-end px-2">
+          {tabs.map((t) =>
+            t.kind === "send" ? (
+              <li key={t.href} className="flex justify-center">
+                <Link
+                  href={t.href}
+                  aria-current={isActive(t.href, t.exact) ? "page" : undefined}
+                  className="mobile-tab-send -mt-5 mb-1.5 flex flex-col items-center gap-1 text-[0.6875rem] font-medium text-foreground"
+                >
+                  <span className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-e2 ring-4 ring-card">
+                    <Plus aria-hidden="true" className="size-6" />
+                  </span>
+                  {t.label}
+                </Link>
+              </li>
+            ) : (
+              <li key={t.href}>
+                <Link
+                  href={t.href}
+                  aria-current={isActive(t.href, t.exact) ? "page" : undefined}
+                  className={cn(
+                    "mobile-tab relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-medium transition-colors",
+                    isActive(t.href, t.exact) ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  <span className="relative">
+                    <t.icon aria-hidden="true" className="size-5" />
+                    {t.badge ? (
+                      <span className="absolute -right-2.5 -top-1.5 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-brass px-1 font-mono text-[0.625rem] font-semibold leading-[1.125rem] text-brass-ink">
+                        {badgeText(t.badge)}
+                        <span className="sr-only"> waiting on your reply</span>
+                      </span>
+                    ) : null}
+                  </span>
+                  {t.label}
+                </Link>
+              </li>
+            ),
+          )}
+          <li>
+            <Dialog.Trigger asChild>
+              <button
+                type="button"
+                aria-current={!onTab && !open ? "page" : undefined}
+                className={cn(
+                  "mobile-tab flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-medium",
+                  !onTab || open ? "text-foreground" : "text-muted-foreground",
+                )}
+              >
+                <Ellipsis aria-hidden="true" className="size-5" />
+                More
+              </button>
+            </Dialog.Trigger>
+          </li>
+        </ul>
       </nav>
-    </div>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <Dialog.Content className="ui-panel-enter console-nav fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-[1.75rem] border-t pb-[env(safe-area-inset-bottom)] shadow-e3">
+          <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-3">
+            <Dialog.Title className="text-lg font-semibold">Everything</Dialog.Title>
+            <Dialog.Close asChild>
+              <button type="button" aria-label="Close menu" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-foreground/[0.06]"><X className="size-5" /></button>
+            </Dialog.Close>
+          </div>
+          <Dialog.Description className="sr-only">Every page in your {workspaceName ?? "Rootmail"} workspace.</Dialog.Description>
+          <nav aria-label="All dashboard pages" className="dashboard-scroll grid gap-5 overflow-y-auto px-4 pb-6 pt-1">
+            {groups.map((g, i) => (
+              <div key={g.label ?? i} className="space-y-1">
+                {g.label ? <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{g.label}</p> : null}
+                {g.items.map((it) => <NavLink key={it.href} item={it} isActive={isActive} indicatorId="mobile-menu-active" onNavigate={() => setOpen(false)} />)}
+              </div>
+            ))}
+          </nav>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
