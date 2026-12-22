@@ -15,6 +15,11 @@ RUN pnpm install --offline --frozen-lockfile
 
 ARG NEXT_PUBLIC_DASHBOARD_URL=https://app.rootmail.io
 ENV NEXT_PUBLIC_DASHBOARD_URL=$NEXT_PUBLIC_DASHBOARD_URL
+# Where "Start free" goes (apps/marketing/src/lib/links.ts). "true" keeps every CTA
+# on /beta; set the repo variable NEXT_PUBLIC_BETA_CLOSED=false once the API runs
+# with OPEN_TRY=true, so a codeless signup is accepted before the buttons point at it.
+ARG NEXT_PUBLIC_BETA_CLOSED=true
+ENV NEXT_PUBLIC_BETA_CLOSED=$NEXT_PUBLIC_BETA_CLOSED
 RUN pnpm --filter @rootmail/marketing build && mkdir -p apps/marketing/public
 
 FROM node:22-alpine AS runtime
