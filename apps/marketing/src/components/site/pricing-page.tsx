@@ -1,5 +1,23 @@
 import Link from "next/link";
-import { Check, CreditCard, Infinity as InfinityIcon, PauseCircle } from "lucide-react";
+import {
+  Building2,
+  Check,
+  CreditCard,
+  FileCheck2,
+  Globe2,
+  Infinity as InfinityIcon,
+  KeyRound,
+  LayoutGrid,
+  ListPlus,
+  PauseCircle,
+  Plus,
+  Server,
+  ShieldCheck,
+  Sparkles,
+  UserPlus,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PublicPricing } from "@/lib/pricing";
@@ -253,55 +271,69 @@ export function PricingIncluded() {
    which is a wall of text with hairlines in it. The price is the thing a
    reader is here for, so it is set as a FIGURE in the display face at the foot
    of each cell rather than as another line of small mono. */
+const ADDON_ICONS: Record<string, LucideIcon> = {
+  extra_seat: UserPlus,
+  workspace_pack: LayoutGrid,
+  ai_credit_pack: Sparkles,
+  subtenant_pack: Building2,
+  dedicated_ip: Server,
+  custom_roles: KeyRound,
+  sso_scim: ShieldCheck,
+  proof_exports: FileCheck2,
+  contact_pack: Users,
+  audience_pack: ListPlus,
+  data_residency: Globe2,
+};
+
 export function PricingAddons({ pricing }: { pricing: PublicPricing }) {
   const { addons } = pricing;
   return (
     <section className="slab settle">
-      <div className="container max-w-5xl py-16 md:py-24">
-        <Reveal
-          inView
-          className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 border-b border-rule pb-3 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted"
-        >
-          <span>add-ons · priced per one</span>
-          <span data-fact>no plan required · buy one on its own</span>
+      <div className="container max-w-6xl py-16 md:py-24">
+        <Reveal inView className="mx-auto max-w-2xl text-center">
+          <h2 className="display-l text-balance">
+            Add what you need, <em>one at a time.</em>
+          </h2>
+          <p className="lead mt-4 text-ink-muted" data-fact>
+            No plan required. Buying one never changes the bill you already have.
+          </p>
         </Reveal>
 
-        <Reveal inView delay={0.05} className="mt-8 grid gap-x-12 sm:grid-cols-2">
-          {addons.map((a) => {
-            const onSale = a.sale_price != null;
-            const price = `$${onSale ? a.sale_price : a.unit_amount}`;
-            return (
-              <div
-                key={a.id}
-                className="flex min-h-[12rem] flex-col border-b border-rule py-8"
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="display-s">{a.name}</p>
-                  {onSale ? (
-                    <span className="shrink-0 font-mono text-[12px] text-acted" data-fact>
-                      {a.sale_percent_off}% off
+        <Reveal inView delay={0.05} className="mt-10">
+          <div className="grid gap-3 rounded-[2rem] bg-well p-3 shadow-well sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
+            {addons.map((a) => {
+              const onSale = a.sale_price != null;
+              const price = `$${onSale ? a.sale_price : a.unit_amount}`;
+              const Icon = ADDON_ICONS[a.id] ?? Plus;
+              return (
+                <div key={a.id} className="lift group flex h-full flex-col rounded-2xl bg-card p-5 shadow-e1">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-brass-tint text-brass-text transition-transform duration-interaction group-hover:-rotate-6">
+                      <Icon className="h-5 w-5" aria-hidden />
                     </span>
-                  ) : null}
+                    {onSale ? (
+                      <span className="rounded-full bg-acted-tint px-2 py-0.5 font-mono text-[12px] text-acted" data-fact>
+                        {a.sale_percent_off}% off
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-4 font-semibold">{a.name}</p>
+                  <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-muted">{a.description}</p>
+                  <p className="mt-4 flex items-baseline gap-2 border-t border-rule pt-3">
+                    <span className="display-num text-2xl font-semibold leading-none" data-fact>
+                      {price}
+                    </span>
+                    {onSale ? (
+                      <span className="font-mono text-[12.5px] text-ink-muted line-through">${a.unit_amount}</span>
+                    ) : null}
+                    <span className="text-[12.5px] text-ink-muted" data-fact>
+                      a month per {a.unit}
+                    </span>
+                  </p>
                 </div>
-                <p className="mt-2 flex-1 text-[0.9375rem] leading-relaxed text-ink-muted">
-                  {a.description}
-                </p>
-                <p className="mt-4 flex items-baseline gap-2">
-                  <span className="display-num text-2xl font-semibold leading-none" data-fact>
-                    {price}
-                  </span>
-                  {onSale ? (
-                    <span className="font-mono text-[12.5px] text-ink-muted line-through">
-                      ${a.unit_amount}
-                    </span>
-                  ) : null}
-                  <span className="font-mono text-[12.5px] text-ink-muted" data-fact>
-                    /mo per {a.unit}
-                  </span>
-                </p>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </Reveal>
       </div>
     </section>

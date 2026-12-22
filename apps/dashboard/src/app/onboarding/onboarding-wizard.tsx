@@ -164,7 +164,7 @@ export function OnboardingWizard({
     <div>
       {/* Progress. The fifth segment exists only while the optional plan step is
           open — otherwise the last label would name a scene nobody is looking at. */}
-      <div className="mx-auto mb-10 flex max-w-2xl items-center gap-2">
+      <div className={cn("mx-auto mb-10 flex items-center gap-2", step === 0 ? "max-w-5xl" : "max-w-2xl")}>
         {(step === 4 ? [...steps, "Size your plan"] : steps).map((label, i) => (
           <div key={label} className="flex flex-1 flex-col gap-1.5">
             <div className={cn("h-1 rounded-full", i <= step ? "bg-primary" : "bg-secondary")} />
