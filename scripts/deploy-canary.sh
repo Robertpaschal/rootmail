@@ -190,7 +190,8 @@ signup_ok() {
     # Never create an account for the test alias, even with open signup on:
     # an invalid body proves the route, rate limit and validation answer.
     code="$(http POST "$1/v1/auth/signup" '{"email":"not-an-address","password":"x"}')"
-    if [[ "$code" == 400 ]]; then log "signup ok: route, rate limit and validation answered (nothing created)"; return 0; fi
+    # The API answers a body that fails validation with 422 (Errors.validation).
+    if [[ "$code" == 422 || "$code" == 400 ]]; then log "signup ok: route, rate limit and validation answered (HTTP $code, nothing created)"; return 0; fi
     log "signup probe failed: HTTP $code $(field message)"; return 1
   fi
   pw="canary-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
