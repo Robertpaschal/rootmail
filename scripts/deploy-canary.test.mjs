@@ -55,7 +55,7 @@ let code = 200, body = {};
 if(url.endsWith('/v1/beta/status')) body = { closed: true, seats_total: 8, seats_left: 8, accepting: true };
 else if(url.endsWith('/health')) body = { status: S==='canary-unhealthy'&&canary ? 'degraded' : 'ok', service: 'rootmail-api' };
 else if(url.includes('/v1/messages?limit=1')) { code = fs.existsSync('revoked') && S!=='key-still-live' ? 401 : 200; }
-else if(url.endsWith('/v1/auth/signup') && (a[a.indexOf('--data')+1]||'').includes('not-an-address')) { code = 400; body = { error: { message: 'Invalid email' } }; }
+else if(url.endsWith('/v1/auth/signup') && (a[a.indexOf('--data')+1]||'').includes('not-an-address')) { code = 422; body = { error: { message: 'Request validation failed' } }; }
 else if(url.endsWith('/v1/auth/signup')) { code = 409; body = { error: { message: 'An account with that email already exists.' } }; }
 else if(method==='POST' && url.endsWith('/v1/messages')) {
   if(S==='send-fails'&&canary) { code = 500; body = { error: { message: 'boom' } }; }
