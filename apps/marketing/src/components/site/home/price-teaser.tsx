@@ -40,7 +40,10 @@ export async function PriceTeaser() {
   const tx = pricing.wings.transactional;
   const mk = pricing.wings.marketing;
   const firstBlock = tx.brackets[0];
-  const firstTier = [...mk.tiers].sort((a, b) => a.rank - b.rank)[0];
+  // The cheapest PAID tier: the catalog can list the free tier first, at $0.
+  const firstTier = [...mk.tiers]
+    .filter((t) => (t.per_thousand_cents ?? 0) > 0)
+    .sort((a, b) => a.rank - b.rank)[0];
   const perThousand = firstTier?.per_thousand_cents != null ? firstTier.per_thousand_cents / 100 : null;
 
   return (
@@ -66,7 +69,7 @@ export async function PriceTeaser() {
             {n(tx.free_sends)}
           </p>
           <p className="mt-2 text-ink-muted">emails a month, free</p>
-          {firstBlock ? (
+          {firstBlock && firstBlock.per_block > 0 ? (
             <p className="mt-6 border-t border-rule pt-4 text-sm text-ink-muted">
               Then <span className="font-medium text-foreground" data-fact>${firstBlock.per_block}</span> for each{" "}
               {n(tx.block_size)} more.
