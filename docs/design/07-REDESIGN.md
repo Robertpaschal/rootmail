@@ -169,7 +169,13 @@ Results (Analytics, Deliverability, Proof & compliance). The workspace group and
 Developers fold away and open themselves when you are inside them. The assistant
 is a top bar control beside Search, because it answers questions about any page.
 
-On phones a bottom bar carries Home, Inbox, a raised round Send, People and More.
+On phones a floating liquid-glass tab bar carries Home, Inbox, Send, People and
+More: a translucent, blurred pill with a bright rim, so the page shows through it.
+It adapts to scrolling the way iOS tab bars do. Scrolling down to read, it shrinks
+to the one button for the page you are on and the others slide away; scrolling
+up, reaching the top or bottom, or tapping the small pill opens it again. Only
+opacity, transform and width move, and with reduced motion it changes without
+animating.
 More opens the whole menu as a sheet with the same groups as the sidebar. The
 Help & chat launcher sits above the bar and shrinks to its icon. No page was
 removed; every old address still works.

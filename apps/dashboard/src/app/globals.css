@@ -421,13 +421,88 @@
     radial-gradient(14rem 10rem at 100% 100%, hsl(96 30% 50% / 0.08), transparent 70%);
 }
 
-/* Phone bottom bar: the Send button lifts out of the bar; tabs press in. */
-.mobile-tab { -webkit-tap-highlight-color: transparent; }
-.mobile-tab[aria-current="page"]::before {
-  content: ""; position: absolute; top: 6px; left: 50%; width: 1.25rem; height: 3px;
-  translate: -50% 0; border-radius: 9999px; background: hsl(var(--brass));
+/* Phone tab bar: liquid glass. A translucent pill that blurs and brightens
+   whatever scrolls under it, with a specular rim along the top edge and a
+   soft lens behind the current tab. It shrinks to the current tab while you
+   scroll down to read. Only opacity, transform and max-width move, so the
+   page never re-lays out under it. */
+.glass-bar {
+  position: relative;
+  border-radius: 9999px;
+  background: hsl(var(--card) / 0.58);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
+  backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
+  border: 1px solid hsl(0 0% 100% / 0.55);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.75),
+    inset 0 -1px 0 hsl(0 0% 100% / 0.18),
+    0 10px 30px -8px hsl(30 20% 10% / 0.28),
+    0 2px 6px hsl(30 20% 10% / 0.08);
+  isolation: isolate;
 }
+/* The refraction: a bright band that bends round the top of the pill and a
+   faint warm caustic low on it, as light does through curved glass. */
+.glass-bar::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background:
+    linear-gradient(180deg, hsl(0 0% 100% / 0.55) 0%, hsl(0 0% 100% / 0.08) 38%, transparent 60%),
+    radial-gradient(60% 90% at 50% 120%, hsl(var(--brass) / 0.14), transparent 70%);
+}
+.dark .glass-bar {
+  background: hsl(30 6% 12% / 0.55);
+  border-color: hsl(0 0% 100% / 0.14);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.18),
+    inset 0 -1px 0 hsl(0 0% 100% / 0.05),
+    0 12px 32px -8px hsl(0 0% 0% / 0.6);
+}
+.dark .glass-bar::before {
+  background:
+    linear-gradient(180deg, hsl(0 0% 100% / 0.14) 0%, transparent 45%),
+    radial-gradient(60% 90% at 50% 120%, hsl(var(--brass) / 0.12), transparent 70%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-bar { background: hsl(var(--card) / 0.96); }
+}
+.glass-tab { -webkit-tap-highlight-color: transparent; }
+/* The lens behind the current tab. */
+.glass-tab[aria-current="page"]:not(:has(.bg-primary)) {
+  background: hsl(var(--foreground) / 0.07);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.5);
+}
+.dark .glass-tab[aria-current="page"]:not(:has(.bg-primary)) {
+  background: hsl(0 0% 100% / 0.1);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12);
+}
+.glass-item {
+  max-width: 5rem;
+  overflow: hidden;
+}
+.glass-item[data-hidden] {
+  max-width: 0;
+  opacity: 0;
+  transform: translateY(140%) scale(0.6);
+  pointer-events: none;
+}
+.glass-bar-wrap[data-collapsed] .glass-bar { padding: 0.25rem; }
+.glass-bar-wrap[data-collapsed] .glass-tab { height: 3rem; min-width: 3rem; }
+.glass-bar-wrap[data-collapsed] .glass-label { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .mobile-tab:active, .mobile-tab-send:active > span { scale: .94; }
-  .mobile-tab, .mobile-tab-send > span { transition: scale var(--t-interaction) var(--ease-interaction), color var(--t-interaction) var(--ease-interaction); }
+  .glass-item {
+    transition:
+      max-width 420ms cubic-bezier(.32, .72, 0, 1),
+      opacity 260ms ease,
+      transform 420ms cubic-bezier(.32, .72, 0, 1);
+  }
+  .glass-bar { transition: padding 420ms cubic-bezier(.32, .72, 0, 1); }
+  .glass-tab { transition: height 420ms cubic-bezier(.32, .72, 0, 1), min-width 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction), color var(--t-interaction) var(--ease-interaction); }
+  .glass-tab:active { scale: .92; }
 }
+.glass-sheet {
+  background: hsl(var(--card) / 0.82);
+  -webkit-backdrop-filter: blur(28px) saturate(1.7);
+  backdrop-filter: blur(28px) saturate(1.7);
+  border: 1px solid hsl(0 0% 100% / 0.5);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 24px 60px -12px hsl(30 20% 10% / 0.4);
+}
+.dark .glass-sheet { background: hsl(30 6% 11% / 0.82); border-color: hsl(0 0% 100% / 0.12); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12), 0 24px 60px -12px hsl(0 0% 0% / 0.7); }

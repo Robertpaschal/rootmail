@@ -353,22 +353,31 @@ export function Sidebar({ workspaceName = null, sandbox = false, inboxCount = 0 
 }
 
 /**
- * Phones get a bottom bar for the four places people go most, with a round
- * Send button in the middle, and More for everything else (the full menu,
- * same groups as the sidebar). Thumbs reach the bottom of a phone; the old
- * top rail of every page asked them to scroll sideways through fifteen pills.
+ * Phones get a floating liquid-glass tab bar: Home, Inbox, Send, People and
+ * More, on a translucent, blurred pill that lets the page show through.
+ *
+ * It adapts as you scroll, the way iOS tab bars do: scrolling down to read,
+ * it shrinks to the one button for the page you're on and the rest slide
+ * away; scrolling back up, reaching the top, or tapping the small pill brings
+ * them back. More opens the full menu as a sheet, same groups as the sidebar.
  */
 export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 0 }: NavContext) {
   const isActive = useIsActive();
   const pathname = usePathname();
   const groups = buildGroups({ sandbox, workspaceName, inboxCount });
   const [open, setOpen] = useState(false);
+  const collapsed = useScrollCollapse(pathname);
+  const [forcedOpen, setForcedOpen] = useState(false);
   const previousPath = useRef(pathname);
 
   useEffect(() => {
     if (previousPath.current !== pathname) setOpen(false);
     previousPath.current = pathname;
   }, [pathname]);
+  // A new scroll gesture takes back a tap-to-open.
+  useEffect(() => {
+    if (!collapsed) setForcedOpen(false);
+  }, [collapsed]);
 
   const tabs: (NavItem & { kind?: "send" })[] = [
     { href: "/overview", label: "Home", icon: House },
@@ -376,74 +385,87 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
     { href: "/messages/new", label: "Send", icon: Plus, kind: "send", exact: true },
     { href: "/contacts", label: "People", icon: Users },
   ];
-  // "More" lights up for every page that isn't one of the tabs.
-  const onTab = tabs.some((t) => isActive(t.href, t.exact));
+  const activeTab = tabs.find((t) => isActive(t.href, t.exact));
+  // "More" stands for every page that isn't one of the tabs.
+  const moreActive = !activeTab;
+  const small = collapsed && !forcedOpen && !open;
+  const expand = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setForcedOpen(true);
+  };
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <nav
         aria-label="Main navigation"
-        className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        data-collapsed={small ? "" : undefined}
+        className="glass-bar-wrap pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
       >
-        <ul className="mx-auto grid max-w-md grid-cols-5 items-end px-2">
-          {tabs.map((t) =>
-            t.kind === "send" ? (
-              <li key={t.href} className="flex justify-center">
+        <ul className="glass-bar pointer-events-auto flex items-center gap-0.5 p-1.5">
+          {tabs.map((t) => {
+            const active = activeTab?.href === t.href;
+            const hidden = small && !active;
+            return (
+              <li key={t.href} className="glass-item" data-hidden={hidden ? "" : undefined} aria-hidden={hidden || undefined}>
                 <Link
                   href={t.href}
-                  aria-current={isActive(t.href, t.exact) ? "page" : undefined}
-                  className="mobile-tab-send -mt-5 mb-1.5 flex flex-col items-center gap-1 text-[0.6875rem] font-medium text-foreground"
-                >
-                  <span className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-e2 ring-4 ring-card">
-                    <Plus aria-hidden="true" className="size-6" />
-                  </span>
-                  {t.label}
-                </Link>
-              </li>
-            ) : (
-              <li key={t.href}>
-                <Link
-                  href={t.href}
-                  aria-current={isActive(t.href, t.exact) ? "page" : undefined}
+                  tabIndex={hidden ? -1 : undefined}
+                  aria-current={active ? "page" : undefined}
+                  aria-label={small && active ? `${t.label}. Show all tabs` : undefined}
+                  onClick={small && active ? expand : undefined}
                   className={cn(
-                    "mobile-tab relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-medium transition-colors",
-                    isActive(t.href, t.exact) ? "text-foreground" : "text-muted-foreground",
+                    "glass-tab relative flex h-14 min-w-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium",
+                    t.kind === "send" ? "text-foreground" : active ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
-                  <span className="relative">
-                    <t.icon aria-hidden="true" className="size-5" />
-                    {t.badge ? (
-                      <span className="absolute -right-2.5 -top-1.5 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-brass px-1 font-mono text-[0.625rem] font-semibold leading-[1.125rem] text-brass-ink">
-                        {badgeText(t.badge)}
-                        <span className="sr-only"> waiting on your reply</span>
-                      </span>
-                    ) : null}
-                  </span>
-                  {t.label}
+                  {t.kind === "send" ? (
+                    <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-e2">
+                      <Plus aria-hidden="true" className="size-5" />
+                    </span>
+                  ) : (
+                    <span className="relative">
+                      <t.icon aria-hidden="true" className="size-[1.375rem]" />
+                      {t.badge ? (
+                        <span className="absolute -right-2.5 -top-1.5 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-brass px-1 font-mono text-[0.625rem] font-semibold leading-[1.125rem] text-brass-ink">
+                          {badgeText(t.badge)}
+                          <span className="sr-only"> waiting on your reply</span>
+                        </span>
+                      ) : null}
+                    </span>
+                  )}
+                  <span className="glass-label">{t.label}</span>
                 </Link>
               </li>
-            ),
-          )}
-          <li>
-            <Dialog.Trigger asChild>
-              <button
-                type="button"
-                aria-current={!onTab && !open ? "page" : undefined}
-                className={cn(
-                  "mobile-tab flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-medium",
-                  !onTab || open ? "text-foreground" : "text-muted-foreground",
-                )}
-              >
-                <Ellipsis aria-hidden="true" className="size-5" />
-                More
+            );
+          })}
+          <li className="glass-item" data-hidden={small && !moreActive ? "" : undefined} aria-hidden={(small && !moreActive) || undefined}>
+            {small && moreActive ? (
+              <button type="button" onClick={expand} aria-label="More. Show all tabs" aria-current="page" className="glass-tab flex h-14 min-w-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium text-foreground">
+                <Ellipsis aria-hidden="true" className="size-[1.375rem]" />
+                <span className="glass-label">More</span>
               </button>
-            </Dialog.Trigger>
+            ) : (
+              <Dialog.Trigger asChild>
+                <button
+                  type="button"
+                  tabIndex={small ? -1 : undefined}
+                  aria-current={moreActive ? "page" : undefined}
+                  className={cn(
+                    "glass-tab flex h-14 min-w-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium",
+                    moreActive || open ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  <Ellipsis aria-hidden="true" className="size-[1.375rem]" />
+                  <span className="glass-label">More</span>
+                </button>
+              </Dialog.Trigger>
+            )}
           </li>
         </ul>
       </nav>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
-        <Dialog.Content className="ui-panel-enter console-nav fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-[1.75rem] border-t pb-[env(safe-area-inset-bottom)] shadow-e3">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
+        <Dialog.Content className="ui-panel-enter glass-sheet fixed inset-x-2 bottom-2 z-50 flex max-h-[85dvh] flex-col rounded-[2rem] pb-[env(safe-area-inset-bottom)]">
           <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20" aria-hidden="true" />
           <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-3">
             <Dialog.Title className="text-lg font-semibold">Everything</Dialog.Title>
@@ -464,4 +486,44 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
       </Dialog.Portal>
     </Dialog.Root>
   );
+}
+
+/**
+ * True while the reader is scrolling DOWN past the first screenful; false on
+ * the way back up, near the top, and near the bottom of the page. One passive
+ * listener, read once per frame, and a 12px dead zone so a wobbling thumb
+ * doesn't make the bar flicker. State only changes when the answer does.
+ */
+function useScrollCollapse(resetKey: string) {
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    setCollapsed(false);
+    let last = window.scrollY;
+    let ticking = false;
+    let current = false;
+    const read = () => {
+      ticking = false;
+      const y = window.scrollY;
+      const nearBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 24;
+      let next = current;
+      if (y < 80 || nearBottom) next = false;
+      else if (y - last > 12) next = true;
+      else if (last - y > 12) next = false;
+      else return;
+      last = y;
+      if (next !== current) {
+        current = next;
+        setCollapsed(next);
+      }
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(read);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [resetKey]);
+  return collapsed;
 }

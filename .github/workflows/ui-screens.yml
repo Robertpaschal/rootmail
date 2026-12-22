@@ -148,6 +148,10 @@ jobs:
         run: |
           pnpm --filter @rootmail/api exec tsx scripts/render-system-mail.ts /tmp/system-mail
           node scripts/ui-screens.cjs
+          # A small GIF of the phone tab bar, for chat apps that won't play webm.
+          if [ -f ui-screens/app/phone-tab-bar/tab-bar.webm ] && command -v ffmpeg >/dev/null; then
+            ffmpeg -loglevel error -y -i ui-screens/app/phone-tab-bar/tab-bar.webm -vf "fps=15,scale=390:-1:flags=lanczos" ui-screens/app/phone-tab-bar/tab-bar.gif || true
+          fi
       - name: Lighthouse (mobile)
         env:
           NODE_PATH: /tmp/pw/node_modules

@@ -171,6 +171,56 @@ async function shoot() {
       }
     }));
   }
+  // The phone tab bar adapts to scrolling, which a still of the page can't
+  // show: picture it open, collapsed while scrolling down, and open again on
+  // the way up, and record the same moves as a short video (motion allowed).
+  const tokensForBar = (process.env.SESSION_TOKENS || "").split(",").filter(Boolean);
+  if (groups.app.base && tokensForBar.length && (!only.length || only.includes("app"))) {
+    const dir = path.join(OUT, "app", "phone-tab-bar");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const theme of THEMES) {
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+        colorScheme: theme, reducedMotion: "no-preference",
+        recordVideo: theme === "light" ? { dir, size: { width: 390, height: 844 } } : undefined,
+      });
+      await context.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
+      const u = new URL(groups.app.base);
+      await context.addCookies([
+        { name: "rm_session", value: tokensForBar[tokensForBar.length - 1], domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" },
+        { name: "rm_signed_in", value: "1", domain: u.hostname, path: "/", sameSite: "Lax" },
+      ]);
+      const page = await context.newPage();
+      try {
+        await page.goto(groups.app.base + "/overview", { waitUntil: "load", timeout: 45_000 });
+        await page.evaluate(() => document.fonts && document.fonts.ready);
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: path.join(dir, `1-open-${theme}.jpg`), type: "jpeg", quality: 80 });
+        for (let i = 0; i < 14; i++) { await page.evaluate(() => window.scrollBy(0, 60)); await page.waitForTimeout(40); }
+        await page.waitForTimeout(700);
+        await page.screenshot({ path: path.join(dir, `2-collapsed-${theme}.jpg`), type: "jpeg", quality: 80 });
+        for (let i = 0; i < 5; i++) { await page.evaluate(() => window.scrollBy(0, -50)); await page.waitForTimeout(40); }
+        await page.waitForTimeout(700);
+        await page.screenshot({ path: path.join(dir, `3-reopened-${theme}.jpg`), type: "jpeg", quality: 80 });
+        if (theme === "light") {
+          // One more cycle for the video, then a tap on the small pill.
+          for (let i = 0; i < 8; i++) { await page.evaluate(() => window.scrollBy(0, 70)); await page.waitForTimeout(40); }
+          await page.waitForTimeout(900);
+          await page.locator('nav[aria-label="Main navigation"] [aria-current="page"]').first().click();
+          await page.waitForTimeout(1200);
+        }
+        count += 3;
+      } catch (err) {
+        failures.push(`app/phone-tab-bar ${theme}: ${err.message.split("\n")[0]}`);
+      }
+      const video = page.video();
+      await context.close();
+      if (video) {
+        try { fs.renameSync(await video.path(), path.join(dir, "tab-bar.webm")); } catch {}
+      }
+    }
+  }
+
   // rootmail's own mail, rendered to files by apps/api/scripts/render-system-mail.ts.
   // Light only: mail clients choose their own dark treatment.
   if (process.env.EMAIL_DIR && fs.existsSync(process.env.EMAIL_DIR) && (!only.length || only.includes("emails"))) {
