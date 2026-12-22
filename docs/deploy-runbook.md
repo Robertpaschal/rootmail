@@ -91,6 +91,10 @@ The canary uses its own network and loopback port 4100; only the approved inbox
 is sent two labelled checks. That inbox must also be confirmed in the key's
 workspace, not merely in SES account-wide. Revoke any temporary QA key after
 the checks and verify HTTP 401; preserve message/thread evidence.
+The hands-off alternative needs neither a supplied key nor an inbox:
+`CANARY_TO=delivered@test.rootmail.dev CANARY_KEY=mint` mints and revokes the key
+inside the run and sends only to the SES mailbox simulator. The GitHub deploy
+workflow below always uses it.
 
 The script pulls before replacement, pins the previous image with a never-started
 container, verifies dependency/readiness health and the exact image, and restores
@@ -124,6 +128,84 @@ canonicals/sitemap/static assets and worker queue counts. These checks do not
 replace an authenticated end-user walkthrough or a peak-load test. Do not send
 synthetic messages through the production mail provider without explicit owner
 approval for the recipient and bounded test; never send real mail from local.
+
+## GitHub deploy workflow (hands-off release path)
+
+`.github/workflows/deploy.yml` runs the guarded release above with no person at
+a terminal and no stored AWS keys. It is started by hand (`workflow_dispatch`,
+from main) with:
+
+- `target`: `backend` (api + worker through the canary) or one of `marketing`,
+  `developers`, `dashboard`, `admin` (one service through `deploy-host.sh`).
+- `sha`: a full commit on main; blank means current main. The gate job refuses
+  a commit that is not on main, has no successful `CI` push run, or has no
+  successful `Build & push images` run.
+- `open_try`: backend only. `true`/`false` sets `OPEN_TRY` in `.env.api.prod`
+  and `.env.worker.prod` before the canary, so the canary tests the new
+  setting. It is the only configuration value this path can write.
+- `migrate`: backend only, and only after the migrations have been reviewed as
+  backward compatible (it passes `MIGRATE=1 MIGRATION_BACKWARD_COMPATIBLE=1`).
+
+```bash
+gh workflow run deploy.yml --ref main -f target=backend -f open_try=true
+gh workflow run deploy.yml --ref main -f target=marketing
+gh run watch "$(gh run list --workflow=deploy.yml --limit 1 --json databaseId -q '.[0].databaseId')"
+```
+
+How it works:
+
+1. The `deploy` job runs in the `production` GitHub environment and gets a
+   short-lived AWS session through GitHub OIDC as `rootmail-github-deploy`.
+   That role can only run `AWS-RunShellScript` on the production host and read
+   the results (`scripts/aws/setup-deploy-role.sh --print` shows the exact
+   policies). Only this repository's `production` environment can assume it.
+2. It computes the SHA-256 of `scripts/release-on-host.sh`,
+   `scripts/deploy-host.sh`, `scripts/deploy-canary.sh` and
+   `docker-compose.prod.yml` from its own checkout of the release commit and
+   sends a short bootstrap through SSM. The host downloads those four files at
+   that exact commit, refuses to run anything whose checksum differs, and runs
+   `release-on-host.sh` from `DEPLOY_ROOT`.
+3. `release-on-host.sh` backs up the files it will replace (and the env files
+   when `open_try` is set) to `.release-backup/<stamp>/` (0700, ten kept),
+   installs the release's scripts and compose file, applies `OPEN_TRY` if asked,
+   then runs `TAG=sha-<sha> CANARY_TO=delivered@test.rootmail.dev CANARY_KEY=mint
+   ./deploy-host.sh --canary` for the backend, or `deploy-host.sh <service>`.
+   If the release fails it puts every backed-up file back, so the files on disk
+   again match what was running (a flag that was just turned on fails closed).
+   The host overlay `docker-compose.host.yml` and the env files are never
+   replaced, and no environment value is printed.
+4. With `CANARY_KEY=mint` the canary mints a short-lived key for a dedicated
+   "release canary" account (beta, not internal, no invite seat;
+   `apps/api/src/cli/canary-key.ts`) inside the new api image, sends both test
+   sends to the SES mailbox simulator alias, and on every exit revokes the key
+   and checks the prod API answers it with 401. No inbox or person is involved,
+   and nothing is sent to a real address.
+5. The workflow prints the host's output and fails unless SSM reports Success.
+
+Rollback is the same workflow with the previous `sha` (any commit on main with
+published images), or `deploy-host.sh` on the host as before.
+
+### One-time setup
+
+All three need someone signed in with the right access; none is done by CI.
+
+1. AWS (account change): `./scripts/aws/setup-deploy-role.sh --print` to review,
+   then `--apply` with an IAM-capable login. It creates GitHub's OIDC provider
+   if missing and the `rootmail-github-deploy` role, and prints the role ARN.
+   It creates no access keys.
+2. GitHub environment `production`, deployment branches limited to `main`:
+   `gh api -X PUT repos/Robertpaschal/rootmail/environments/production
+   --input - <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'`
+   then `gh api -X POST repos/Robertpaschal/rootmail/environments/production/deployment-branch-policies -f name=main -f type=branch`.
+3. Repository variables: `gh variable set AWS_DEPLOY_ROLE_ARN --body <arn>` and
+   `gh variable set DEPLOY_INSTANCE_ID --body i-0b7b3474488dc906b`; optional
+   `AWS_REGION` (default `us-east-1`) and `DEPLOY_ROOT` (default
+   `/home/ubuntu/rootmail`).
+
+The host's SSM agent runs commands as root and must reach
+`raw.githubusercontent.com` (the same outbound access image pulls already use).
+SSM returns at most 24,000 characters of output; the full log stays in the SSM
+console under the command id the workflow prints.
 
 ## Historical manual procedure (not the new guarded release path)
 
