@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo } from "@/components/app/logo";
+import { AuthShell } from "@/components/app/auth-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionToken } from "@/lib/session";
 import { VerifyForm } from "./verify-form";
@@ -17,11 +17,7 @@ export default async function VerifyEmailPage({
   const signedIn = Boolean(await getSessionToken());
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex justify-center">
-          <Logo className="text-lg" />
-        </div>
+    <AuthShell>
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">Confirm your email</CardTitle>
@@ -41,7 +37,6 @@ export default async function VerifyEmailPage({
             )}
           </CardContent>
         </Card>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

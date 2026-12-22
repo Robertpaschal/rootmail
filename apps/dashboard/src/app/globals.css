@@ -323,3 +323,58 @@
   height: 0;
   pointer-events: none;
 }
+
+
+/* §14: the plum brand panel beside sign-in, sign-up and onboarding forms.
+   A full ground restatement (§11.2), identical to marketing's `.ground-ink`,
+   so the product and the site share one inverted surface. */
+  .plum-panel {
+  --background: var(--plum);
+  --well: 280 20% 10%;
+  --foreground: 40 30% 96%;
+  --ink: 40 30% 96%;
+  --ink-muted: 275 10% 74%;
+  --rule: 280 12% 26%;
+  --line-dim: 280 8% 40%;
+  --paper-raised: var(--plum-raised);
+  --card: var(--plum-raised);
+  --card-foreground: var(--ink);
+  --muted: 280 13% 20%;
+  --muted-foreground: var(--ink-muted);
+  --secondary: 280 13% 20%;
+  --secondary-foreground: var(--ink);
+  --accent: 280 13% 22%;
+  --accent-foreground: var(--ink);
+  --plate: 280 14% 22%;
+  --plate-rule: 280 12% 30%;
+  --plate-ink-muted: 275 10% 76%;
+  --plate-line-dim: 280 8% 44%;
+  --plate-elev: inset 0 1px 0 0 hsl(0 0% 100% / 0.06), 0 0 0 1px hsl(var(--plate-rule));
+  --plate-elev-open: inset 0 1px 0 0 hsl(0 0% 100% / 0.1),
+    0 24px 52px -24px hsl(0 0% 0% / 0.7), 0 0 0 1px hsl(var(--plate-rule));
+  --brass-text: 42 92% 68%;
+  --brass-tint: 38 40% 18%;
+  --brass-rule: 40 46% 40%;
+  --border: var(--rule);
+  --input: var(--rule);
+  --ring: var(--brass-text);
+  --primary: 40 30% 96%;
+  --primary-foreground: var(--plum);
+  --elev-1: inset 0 1px 0 hsl(0 0% 100% / 0.05), 0 0 0 1px hsl(0 0% 100% / 0.07);
+  --elev-2: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 0 0 1px hsl(0 0% 100% / 0.08),
+            0 20px 44px -22px hsl(0 0% 0% / 0.6);
+  --elev-3: inset 0 1px 0 hsl(0 0% 100% / 0.09), 0 0 0 1px hsl(0 0% 100% / 0.09),
+            0 32px 68px -26px hsl(0 0% 0% / 0.7);
+  --elev-well: inset 0 1px 3px hsl(0 0% 0% / 0.4), 0 0 0 1px hsl(var(--rule));
+  --witnessed: 150 50% 60%;
+  --acted: 38 88% 64%;
+  --stopped: 6 80% 70%;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+  .dark .plum-panel {
+  --background: 280 16% 10%;
+  --card: 280 13% 15%;
+  --paper-raised: 280 13% 15%;
+  --well: 280 18% 6%;
+}

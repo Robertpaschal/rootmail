@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo } from "@/components/app/logo";
+import { AuthShell } from "@/components/app/auth-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OAuthButtons } from "../oauth-buttons";
 import { LoginForm } from "./login-form";
@@ -35,11 +35,7 @@ export default async function LoginPage({
   // vouched, so they revoke the session they minted and send the reason here.
   const refusal = REFUSALS[refused ?? ""] ?? null;
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex justify-center">
-          <Logo className="text-lg" />
-        </div>
+    <AuthShell>
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">{adding ? "Add another account" : "Sign in"}</CardTitle>
@@ -98,7 +94,6 @@ export default async function LoginPage({
             </>
           )}
         </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }
