@@ -65,7 +65,8 @@ jobs:
       NEXT_PUBLIC_API_URL: http://localhost:4000
       NEXT_PUBLIC_DASHBOARD_URL: http://localhost:3002
       NEXT_PUBLIC_MARKETING_URL: http://localhost:3001
-      NEXT_PUBLIC_BETA_CLOSED: "false"
+      # Mirrors production (images.yml), so first paint and layout shift match.
+      NEXT_PUBLIC_BETA_CLOSED: "true"
       DASHBOARD_URL: http://localhost:3002
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
