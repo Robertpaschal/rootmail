@@ -124,8 +124,12 @@ async function shoot() {
               // every segment; hide them so the segments stitch into one page.
               await page.evaluate(() => {
                 for (const el of document.querySelectorAll("body *")) {
-                  const pos = getComputedStyle(el).position;
-                  if (pos === "fixed" || pos === "sticky") el.setAttribute("data-screens-hidden", el.style.visibility || "-");
+                  const cs = getComputedStyle(el);
+                  const pos = cs.position;
+                  // Only bars that float over content (they carry a z-index);
+                  // a sticky heading beside its section stays in the picture.
+                  const z = Number.parseInt(cs.zIndex, 10);
+                  if ((pos === "fixed" || pos === "sticky") && z >= 10) el.setAttribute("data-screens-hidden", el.style.visibility || "-");
                 }
                 for (const el of document.querySelectorAll("[data-screens-hidden]")) el.style.visibility = "hidden";
               });
