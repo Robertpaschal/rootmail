@@ -14,7 +14,7 @@
     "@rootmail/core": "workspace:*",
     "@rootmail/db": "workspace:*",
     "bullmq": "^5.34.6",
-    "drizzle-orm": "^0.38.3",
+    "drizzle-orm": "^0.45.4",
     "ioredis": "^5.4.2",
     "tsx": "^4.19.2"
   },
