@@ -507,6 +507,9 @@
 }
 .dark .glass-sheet { background: hsl(30 6% 11% / 0.82); border-color: hsl(0 0% 100% / 0.12); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12), 0 24px 60px -12px hsl(0 0% 0% / 0.7); }
 
+/* The compact title only exists on phones; wider screens keep the full bar. */
+.topbar-title { display: none; }
+
 /* ---- Phones: the dashboard as an app --------------------------------------
    One floating glass header row, padded for the notch; the page's own large
    title collapses into it on scroll. Menus that drop down on a desktop rise
