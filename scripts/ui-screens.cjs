@@ -206,7 +206,7 @@ async function shoot() {
           // One more cycle for the video, then a tap on the small pill.
           for (let i = 0; i < 8; i++) { await page.evaluate(() => window.scrollBy(0, 70)); await page.waitForTimeout(40); }
           await page.waitForTimeout(900);
-          await page.locator('nav[aria-label="Main navigation"] [aria-current="page"]').first().click();
+          await page.locator('.glass-bar [aria-current="page"]').first().click({ timeout: 5000 });
           await page.waitForTimeout(1200);
         }
         count += 3;
