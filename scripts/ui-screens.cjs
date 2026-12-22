@@ -98,7 +98,12 @@ async function shoot() {
           ]);
         }
         const page = await context.newPage();
+        // Uncaught errors in the page are recorded against the route that
+        // raised them, so a crash shows up as a line, not just a blank shot.
+        let pageErrors = [];
+        page.on("pageerror", (e) => pageErrors.push(String(e.message || e).split("\n")[0].slice(0, 200)));
         for (const route of cfg.routes) {
+          pageErrors = [];
           const dir = path.join(OUT, group, slug(route));
           fs.mkdirSync(dir, { recursive: true });
           const file = path.join(dir, `${size.name}-${theme}.jpg`);
@@ -152,6 +157,9 @@ async function shoot() {
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
             if (overflow > 1) failures.push(`${group}${route} ${size.name}/${theme}: page is ${overflow}px wider than the screen`);
             if (res && res.status() >= 400) failures.push(`${group}${route} ${size.name}/${theme}: HTTP ${res.status()}`);
+            if (theme === "light" && size.name === "desktop") {
+              for (const e of [...new Set(pageErrors)]) failures.push(`${group}${route}: page error: ${e}`);
+            }
             count++;
           } catch (err) {
             failures.push(`${group}${route} ${size.name}/${theme}: ${err.message.split("\n")[0]}`);

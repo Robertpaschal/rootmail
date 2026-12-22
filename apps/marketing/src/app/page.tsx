@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Navbar } from "@/components/site/navbar";
 import { HomeHero } from "@/components/site/home/home-hero";
 import { EveryEmail } from "@/components/site/home/every-email";
@@ -38,15 +39,18 @@ export default function HomePage() {
     <>
       <Navbar />
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
-        <HomeHero />
-        <EveryEmail />
-        <TwoTuesdays />
-        <HandsOn />
-        <WhoCards />
-        <ProofBand />
-        <PriceTeaser />
-        <Faq />
-        <Cta />
+        {/* Each section is its own Suspense boundary. Nothing here suspends;
+            the boundaries let React hydrate the page in small pieces and yield
+            between them, instead of one long task on a slow phone. */}
+        <Suspense><HomeHero /></Suspense>
+        <Suspense><EveryEmail /></Suspense>
+        <Suspense><TwoTuesdays /></Suspense>
+        <Suspense><HandsOn /></Suspense>
+        <Suspense><WhoCards /></Suspense>
+        <Suspense><ProofBand /></Suspense>
+        <Suspense><PriceTeaser /></Suspense>
+        <Suspense><Faq /></Suspense>
+        <Suspense><Cta /></Suspense>
       </main>
       <Footer />
     </>

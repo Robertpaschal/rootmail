@@ -11,6 +11,21 @@ const nextConfig = {
   // which the studio serializer needs on the client. Import only leaf subpaths
   // that are dependency-free; the package root pulls in env, Redis and BullMQ.
   transpilePackages: ["@rootmail/docs", "@rootmail/core", "@rootmail/design"],
+  // Old addresses that moved. They redirect here, before any page renders:
+  // as server-component redirects inside the app layout they crashed in the
+  // browser with "Application error" instead of moving on.
+  async redirects() {
+    return [
+      { source: "/compose", destination: "/messages/new", permanent: false },
+      { source: "/test-inbox", destination: "/testing", permanent: false },
+      { source: "/lists", destination: "/contacts?tab=audiences", permanent: false },
+      { source: "/assets", destination: "/templates", permanent: false },
+      { source: "/roles", destination: "/members?tab=roles", permanent: false },
+      { source: "/import", destination: "/contacts?add=import", permanent: false },
+      { source: "/settings/sso", destination: "/members?tab=sso", permanent: false },
+      { source: "/billing/platform", destination: "/billing/addons", permanent: false },
+    ];
+  },
   experimental: {
     // Avatar uploads pass through a Server Action (browser → action → API). The
     // default Server Action body limit is 1MB; bump it so a ~2MB image fits.
