@@ -116,10 +116,10 @@ async function shoot() {
               fullPage: h <= 9000,
             });
             // A page too tall for one capture is also shot in screen-high
-            // segments (at most ten), so every section can be reviewed.
+            // segments (at most sixteen), so every section can be reviewed.
             if (h > 9000) {
               const vh = size.height;
-              const n = Math.min(10, Math.ceil(h / vh));
+              const n = Math.min(16, Math.ceil(h / vh));
               for (let i = 1; i < n; i++) {
                 await page.evaluate((y) => window.scrollTo(0, y), i * vh);
                 await page.waitForTimeout(250);

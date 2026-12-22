@@ -31,7 +31,9 @@ import { useBetaStatus } from "@/lib/use-beta-status";
  */
 export function BetaNotice() {
   const status = useBetaStatus();
-  const closed = status?.closed !== false;
+  // Until the API answers, the build's own flag decides, so the first paint
+  // already has (or lacks) the strip and nothing moves when the answer lands.
+  const closed = status ? status.closed !== false : process.env.NEXT_PUBLIC_BETA_CLOSED !== "false";
   // Open try-out: the beta is still on, but nobody needs a code to get in.
   // The strip then says so and points straight at signup, so it never tells a
   // visitor to ask for something they don't need.

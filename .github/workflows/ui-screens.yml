@@ -60,6 +60,9 @@ jobs:
       MAIL_PROVIDER: mock
       DNS_VERIFY_MODE: mock
       OPEN_TRY: "true"
+      # With OPEN_TRY, the closed beta needs no code to sign up: the state
+      # production opens into. The API and the beta strip then agree.
+      BETA_INVITE_REQUIRED: "true"
       MAILDIR: ${{ github.workspace }}/.maildir
       ROOTMAIL_API_URL: http://localhost:4000
       NEXT_PUBLIC_API_URL: http://localhost:4000
