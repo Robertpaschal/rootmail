@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, CornerDownLeft, Inbox, Mail, RotateCcw, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Tilt } from "@rootmail/design";
 
 /**
  * THE HERO: try it, don't read about it (owner, 22 December 2026).
@@ -211,7 +212,8 @@ export function TrySend() {
         {/* ── What happened ─────────────────────────────────────── */}
         <section aria-label="What happened to it" className="relative flex flex-col gap-4 rounded-[1.5rem] bg-well p-5 sm:p-6">
           {/* The recipient's phone, small. */}
-          <div className="mx-auto w-full max-w-[19rem] rounded-[2.25rem] bg-[hsl(30_8%_9%)] p-2 shadow-e3 ring-1 ring-white/10">
+          <Tilt className="mx-auto w-full max-w-[19rem] rounded-[2.25rem]" max={10}>
+          <div className="rounded-[2.25rem] bg-[hsl(30_8%_9%)] p-2 shadow-e3 ring-1 ring-white/10">
             <div className="relative overflow-hidden rounded-[1.75rem] bg-[linear-gradient(165deg,hsl(44_92%_84%),hsl(32_70%_74%)_55%,hsl(150_24%_66%))] px-3 pb-4 pt-3 text-[hsl(30_10%_12%)]">
               <div className="flex items-center justify-between px-2 text-[11px] font-semibold opacity-80">
                 <span>{k.steps[0].at.slice(0, 5)}</span>
@@ -248,6 +250,7 @@ export function TrySend() {
               </div>
             </div>
           </div>
+          </Tilt>
 
           {/* What we can tell you, in order. */}
           <div aria-live="polite" className="flex-1">
