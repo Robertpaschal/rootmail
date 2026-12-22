@@ -98,7 +98,7 @@ async function shoot() {
             await page.screenshot({
               path: file,
               type: "jpeg",
-              quality: 72,
+              quality: 62,
               fullPage: h <= 9000,
             });
             // Horizontal overflow is the most common responsive bug and is
