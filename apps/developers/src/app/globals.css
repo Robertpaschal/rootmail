@@ -25,10 +25,12 @@
   h1,
   h2 {
     font-family: var(--font-display);
-    font-variation-settings: var(--display-vf);
-    font-weight: 600;
+    /* Instrument Serif has one weight: 400, with faux bold switched off, so a
+       `font-semibold` on a heading can't squeeze it. */
+    font-weight: 400;
+    font-synthesis-weight: none;
     letter-spacing: var(--track-display);
-    line-height: 1.03;
+    line-height: 1.05;
   }
   h3 {
     letter-spacing: var(--track-heading);
@@ -98,7 +100,10 @@
     letter-spacing: -0.02em;
     font-weight: 400;
   }
+  /* Small headings read better in the sans: a narrow serif at 18px loses
+     its shapes. */
   .display-s {
+    font-family: var(--font-sans);
     font-size: 1.125rem;
     line-height: 1.15;
     letter-spacing: -0.017em;
