@@ -97,9 +97,12 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Only the marketing Dockerfile declares this ARG; the others ignore it.
+          # Only the marketing Dockerfile declares these ARGs; the others ignore them.
+          # NEXT_PUBLIC_BETA_CLOSED stays "true" (CTAs go to /beta) until the repo
+          # variable is set to "false", which should follow OPEN_TRY=true on the API.
           build-args: |
             NEXT_PUBLIC_DASHBOARD_URL=${{ vars.NEXT_PUBLIC_DASHBOARD_URL || 'https://app.rootmail.io' }}
+            NEXT_PUBLIC_BETA_CLOSED=${{ vars.NEXT_PUBLIC_BETA_CLOSED || 'true' }}
           # Layer cache only for api/worker. The Next apps (marketing/dashboard/admin)
           # build clean every time — a cached .next can yield a corrupt React client
           # manifest ("Could not find module … in the React Client Manifest") at runtime.
