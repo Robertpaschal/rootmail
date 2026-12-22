@@ -356,3 +356,28 @@ time,
   background-clip: text;
 }
 
+
+/* Tilt (packages/design/src/tilt.tsx): a card that leans towards the pointer. */
+.rm-tilt { perspective: 1100px; }
+.rm-tilt-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  border-radius: inherit;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 700ms var(--ease-narrative, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.rm-tilt[data-active] .rm-tilt-inner { transition-duration: 120ms; }
+.rm-tilt [data-depth] { translate: 0 0 calc(var(--d, 30) * 1px); }
+.rm-tilt-glare {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(28rem 20rem at var(--gx, 50%) var(--gy, 0%), hsl(0 0% 100% / 0.18), transparent 60%);
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.rm-tilt[data-active] .rm-tilt-glare { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .rm-tilt-inner { transform: none; transition: none; }
+}

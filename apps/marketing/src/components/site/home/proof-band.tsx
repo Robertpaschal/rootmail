@@ -1,4 +1,5 @@
 import { Check, HelpCircle, Minus, Stamp } from "lucide-react";
+import { Tilt } from "@rootmail/design";
 
 /**
  * The warm-ink band: what Rootmail promises about the truth, said once, big,
@@ -33,14 +34,15 @@ export function ProofBand() {
 
         <figure className="relative">
           <div aria-hidden="true" className="absolute -inset-2 -z-10 -rotate-2 rounded-[2rem] bg-brass/20" />
-          <div className="rounded-[1.75rem] bg-card p-6 shadow-e3">
-            <div className="flex items-start justify-between gap-4">
+          <Tilt className="rounded-[1.75rem]">
+          <div className="rounded-[1.75rem] bg-card p-6 shadow-e3 [transform-style:preserve-3d]">
+            <div className="flex items-start justify-between gap-4 [transform-style:preserve-3d]">
               <div>
                 <p className="text-sm font-semibold">Sealed record</p>
                 <p className="text-sm text-ink-muted">Three weeks later, someone asks.</p>
               </div>
               {/* The postmark. */}
-              <span className="grid size-16 shrink-0 -rotate-12 place-items-center rounded-full border-2 border-brass-text/70 text-center text-[9px] font-bold uppercase leading-tight tracking-wider text-brass-text">
+              <span data-depth style={{ ["--d" as string]: 60 }} className="grid size-16 shrink-0 -rotate-12 place-items-center rounded-full border-2 border-brass-text/70 text-center text-[9px] font-bold uppercase leading-tight tracking-wider text-brass-text">
                 <span><Stamp className="mx-auto mb-0.5 size-4" aria-hidden="true" />sealed<br />09:14</span>
               </span>
             </div>
@@ -68,6 +70,7 @@ export function ProofBand() {
               </p>
             </details>
           </div>
+          </Tilt>
         </figure>
       </div>
     </section>
