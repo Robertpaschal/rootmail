@@ -75,15 +75,16 @@ packages/sdk    @rootmail/node — the official Node.js SDK
                                                            provider (SES, or mock → .eml)
 ```
 
-**Tech stack:** TypeScript · Fastify 5 · Drizzle ORM · PostgreSQL 16 · Redis 7 /
+**Tech stack:** TypeScript · Fastify 5 · Drizzle ORM · PostgreSQL 18 · Redis 7 (Valkey in prod) /
 BullMQ · Next.js (App Router) · Tailwind · Zod · Handlebars · AWS SES · Stripe ·
 Anthropic · pnpm + Turborepo.
 
 ## Prerequisites
 
-- Node.js ≥ 20
-- pnpm ≥ 10
-- Docker (for local Postgres + Redis)
+- Node.js 22 (what CI runs; `engines` allows ≥ 20)
+- pnpm 11.1.2 (pinned in `packageManager`; `corepack enable` picks it up)
+- Docker for `pnpm infra:up`, or your own Postgres + Redis. CI and production run
+  PostgreSQL 18; `docker-compose.yml` starts 16, which runs every migration.
 
 ## Quickstart (local development)
 
@@ -132,18 +133,21 @@ With `MAIL_PROVIDER=mock` (the default), rendered emails land in
 for real delivery.
 
 > **Ports:** Postgres/Redis default to `5432`/`6379`; set `POSTGRES_PORT`/
-> `REDIS_PORT` in `.env` if those are taken (this repo ships on `5435`/`6380`).
+> `REDIS_PORT` in `.env` if those are taken, and change `DATABASE_URL`/`REDIS_URL` to match.
+> The Next.js apps run `next dev` (port 3000 unless you pass one); `DASHBOARD_URL`
+> expects the dashboard on 3001, so use `pnpm dashboard -- -p 3001` when testing
+> OAuth or emailed links.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `postgres://rootmail:rootmail@localhost:5435/rootmail` | Postgres connection |
-| `REDIS_URL` | `redis://localhost:6380` | Queue / idempotency / rate limits |
+| `DATABASE_URL` | `postgres://rootmail:rootmail@localhost:5432/rootmail` | Postgres connection |
+| `REDIS_URL` | `redis://localhost:6379` | Queue / idempotency / rate limits |
 | `API_PORT` | `4000` | API listen port |
 | `MAIL_PROVIDER` | `mock` | `mock` writes `.eml` files; `ses` sends via Amazon SES |
 | `BILLING_MODE` | `local` | `local` uses built-in prices; `stripe` uses real Stripe |
-| `DNS_VERIFY_MODE` | `mock` | `mock` auto-passes domain verification; `live` does real TXT lookups |
+| `DNS_VERIFY_MODE` | `live` | `live` does real TXT lookups; `mock` auto-passes every domain check (local only, refused in production) |
 | `INBOUND_DOMAIN` | _(unset)_ | Enables inbound parsing (e.g. `reply.rootmail.io`) |
 | `ROOTMAIL_DOMAIN` | `rootmail.io` | Root sending domain (SPF, defaults) |
 | `MAILDIR` | `.maildir` | Where the mock provider writes emails |
