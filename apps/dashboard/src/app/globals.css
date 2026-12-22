@@ -382,3 +382,40 @@
 /* §14: an eyebrow label with a short rule in front. */
 .eyebrow { display: inline-flex; align-items: center; gap: 0.75rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: hsl(var(--ink-muted)); }
 .eyebrow::before { content: ""; width: 1.5rem; height: 1px; background: currentColor; opacity: 0.6; }
+
+/* ── Page ambience (Philosophy §14) ───────────────────────────────────────
+   Every signed-in page opens on a little warm light and a fading dot grid
+   behind its header, so a page of text never sits on a blank sheet. It is
+   painted once, behind content, and never moves. */
+.dashboard-content {
+  position: relative;
+  isolation: isolate;
+}
+.dashboard-content::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 22rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38rem 14rem at 12% 0%, hsl(var(--brass) / 0.13), transparent 70%),
+    radial-gradient(30rem 12rem at 88% 4%, hsl(var(--lilac) / 0.9), transparent 70%),
+    radial-gradient(circle at 1px 1px, hsl(var(--ink) / 0.07) 1px, transparent 0) 0 0 / 22px 22px;
+  -webkit-mask-image: linear-gradient(to bottom, black 30%, transparent);
+  mask-image: linear-gradient(to bottom, black 30%, transparent);
+}
+.dark .dashboard-content::before {
+  background:
+    radial-gradient(38rem 14rem at 12% 0%, hsl(var(--brass) / 0.10), transparent 70%),
+    radial-gradient(30rem 12rem at 88% 4%, hsl(var(--lilac) / 0.55), transparent 70%),
+    radial-gradient(circle at 1px 1px, hsl(var(--ink) / 0.06) 1px, transparent 0) 0 0 / 22px 22px;
+}
+
+/* The rail gets a soft brass glow at its top, so it reads as a lit surface
+   rather than a black bar. */
+.console-nav {
+  background-image:
+    radial-gradient(18rem 12rem at 0% 0%, hsl(41 90% 58% / 0.14), transparent 70%),
+    radial-gradient(14rem 10rem at 100% 100%, hsl(96 30% 50% / 0.08), transparent 70%);
+}

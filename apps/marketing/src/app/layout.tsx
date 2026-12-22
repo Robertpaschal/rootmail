@@ -130,7 +130,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           meaningful part of "there is no depth or layer to it". The base rule
           also carries `text-foreground`, so nothing else is lost by dropping
           the class. */}
-      <body className="min-h-screen font-sans antialiased">
+      <body id="top" className="min-h-screen font-sans antialiased">
         <a className="skip-link" href="#main-content">Skip to content</a>
         {/* Above everything, on every page: a visitor must never reach a Sign
             up button without knowing the door is locked.
