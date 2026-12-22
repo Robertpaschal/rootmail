@@ -137,7 +137,7 @@ remains independently unverified; receipt alone does not confirm subscription.
 The owner explicitly approved a new visual direction, including fonts, for a
 dashboard-first usability pass. `codex/dashboard-ux-polish` uses Manrope for UI
 and console figures, and adds an opaque
-espresso-brown customer sidebar in both themes, with the canvas using the public
+warm near-black customer sidebar in both themes, with the canvas using the public
 marketing palette. (Type is now Geist for headlines, UI and figures with an Instrument Serif
 italic accent: Philosophy §14, December 2026.) Navigation destinations, table controls
 and the four-state rendering law are preserved. Read design philosophy **§12**
