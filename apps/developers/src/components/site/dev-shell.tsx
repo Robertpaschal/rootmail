@@ -4,6 +4,7 @@ import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
 import { NavIsland } from "./nav-island";
 import { ThemeToggle } from "./theme-toggle";
+import { Wordmark } from "@rootmail/design";
 
 const MAIN_SITE = "https://rootmail.io";
 
@@ -165,17 +166,7 @@ export function DevFooter() {
       </div>
 
       <span className="sr-only">rootmail</span>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none relative -mb-[0.22em] select-none px-4 text-center"
-      >
-        <span
-          className="block font-display text-[clamp(4rem,19vw,17rem)] font-semibold leading-[0.8] tracking-[-0.04em] text-transparent"
-          style={{ WebkitTextStroke: "1.5px hsl(var(--ink) / 0.22)" }}
-        >
-          rootmail
-        </span>
-      </div>
+      <Wordmark />
     </footer>
   );
 }

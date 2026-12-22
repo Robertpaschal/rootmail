@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowUp, Mail } from "lucide-react";
 import { CtaButton } from "./cta-button";
-import { FooterMark } from "./footer-mark";
 import { Logo } from "./logo";
+import { Wordmark } from "@rootmail/design";
 
 /**
  * The footer: a last call to action, a small map of the site, and the name
@@ -159,7 +159,7 @@ export function Footer() {
       </div>
 
       <span className="sr-only">rootmail</span>
-      <FooterMark />
+      <Wordmark />
     </footer>
   );
 }

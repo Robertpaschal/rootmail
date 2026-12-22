@@ -2221,34 +2221,6 @@
   }
 }
 
-/* ── Footer wordmark (Philosophy §14) ──────────────────────────────────────
-   Solid letterforms used as a window onto warm light: a brass glow rising
-   from the bottom edge plus a light that follows the pointer (--mx/--my, set
-   by footer-mark.tsx). Painted with background-clip so it stays one text
-   node and costs one layer. */
-.footer-mark {
-  --mx: 50%;
-  --my: 70%;
-}
-.footer-mark-word {
-  color: transparent;
-  background:
-    radial-gradient(22rem 16rem at var(--mx) var(--my), hsl(var(--brass) / 0.95), transparent 70%),
-    radial-gradient(120% 70% at 50% 120%, hsl(var(--brass) / 0.85), transparent 60%),
-    linear-gradient(180deg, hsl(var(--ink)) 0%, hsl(var(--ink) / 0.92) 55%, hsl(28 40% 22%) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  transition: background-position var(--duration-narrative, 700ms) var(--ease-narrative);
-}
-.dark .footer-mark-word {
-  background:
-    radial-gradient(22rem 16rem at var(--mx) var(--my), hsl(var(--brass) / 0.9), transparent 70%),
-    radial-gradient(120% 70% at 50% 120%, hsl(var(--brass) / 0.6), transparent 60%),
-    linear-gradient(180deg, hsl(var(--ink) / 0.95) 0%, hsl(var(--ink) / 0.7) 60%, hsl(30 30% 30%) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-
 /* The homepage price sliders: a warm track that fills to the thumb, a big
    ink thumb that is easy to grab with a thumb. */
 .price-range {
@@ -2290,3 +2262,9 @@
 .price-range:active::-webkit-slider-thumb { transform: scale(1.12); }
 .price-range:focus-visible { outline: none; }
 .price-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px hsl(var(--ring) / 0.35); }
+
+/* A wash of the element's own text colour, for scenes whose colours flip. */
+.tint-current-10 { background-color: color-mix(in srgb, currentColor 10%, transparent); }
+.tint-current-4 { background-color: color-mix(in srgb, currentColor 5%, transparent); }
+.ring-current\/15 { --tw-ring-color: color-mix(in srgb, currentColor 15%, transparent); }
+.ring-current\/10 { --tw-ring-color: color-mix(in srgb, currentColor 10%, transparent); }

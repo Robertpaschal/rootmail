@@ -1,0 +1,324 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  Bell,
+  BookOpen,
+  Building2,
+  CalendarDays,
+  Check,
+  Code2,
+  Package,
+  Receipt,
+  School,
+  ShoppingBag,
+  Tag,
+  Terminal,
+  Trophy,
+  Truck,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+/**
+ * Who it's for, told as a journey you scroll through sideways.
+ *
+ * On a wide screen the section pins and five scenes slide past from right to
+ * left as you scroll down, the background changing with each: a shop's warm
+ * counter, a software company's code, an agency's wall of client marks, a
+ * builder's terminal, a school's noticeboard. Each scene shows the first
+ * emails that sender would send and what they'd set up. Icons in each scene
+ * drift at their own speed (parallax).
+ *
+ * On phones, and under reduced motion, it is a row you swipe, snapping one
+ * scene at a time, with no script driving it. Only transforms move. The
+ * senders and subjects are made up; every capability named is in the product.
+ */
+type Scene = {
+  id: string;
+  who: string;
+  line: string;
+  Icon: LucideIcon;
+  /** Scene colours: background, text, card. */
+  bg: string;
+  fg: string;
+  sub: string;
+  card: string;
+  /** Background props that drift. */
+  props: { Icon?: LucideIcon; text?: string; x: string; y: string; depth: number; size: string; rot: string }[];
+  mail: { from: string; subject: string }[];
+  setup: string[];
+};
+
+const SCENES: Scene[] = [
+  {
+    id: "shop",
+    who: "Shops and brands",
+    line: "Announce the drop, and let your site send its own order emails.",
+    Icon: ShoppingBag,
+    bg: "bg-[hsl(41_90%_60%)]",
+    fg: "text-[hsl(30_40%_10%)]",
+    sub: "text-[hsl(30_40%_10%/0.75)]",
+    card: "bg-[hsl(40_33%_98%)] text-[hsl(30_10%_10%)]",
+    props: [
+      { Icon: ShoppingBag, x: "8%", y: "12%", depth: 60, size: "size-20", rot: "-rotate-12" },
+      { Icon: Tag, x: "78%", y: "8%", depth: 120, size: "size-16", rot: "rotate-12" },
+      { Icon: Truck, x: "70%", y: "72%", depth: 90, size: "size-24", rot: "-rotate-6" },
+      { Icon: Receipt, x: "4%", y: "70%", depth: 140, size: "size-14", rot: "rotate-6" },
+      { Icon: Package, x: "46%", y: "84%", depth: 40, size: "size-12", rot: "rotate-3" },
+    ],
+    mail: [
+      { from: "orders@yourshop.com", subject: "Order #4821 is confirmed" },
+      { from: "orders@yourshop.com", subject: "Your parcel is on its way" },
+      { from: "hello@yourshop.com", subject: "The winter drop is live" },
+    ],
+    setup: ["Your own address, like orders@yourshop.com", "Order emails sent by your site through the API", "A newsletter to everyone who has bought"],
+  },
+  {
+    id: "saas",
+    who: "Software that emails for its customers",
+    line: "Every customer sends from their own domain, with their own score.",
+    Icon: Building2,
+    bg: "bg-[hsl(30_8%_9%)]",
+    fg: "text-[hsl(40_33%_96%)]",
+    sub: "text-[hsl(40_20%_80%/0.8)]",
+    card: "bg-[hsl(30_6%_14%)] text-[hsl(40_33%_96%)] ring-1 ring-white/10",
+    props: [
+      { text: "await rootmail.subTenants.create({", x: "4%", y: "10%", depth: 50, size: "text-sm", rot: "" },
+      { text: "sendingDomain: \"acme.com\",", x: "8%", y: "16%", depth: 50, size: "text-sm", rot: "" },
+      { text: "})", x: "4%", y: "22%", depth: 50, size: "text-sm", rot: "" },
+      { text: "tenant.reputation  0.04% complaints", x: "62%", y: "80%", depth: 110, size: "text-sm", rot: "" },
+      { Icon: Code2, x: "80%", y: "10%", depth: 130, size: "size-16", rot: "rotate-6" },
+      { Icon: Building2, x: "6%", y: "74%", depth: 80, size: "size-20", rot: "-rotate-6" },
+    ],
+    mail: [
+      { from: "billing@acme.com", subject: "Invoice 0142 from Acme" },
+      { from: "team@bloom.co", subject: "Welcome to Bloom" },
+      { from: "no-reply@northgate.io", subject: "Reset your password" },
+    ],
+    setup: ["Each customer sends from their own domain", "Each customer has their own sending score", "One bad list stops only that customer"],
+  },
+  {
+    id: "agency",
+    who: "Agencies",
+    line: "Run every client from one login, and hand an account back cleanly.",
+    Icon: Users,
+    bg: "bg-[hsl(96_30%_86%)]",
+    fg: "text-[hsl(100_25%_12%)]",
+    sub: "text-[hsl(100_25%_12%/0.75)]",
+    card: "bg-[hsl(40_33%_98%)] text-[hsl(30_10%_10%)]",
+    // Made-up client marks: plain monograms, no real companies.
+    props: [
+      { text: "HC", x: "6%", y: "10%", depth: 70, size: "text-2xl", rot: "-rotate-6" },
+      { text: "BLOOM", x: "78%", y: "12%", depth: 120, size: "text-xl", rot: "rotate-6" },
+      { text: "N/S", x: "72%", y: "76%", depth: 90, size: "text-2xl", rot: "-rotate-3" },
+      { text: "lumen", x: "5%", y: "78%", depth: 140, size: "text-xl", rot: "rotate-3" },
+      { text: "◐ Orbit", x: "44%", y: "88%", depth: 40, size: "text-lg", rot: "" },
+    ],
+    mail: [
+      { from: "news@harbourclinic.com", subject: "Your spring check-up reminder" },
+      { from: "hello@bloomflowers.com", subject: "Mother's Day orders are open" },
+      { from: "team@northgate.studio", subject: "New work: the Lumen identity" },
+    ],
+    setup: ["Every client in one login", "Switch between clients in one click", "Hand an account back cleanly when you part"],
+  },
+  {
+    id: "builder",
+    who: "People building products",
+    line: "One API key and a POST. Retries never send twice.",
+    Icon: Terminal,
+    bg: "bg-[hsl(222_20%_12%)]",
+    fg: "text-[hsl(40_33%_96%)]",
+    sub: "text-[hsl(220_15%_80%/0.85)]",
+    card: "bg-[hsl(222_16%_17%)] text-[hsl(40_33%_96%)] ring-1 ring-white/10",
+    props: [
+      { text: "$ curl -X POST https://api.rootmail.io/v1/emails", x: "4%", y: "10%", depth: 60, size: "text-sm", rot: "" },
+      { text: "202 Accepted  ·  status: queued", x: "8%", y: "16%", depth: 60, size: "text-sm", rot: "" },
+      { text: "Idempotency-Key: signup-8f21c4", x: "58%", y: "82%", depth: 120, size: "text-sm", rot: "" },
+      { Icon: Terminal, x: "82%", y: "10%", depth: 140, size: "size-16", rot: "-rotate-6" },
+      { Icon: Code2, x: "6%", y: "74%", depth: 90, size: "size-16", rot: "rotate-6" },
+    ],
+    mail: [
+      { from: "hi@yourapp.dev", subject: "Confirm your email address" },
+      { from: "hi@yourapp.dev", subject: "Your sign-in code" },
+      { from: "hi@yourapp.dev", subject: "Someone replied to your post" },
+    ],
+    setup: ["One API key and a POST to send", "Retries never send twice", "Templates you can still edit in the dashboard"],
+  },
+  {
+    id: "school",
+    who: "Schools, clubs and small teams",
+    line: "The term dates, the fixture change, the email every parent has to get.",
+    Icon: School,
+    bg: "bg-[hsl(14_80%_62%)]",
+    fg: "text-[hsl(14_50%_10%)]",
+    sub: "text-[hsl(14_50%_10%/0.75)]",
+    card: "bg-[hsl(40_33%_98%)] text-[hsl(30_10%_10%)]",
+    props: [
+      { Icon: CalendarDays, x: "8%", y: "12%", depth: 70, size: "size-20", rot: "-rotate-12" },
+      { Icon: Trophy, x: "80%", y: "10%", depth: 120, size: "size-16", rot: "rotate-12" },
+      { Icon: BookOpen, x: "72%", y: "74%", depth: 90, size: "size-20", rot: "-rotate-6" },
+      { Icon: Bell, x: "5%", y: "72%", depth: 140, size: "size-14", rot: "rotate-6" },
+    ],
+    mail: [
+      { from: "office@stmarys.school", subject: "Term starts on Monday" },
+      { from: "coach@riversidefc.org", subject: "Saturday's match has moved" },
+      { from: "office@stmarys.school", subject: "Parents' evening: pick a time" },
+    ],
+    setup: ["A list for each class or team", "Replies from parents in one shared inbox", "Unsubscribes handled for you"],
+  },
+];
+
+export function WhoScroll() {
+  const section = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const [pinned, setPinned] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
+    const sec = section.current;
+    const tr = track.current;
+    if (!sec || !tr) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const r = sec.getBoundingClientRect();
+      const total = sec.offsetHeight - window.innerHeight;
+      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, total)));
+      const distance = tr.scrollWidth - window.innerWidth + 64;
+      tr.style.transform = `translate3d(${(-p * distance).toFixed(1)}px,0,0)`;
+      sec.style.setProperty("--p", p.toFixed(4));
+      setActive(Math.min(SCENES.length - 1, Math.round(p * (SCENES.length - 1))));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const apply = () => {
+      setPinned(mq.matches);
+      if (mq.matches) {
+        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", onScroll, { passive: true });
+        update();
+      } else {
+        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("resize", onScroll);
+        tr.style.transform = "";
+      }
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => {
+      mq.removeEventListener("change", apply);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={section}
+      className="relative"
+      style={pinned ? { height: `${SCENES.length * 85}vh` } : undefined}
+    >
+      <div className={pinned ? "sticky top-0 flex h-screen flex-col justify-center overflow-hidden" : ""}>
+        <div className="container">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-2xl">
+              <h2 className="display-l text-balance">
+                If somebody is waiting on your email, <em>it fits.</em>
+              </h2>
+              <p className="lead mt-4 text-ink-muted">Five very different senders, one product underneath. Scroll to meet them.</p>
+            </div>
+            {/* Where you are in the journey. */}
+            <ol aria-hidden="true" className="hidden gap-1.5 lg:flex">
+              {SCENES.map((s, i) => (
+                <li
+                  key={s.id}
+                  className={`h-1.5 rounded-full transition-all duration-narrative ease-narrative ${i === active ? "w-10 bg-foreground" : "w-4 bg-foreground/20"}`}
+                />
+              ))}
+            </ol>
+          </div>
+        </div>
+
+        <div
+          ref={track}
+          className={
+            pinned
+              ? "mt-10 flex gap-6 pl-[max(1.5rem,calc((100vw-72rem)/2))] will-change-transform"
+              : "mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:px-6"
+          }
+        >
+          {SCENES.map((s, i) => (
+            <SceneCard key={s.id} s={s} index={i} pinned={pinned} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SceneCard({ s, index, pinned }: { s: Scene; index: number; pinned: boolean }) {
+  return (
+    <article
+      className={`${s.bg} ${s.fg} relative isolate flex w-[86vw] shrink-0 snap-center overflow-hidden rounded-[2rem] p-6 shadow-e3 sm:w-[34rem] sm:p-8 lg:h-[min(34rem,70vh)] lg:w-[min(64rem,78vw)] lg:rounded-[2.5rem] lg:p-12`}
+    >
+      {/* Drifting props: each moves at its own rate as the section scrolls. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        {s.props.map((p, j) => (
+          <span
+            key={j}
+            className={`absolute ${p.rot} opacity-25`}
+            style={{
+              left: p.x,
+              top: p.y,
+              transform: pinned ? `translate3d(calc((var(--p, 0) * ${SCENES.length - 1} - ${index}) * ${-p.depth}px), 0, 0)` : undefined,
+            }}
+          >
+            {p.Icon ? (
+              <p.Icon className={p.size} strokeWidth={1.4} />
+            ) : (
+              <span className={`${p.size} whitespace-nowrap font-mono font-semibold`}>{p.text}</span>
+            )}
+          </span>
+        ))}
+      </div>
+
+      <div className="grid w-full items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
+        <div>
+          <span className="grid size-14 place-items-center rounded-2xl tint-current-10 ring-1 ring-current/15">
+            <s.Icon className="size-7" aria-hidden="true" />
+          </span>
+          <h3 className="mt-6 text-3xl font-semibold leading-tight tracking-heading lg:text-4xl">{s.who}</h3>
+          <p className={`mt-3 text-lg leading-relaxed ${s.sub}`}>{s.line}</p>
+          <ul className="mt-6 space-y-2.5">
+            {s.setup.map((x) => (
+              <li key={x} className="flex items-start gap-2.5 text-[15px]">
+                <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>{x}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className={`${s.card} rounded-3xl p-4 shadow-e2 sm:p-5`}>
+          <p className="px-1 text-sm font-semibold">Your first three emails</p>
+          <ul className="mt-3 space-y-2">
+            {s.mail.map((m) => (
+              <li key={m.subject} className="flex items-center gap-3 rounded-2xl tint-current-4 px-3 py-3 ring-1 ring-current/10">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[hsl(41_90%_58%)] text-[hsl(30_60%_8%)]">
+                  <s.Icon className="size-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">{m.subject}</span>
+                  <span className="block truncate font-mono text-xs opacity-70">{m.from}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </article>
+  );
+}
