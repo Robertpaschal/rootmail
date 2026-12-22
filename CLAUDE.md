@@ -448,7 +448,10 @@ Production releases go through the `Deploy to production` workflow
 scripts at the exact commit, checks their SHA-256 and runs
 `scripts/release-on-host.sh`. `target=backend` is the api + worker canary with
 `CANARY_KEY=mint` (a key minted and revoked by the canary itself, test sends
-only to the SES mailbox simulator); other targets are one web service. The
+only to the SES mailbox simulator). While signup is open the canary also runs
+the stranger check (signup with no code, the email link, dashboard, first
+send, account deletion; `apps/api/src/cli/signup-probe.ts`) before the swap.
+Other targets are one web service. The
 only config value it can write is `OPEN_TRY` (`open_try` input). Setup and
 details: `docs/deploy-runbook.md`, "GitHub deploy workflow". Tests:
 `node --test scripts/deploy-canary.test.mjs scripts/release-on-host.test.mjs

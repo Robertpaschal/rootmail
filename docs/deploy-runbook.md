@@ -180,6 +180,19 @@ How it works:
    sends to the SES mailbox simulator alias, and on every exit revokes the key
    and checks the prod API answers it with 401. No inbox or person is involved,
    and nothing is sent to a real address.
+   While signup is open (`/v1/beta/status` reports `open_try: true` or
+   `closed: false`), the canary also runs the **stranger check** against the
+   new api image before anything is swapped: it signs up with no invite code
+   on a fresh SES-simulator address (`apps/api/src/cli/signup-probe.ts`), waits
+   for the verification email in rootmail's own workspace and opens its link
+   on the live dashboard, confirms the address, opens the dashboard's Mail and
+   Compose pages with the new session, sends a first email from the account's
+   Sandbox to the delivered test address and waits for the delivery event,
+   then deletes the account through `DELETE /v1/account` and checks it can no
+   longer sign in. Any failure stops the release with prod untouched; the
+   probe account is removed on every exit (`signup-probe.ts delete`, and
+   `sweep` clears any older than an hour). The password is random, lives only
+   in a 0600 file for the run, and is never printed.
 5. The workflow prints the host's output and fails unless SSM reports Success.
 
 Rollback is the same workflow with the previous `sha` (any commit on main with

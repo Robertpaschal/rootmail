@@ -111,6 +111,7 @@ finish() {
     "${D[@]}" logs --tail 100 "$CANARY" >&2
   fi
   remove_canary || result=1
+  if declare -F cleanup_probe >/dev/null; then cleanup_probe || result=1; fi
   revoke_minted_key || result=1
   rm -rf "$TMP"
   rmdir "$LOCK" || result=1
@@ -125,10 +126,11 @@ if [[ "$HAVE_KEY" == 1 ]]; then
   ( umask 077; printf 'Authorization: Bearer %s\n' "$CANARY_API_KEY" > "$TMP/auth" )
 fi
 
-# http METHOD URL [JSON] [auth] -> prints the status code; the body is in $TMP/body.
+# http METHOD URL [JSON or @file] [header file] -> prints the status code; the body is in $TMP/body.
 http() {
   local args=(-sS -o "$TMP/body" -w '%{http_code}' --max-time 15 -X "$1" -H 'Content-Type: application/json') code
-  if [[ "${4:-}" == auth ]]; then args+=(-H "@$TMP/auth"); fi
+  # The 4th argument names a 0600 header file in $TMP ("auth", "session", …).
+  if [[ -n "${4:-}" ]]; then args+=(-H "@$TMP/$4"); fi
   if [[ -n "${3:-}" ]]; then args+=(--data "$3"); fi
   : > "$TMP/body"
   code="$(curl "${args[@]}" "$2" 2>/dev/null)" || true
@@ -230,6 +232,105 @@ send_ok() {
   SENT_IDS+=("$id")
 }
 
+# ── The stranger check (CANARY_KEY=mint, and only while signup is open) ──────
+# Everything a stranger does, through the new api image and the live dashboard:
+# sign up with no invite code, open the link in the verification email, land
+# on the dashboard, send a first email from the Sandbox, then delete the
+# account. The address is on the SES mailbox simulator (signup-probe.ts), so no
+# person owns or reads an inbox and nothing touches our sending reputation.
+# The password is random, lives in a 0600 file for the run, and is never shown.
+DASHBOARD="${DASHBOARD_URL:-https://app.rootmail.io}"
+PROBE_EMAIL=""
+PROBE_DELETED=0
+probe_cli() { dc "$TAG" run --rm --no-deps -T api pnpm --filter @rootmail/api exec tsx src/cli/signup-probe.ts "$@"; }
+# Always runs from the EXIT trap once a probe account may exist, pass or fail.
+cleanup_probe() {
+  [[ -n "$PROBE_EMAIL" && "$PROBE_DELETED" == 0 ]] || return 0
+  local email="$PROBE_EMAIL"
+  PROBE_EMAIL=""
+  if probe_cli delete "$email" >/dev/null 2>"$TMP/probe-delete.err"; then log "stranger check: probe account removed during clean-up"
+  else log "URGENT: could not remove probe account $email; run signup-probe.ts sweep"; tail -n 20 "$TMP/probe-delete.err" >&2; return 1; fi
+}
+journey_ok() {
+  local base="$1" code org pw token ws link i status id page
+  code="$(http GET "$base/v1/beta/status")"
+  if [[ "$code" != 200 ]]; then log "stranger check: beta status failed (HTTP $code)"; return 1; fi
+  if ! grep -q '"open_try":true' "$TMP/body" && ! grep -q '"closed":false' "$TMP/body"; then
+    log "stranger check skipped: signup needs an invite code right now"; return 0
+  fi
+  probe_cli sweep >/dev/null 2>&1 || true
+  PROBE_EMAIL="$(probe_cli new-email 2>/dev/null | grep -E '^success\+signup-probe-[0-9]{14}-[0-9a-f]{8}@simulator\.amazonses\.com$' | tail -n 1 || true)"
+  [[ -n "$PROBE_EMAIL" ]] || { log "stranger check: could not make a probe address"; return 1; }
+  org="Signup check $(date -u +%Y%m%dT%H%M%SZ)"
+  pw="probe-$(od -An -N18 -tx1 /dev/urandom | tr -d ' \n')"
+  ( umask 077
+    printf '{"email":"%s","password":"%s","name":"Signup check","organization_name":"%s"}' "$PROBE_EMAIL" "$pw" "$org" > "$TMP/signup.json"
+    printf '{"email":"%s","password":"%s"}' "$PROBE_EMAIL" "$pw" > "$TMP/login.json" )
+  pw=""
+
+  # 1. Sign up with no invite code.
+  code="$(http POST "$base/v1/auth/signup" "@$TMP/signup.json")"
+  : > "$TMP/signup.json"
+  [[ "$code" == 201 ]] || { log "stranger check: signup with no invite code answered HTTP $code $(field message)"; return 1; }
+  token="$(field session_token)"
+  [[ "$token" == rms_* ]] || { log "stranger check: signup returned no session"; return 1; }
+  ( umask 077
+    printf 'Authorization: Bearer %s\n' "$token" > "$TMP/session"
+    printf 'Cookie: rm_session=%s\n' "$token" > "$TMP/cookie" )
+  token=""
+  log "stranger check: signed up with no invite code"
+
+  # 2. The verification email arrives, and its link works.
+  probe_cli verify-link "$PROBE_EMAIL" "${CANARY_EVENT_WAIT:-60}" > "$TMP/verify" 2>"$TMP/verify.err" || {
+    log "stranger check: no delivered verification email ($(grep '^status ' "$TMP/verify" || echo 'status unknown'))"; return 1; }
+  link="$(grep -E '^link /verify-email\?token=[A-Za-z0-9%._~-]+$' "$TMP/verify" | tail -n 1 | cut -d' ' -f2 || true)"
+  : > "$TMP/verify"
+  [[ -n "$link" ]] || { log "stranger check: the verification email has no link"; return 1; }
+  code="$(http GET "$DASHBOARD$link")"
+  [[ "$code" == 200 ]] && grep -q 'Confirm your email' "$TMP/body" || { log "stranger check: the verification link's page answered HTTP $code"; return 1; }
+  code="$(http POST "$base/v1/auth/verify-email" "{\"token\":\"${link#*token=}\"}")"
+  link=""
+  [[ "$code" == 200 ]] && grep -q '"verified":true' "$TMP/body" || { log "stranger check: verifying the email answered HTTP $code $(field message)"; return 1; }
+  code="$(http GET "$base/v1/auth/me" "" session)"
+  [[ "$code" == 200 ]] && grep -q '"email_verified":true' "$TMP/body" || { log "stranger check: the account is not verified after the link (HTTP $code)"; return 1; }
+  log "stranger check: verification email delivered and its link confirmed the address"
+
+  # 3. The dashboard opens for them.
+  for page in /messages /compose; do
+    code="$(http GET "$DASHBOARD$page" "" cookie)"
+    if [[ "$code" != 200 ]] || grep -q 'Cannot reach the rootmail API' "$TMP/body"; then
+      log "stranger check: dashboard $page answered HTTP $code for the new account"; return 1
+    fi
+  done
+  log "stranger check: dashboard Mail and Compose open for the new account"
+
+  # 4. A first send from their Sandbox, to the delivered test address.
+  ws="$(probe_cli sandbox "$PROBE_EMAIL" 2>/dev/null | grep -E '^workspace ws_[A-Za-z0-9]+$' | tail -n 1 | cut -d' ' -f2 || true)"
+  [[ -n "$ws" ]] || { log "stranger check: the account has no Sandbox workspace"; return 1; }
+  ( umask 077; cp "$TMP/session" "$TMP/session-sandbox"; printf 'x-rootmail-workspace: %s\n' "$ws" >> "$TMP/session-sandbox" )
+  code="$(http POST "$base/v1/messages" "{\"to\":\"$SIMULATOR_TO\",\"type\":\"transactional\",\"subject\":\"My first rootmail email\",\"html\":\"<p>Hello from a new account.</p>\",\"text\":\"Hello from a new account.\"}" session-sandbox)"
+  [[ "$code" =~ ^20[012]$ ]] || { log "stranger check: first send refused: HTTP $code $(field message)"; return 1; }
+  id="$(field id)"
+  for i in $(seq 1 "${CANARY_EVENT_WAIT:-60}"); do
+    code="$(http GET "$base/v1/messages/$id/audit" "" session-sandbox)"
+    if [[ "$code" == 200 ]] && grep -q '"event":"delivered"' "$TMP/body"; then break; fi
+    status="$(field status)"
+    case "$status" in bounced|complained|failed|suppressed) log "stranger check: first send $id ended $status"; return 1 ;; esac
+    if [[ "$i" == "${CANARY_EVENT_WAIT:-60}" ]]; then log "stranger check: no delivery event for first send $id"; return 1; fi
+    sleep 2
+  done
+  log "stranger check: first send $id delivered"
+
+  # 5. They can delete the account, and it is gone.
+  code="$(http DELETE "$base/v1/account" "{\"confirm\":\"$org\"}" session)"
+  [[ "$code" == 200 ]] && grep -q '"deleted":true' "$TMP/body" || { log "stranger check: deleting the account answered HTTP $code $(field message)"; return 1; }
+  PROBE_DELETED=1
+  code="$(http POST "$base/v1/auth/login" "@$TMP/login.json")"
+  : > "$TMP/login.json"; : > "$TMP/session"; : > "$TMP/session-sandbox"; : > "$TMP/cookie"
+  [[ "$code" == 401 ]] || { log "URGENT: the deleted probe account still signs in (HTTP $code)"; return 1; }
+  log "stranger check passed: signup, email link, dashboard, first send and account deletion all work"
+}
+
 # Keyless mode only: the public beta status answers with JSON.
 beta_status_ok() {
   local code
@@ -281,6 +382,7 @@ health_ok "$CANARY_URL"
 if [[ "$HAVE_KEY" == 1 ]]; then
   signup_ok "$CANARY_URL"
   send_ok "$CANARY_URL" api
+  if [[ "$MINT" == 1 ]]; then journey_ok "$CANARY_URL"; fi
 else
   beta_status_ok "$CANARY_URL"
   signup_ok "$CANARY_URL"
