@@ -10,10 +10,22 @@ import { cn } from "@/lib/utils";
  * feature grid, where every tile is a working toy rather than a paragraph.
  */
 
-function Tile({ title, body, children, className }: { title: string; body: string; children: React.ReactNode; className?: string }) {
+function Tile({
+  title,
+  body,
+  children,
+  className,
+  well = "bg-well",
+}: {
+  title: string;
+  body: string;
+  children: React.ReactNode;
+  className?: string;
+  well?: string;
+}) {
   return (
     <article className={cn("lift flex flex-col rounded-[1.75rem] bg-card p-5 shadow-e2 sm:p-6", className)}>
-      <div className="flex-1 rounded-2xl bg-well p-4 sm:p-5">{children}</div>
+      <div className={cn("flex-1 rounded-2xl p-4 sm:p-6", well)}>{children}</div>
       <h3 className="mt-5 text-lg font-semibold tracking-heading">{title}</h3>
       <p className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">{body}</p>
     </article>
@@ -195,17 +207,36 @@ export function HandsOn() {
         </h2>
         <p className="lead mt-5 text-ink-muted">Press things. This is how it behaves.</p>
       </div>
-      <div className="mx-auto mt-12 grid max-w-6xl gap-4 md:grid-cols-2">
-        <Tile title="From your own address" body="Send as you@yourbusiness.com. We hand you five records to paste, check them for you, and tell you if one ever goes missing.">
+      <div className="mx-auto mt-12 grid max-w-6xl gap-4 md:grid-cols-6">
+        <Tile
+          className="md:col-span-4"
+          well="bg-[linear-gradient(135deg,hsl(var(--brass-tint)),hsl(var(--well)))]"
+          title="From your own address"
+          body="Type your web address. We give you five records to paste, check them, and tell you if one goes missing."
+        >
           <YourAddress />
         </Tile>
-        <Tile title="Unsubscribe means the newsletter" body="When someone opts out, marketing stops. Their receipts and password resets keep arriving, because that's what they asked for.">
+        <Tile
+          className="md:col-span-2"
+          well="bg-lilac"
+          title="Unsubscribe means the newsletter"
+          body="Marketing stops. Receipts and resets keep arriving."
+        >
           <Unsubscribe />
         </Tile>
-        <Tile title="One bad list can't sink the rest" body="Send for your own customers? Each is measured on their own. When one goes wrong we warn you, slow them, then stop them, not you.">
+        <Tile
+          className="md:col-span-2"
+          title="One bad list can't sink the rest"
+          body="Each customer is measured on their own. We warn, slow, then stop only them."
+        >
           <BadList />
         </Tile>
-        <Tile title="Replies come back to people" body="No more no-reply. Answers land in one inbox your team shares, with your original underneath, so whoever is on duty can just answer.">
+        <Tile
+          className="md:col-span-4"
+          well="bg-[linear-gradient(135deg,hsl(var(--lilac)),hsl(var(--brass-tint)))]"
+          title="Replies come back to people"
+          body="No more no-reply. Answers land in one shared inbox with your original underneath."
+        >
           <Replies />
         </Tile>
       </div>
