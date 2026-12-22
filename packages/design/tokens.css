@@ -362,6 +362,8 @@ time,
 /* The display face has one weight. Never let a browser fake a bolder one from
    it: a `font-semibold` that reaches a headline renders at 400 instead. */
 .font-display,
+h1,
+h2,
 .display-xl,
 .display-l,
 .display-m {
