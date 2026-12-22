@@ -120,12 +120,28 @@ async function shoot() {
             if (h > 9000) {
               const vh = size.height;
               const n = Math.min(16, Math.ceil(h / vh));
+              // Pinned bars (nav, beta strip, help button) would repeat in
+              // every segment; hide them so the segments stitch into one page.
+              await page.evaluate(() => {
+                for (const el of document.querySelectorAll("body *")) {
+                  const pos = getComputedStyle(el).position;
+                  if (pos === "fixed" || pos === "sticky") el.setAttribute("data-screens-hidden", el.style.visibility || "-");
+                }
+                for (const el of document.querySelectorAll("[data-screens-hidden]")) el.style.visibility = "hidden";
+              });
               for (let i = 1; i < n; i++) {
                 await page.evaluate((y) => window.scrollTo(0, y), i * vh);
                 await page.waitForTimeout(250);
                 await page.screenshot({ path: file.replace(/\.jpg$/, `-${String(i).padStart(2, "0")}.jpg`), type: "jpeg", quality: 62 });
               }
-              await page.evaluate(() => window.scrollTo(0, 0));
+              await page.evaluate(() => {
+                for (const el of document.querySelectorAll("[data-screens-hidden]")) {
+                  const v = el.getAttribute("data-screens-hidden");
+                  el.style.visibility = v === "-" ? "" : v;
+                  el.removeAttribute("data-screens-hidden");
+                }
+                window.scrollTo(0, 0);
+              });
             }
             // Horizontal overflow is the most common responsive bug and is
             // invisible in a cropped screenshot, so record it.
