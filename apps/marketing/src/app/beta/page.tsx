@@ -88,6 +88,20 @@ export default async function BetaPage() {
               <p className="lead mt-6 max-w-xl text-ink-muted">
                 It works today, and it is early enough that what you say still changes it.
               </p>
+              {/* Open try-out: someone who came here for an invite doesn't need
+                  one. Say so before the form, not only below it. */}
+              {beta.openTry ? (
+                <p className="mt-6 max-w-xl text-[0.9375rem] text-ink-muted">
+                  You don&apos;t need an invite to try it.{" "}
+                  <a
+                    href="https://app.rootmail.io/signup"
+                    className="font-medium text-brass-text underline underline-offset-4"
+                  >
+                    Create your account now
+                  </a>
+                  , or ask for a beta seat below for a bigger daily sending allowance.
+                </p>
+              ) : null}
             </div>
 
             <div className="lg:pb-2">

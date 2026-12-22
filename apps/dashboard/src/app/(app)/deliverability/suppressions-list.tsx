@@ -64,7 +64,7 @@ export async function SuppressionsList({ page, q }: { page: number; q?: string }
           </p>
         ) : res.data.length === 0 ? (
           <EmptyState
-            title={q ? `Nothing suppressed matches “${q}”` : "Every address here is still mailable"}
+            title={q ? `Nothing suppressed matches “${q}”` : "Nobody is suppressed yet"}
             description={
               q
                 ? "Search matches any part of the email address."

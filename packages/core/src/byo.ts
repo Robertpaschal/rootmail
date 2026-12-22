@@ -65,7 +65,7 @@ export function decideProviderRoute(input: {
 export function byoFailureMessage(provider: string, reason: string): string {
   const name = provider === "mailgun" ? "Mailgun" : provider === "ses" ? "Amazon SES" : provider;
   const what = provider === "smtp" ? "SMTP server" : `${name} account`;
-  return `Not sent: your ${what} didn't accept this message (${reason}). Nothing was sent through Rootmail's account. Fix it in Settings → Sender → Sending account.`;
+  return `Not sent: your ${what} didn't accept this message (${reason}). Nothing was sent through Rootmail's account. Fix it in Settings → Sending → Sending account.`;
 }
 
 function domainOf(email: string): string {

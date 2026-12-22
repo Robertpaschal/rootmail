@@ -416,7 +416,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       // which is true.
       if (!org?.postalAddress?.trim()) {
         throw Errors.badRequest(
-          "Add your business postal address before sending marketing or sales email. The law requires a real physical address on commercial mail, and we won't send it without one. Set it under Settings → Organization. Transactional mail is unaffected.",
+          "Add your business postal address before sending marketing or sales email. The law requires a real physical address on commercial mail, and we won't send it without one. Set it under Settings → Sending. Transactional mail is unaffected.",
         );
       }
       rendered = {
