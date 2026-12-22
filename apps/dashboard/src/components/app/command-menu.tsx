@@ -7,6 +7,11 @@ import { ArrowRight, Plus, Search } from "lucide-react";
 
 const OPEN_EVENT = "rootmail:open-command";
 
+/** Opens the command menu from anywhere (the phone tab bar's search button). */
+export function openCommandMenu() {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
 // Each entry carries keyword synonyms so search is forgiving (Spotlight-like):
 // typing "billing", "spf", or "domain" finds the right place even if the label
 // doesn't contain the word. `value` = label + keywords; children render the label.

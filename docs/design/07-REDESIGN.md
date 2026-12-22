@@ -176,6 +176,16 @@ to the one button for the page you are on and the others slide away; scrolling
 up, reaching the top or bottom, or tapping the small pill opens it again. Only
 opacity, transform and width move, and with reduced motion it changes without
 animating.
+
+On phones the whole dashboard behaves like an app. The header is one floating
+glass row padded for the notch: the mark, the workspace, the bell and you. Each
+page opens on a large title, and once it scrolls under the header its name
+takes over the middle of the bar. Search sits in its own glass circle beside
+the tab bar, the assistant and the light/dark switch sit at the top of the More
+sheet, and every dropdown (workspace, account, client, New) rises from the
+bottom as a sheet instead. Buttons answer a touch with a small press. A web app
+manifest lets people add the dashboard to their home screen and open it full
+screen, straight to Home.
 More opens the whole menu as a sheet with the same groups as the sidebar. The
 Help & chat launcher sits above the bar and shrinks to its icon. No page was
 removed; every old address still works.

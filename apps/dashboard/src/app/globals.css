@@ -506,3 +506,96 @@
   box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 24px 60px -12px hsl(30 20% 10% / 0.4);
 }
 .dark .glass-sheet { background: hsl(30 6% 11% / 0.82); border-color: hsl(0 0% 100% / 0.12); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12), 0 24px 60px -12px hsl(0 0% 0% / 0.7); }
+
+/* ---- Phones: the dashboard as an app --------------------------------------
+   One floating glass header row, padded for the notch; the page's own large
+   title collapses into it on scroll. Menus that drop down on a desktop rise
+   from the bottom as sheets. Touches answer with a small press. */
+@media (max-width: 767px) {
+  .dashboard-topbar {
+    background: transparent;
+    padding: calc(env(safe-area-inset-top) + 8px) 10px 6px;
+  }
+  .topbar-island {
+    position: relative;
+    isolation: isolate;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 9999px;
+    border-color: hsl(0 0% 100% / 0.55);
+    background: transparent;
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.7),
+      0 8px 24px -10px hsl(30 20% 10% / 0.25);
+  }
+  /* The glass is on a layer behind the row, not the row itself, so the
+     sheets inside can still be fixed to the screen. */
+  .topbar-island::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background:
+      linear-gradient(180deg, hsl(0 0% 100% / 0.45) 0%, transparent 55%),
+      hsl(var(--card) / 0.6);
+    -webkit-backdrop-filter: blur(22px) saturate(1.8);
+    backdrop-filter: blur(22px) saturate(1.8);
+  }
+  .dark .topbar-island { border-color: hsl(0 0% 100% / 0.14); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.16), 0 10px 28px -10px hsl(0 0% 0% / 0.6); }
+  .dark .topbar-island::before { background: linear-gradient(180deg, hsl(0 0% 100% / 0.1) 0%, transparent 50%), hsl(30 6% 12% / 0.58); }
+  .topbar-brand { padding-inline: 4px; }
+  .topbar-actions { grid-column: 2; grid-row: 1; justify-content: center; }
+  .topbar-context { flex: 0 1 auto; justify-content: center; }
+  .topbar-context > div { flex: 0 1 12rem; }
+  .topbar-utilities { gap: 4px; }
+  .topbar-utilities .topbar-control, .topbar-context .topbar-control { border-color: transparent; background: hsl(var(--foreground) / 0.05); }
+  .topbar-title {
+    position: absolute; inset: 0 6.75rem 0 3.5rem; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em;
+    opacity: 0; translate: 0 8px; pointer-events: none;
+  }
+  .dashboard-topbar[data-condensed] .topbar-title { opacity: 1; translate: 0 0; }
+  .dashboard-topbar[data-condensed] .topbar-context { opacity: 0; translate: 0 -8px; pointer-events: none; }
+
+  .phone-sheet {
+    position: fixed !important;
+    inset: auto 0.5rem calc(0.5rem + env(safe-area-inset-bottom)) 0.5rem !important;
+    margin: 0 !important;
+    width: auto !important;
+    max-height: 75dvh;
+    overflow-y: auto;
+    z-index: 60 !important;
+    border-radius: 1.75rem !important;
+    padding: 0.5rem !important;
+    background: hsl(var(--card) / 0.86) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(1.7);
+    backdrop-filter: blur(28px) saturate(1.7);
+    border: 1px solid hsl(0 0% 100% / 0.5) !important;
+    box-shadow: 0 0 0 100vmax hsl(0 0% 0% / 0.38), inset 0 1px 0 hsl(0 0% 100% / 0.6), 0 24px 60px -12px hsl(0 0% 0% / 0.4) !important;
+  }
+  .dark .phone-sheet { background: hsl(30 6% 11% / 0.86) !important; border-color: hsl(0 0% 100% / 0.12) !important; }
+  .phone-sheet :is([role="menuitem"], a, button) { min-height: 3rem; border-radius: 0.875rem; }
+
+  .glass-bar-wrap[data-collapsed] .glass-search { width: 3.5rem; height: 3.5rem; }
+
+  /* Help & chat becomes a small glass button above the search button. */
+  .ui-help-trigger {
+    width: 3.25rem; min-height: 3.25rem; height: 3.25rem; padding: 0; justify-content: center;
+    color: hsl(var(--foreground)); background: hsl(var(--card) / 0.6);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+    border-color: hsl(0 0% 100% / 0.55);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 8px 24px -10px hsl(30 20% 10% / 0.3);
+  }
+  .dark .ui-help-trigger { background: hsl(30 6% 12% / 0.58); border-color: hsl(0 0% 100% / 0.14); }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .topbar-title, .topbar-context { transition: opacity 240ms ease, translate 320ms cubic-bezier(.32, .72, 0, 1); }
+  .phone-sheet { animation: phone-sheet-up 380ms cubic-bezier(.32, .72, 0, 1) both; }
+  .glass-search { transition: width 420ms cubic-bezier(.32, .72, 0, 1), height 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction); }
+}
+@keyframes phone-sheet-up { from { translate: 0 110%; } }
+@media (hover: none) {
+  html { -webkit-tap-highlight-color: transparent; }
+}
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .dashboard-content :is(button, [role="button"], a.rounded-full, a[class*="rounded-xl"]):active { scale: 0.97; }
+  .dashboard-content :is(button, [role="button"], a.rounded-full, a[class*="rounded-xl"]) { transition: scale 120ms ease; }
+}

@@ -202,6 +202,24 @@ async function shoot() {
         for (let i = 0; i < 5; i++) { await page.evaluate(() => window.scrollBy(0, -50)); await page.waitForTimeout(40); }
         await page.waitForTimeout(700);
         await page.screenshot({ path: path.join(dir, `3-reopened-${theme}.jpg`), type: "jpeg", quality: 80 });
+        // The sheets that replace dropdowns on a phone: the full menu, and the
+        // workspace switcher rising from the bottom.
+        try {
+          await page.locator(".glass-bar button", { hasText: "More" }).first().click({ timeout: 5000 });
+          await page.waitForTimeout(700);
+          await page.screenshot({ path: path.join(dir, `4-more-sheet-${theme}.jpg`), type: "jpeg", quality: 80 });
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(400);
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.waitForTimeout(500);
+          await page.locator(".topbar-workspace").first().click({ timeout: 5000 });
+          await page.waitForTimeout(700);
+          await page.screenshot({ path: path.join(dir, `5-workspace-sheet-${theme}.jpg`), type: "jpeg", quality: 80 });
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(400);
+        } catch (err) {
+          failures.push(`app/phone-tab-bar sheets ${theme}: ${err.message.split("\n")[0]}`);
+        }
         if (theme === "light") {
           // One more cycle for the video, then a tap on the small pill.
           for (let i = 0; i < 8; i++) { await page.evaluate(() => window.scrollBy(0, 70)); await page.waitForTimeout(40); }

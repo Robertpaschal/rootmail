@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 // Self-hosted (src/fonts, SIL OFL 1.1) so builds never fetch from Google.
 import localFont from "next/font/local";
 import "../fonts/fonts.css";
@@ -67,7 +67,20 @@ const mono = localFont({
 
 
 
+/** Edge to edge on phones (the header and tab bar pad for the notch and home
+ * indicator themselves), and the browser chrome tinted to the page. */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f5f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#121110" },
+  ],
+};
+
 export const metadata: Metadata = {
+  appleWebApp: { capable: true, title: "rootmail", statusBarStyle: "black-translucent" },
   title: {
     default: "rootmail dashboard",
     template: "%s · rootmail",

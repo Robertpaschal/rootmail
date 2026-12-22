@@ -22,6 +22,8 @@ import {
   Megaphone,
   Network,
   Plus,
+  Search,
+  Sparkles,
   Send,
   Settings,
   UserCog,
@@ -31,6 +33,8 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "./logo";
+import { openCommandMenu } from "./command-menu";
+import { ThemeToggle } from "./theme-toggle";
 import { useSidebar } from "./sidebar-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -156,12 +160,15 @@ function NavLink({
   isActive,
   indicatorId,
   onNavigate,
+  chevron,
 }: {
   item: NavItem;
   isActive: (h: string, e?: boolean) => boolean;
   indicatorId: string;
   /** Called on click — lets a floating sidebar dismiss itself after you pick. */
   onNavigate?: () => void;
+  /** A trailing chevron, as list rows have on a phone. */
+  chevron?: boolean;
 }) {
   const active = isActive(item.href, item.exact);
   const reduce = useReducedMotion();
@@ -192,6 +199,8 @@ function NavLink({
           {badgeText(item.badge)}
           <span className="sr-only">{item.badge > 9 ? " or more conversations" : item.badge === 1 ? " conversation" : " conversations"} waiting on your reply</span>
         </span>
+      ) : chevron ? (
+        <ChevronRight aria-hidden="true" className="relative z-10 ml-auto size-4 text-muted-foreground/70" />
       ) : null}
     </Link>
   );
@@ -401,7 +410,8 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
         data-collapsed={small ? "" : undefined}
         className="glass-bar-wrap pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
       >
-        <ul className="glass-bar pointer-events-auto flex items-center gap-0.5 p-1.5">
+        <div className="pointer-events-auto flex items-end gap-2">
+        <ul className="glass-bar flex items-center gap-0.5 p-1.5">
           {tabs.map((t) => {
             const active = activeTab?.href === t.href;
             const hidden = small && !active;
@@ -462,6 +472,17 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
             )}
           </li>
         </ul>
+        {/* Search sits on its own beside the tabs, as on iOS, and stays when
+            the tabs fold away. */}
+        <button
+          type="button"
+          onClick={openCommandMenu}
+          aria-label="Search rootmail"
+          className="glass-bar glass-tab glass-search flex size-[4.25rem] items-center justify-center rounded-full text-foreground"
+        >
+          <Search aria-hidden="true" className="size-[1.375rem]" />
+        </button>
+        </div>
       </nav>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
@@ -469,16 +490,28 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
           <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20" aria-hidden="true" />
           <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-3">
             <Dialog.Title className="text-lg font-semibold">Everything</Dialog.Title>
+            <div className="flex items-center gap-1">
+            <ThemeToggle className="glass-sheet-btn" />
             <Dialog.Close asChild>
               <button type="button" aria-label="Close menu" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-foreground/[0.06]"><X className="size-5" /></button>
             </Dialog.Close>
+            </div>
           </div>
           <Dialog.Description className="sr-only">Every page in your {workspaceName ?? "Rootmail"} workspace.</Dialog.Description>
           <nav aria-label="All dashboard pages" className="dashboard-scroll grid gap-5 overflow-y-auto px-4 pb-6 pt-1">
+            <Link
+              href="/assistant"
+              onClick={() => setOpen(false)}
+              className="glass-tab flex min-h-14 items-center gap-3 rounded-2xl bg-brass-tint px-4 text-sm font-semibold text-foreground ring-1 ring-brass-rule"
+            >
+              <span className="flex size-9 items-center justify-center rounded-xl bg-brass text-brass-ink"><Sparkles aria-hidden="true" className="size-4" /></span>
+              Ask the assistant
+              <ChevronRight aria-hidden="true" className="ml-auto size-4 text-muted-foreground" />
+            </Link>
             {groups.map((g, i) => (
               <div key={g.label ?? i} className="space-y-1">
                 {g.label ? <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{g.label}</p> : null}
-                {g.items.map((it) => <NavLink key={it.href} item={it} isActive={isActive} indicatorId="mobile-menu-active" onNavigate={() => setOpen(false)} />)}
+                {g.items.map((it) => <NavLink key={it.href} item={it} isActive={isActive} indicatorId="mobile-menu-active" onNavigate={() => setOpen(false)} chevron />)}
               </div>
             ))}
           </nav>
