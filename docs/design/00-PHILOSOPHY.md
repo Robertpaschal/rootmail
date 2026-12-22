@@ -636,3 +636,25 @@ into blocks. Do not claim the preview is an exact rendering in every mail client
 Validation scope and limitations are recorded in
 `docs/design/06-CONSOLE-UX-QA.md`. These are local changes until explicitly deployed;
 historical production-state entries elsewhere are not evidence of their release.
+
+## 13. Headline type (owner request, December 2026)
+
+The owner found Fraunces, the public headline face, hard to read and odd
+("I don't like that font and it's kind of weird"), and asked for type that is
+plainly usable and pleasant, pointing to his own site's pairing as a reference.
+This supersedes the font assignments in §10 and §12:
+
+- **Instrument Serif** (SIL OFL 1.1, self-hosted, latin and latin-ext, roman
+  and italic, one weight) sets public narrative headlines only: the
+  `.display-*` classes and `font-display`. It has one weight, so headlines sit
+  at 400 and `font-synthesis-weight: none` stops a browser faking a bold one.
+  It is narrower than Fraunces with a smaller x-height, so the display scale
+  went up a step and tracking eased to -0.012em.
+- **Manrope** carries all UI text and now **every figure**, including
+  `.display-num` and `<Metric>` values. A one-weight serif can't carry a
+  semibold tabular figure, and figures should read the same in every app.
+- **JetBrains Mono** is unchanged: ids, timestamps and recorded values.
+
+The swap lives in `packages/design/tokens.css` (`--font-display`) and each
+app's `layout.tsx` and `src/fonts/`. Nothing about navigation, page structure or
+controls changed.

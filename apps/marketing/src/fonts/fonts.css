@@ -12,22 +12,21 @@
  *    unchanged.
  */
 
-/* Fraunces vietnamese */
+/* Instrument Serif latin-ext */
 @font-face {
-  font-family: "rootmail Fraunces Subsets";
+  font-family: "rootmail Instrument Serif Subsets";
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 400;
   font-display: swap;
-  src: url("./Fraunces-vietnamese.woff2") format("woff2");
-  unicode-range: u+0102-0103,u+0110-0111,u+0128-0129,u+0168-0169,u+01a0-01a1,u+01af-01b0,u+0300-0301,u+0303-0304,u+0308-0309,u+0323,u+0329,u+1ea0-1ef9,u+20ab;
+  src: url("./InstrumentSerif-latin-ext-normal.woff2") format("woff2");
+  unicode-range: u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
 }
-/* Fraunces latin-ext */
 @font-face {
-  font-family: "rootmail Fraunces Subsets";
-  font-style: normal;
-  font-weight: 100 900;
+  font-family: "rootmail Instrument Serif Subsets";
+  font-style: italic;
+  font-weight: 400;
   font-display: swap;
-  src: url("./Fraunces-latin-ext.woff2") format("woff2");
+  src: url("./InstrumentSerif-latin-ext-italic.woff2") format("woff2");
   unicode-range: u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
 }
 /* Manrope cyrillic-ext */
@@ -165,14 +164,16 @@
   src: url("./JetBrainsMono-latin-ext.woff2") format("woff2");
   unicode-range: u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
 }
-/* Fraunces metric-adjusted fallback */
+/* Instrument Serif metric-adjusted fallback, from the font's own metrics
+   (1000 UPM, ascent 990, descent 310, lowercase width 0.384em against Times
+   New Roman's ~0.427em). */
 @font-face {
-  font-family: "rootmail Fraunces Fallback";
+  font-family: "rootmail Instrument Serif Fallback";
   src: local("Times New Roman");
-  ascent-override: 84.71%;
-  descent-override: 22.09%;
-  line-gap-override: 0.00%;
-  size-adjust: 115.45%;
+  ascent-override: 110%;
+  descent-override: 34.4%;
+  line-gap-override: 0%;
+  size-adjust: 90%;
 }
 /* Manrope metric-adjusted fallback */
 @font-face {
