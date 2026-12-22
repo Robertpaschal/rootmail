@@ -54,12 +54,21 @@ import { sesWebhookRoutes } from "./routes/webhooks-ses";
 import { stripeWebhookRoutes } from "./routes/webhooks-stripe";
 import { workspaceRoutes } from "./routes/workspaces";
 
-/** Fastify's trustProxy accepts a boolean, a hop count, or an IP/CIDR allowlist. */
-function parseTrustProxy(v: string): boolean | number | string {
+/** Fastify's trustProxy: a boolean, an IP/CIDR allowlist, or (here only) a hop count, translated below. */
+export function parseTrustProxy(v: string): boolean | string {
   if (v === "true") return true;
   if (v === "false") return false;
   const n = Number(v);
-  if (Number.isInteger(n) && n >= 0) return n;
+  if (Number.isInteger(n) && n >= 0) {
+    // Fastify 5.12 stopped honouring a bare hop count: a number now trusts NO
+    // proxy (it cannot tell a real proxy from a client claiming hops). Left as
+    // a number, every request behind nginx/ALB would carry the proxy's address,
+    // so all visitors would share one per-IP signup and rate-limit bucket.
+    // A hop count here always meant "the load balancer or reverse proxy in
+    // front of us", which sits on loopback or a private network, so trust
+    // exactly those ranges. A public client still cannot spoof X-Forwarded-For.
+    return n === 0 ? false : "loopback,linklocal,uniquelocal";
+  }
   return v; // comma-separated IP/CIDR allowlist, passed through to Fastify
 }
 
