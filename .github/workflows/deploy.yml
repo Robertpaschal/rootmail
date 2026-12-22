@@ -1,0 +1,181 @@
+name: Deploy to production
+
+# Releases one published main revision to the production host with no person
+# at a terminal. GitHub signs in to AWS with a short-lived OIDC token (no stored
+# AWS keys) as a role that can only run AWS-RunShellScript on the one host and
+# read the result. On the host, scripts/release-on-host.sh runs the guarded
+# release path: backend = api + worker through the canary, which mints and
+# revokes its own key and sends only to the SES mailbox simulator; any other
+# target is one web service through deploy-host.sh. Both keep the previous
+# image and roll back on a failed check.
+#
+# One-time setup: docs/deploy-runbook.md, "GitHub deploy workflow".
+# Repository variables: AWS_DEPLOY_ROLE_ARN, DEPLOY_INSTANCE_ID,
+#   optional AWS_REGION (default us-east-1), DEPLOY_ROOT (default /home/ubuntu/rootmail).
+# Environment: production (deployment branches: main only).
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to release
+        type: choice
+        options: [backend, marketing, developers, dashboard, admin]
+        required: true
+      sha:
+        description: Full commit on main (blank = current main)
+        type: string
+        required: false
+      open_try:
+        description: Backend only. Set OPEN_TRY in the api and worker env files before the canary
+        type: choice
+        options: [unchanged, "true", "false"]
+        default: unchanged
+      migrate:
+        description: Backend only. Run migrations first (only after reviewing them as backward compatible)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - uses: actions/github-script@v7
+        id: check
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          INPUT_TARGET: ${{ inputs.target }}
+          INPUT_OPEN_TRY: ${{ inputs.open_try }}
+          INPUT_MIGRATE: ${{ inputs.migrate }}
+        with:
+          script: |
+            const repo = context.repo;
+            if (context.ref !== 'refs/heads/main') {
+              core.setFailed('Run this workflow from main.');
+              return;
+            }
+            const target = process.env.INPUT_TARGET;
+            if (target !== 'backend' && (process.env.INPUT_OPEN_TRY !== 'unchanged' || process.env.INPUT_MIGRATE === 'true')) {
+              core.setFailed('open_try and migrate apply to the backend release only.');
+              return;
+            }
+            const { data: branch } = await github.rest.repos.getBranch({ ...repo, branch: 'main' });
+            const sha = (process.env.INPUT_SHA || '').trim() || branch.commit.sha;
+            if (!/^[0-9a-f]{40}$/.test(sha)) {
+              core.setFailed('sha must be a full 40-character commit.');
+              return;
+            }
+            const { data: cmp } = await github.rest.repos.compareCommitsWithBasehead({ ...repo, basehead: `${sha}...main` });
+            if (!['ahead', 'identical'].includes(cmp.status)) {
+              core.setFailed(`${sha} is not on main (compare status ${cmp.status}).`);
+              return;
+            }
+            const latest = async (workflow_id, event) => {
+              const { data } = await github.rest.actions.listWorkflowRuns({ ...repo, workflow_id, head_sha: sha, ...(event ? { event } : {}), per_page: 100 });
+              return data.workflow_runs.sort((a, b) => b.id - a.id)[0];
+            };
+            const ci = await latest('ci.yml', 'push');
+            if (!ci || ci.conclusion !== 'success') {
+              core.setFailed('The release revision must pass CI on main, including smoke tests.');
+              return;
+            }
+            const { data: imageRuns } = await github.rest.actions.listWorkflowRuns({ ...repo, workflow_id: 'images.yml', head_sha: sha, per_page: 100 });
+            if (!imageRuns.workflow_runs.some(r => r.conclusion === 'success')) {
+              core.setFailed('No successful image build for this revision; publish images first.');
+              return;
+            }
+            core.setOutput('sha', sha);
+            core.notice(`Releasing ${target} at ${sha}`);
+
+  deploy:
+    needs: gate
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SHA: ${{ needs.gate.outputs.sha }}
+      TARGET: ${{ inputs.target }}
+      OPEN_TRY: ${{ inputs.open_try }}
+      MIGRATE: ${{ inputs.migrate && '1' || '0' }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      INSTANCE_ID: ${{ vars.DEPLOY_INSTANCE_ID }}
+      DEPLOY_ROOT: ${{ vars.DEPLOY_ROOT || '/home/ubuntu/rootmail' }}
+      ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+    steps:
+      - name: Check configuration
+        run: |
+          [[ "$ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$ && "$INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ ]] || {
+            echo "::error::Set repository variables AWS_DEPLOY_ROLE_ARN and DEPLOY_INSTANCE_ID (docs/deploy-runbook.md)"; exit 1; }
+          [[ "$DEPLOY_ROOT" =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "::error::DEPLOY_ROOT must be a plain absolute path"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      - name: Build the host command
+        run: |
+          set -euo pipefail
+          files=(scripts/release-on-host.sh scripts/deploy-host.sh scripts/deploy-canary.sh docker-compose.prod.yml)
+          pairs=""
+          for f in "${files[@]}"; do pairs+=" $f:$(sha256sum "$f" | cut -d' ' -f1)"; done
+          open_try=""
+          [[ "$OPEN_TRY" == unchanged ]] || open_try="$OPEN_TRY"
+          # Every value below is validated (hex sha, fixed choices, hex digests,
+          # plain path) before it reaches the host script.
+          cat > bootstrap.sh <<EOF
+          set -eu
+          cd '$DEPLOY_ROOT'
+          STAGE=\$(mktemp -d /tmp/rootmail-release.XXXXXX)
+          trap 'rm -rf "\$STAGE"' EXIT
+          base='https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/$SHA'
+          for pair in$pairs; do
+            path=\${pair%%:*}; want=\${pair#*:}; name=\$(basename "\$path")
+            curl -fsSL --retry 3 "\$base/\$path" -o "\$STAGE/\$name"
+            got=\$(sha256sum "\$STAGE/\$name" | cut -d' ' -f1)
+            [ "\$got" = "\$want" ] || { echo "checksum mismatch for \$path; refusing to run it" >&2; exit 1; }
+          done
+          RELEASE_SHA='$SHA' RELEASE_TARGET='$TARGET' RELEASE_STAGE="\$STAGE" SET_OPEN_TRY='$open_try' MIGRATE='$MIGRATE' bash "\$STAGE/release-on-host.sh"
+          EOF
+          jq -n --rawfile cmd bootstrap.sh \
+            '{commands: [$cmd], executionTimeout: ["3600"]}' > params.json
+          echo "Host command (no secrets in it):"; cat bootstrap.sh
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: rootmail-deploy-${{ github.run_id }}
+
+      - name: Run the release on the host
+        run: |
+          set -euo pipefail
+          id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
+            --comment "rootmail $TARGET ${SHA:0:12} run ${GITHUB_RUN_ID}" \
+            --parameters file://params.json --timeout-seconds 600 \
+            --query Command.CommandId --output text)
+          echo "SSM command $id"
+          status=Pending
+          for _ in $(seq 1 420); do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in Pending|InProgress|Delayed) continue ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text || true
+          echo "Final status: $status"
+          [[ "$status" == Success ]] || { echo "::error::Release of $TARGET at $SHA ended $status"; exit 1; }
