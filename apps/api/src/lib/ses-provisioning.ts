@@ -282,9 +282,20 @@ export async function provisionReplyReceiptRule(
  * `created` is true only when THIS call made Amazon send a confirmation link,
  * so a caller can record when that link's 24 hours started.
  */
+/**
+ * The SES mailbox simulator. SES delivers to it from a sandboxed account
+ * without any confirmation, and AWS keeps its traffic out of our reputation, so
+ * an address there never needs (or gets) an Amazon confirmation email. The
+ * release's stranger check signs up with one (apps/api/src/cli/signup-probe.ts).
+ */
+export function isSesSimulatorAddress(email: string): boolean {
+  return email.trim().toLowerCase().endsWith("@simulator.amazonses.com");
+}
+
 export async function ensureTesterIdentity(email: string): Promise<ProvisionResult<{ status: string; created: boolean }>> {
   const client = sesv2();
   const addr = email.trim().toLowerCase();
+  if (isSesSimulatorAddress(addr)) return { ok: true, value: { status: "verified", created: false } };
 
   // Already known? Then the verification mail has been sent (or completed) and
   // asking again would send them a duplicate.
@@ -311,6 +322,7 @@ export async function ensureTesterIdentity(email: string): Promise<ProvisionResu
 
 /** Has the tester clicked the link yet? Drives when their invite may be sent. */
 export async function isTesterVerified(email: string, options: { throwOnUnavailable?: boolean } = {}): Promise<boolean> {
+  if (isSesSimulatorAddress(email)) return true;
   try {
     const got = await sesv2().send(new GetEmailIdentityCommand({ EmailIdentity: email.trim().toLowerCase() }));
     return Boolean(got.VerifiedForSendingStatus);

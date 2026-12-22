@@ -24,6 +24,15 @@ if(a.includes('src/cli/canary-key.ts')) {
   if(a.includes('revoke')) { fs.writeFileSync('revoked', a[a.length-1]); if(process.env.SCENARIO==='revoke-fails') process.exit(1); }
   process.exit(0);
 }
+if(a.includes('src/cli/signup-probe.ts')) {
+  const cmd=a[a.indexOf('src/cli/signup-probe.ts')+1];
+  fs.appendFileSync('probe-calls', cmd+'\\n');
+  if(cmd==='new-email') console.log('success+signup-probe-20261222140000-abcdef01@simulator.amazonses.com');
+  if(cmd==='verify-link') { if(process.env.SCENARIO==='open-no-mail') { console.log('status queued'); process.exit(1); } console.log('status delivered'); console.log('link /verify-email?token=tok_abc123'); }
+  if(cmd==='sandbox') console.log('workspace ws_sandbox1');
+  if(cmd==='delete') fs.writeFileSync('probe-deleted', a[a.length-1]);
+  process.exit(0);
+}
 if(a[0]==='compose') {
   const op=a.find(x=>['config','ps','up','run','down'].includes(x));
   if(op==='ps') console.log('cid-'+svc);
@@ -52,7 +61,18 @@ fs.appendFileSync('curl-calls', JSON.stringify(a)+'\\n');
 const out = a[a.indexOf('-o')+1], method = a[a.indexOf('-X')+1], url = a[a.length-1];
 const canary = url.includes(':4100/'), S = process.env.SCENARIO;
 let code = 200, body = {};
-if(url.endsWith('/v1/beta/status')) body = { closed: true, seats_total: 8, seats_left: 8, accepting: true };
+const data = a.includes('--data') ? a[a.indexOf('--data')+1] : '';
+const sent = data.startsWith('@') ? fs.readFileSync(data.slice(1),'utf8') : data;
+const open = (S||'').startsWith('open');
+if(url.endsWith('/v1/beta/status')) body = { closed: true, open_try: open, seats_total: 8, seats_left: 8, accepting: true };
+else if(open && url.endsWith('/v1/auth/signup') && sent.includes('signup-probe')) { fs.writeFileSync('signup-body', sent); code = 201; body = { user: { email_verified: false }, session_token: 'rms_SECRET_session_value' }; }
+else if(open && url.includes('/verify-email?token=')) { fs.writeFileSync(out, '<h3>Confirm your email</h3>'); process.stdout.write('200'); process.exit(0); }
+else if(open && url.endsWith('/v1/auth/verify-email')) body = { verified: true };
+else if(open && url.endsWith('/v1/auth/me')) body = { user: { email_verified: true } };
+else if(open && url.endsWith('/onboarding')) { fs.writeFileSync(out, '<li>Send your first email</li>'); process.stdout.write(S==='open-dashboard-down'?'500 ':'200 '); process.exit(0); }
+else if(open && (url.endsWith('/messages') || url.endsWith('/compose')) && !url.includes('/v1/')) { fs.writeFileSync(out, '<main>Mail</main>'); process.stdout.write('307 https://app.rootmail.io/onboarding'); process.exit(0); }
+else if(open && method==='DELETE' && url.endsWith('/v1/account')) { if(S==='open-delete-fails') { code = 500; body = { error: { message: 'boom' } }; } else body = { object: 'account', deleted: true }; }
+else if(open && url.endsWith('/v1/auth/login')) code = 401;
 else if(url.endsWith('/health')) body = { status: S==='canary-unhealthy'&&canary ? 'degraded' : 'ok', service: 'rootmail-api' };
 else if(url.includes('/v1/messages?limit=1')) { code = fs.existsSync('revoked') && S!=='key-still-live' ? 401 : 200; }
 else if(url.endsWith('/v1/auth/signup') && (a[a.indexOf('--data')+1]||'').includes('not-an-address')) { code = 422; body = { error: { message: 'Request validation failed' } }; }
@@ -80,7 +100,7 @@ function run(scenario, to = 'admin@rootmail.io', withKey = true, extraEnv = {}) 
     env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, SCENARIO: scenario, TAG: sha, CANARY_TO: to, CANARY_API_KEY: withKey ? key : '', CANARY_EVENT_WAIT: '3', ...extraEnv },
   });
   const read = (f) => existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : '';
-  const res = { ...r, dir, revoked: read('revoked'), docker: read('calls'), curl: read('curl-calls'), api: read('state-api') || 'old', worker: read('state-worker') || 'old', canary: existsSync(join(dir, 'canary')) };
+  const res = { ...r, dir, revoked: read('revoked'), probe: read('probe-calls'), probeDeleted: read('probe-deleted'), signupBody: read('signup-body'), docker: read('calls'), curl: read('curl-calls'), api: read('state-api') || 'old', worker: read('state-worker') || 'old', canary: existsSync(join(dir, 'canary')) };
   for (const l of ['.deploy-canary.lock', '.deploy-api.lock', '.deploy-worker.lock']) assert.equal(existsSync(join(dir, l)), false, l);
   rmSync(dir, { recursive: true, force: true });
   return res;
@@ -248,3 +268,48 @@ test('mint: a failed mint stops before the canary starts, prod untouched', () =>
   assert.match(r.stderr, /Could not mint the canary key/);
   assert.equal(r.revoked, '');
 });
+
+// The stranger check: only in mint mode, only while signup is open.
+const session = 'rms_SECRET_session_value';
+
+test('mint + open signup: stranger check signs up, follows the email link, opens the dashboard, sends, deletes', () => {
+  const r = run('open', SIM, false, { CANARY_KEY: 'mint' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.api, 'new'); assert.equal(r.worker, 'new');
+  assert.match(r.stderr, /stranger check: signed up with no invite code/);
+  assert.match(r.stderr, /verification email delivered and its link confirmed the address/);
+  assert.match(r.stderr, /the dashboard opens for the new account \(lands on onboarding\)/);
+  assert.match(r.stderr, /first send msg_1 delivered/);
+  assert.match(r.stderr, /stranger check passed/);
+  assert.doesNotMatch(r.signupBody, /invite_code/, 'no invite code');
+  assert.match(r.signupBody, /"email":"success\+signup-probe-\d{14}-[0-9a-f]{8}@simulator\.amazonses\.com"/);
+  const calls = curlCalls(r);
+  const del = calls.find((c) => c.includes('DELETE') && c.at(-1).endsWith('/v1/account'));
+  assert.ok(del, 'account deleted through the API');
+  assert.equal(r.probeDeleted, '', 'no clean-up needed when the API deleted it');
+  assert.ok(calls.some((c) => c.at(-1) === 'https://app.rootmail.io/verify-email?token=tok_abc123'), 'opens the email link on the dashboard');
+  const pw = (r.signupBody.match(/"password":"([^"]+)"/) || [])[1];
+  assert.ok(pw && pw.length >= 30);
+  for (const out of [r.stdout, r.stderr, r.docker, r.curl]) {
+    assert.equal(out.includes(pw), false, 'password never shown or on a command line');
+    assert.equal(out.includes(session), false, 'session token never shown or on a command line');
+  }
+});
+
+test('mint + signup closed: stranger check skipped, nothing created', () => {
+  const r = run('healthy', SIM, false, { CANARY_KEY: 'mint' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /stranger check skipped: signup needs an invite code/);
+  assert.equal(r.probe, '');
+});
+
+for (const scenario of ['open-no-mail', 'open-dashboard-down', 'open-delete-fails']) {
+  test(`mint + ${scenario}: release stops before the swap and the probe account is removed`, () => {
+    const r = run(scenario, SIM, false, { CANARY_KEY: 'mint' });
+    assert.equal(r.status, 1);
+    assert.equal(r.api, 'old'); assert.equal(r.worker, 'old'); assert.equal(r.canary, false);
+    assert.equal(r.probeDeleted, 'success+signup-probe-20261222140000-abcdef01@simulator.amazonses.com');
+    assert.equal(r.revoked, 'key_minted1');
+    assert.doesNotMatch(r.stderr, /URGENT/);
+  });
+}
