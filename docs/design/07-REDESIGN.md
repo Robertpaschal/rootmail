@@ -81,6 +81,52 @@ plum band and no tagline line over the hero.
 
 No branding, artwork, wording or assets from these sites are copied.
 
+## 4a. Lessons studied, December 2026 (second pass)
+
+Taken from looking at each site page by page at 1440px, and from what the best
+product sites have in common. Each lesson is written as the rule we follow, not
+as a copy of the source.
+
+**From Wispr Flow**
+
+- *Show the transformation, not the feature.* Its hero turns rambling speech
+  into clean text in front of you. Ours turns provider jargon ("250 OK",
+  "5.1.1 bounce") into plain sentences: messy in, clear out.
+- *Contrast at display size.* "45 wpm" against "220 wpm" says the whole
+  pitch in two numbers. When we compare, we compare one thing, big.
+- *Full-bleed colour sheets with big rounded ends* break the page into
+  chapters; the cream ground between them is rest. One or two per page.
+- *A bento of tiny working demos* ("built around how you work"): each tile
+  is a control you can touch plus one caption, never a paragraph.
+- *Split FAQ:* questions in a column, the answer beside them, so reading one
+  doesn't push the rest away.
+
+**From T3 Code**
+
+- *Sentences that contain things.* Names, machines and models sit inside the
+  sentence as chips with icons; the sentence is the interface.
+- *Staggered two-line headlines* (the second line indented) give a big
+  heading rhythm without a second typeface.
+- *Scroll tells a story:* one action propagates step by step down the page.
+- *Dim most of a long quote and light the key phrases* so a skim still lands.
+
+**From heypascal.me**
+
+- *The name, signed big, at the end*, with one small colour accent.
+- *Every card has a job:* a label, a claim, and somewhere to go.
+- *Small, real interactive examples inside cards* (try it here) beat
+  screenshots of the product.
+
+**From the best product sites generally**
+
+- Every section answers one question a visitor actually has, and lets them
+  touch the answer. A section that can't be touched or acted on earns its
+  place only if it's short.
+- The page gets denser in proof as it goes down: try it, see it work, see
+  the price for you, see the details.
+- Speed is a design feature: no section may cost a phone more than a few
+  tens of milliseconds of main-thread time.
+
 ## 5. Direction
 
 A warm, light, very legible product that people understand by pressing it.
