@@ -40,7 +40,11 @@ export function authOgImage(title: string, accent: string) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 11, background: BRASS, display: "flex" }} />
+          <div style={{ width: 44, height: 44, borderRadius: 12, background: BRASS, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="30" height="30" viewBox="0 0 24 24">
+              <path fill={GROUND} fillRule="evenodd" clipRule="evenodd" d="M6.3 4.5H17.7A2.8 2.8 0 0 1 20.5 7.3V16.7A2.8 2.8 0 0 1 17.7 19.5H6.3A2.8 2.8 0 0 1 3.5 16.7V7.3A2.8 2.8 0 0 1 6.3 4.5ZM4.9 6 12 11.9 19.1 6 19.1 4.5 4.9 4.5Z" />
+            </svg>
+          </div>
           <div style={{ fontSize: 30, letterSpacing: -0.6, fontWeight: 600 }}>rootmail</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
