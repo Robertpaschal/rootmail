@@ -745,7 +745,7 @@
 .auth-wordmark {
   margin: 0 -0.04em -0.2em;
   text-align: center;
-  font-size: clamp(5rem, 21vw, 12rem);
+  font-size: min(21vw, 12rem);
   font-weight: 650;
   line-height: 0.8;
   letter-spacing: -0.06em;
@@ -755,6 +755,7 @@
   -webkit-background-clip: text;
   background-clip: text;
 }
+.auth-wordmark { white-space: nowrap; overflow: hidden; }
 @media (min-width: 1024px) {
-  .auth-wordmark { font-size: clamp(6rem, 13vw, 12rem); }
+  .auth-wordmark { font-size: min(9.5vw, 12rem); }
 }

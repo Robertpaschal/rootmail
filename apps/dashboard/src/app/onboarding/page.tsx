@@ -47,17 +47,17 @@ export default async function OnboardingPage() {
   if (failed || alreadyDone) redirect(SIGNED_IN_HOME);
 
   return (
-    <div className="auth-ground relative isolate min-h-screen overflow-hidden">
+    <div className="auth-ground relative isolate flex min-h-screen flex-col overflow-hidden">
       <Aurora colors={["41 90% 60%", "16 95% 76%", "150 40% 62%"]} alpha={0.3} size="70%" />
       <header className="flex h-16 items-center px-5 pt-[env(safe-area-inset-top)] sm:px-8">
         <Logo className="text-lg" />
       </header>
-      <main className="mx-auto max-w-5xl px-3 pb-10 sm:px-4">
+      <main className="mx-auto w-full max-w-5xl px-3 pb-10 sm:px-4">
         <div className="rounded-[2rem] bg-card px-4 py-6 shadow-e3 sm:px-8 sm:py-8 md:rounded-[2.5rem] md:px-10 md:py-10">
           <OnboardingWizard orgName={orgName} userName={userName} sendNote={sendNote} byoAvailable={byoAvailable} />
         </div>
       </main>
-      <p aria-hidden="true" className="auth-wordmark">rootmail</p>
+      <p aria-hidden="true" className="auth-wordmark mt-auto">rootmail</p>
     </div>
   );
 }

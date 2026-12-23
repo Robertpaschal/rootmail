@@ -36,7 +36,7 @@ export function EmptyState({
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-28 right-24 -z-10 size-80 rounded-full bg-[radial-gradient(closest-side,hsl(var(--lilac)),transparent)]"
       />
-      <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="grid items-center gap-8 xl:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0">
           <Line
             stations={[
@@ -54,7 +54,7 @@ export function EmptyState({
         </div>
 
         {/* The shape of what will land here. Decoration only. */}
-        <div aria-hidden="true" className="relative hidden h-40 md:block">
+        <div aria-hidden="true" className="relative hidden h-36 w-full max-w-sm sm:block xl:h-40 xl:max-w-none">
           {[
             { top: "0.5rem", rot: "-4deg", o: 0.55 },
             { top: "3.25rem", rot: "2deg", o: 0.8 },
