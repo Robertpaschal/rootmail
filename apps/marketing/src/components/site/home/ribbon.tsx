@@ -49,7 +49,13 @@ export function Ribbon() {
     const paths = Array.from(el.querySelectorAll<SVGTextPathElement>("textPath[data-range]"));
     let frame = 0;
     let visible = false;
+    let last = 0;
     const tick = (now: number) => {
+      if (now - last < 32) {
+        frame = visible ? requestAnimationFrame(tick) : 0;
+        return;
+      }
+      last = now;
       const y = window.scrollY;
       for (const tp of paths) {
         const range = Number(tp.dataset.range);
@@ -58,14 +64,29 @@ export function Ribbon() {
       }
       frame = visible ? requestAnimationFrame(tick) : 0;
     };
+    // The loop starts once the page has settled (the first touch, scroll or
+    // key, or a few idle seconds after load), so it never competes with the
+    // first paint and hydration on a slow phone. Until then the words rest
+    // where they were drawn.
+    let ready = false;
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible && !frame) frame = requestAnimationFrame(tick);
+      if (ready && visible && !frame) frame = requestAnimationFrame(tick);
     });
     io.observe(el);
+    const start = () => {
+      if (ready) return;
+      ready = true;
+      if (visible && !frame) frame = requestAnimationFrame(tick);
+    };
+    const events = ["pointerdown", "scroll", "keydown", "wheel", "touchstart"] as const;
+    events.forEach((e) => window.addEventListener(e, start, { once: true, passive: true }));
+    const idle = window.setTimeout(start, 4500);
     return () => {
       io.disconnect();
       cancelAnimationFrame(frame);
+      window.clearTimeout(idle);
+      events.forEach((e) => window.removeEventListener(e, start));
     };
   }, [show]);
 
