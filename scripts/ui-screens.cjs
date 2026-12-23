@@ -264,7 +264,7 @@ async function shoot() {
     fs.mkdirSync(dir, { recursive: true });
     for (const v of [{ name: "phone", width: 390, height: 844, mobile: true }, { name: "desktop", width: 1440, height: 900, mobile: false }]) {
       for (const theme of THEMES) {
-        const record = theme === "dark" ? { dir, size: { width: v.width, height: v.height } } : undefined;
+        const record = { dir, size: { width: v.width, height: v.height } };
         const context = await browser.newContext({
           viewport: { width: v.width, height: v.height }, deviceScaleFactor: 1, isMobile: v.mobile, hasTouch: v.mobile,
           colorScheme: theme, reducedMotion: "no-preference", recordVideo: record,
@@ -281,8 +281,10 @@ async function shoot() {
           let y = 0, shot = 1, nextShot = v.height * 0.9;
           while (y < total) {
             y += step;
-            await page.evaluate((yy) => window.scrollTo(0, yy), y);
-            await page.waitForTimeout(16);
+            // "instant": the site sets smooth scrolling on <html>, and a smooth
+            // scrollTo restarted every frame never catches up with the script.
+            await page.evaluate((yy) => window.scrollTo({ top: yy, behavior: "instant" }), y);
+            await page.waitForTimeout(24);
             if (y >= nextShot && theme === "light") {
               await page.waitForTimeout(250);
               await page.screenshot({ path: path.join(dir, `${v.name}-${theme}-${String(shot).padStart(2, "0")}.jpg`), type: "jpeg", quality: 72 });
@@ -312,7 +314,7 @@ async function shoot() {
         const video = page.video();
         await context.close();
         if (video) {
-          try { fs.renameSync(await video.path(), path.join(dir, `${v.name}.webm`)); } catch {}
+          try { fs.renameSync(await video.path(), path.join(dir, `${v.name}-${theme}.webm`)); } catch {}
         }
       }
     }
