@@ -31,7 +31,7 @@ export default function DocsHome() {
       <header data-ground="brass" className="head-sheet">
         <p className="text-[13px] font-medium text-ink-muted">Documentation</p>
         <h1 className="display-l mt-4 max-w-2xl text-balance">
-          Everything the dashboard does, <em className="font-display italic">in code.</em>
+          Everything the dashboard does, <em>in code.</em>
         </h1>
         <p className="lead mt-4 max-w-xl text-ink-muted">
           {pages} pages and {endpoints} endpoints, each with a sample you can paste. Start with a key and one send,
@@ -68,7 +68,7 @@ export default function DocsHome() {
         {rest.map((section, i) => {
           // A six-column bento: wide, narrow, then a full row, repeating, so
           // sections with more pages get more room and the rhythm changes.
-          const span = ["lg:col-span-4", "lg:col-span-2", "lg:col-span-3", "lg:col-span-3", "lg:col-span-2", "lg:col-span-4"][i % 6];
+          const span = ["lg:col-span-4", "lg:col-span-2", "lg:col-span-3", "lg:col-span-3", "lg:col-span-4", "lg:col-span-2"][i % 6];
           const wide = span.endsWith("4") || span.endsWith("3");
           return (
             <section
