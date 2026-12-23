@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/app/auth-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +9,14 @@ import { SignupForm } from "./signup-form";
 // Render per-request so OAuth provider buttons reflect runtime env (the OAuth
 // creds are injected at runtime, not baked at build) — otherwise they'd be
 // statically empty.
+export const metadata: Metadata = {
+  title: "Create your account",
+  description: "Start sending from your own address with rootmail. 3,000 sends a month free.",
+  alternates: { canonical: "/signup" },
+  robots: { index: true, follow: true },
+  openGraph: { title: "Create your account · rootmail", description: "Start sending from your own address with rootmail. 3,000 sends a month free.", url: "/signup" },
+};
+
 export const dynamic = "force-dynamic";
 
 export default async function SignupPage({

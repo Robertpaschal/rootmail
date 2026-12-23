@@ -151,7 +151,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
                 <div className="grid place-items-center gap-3 p-12 text-center">
                   <Loader2 className="size-6 animate-spin text-brass-text" />
                   <p className="text-sm font-medium">Confirming your payment…</p>
-                  <p className="text-xs text-muted-foreground">Applying {label} — just a moment.</p>
+                  <p className="text-xs text-muted-foreground">Applying {label}.</p>
                 </div>
               ) : phase === "done" ? (
                 <motion.div

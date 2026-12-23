@@ -754,7 +754,7 @@ export function AssistantLauncher() {
         type="button"
         onClick={() => { if (unread) setPane("support"); setOpen(true); }}
         className={cn("ui-help-trigger fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full border border-brass-rule bg-primary px-4 sm:px-5 md:bottom-5 md:right-5 text-sm font-semibold text-primary-foreground shadow-e2 hover:brightness-110", open && "invisible")}
-        aria-label="Get help — AI assistant or the support team"
+        aria-label="Get help from the assistant or the support team"
         aria-expanded={open}
       >
         <MessagesSquare className="size-4" /> <span className="max-sm:sr-only">Help & chat</span>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SIGNED_IN_HOME } from "@/lib/home";
+import { Aurora } from "@rootmail/design";
 import { Logo } from "@/components/app/logo";
 import { api } from "@/lib/rootmail";
 import { getSessionToken } from "@/lib/session";
@@ -46,13 +47,17 @@ export default async function OnboardingPage() {
   if (failed || alreadyDone) redirect(SIGNED_IN_HOME);
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="flex h-16 items-center px-6">
-        <Logo />
+    <div className="auth-ground relative isolate min-h-screen overflow-hidden">
+      <Aurora colors={["41 90% 60%", "16 95% 76%", "150 40% 62%"]} alpha={0.3} size="70%" />
+      <header className="flex h-16 items-center px-5 pt-[env(safe-area-inset-top)] sm:px-8">
+        <Logo className="text-lg" />
       </header>
-      <main className="mx-auto max-w-5xl px-4 pb-16">
-        <OnboardingWizard orgName={orgName} userName={userName} sendNote={sendNote} byoAvailable={byoAvailable} />
+      <main className="mx-auto max-w-5xl px-3 pb-10 sm:px-4">
+        <div className="rounded-[2rem] bg-card px-4 py-6 shadow-e3 sm:px-8 sm:py-8 md:rounded-[2.5rem] md:px-10 md:py-10">
+          <OnboardingWizard orgName={orgName} userName={userName} sendNote={sendNote} byoAvailable={byoAvailable} />
+        </div>
       </main>
+      <p aria-hidden="true" className="auth-wordmark">rootmail</p>
     </div>
   );
 }

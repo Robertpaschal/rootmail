@@ -66,9 +66,9 @@ export const STARTERS: Starter[] = [
     doc: doc(
       header("Your Company"),
       h(1, "Welcome, {{name}}"),
-      p("Thanks for joining {{product}} — we're so glad you're here. Let's get you set up in a couple of minutes."),
+      p("Thanks for joining {{product}}. We're so glad you're here. Let's get you set up in a couple of minutes."),
       btn("Get started", "{{action_url}}"),
-      p("Questions? Just reply to this email — a real person will read it."),
+      p("Questions? Reply to this email and a real person will read it."),
       footer({ text: "You're receiving this because you signed up for {{product}}." }),
     ),
   },
@@ -81,7 +81,7 @@ export const STARTERS: Starter[] = [
     subject: "Reset your {{product}} password",
     doc: doc(
       h(1, "Reset your password"),
-      p("We got a request to reset the password for your account. Choose a new one below — this link expires in 30 minutes."),
+      p("We got a request to reset the password for your account. Choose a new one below. This link expires in 30 minutes."),
       btn("Reset password", "{{reset_url}}"),
       p("Didn't request this? You can safely ignore this email and your password won't change."),
       footer({ text: "For your security, this link can only be used once." }),
@@ -133,7 +133,7 @@ export const STARTERS: Starter[] = [
       h(1, "{{headline}}"),
       p("Hi {{name}}, here's what's new this month."),
       h(2, "A section title"),
-      p("Share an update, a story, or a tip your readers will love. Keep it short and skimmable — one idea per section."),
+      p("Share an update, a story, or a tip your readers will love. Keep it short and skimmable, one idea per section."),
       btn("Read more", "{{article_url}}"),
       hr(),
       h(2, "One more thing"),
@@ -159,7 +159,7 @@ export const STARTERS: Starter[] = [
       h(1, "Introducing {{feature}}"),
       p("We've been working on something we think you'll love. Here's the short version."),
       embed("Watch the 60-second tour", "{{video_url}}"),
-      p("It's live today for everyone on {{product}} — no setup required."),
+      p("It's live today for everyone on {{product}}, with no setup required."),
       btn("Take a look", "{{learn_url}}"),
       footer({ text: "You're on the list because you use {{product}}." }),
     ),
@@ -170,13 +170,13 @@ export const STARTERS: Starter[] = [
     title: "Promotion",
     wing: "marketing",
     blurb: "Drive a limited-time offer with urgency and a bold CTA.",
-    subject: "{{discount}} off everything — code {{promo_code}}",
+    subject: "{{discount}} off everything with code {{promo_code}}",
     doc: doc(
       header("Your Company"),
-      h(1, "{{discount}} off — this week only"),
+      h(1, "{{discount}} off, this week only"),
       p("Our biggest sale of the season is here. Use code {{promo_code}} at checkout for {{discount}} off your order."),
       btn("Shop the sale", "{{shop_url}}"),
-      p("Hurry — the offer ends {{end_date}}."),
+      p("The offer ends {{end_date}}."),
       footer({ social: [{ platform: "instagram", url: "{{instagram_url}}" }] }),
     ),
   },
@@ -193,7 +193,7 @@ export const BASIC_LAYOUTS: BasicLayout[] = [
   {
     id: "blank-framed",
     title: "Header & footer",
-    blurb: "A branded shell — logo on top, footer below, your content between.",
+    blurb: "A branded shell: logo on top, footer below, your content between.",
     doc: doc(
       header("Your brand"),
       h(1, "A clear headline"),
@@ -222,7 +222,7 @@ export const BASIC_LAYOUTS: BasicLayout[] = [
   {
     id: "two-sections",
     title: "Two sections",
-    blurb: "Two stacked stories with a divider — the bones of a newsletter.",
+    blurb: "Two stacked stories with a divider, the bones of a newsletter.",
     doc: doc(
       header("Your brand"),
       h(1, "{{headline}}"),
@@ -237,7 +237,7 @@ export const BASIC_LAYOUTS: BasicLayout[] = [
   {
     id: "plain",
     title: "Plain text",
-    blurb: "Just words — the personal, high-deliverability look.",
-    doc: doc(h(2, "Hi {{name}},"), p("A simple, personal note. Sometimes the most effective email looks like it came from a person, not a design team."), p("— Your name")),
+    blurb: "Words only, the personal look that lands in the inbox.",
+    doc: doc(h(2, "Hi {{name}},"), p("A simple, personal note. Sometimes the most effective email looks like it came from a person, not a design team."), p("Your name")),
   },
 ];

@@ -254,7 +254,7 @@ function ImportPeople({ lists }: { lists: { id: string; name: string }[] }) {
         <div className="grid gap-1.5">
           <Label htmlFor="dest">Put them in an audience?</Label>
           <Select id="dest" value={dest} onChange={(e) => setDest(e.target.value)} className="w-56">
-            <option value="">No, just add them</option>
+            <option value="">No, add them as they are</option>
             {lists.map((l) => (
               <option key={l.id} value={l.id}>{l.name}</option>
             ))}

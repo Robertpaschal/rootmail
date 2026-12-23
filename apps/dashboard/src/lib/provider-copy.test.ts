@@ -7,14 +7,14 @@ describe("operatorReason", () => {
     const raw =
       "Email address is not verified. The following identities failed the check in region US-EAST-1: ada@example.com";
     const out = operatorReason(raw);
-    assert.equal(out, "Sending stopped — that from address is not a sending identity.");
+    assert.equal(out, "Sending stopped: that from address is not a sending identity.");
     assert.ok(out && !/US-EAST-1/i.test(out));
     assert.ok(out && !/ada@example.com/.test(out));
   });
 
   it("hides configuration-set names", () => {
     const out = operatorReason("Configuration set <rootmail> does not exist.");
-    assert.equal(out, "Sending stopped — this workspace is not ready to send yet.");
+    assert.equal(out, "Sending stopped: this workspace is not ready to send yet.");
     assert.ok(!/Configuration set/i.test(out ?? ""));
   });
 

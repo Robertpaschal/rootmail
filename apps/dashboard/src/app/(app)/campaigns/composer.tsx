@@ -56,7 +56,7 @@ function Step({
       <div className="flex items-center gap-2.5">
         <span className="grid size-6 shrink-0 place-items-center rounded-full border border-rule text-xs font-bold text-ink-muted">{n}</span>
         <h2 className="text-sm font-semibold">{title}</h2>
-        {hint ? <span className="hidden text-xs text-muted-foreground sm:inline">— {hint}</span> : null}
+        {hint ? <span className="hidden text-xs text-muted-foreground sm:inline">{hint}</span> : null}
       </div>
       {children}
     </section>

@@ -168,7 +168,7 @@ export function ReputationPanel({
             <span>
               {reason}
               {changedAt ? (
-                <span className="opacity-80"> — {relativeTime(changedAt)}</span>
+                <span className="opacity-80"> · {relativeTime(changedAt)}</span>
               ) : null}
             </span>
           </div>

@@ -718,7 +718,7 @@ function BlocksPalette({ editor, onInserted, onAiSubject }: { editor: Editor; on
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/15 text-brass-text"><Sparkles className="size-4" /></span>
             <span className="min-w-0">
               <span className="block text-sm font-medium leading-tight">Ask AI to write it</span>
-              <span className="block text-[12.5px] text-muted-foreground">Describe it — get a full draft</span>
+              <span className="block text-[12.5px] text-muted-foreground">Describe it and get a full draft</span>
             </span>
           </button>
         )}

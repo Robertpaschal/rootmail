@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/app/auth-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,6 +7,14 @@ import { LoginForm } from "./login-form";
 
 // Render per-request so OAuth buttons reflect runtime env (creds injected at
 // runtime, not baked at build).
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to your rootmail workspace and see what happened to every email you sent.",
+  alternates: { canonical: "/login" },
+  robots: { index: true, follow: true },
+  openGraph: { title: "Sign in · rootmail", description: "Sign in to your rootmail workspace and see what happened to every email you sent.", url: "/login" },
+};
+
 export const dynamic = "force-dynamic";
 
 /**

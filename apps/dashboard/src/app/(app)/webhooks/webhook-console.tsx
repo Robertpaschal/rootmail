@@ -96,7 +96,7 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
             ))}
           </div>
           <Link href="/docs/webhooks" className="inline-flex items-center gap-1 text-sm text-brass-text hover:underline">
-            The full webhooks reference — payloads + signature verification <ArrowRight className="size-3.5" />
+            The webhooks reference: payloads and signature checks <ArrowRight className="size-3.5" />
           </Link>
         </div>
       ) : null}

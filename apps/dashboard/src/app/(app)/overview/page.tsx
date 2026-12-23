@@ -13,10 +13,12 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import { Fact, Metric } from "@rootmail/design";
+import { Aurora, Fact, Metric } from "@rootmail/design";
 import { ChangeFeed } from "@/components/app/change-feed";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
 import { Greeting } from "@/components/app/greeting";
+import { HeadSheet } from "@/components/app/head-sheet";
+import { PageKicker } from "@/components/app/page-kicker";
 import { Reveal } from "@/components/app/motion";
 import { MessageFlow } from "@/components/app/message-flow";
 import { OnboardingChecklist } from "@/components/app/onboarding-checklist";
@@ -191,16 +193,20 @@ export default async function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">
+      <HeadSheet
+        className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between"
+        light={<Aurora colors={["41 90% 60%", "16 95% 78%", "150 40% 62%"]} alpha={0.28} size="70%" />}
+      >
+        <div className="relative min-w-0">
+          <PageKicker />
+          <h1 className="text-[2.125rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.75rem]">
             <Greeting name={firstName} />
           </h1>
           {/* "This period" is not a window, and the card below it said 30
               days while the billing meters below THAT were a calendar month —
               three periods and one undefined word. A number without a window is
               not a number. */}
-          <p className="mt-2 text-base text-muted-foreground">
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground md:text-[1.0625rem]">
             <Fact>{fmt(analytics?.funnel.sent ?? messages.length)}</Fact> messages left{" "}
             {workspace?.name ?? "your workspace"} in the last <Fact>30 days</Fact>.{" "}
             {problems > 0 ? (
@@ -212,10 +218,10 @@ export default async function OverviewPage() {
             )}
           </p>
         </div>
-        <Link href="/assistant" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+        <Link href="/assistant" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "relative min-h-11 bg-card shadow-e1")}>
           <Sparkles className="size-4" /> Ask the assistant
         </Link>
-      </div>
+      </HeadSheet>
 
       <Suspense fallback={null}>
         <OnboardingChecklist />
@@ -241,7 +247,7 @@ export default async function OverviewPage() {
           made them look like two unrelated readings you have to reconcile. */}
       <Reveal delay={0.03}>
         <section className="rounded-2xl border bg-card p-5 shadow-e1 sm:p-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink/20 pb-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
             <h2 className="text-lg font-semibold">Sending overview <span className="text-sm font-normal text-muted-foreground">· 30 days</span></h2>
             <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <Link
@@ -466,7 +472,7 @@ export default async function OverviewPage() {
       {/* Recent activity + the workspace (the product you're in) with its billing. */}
       <Reveal delay={0.16} className="grid gap-6 lg:grid-cols-3">
         <section className="min-w-0 rounded-2xl border bg-card p-5 shadow-e1 lg:col-span-2">
-          <div className="flex items-baseline justify-between gap-2 border-b border-ink/20 pb-2">
+          <div className="flex items-baseline justify-between gap-2 pb-1">
             <h2 className="text-base font-semibold">Latest messages</h2>
             <Link href="/messages" className="text-sm text-brass-text hover:underline">
               View all <ArrowRight className="inline size-3.5" />
@@ -567,7 +573,7 @@ export default async function OverviewPage() {
               </p>
             ) : null}
 
-            <div className="space-y-1 border-t pt-2">
+            <div className="space-y-1 pt-1">
               <SnapshotRow icon={Users} label="Audiences" value={lists.length} href="/contacts?tab=audiences" />
               <SnapshotRow icon={FileText} label="Templates" value={templates.length} href="/templates" />
               <SnapshotRow

@@ -175,7 +175,7 @@ export function PeekBackdrop() {
       onMouseEnter={() => closePeek()}
       onClick={() => closePeek(true)}
       aria-hidden
-      className="fixed inset-0 z-30 hidden bg-background/60 duration-200 animate-in fade-in motion-reduce:animate-none md:block"
+      className="fixed inset-0 z-30 hidden bg-background/60 duration-interaction animate-in fade-in motion-reduce:animate-none md:block"
     />
   ) : null;
 }

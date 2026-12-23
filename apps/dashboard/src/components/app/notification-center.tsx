@@ -88,7 +88,7 @@ export function NotificationCenter({ initial }: { initial: NotificationsSnapshot
       }
     }}>
       <Dialog.Trigger asChild>
-        <button type="button" className="topbar-control topbar-icon relative" aria-label={hasIndicator ? "Notifications — new items or attention needed" : "Notifications"} title="Notifications">
+        <button type="button" className="topbar-control topbar-icon relative" aria-label={hasIndicator ? "Notifications: new items or attention needed" : "Notifications"} title="Notifications">
           <Bell className="size-[18px]" />
           {hasIndicator ? <span aria-hidden="true" className="absolute right-2.5 top-2 size-2 rounded-full bg-brass ring-2 ring-card" /> : null}
         </button>

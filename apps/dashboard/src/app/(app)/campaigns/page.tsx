@@ -29,7 +29,7 @@ const BEATS = [
   {
     icon: Users,
     title: "Pick your audience",
-    body: "Everyone on a list, or just the contacts with a tag like “vip” or “trial”.",
+    body: "Everyone on a list, or only the contacts with a tag like “vip” or “trial”.",
   },
   {
     icon: Split,

@@ -405,7 +405,7 @@ export function ContactCrm({
               <Sparkles className="size-4 shrink-0 text-brass-text" />
               <span className="min-w-0">
                 Looks like <span className="font-medium">{STAGE_META[suggestion.to].label}</span>
-                <span className="text-muted-foreground"> — {suggestion.reason}.</span>
+                <span className="text-muted-foreground">: {suggestion.reason}.</span>
               </span>
               <Button size="sm" className="ml-auto h-7" disabled={pending || suggestBusy} onClick={() => setStageTo(suggestion.to)}>
                 {suggestBusy ? <Loader2 className="size-3.5 animate-spin" /> : null} Move to {STAGE_META[suggestion.to].label}

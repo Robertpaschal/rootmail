@@ -119,7 +119,7 @@ async function PeopleSection() {
             <div className="px-6 pb-6">
               <EmptyState
                 icon={<Users className="size-6" />}
-                title="It's just you so far"
+                title="You run this workspace alone so far"
                 description="Invite teammates to send, manage content or handle billing."
               />
             </div>

@@ -624,3 +624,137 @@
     box-shadow: 1px 0 0 hsl(var(--rule));
   }
 }
+
+/* ─── PAGE HEAD SHEETS ──────────────────────────────────────────────────
+   Every page opens on a rounded sheet in its menu group's own ground, the
+   way each homepage section takes its own colour (tokens.css "colour from
+   section to section"). Grounds restate the surface tokens so cards,
+   wells, pills and rules on the sheet keep standing off it in both modes.
+   The light is painted gradients: no filter, no blur, no animation, so a
+   phone composites nothing extra while it scrolls. */
+.head-sheet {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 2rem;
+  padding: 1.5rem 1.25rem 1.5rem;
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(60% 90% at 100% 0%, hsl(var(--sheet-glow) / var(--sheet-glow-a, 0.35)), transparent 70%),
+    radial-gradient(40% 70% at 0% 100%, hsl(var(--sheet-glow-2, var(--sheet-glow)) / 0.16), transparent 70%);
+  color: hsl(var(--foreground));
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.5);
+}
+.head-sheet::after {
+  /* the dotted page ambience, fading out toward the title */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(hsl(var(--ink) / 0.1) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(105deg, transparent 35%, #000 100%);
+  mask-image: linear-gradient(105deg, transparent 35%, #000 100%);
+  pointer-events: none;
+}
+.dark .head-sheet { box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.06); }
+@media (min-width: 768px) {
+  .head-sheet { border-radius: 2.5rem; padding: 2.25rem 2.5rem; }
+}
+
+.head-sheet[data-ground="brass"] {
+  --background: 42 88% 91%; --card: 44 100% 98%; --paper-raised: 44 100% 98%; --well: 42 70% 85%; --rule: 40 50% 80%;
+  --muted: 42 70% 86%; --secondary: 42 70% 86%; --accent: 42 70% 84%;
+  --ink-muted: 30 24% 30%; --muted-foreground: var(--ink-muted);
+  --sheet-glow: 36 95% 62%; --sheet-glow-2: 16 95% 75%;
+}
+.dark .head-sheet[data-ground="brass"] {
+  --background: 34 32% 11%; --card: 34 22% 16%; --paper-raised: 34 22% 16%; --well: 34 40% 7%; --rule: 34 18% 22%;
+  --muted: 34 20% 18%; --secondary: 34 20% 18%; --accent: 34 20% 20%;
+  --ink-muted: 38 16% 70%;
+  --sheet-glow: 41 90% 58%; --sheet-glow-a: 0.22; --sheet-glow-2: 150 40% 60%;
+}
+.head-sheet[data-ground="blush"] {
+  --background: 22 90% 94%; --card: 30 100% 99%; --paper-raised: 30 100% 99%; --well: 20 70% 89%; --rule: 20 46% 84%;
+  --muted: 20 70% 90%; --secondary: 20 70% 90%; --accent: 20 70% 88%;
+  --sheet-glow: 16 95% 78%; --sheet-glow-2: 41 88% 70%;
+}
+.dark .head-sheet[data-ground="blush"] {
+  --background: 345 30% 12%; --card: 345 22% 17%; --paper-raised: 345 22% 17%; --well: 345 40% 7%; --rule: 345 16% 24%;
+  --muted: 345 18% 19%; --secondary: 345 18% 19%; --accent: 345 18% 21%;
+  --sheet-glow: 16 80% 60%; --sheet-glow-a: 0.18; --sheet-glow-2: 41 90% 58%;
+}
+.head-sheet[data-ground="sky"] {
+  --background: 210 70% 94%; --card: 210 100% 99%; --paper-raised: 210 100% 99%; --well: 212 56% 89%; --rule: 212 40% 84%;
+  --muted: 212 56% 90%; --secondary: 212 56% 90%; --accent: 212 56% 88%;
+  --sheet-glow: 192 70% 74%; --sheet-glow-2: 262 88% 87%;
+}
+.dark .head-sheet[data-ground="sky"] {
+  --background: 216 36% 11%; --card: 216 26% 16%; --paper-raised: 216 26% 16%; --well: 218 44% 7%; --rule: 216 20% 23%;
+  --muted: 216 22% 18%; --secondary: 216 22% 18%; --accent: 216 22% 20%;
+  --sheet-glow: 192 70% 60%; --sheet-glow-a: 0.16; --sheet-glow-2: 262 70% 70%;
+}
+.head-sheet[data-ground="sage"] {
+  --background: 140 26% 92%; --card: 120 40% 99%; --paper-raised: 120 40% 99%; --well: 140 20% 86%; --rule: 140 16% 82%;
+  --muted: 140 20% 88%; --secondary: 140 20% 88%; --accent: 140 20% 86%;
+  --sheet-glow: 150 40% 70%; --sheet-glow-2: 44 96% 72%;
+}
+.dark .head-sheet[data-ground="sage"] {
+  --background: 160 18% 10%; --card: 160 12% 15%; --paper-raised: 160 12% 15%; --well: 160 24% 6%; --rule: 160 10% 22%;
+  --muted: 160 10% 17%; --secondary: 160 10% 17%; --accent: 160 10% 19%;
+  --sheet-glow: 150 40% 60%; --sheet-glow-a: 0.16; --sheet-glow-2: 41 90% 58%;
+}
+.head-sheet[data-ground="linen"] {
+  --background: 38 26% 92%; --card: 0 0% 100%; --paper-raised: 0 0% 100%; --well: 38 22% 88%; --rule: 36 14% 84%;
+  --muted: 38 20% 88%; --secondary: 38 20% 88%; --accent: 38 20% 86%;
+  --sheet-glow: 44 96% 72%; --sheet-glow-a: 0.28; --sheet-glow-2: 192 70% 82%;
+}
+.dark .head-sheet[data-ground="linen"] {
+  --background: 30 6% 11%; --card: 30 6% 16%; --paper-raised: 30 6% 16%; --well: 30 6% 6%; --rule: 30 5% 21%;
+  --muted: 30 6% 18%; --secondary: 30 6% 18%; --accent: 30 6% 20%;
+  --sheet-glow: 41 90% 58%; --sheet-glow-a: 0.12; --sheet-glow-2: 192 50% 50%;
+}
+.head-sheet[data-ground="lavender"] {
+  --background: 250 60% 95%; --card: 250 100% 99%; --paper-raised: 250 100% 99%; --well: 250 40% 90%; --rule: 250 30% 86%;
+  --muted: 250 40% 91%; --secondary: 250 40% 91%; --accent: 250 40% 89%;
+  --sheet-glow: 262 88% 84%; --sheet-glow-2: 192 70% 82%;
+}
+.dark .head-sheet[data-ground="lavender"] {
+  --background: 238 34% 11%; --card: 236 24% 16%; --paper-raised: 236 24% 16%; --well: 240 40% 6%; --rule: 236 18% 23%;
+  --muted: 236 20% 18%; --secondary: 236 20% 18%; --accent: 236 20% 20%;
+  --sheet-glow: 262 70% 66%; --sheet-glow-a: 0.18; --sheet-glow-2: 41 90% 58%;
+}
+
+/* ─── SIGNED-OUT PAGES ──────────────────────────────────────────────────
+   Sign in, sign up and the rest open like the homepage: a colour ground
+   with drifting light, the form on a raised card, and the wordmark the
+   sites end on. */
+.auth-ground {
+  --background: 30 70% 95%;
+  background-color: hsl(var(--background));
+  background-image: radial-gradient(70% 60% at 20% 0%, hsl(41 90% 70% / 0.35), transparent 70%);
+}
+.dark .auth-ground {
+  --background: 30 8% 7.5%;
+  background-image: radial-gradient(70% 60% at 20% 0%, hsl(41 90% 58% / 0.12), transparent 70%);
+}
+.auth-slot > .rounded-2xl {
+  border-radius: 1.75rem;
+  box-shadow: var(--elev-3);
+}
+.auth-wordmark {
+  margin: 0 -0.04em -0.2em;
+  text-align: center;
+  font-size: clamp(5rem, 21vw, 12rem);
+  font-weight: 650;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+  user-select: none;
+  color: transparent;
+  background: linear-gradient(180deg, hsl(var(--ink) / 0.1), hsl(var(--ink) / 0.02) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+@media (min-width: 1024px) {
+  .auth-wordmark { font-size: clamp(6rem, 13vw, 12rem); }
+}

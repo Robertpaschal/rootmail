@@ -115,7 +115,7 @@ export function emptyDoc(): DocNode {
       { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Welcome, {{name}}" }] },
       {
         type: "paragraph",
-        content: [{ type: "text", text: "Thanks for joining {{product}} — we're glad you're here." }],
+        content: [{ type: "text", text: "Thanks for joining {{product}}. We're glad you're here." }],
       },
     ],
   };
