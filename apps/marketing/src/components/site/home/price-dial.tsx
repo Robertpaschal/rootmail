@@ -44,7 +44,7 @@ export function PriceDial({
   const total = sendCost + contactCost;
 
   return (
-    <div className="mx-auto mt-12 grid max-w-4xl gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+    <div className="mx-auto mt-12 grid max-w-4xl grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] [&>*]:min-w-0">
       <div className="rounded-3xl bg-card p-6 shadow-e2 md:p-8">
         <Slider
           icon={<Receipt className="h-5 w-5" aria-hidden />}

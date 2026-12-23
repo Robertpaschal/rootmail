@@ -68,7 +68,7 @@ export interface PublicPricing {
    * making a promise we are not currently keeping — to prospects, and to our
    * email provider, who reads this page too.
    */
-  beta?: { active: boolean; daily_send_cap: number };
+  beta?: { active: boolean; daily_send_cap: number; open_try?: boolean; open_try_daily_send_cap?: number };
 }
 
 // Baked snapshot of the live model (packages/core constants) — the offline

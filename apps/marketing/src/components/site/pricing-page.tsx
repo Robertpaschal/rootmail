@@ -22,6 +22,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PublicPricing } from "@/lib/pricing";
 import { Reveal } from "./motion";
+import { BetaCapLine } from "./beta-cap";
 import { CtaButton } from "./cta-button";
 import { BlocksCalculator, ContactPricer } from "./pricing-calculators";
 
@@ -145,13 +146,7 @@ export function PricingMeters({ pricing }: { pricing: PublicPricing }) {
             enforced from, so the page cannot drift from the gate. */}
         {pricing.beta?.active ? (
           <div className="mt-8 max-w-3xl border-l-2 border-acted pl-4">
-            <p className="text-sm font-medium">
-              rootmail is in closed beta. Every account is capped at{" "}
-              <span className="font-mono" data-fact>
-                {pricing.beta.daily_send_cap}
-              </span>{" "}
-              sends a day for now
-            </p>
+            <BetaCapLine beta={pricing.beta} className="text-sm font-medium" />
           </div>
         ) : null}
 

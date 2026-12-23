@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { getPublicPricing } from "@/lib/pricing";
 import { PriceDial } from "./price-dial";
+import { BetaCapLine } from "../beta-cap";
 import { CtaButton } from "../cta-button";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -66,15 +67,7 @@ export async function PriceTeaser() {
         <li className="inline-flex items-center px-1 py-1.5 text-sm text-ink-muted">on every plan, the free one too</li>
       </ul>
 
-      {pricing.beta?.active ? (
-        <p className="mx-auto mt-6 max-w-xl text-center text-sm text-ink-muted">
-          During the closed beta every account can send up to{" "}
-          <span className="font-mono text-foreground" data-fact>
-            {pricing.beta.daily_send_cap}
-          </span>{" "}
-          emails a day.
-        </p>
-      ) : null}
+      <BetaCapLine beta={pricing.beta} className="mx-auto mt-6 max-w-xl text-center text-sm text-ink-muted" />
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <CtaButton label="Start free" size="lg" arrow />
