@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Navbar } from "@/components/site/navbar";
 import { HomeHero } from "@/components/site/home/home-hero";
 import { EveryEmail } from "@/components/site/home/every-email";
@@ -38,22 +39,24 @@ export default function HomePage() {
     <>
       <Navbar />
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
-        {/* No Suspense boundaries here: with the async pricing section in the
-            shell, React streamed every bounded section AFTER it and moved them
-            into place with a script, so the first paint showed pricing at the
-            top and the page then jumped (CLS 0.995, 23 Dec). In order, as plain
-            markup, the first paint is the hero. */}
+        {/* The hero is plain markup so it is always the first paint. Every
+            section after it is its own Suspense boundary, so React hydrates
+            the page in small pieces and yields between them on a slow phone.
+            React streams a large boundary after the shell and moves it into
+            place with a script; below the hero that happens off screen, so
+            nothing visible moves (23 Dec: with the hero bounded too, the
+            first paint showed pricing at the top, CLS 0.995). */}
         <HomeHero />
-        <EveryEmail />
-        <TwoTuesdays />
-        <HandsOn />
-        <WhoCards />
-        <ProofBand />
+        <Suspense><EveryEmail /></Suspense>
+        <Suspense><TwoTuesdays /></Suspense>
+        <Suspense><HandsOn /></Suspense>
+        <Suspense><WhoCards /></Suspense>
+        <Suspense><ProofBand /></Suspense>
         {/* Not wrapped: it is async (it reads the live prices), and a boundary
             around it would stream it in late and push the footer down. */}
         <PriceTeaser />
-        <Faq />
-        <Cta />
+        <Suspense><Faq /></Suspense>
+        <Suspense><Cta /></Suspense>
       </main>
       <Footer />
     </>
