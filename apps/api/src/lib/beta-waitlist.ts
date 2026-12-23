@@ -1,8 +1,10 @@
 import { and, count, eq, gt, isNull, like, or, sql } from "drizzle-orm";
-import { env, newId } from "@rootmail/core";
+import { env, newId, TEST_RECIPIENT_DOMAIN } from "@rootmail/core";
 import {
   type BetaInviteAutomation,
   betaInvites,
+  organizations,
+  staffUsers,
   users,
   contacts,
   db,
@@ -170,6 +172,71 @@ const UNCLAIMED_SEAT_DAYS = 7;
  * The code stays in the table — the roster keeps its history — it just stops
  * occupying a chair nobody sat in.
  */
+/**
+ * Addresses that are ours or a test fixture, never a tester: the SES mailbox
+ * simulator, our own test-recipient domain, and anything on our own domain.
+ * A code minted for one of these (a test of the /beta form, a staff dry run)
+ * must not take a seat that a stranger could have had.
+ */
+const NON_TESTER_DOMAINS = ["simulator.amazonses.com", TEST_RECIPIENT_DOMAIN, "rootmail.io", "rootmail.dev"];
+
+/** The address a code was minted for, from its `auto: <email>` label. */
+const inviteEmail = sql`lower(trim(substring(${betaInvites.label} from 7)))`;
+
+/** True when the code went to one of us or to a test address. */
+const mintedForNonTester = or(
+  ...NON_TESTER_DOMAINS.flatMap((d) => [
+    sql`${inviteEmail} like ${"%@" + d}`,
+    sql`${inviteEmail} like ${"%." + d}`,
+  ]),
+  sql`exists (select 1 from ${staffUsers} where lower(${staffUsers.email}) = ${inviteEmail})`,
+)!;
+
+/**
+ * True when a real customer account holds the code: an organization that
+ * signed up with it still exists and is not our own. A code redeemed by an
+ * account that was later deleted (a probe, a test signup) gives its seat back.
+ */
+const heldByCustomer = sql`exists (
+  select 1 from ${organizations}
+  where ${organizations.betaInviteId} = ${betaInvites.id}
+    and ${organizations.isInternal} = false
+)`;
+
+/**
+ * Why an automatic code does or does not occupy a seat right now. One place,
+ * so the public count and the staff readout can never disagree.
+ */
+export const seatReason = sql<string>`case
+  when ${betaInvites.revokedAt} is not null then 'revoked'
+  when ${mintedForNonTester} then 'test_or_internal_address'
+  when ${betaInvites.usedCount} > 0 and ${heldByCustomer} then 'held_by_tester'
+  when ${betaInvites.usedCount} > 0 then 'redeemed_by_deleted_or_internal_account'
+  when ${betaInvites.expiresAt} > now() then 'held_waiting_to_be_claimed'
+  else 'expired_unclaimed'
+end`;
+
+const SEAT_HOLDING = ["held_by_tester", "held_waiting_to_be_claimed"];
+
+/**
+ * How many automatic seats remain.
+ *
+ * A seat is held by a code a real tester REDEEMED and still holds (their
+ * organization exists and is not our own), or by one recently minted for a
+ * real address and still live. It is deliberately NOT held forever by a
+ * minted code, because plenty of them will never be used: a tester has to
+ * click an AWS verification email before we can even reach them, and some
+ * fraction simply won't. Counting those against capacity would shrink an
+ * 8-seat beta to five real testers with nothing on screen explaining where
+ * the other three went. So an unredeemed code expires after a week and its
+ * seat returns to the pool.
+ *
+ * Our own accounts and test fixtures never hold a seat: a code minted for a
+ * simulator, test or rootmail address, for a staff member's address, or
+ * redeemed by our internal organization or by an account since deleted. The
+ * codes stay in the table, so the roster keeps its history; they just stop
+ * occupying a chair nobody sat in.
+ */
 export async function autoAdmitRemaining(): Promise<{ limit: number; used: number; left: number }> {
   const limit = env.BETA_AUTO_ADMIT_LIMIT;
   const [used] = await db
@@ -178,17 +245,28 @@ export async function autoAdmitRemaining(): Promise<{ limit: number; used: numbe
     .where(
       and(
         like(betaInvites.label, "auto:%"),
-        isNull(betaInvites.revokedAt),
-        or(
-          // Claimed: a real tester is in that seat.
-          sql`${betaInvites.usedCount} > 0`,
-          // Or still within its window — held, not yet lost.
-          gt(betaInvites.expiresAt, new Date()),
-        ),
+        sql`(${seatReason}) in (${sql.join(SEAT_HOLDING.map((r) => sql`${r}`), sql`, `)})`,
       ),
     );
   const u = used?.n ?? 0;
   return { limit, used: u, left: Math.max(0, limit - u) };
+}
+
+/**
+ * Every automatic code with the reason it does or does not hold a seat, for
+ * the staff readout (cli/beta-seats.ts). Addresses are masked to their domain.
+ */
+export async function autoSeatRoster(): Promise<{ id: string; domain: string; reason: string; createdAt: Date }[]> {
+  const rows = await db
+    .select({ id: betaInvites.id, email: inviteEmail, reason: seatReason, createdAt: betaInvites.createdAt })
+    .from(betaInvites)
+    .where(like(betaInvites.label, "auto:%"));
+  return rows.map((r) => ({
+    id: r.id,
+    domain: String(r.email ?? "").split("@")[1] ?? "unknown",
+    reason: r.reason,
+    createdAt: r.createdAt,
+  }));
 }
 
 /**
