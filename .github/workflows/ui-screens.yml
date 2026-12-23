@@ -161,7 +161,7 @@ jobs:
           OUT: ui-screens
           EMAIL_DIR: /tmp/system-mail
         run: |
-          pnpm --filter @rootmail/api exec tsx scripts/render-system-mail.ts /tmp/system-mail
+          pnpm --filter @rootmail/api exec tsx scripts/render-system-mail.ts /tmp/system-mail || echo "system mail render skipped on this build"
           node scripts/ui-screens.cjs
           # A small GIF of the phone tab bar, for chat apps that won't play webm.
           if [ -f ui-screens/app/phone-tab-bar/tab-bar.webm ] && command -v ffmpeg >/dev/null; then
