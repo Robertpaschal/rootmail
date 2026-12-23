@@ -508,7 +508,7 @@ time,
    ground is a MODIFIER on an existing one, so every token the base ground
    restates (cards, wells, rules, the state colours) still holds:
 
-     ground-ink + ground-moss   a deep green sheet (the proof band)
+     ground-ink + ground-teal   a deep sea-teal sheet (the proof band)
      ground-ink + ground-dusk   a deep blue-violet night (the footer)
      ground-linen + ground-blush a warm peach (the demos)
      ground-linen + ground-sky   a cool pale blue (pricing)
@@ -518,23 +518,23 @@ time,
 /* The class is doubled on purpose: it lifts a modifier above the base
    ground it sits on, whichever stylesheet or layer declares that one. */
 
-  .ground-moss.ground-moss {
-    --background: 156 42% 15%;
-    --card: 156 34% 20%;
-    --paper-raised: 156 34% 20%;
-    --plum-raised: 156 34% 20%;
-    --well: 158 46% 10%;
-    --muted: 156 26% 22%;
-    --secondary: 156 26% 22%;
-    --accent: 156 26% 24%;
-    --rule: 156 20% 28%;
-    --ink-muted: 140 16% 76%;
+  .ground-teal.ground-teal {
+    --background: 190 50% 15%;
+    --card: 190 40% 20%;
+    --paper-raised: 190 40% 20%;
+    --plum-raised: 190 40% 20%;
+    --well: 192 54% 10%;
+    --muted: 190 30% 22%;
+    --secondary: 190 30% 22%;
+    --accent: 190 30% 24%;
+    --rule: 190 24% 28%;
+    --ink-muted: 186 18% 78%;
   }
-  .dark .ground-moss.ground-moss {
-    --background: 158 44% 10%;
-    --card: 156 34% 15%;
-    --paper-raised: 156 34% 15%;
-    --well: 160 50% 6%;
+  .dark .ground-teal.ground-teal {
+    --background: 192 52% 10%;
+    --card: 190 40% 15%;
+    --paper-raised: 190 40% 15%;
+    --well: 194 58% 6%;
   }
   .ground-dusk.ground-dusk {
     --background: 236 40% 14%;

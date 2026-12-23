@@ -11,13 +11,13 @@ const v = (o: Record<string, string | number>) => o as CSSProperties;
  */
 export function ProofBand() {
   return (
-    <section className="cv-auto slab ground-ink ground-moss relative isolate mt-3 overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]">
-      <Aurora colors={["150 70% 45%", "var(--brass)", "190 70% 45%"]} alpha={0.3} size="70%" />
+    <section className="cv-auto slab ground-ink ground-teal relative isolate mt-3 overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]">
+      <Aurora colors={["186 70% 45%", "var(--brass)", "210 70% 55%"]} alpha={0.3} size="70%" />
       <div className="container grid grid-cols-[minmax(0,1fr)] gap-12 py-16 md:py-24 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center lg:gap-16">
         {/* The three marks land one after another as the quote arrives. */}
         <ScrollFx as="blockquote" mode="enter" className="min-w-0 text-[clamp(1.6rem,3vw,2.6rem)] font-semibold leading-[1.3] tracking-[-0.025em]">
           If the provider told us, we say{" "}
-          <span style={v({ "--t": 0.35 })} className="sfx-step inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-[hsl(150_62%_62%)] px-2.5 py-0.5 align-middle text-[0.7em] text-[hsl(156_60%_10%)]">
+          <span style={v({ "--t": 0.35 })} className="sfx-step inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-[hsl(186_70%_72%)] px-2.5 py-0.5 align-middle text-[0.7em] text-[hsl(192_60%_10%)]">
             <Check className="size-[0.9em]" aria-hidden="true" /> confirmed
           </span>
           . If we&apos;re guessing, we say{" "}

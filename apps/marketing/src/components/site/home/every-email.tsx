@@ -77,7 +77,7 @@ export function EveryEmail() {
   const c = CHIPS[k];
   return (
     <section className="cv-auto relative isolate overflow-hidden py-16 md:py-28">
-      <div aria-hidden="true" className="pointer-events-none absolute right-[-10rem] top-10 -z-10 size-[30rem] rounded-full bg-[radial-gradient(closest-side,hsl(150_40%_60%/0.14),transparent)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute right-[-10rem] top-10 -z-10 size-[30rem] rounded-full bg-[radial-gradient(closest-side,hsl(14_90%_64%/0.16),transparent)]" />
       <div className="container grid items-center gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-16">
         <p className="text-[clamp(1.75rem,3.6vw,3.25rem)] font-semibold leading-[1.25] tracking-[-0.03em] text-balance">
           Send

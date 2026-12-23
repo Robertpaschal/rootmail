@@ -131,7 +131,7 @@ function Slider({
         </span>
         <span className="text-right">
           <span className="display-num block text-2xl leading-none tabular-nums">{value}</span>
-          <span className={`mt-1 block text-xs ${free ? "text-witnessed" : "text-ink-muted"}`}>{free ? "free" : "paid"}</span>
+          <span className={`mt-1 block text-xs ${free ? "font-semibold text-foreground" : "text-ink-muted"}`}>{free ? "free" : "paid"}</span>
         </span>
       </span>
       <input

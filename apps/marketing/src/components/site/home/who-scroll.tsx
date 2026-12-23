@@ -105,9 +105,9 @@ const SCENES: Scene[] = [
     who: "Agencies",
     line: "Run every client from one login, and hand an account back cleanly.",
     Icon: Users,
-    bg: "bg-[hsl(96_30%_86%)]",
-    fg: "text-[hsl(100_25%_12%)]",
-    sub: "text-[hsl(100_25%_12%/0.75)]",
+    bg: "bg-[hsl(262_72%_86%)]",
+    fg: "text-[hsl(262_40%_14%)]",
+    sub: "text-[hsl(262_40%_14%/0.78)]",
     card: "bg-[hsl(40_33%_98%)] text-[hsl(30_10%_10%)]",
     // Made-up client marks: plain monograms, no real companies.
     props: [

@@ -77,7 +77,7 @@ function Unsubscribe() {
               <span
                 className={cn(
                   "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors",
-                  stopped ? "bg-stopped-tint text-stopped" : "bg-witnessed-tint text-witnessed",
+                  stopped ? "bg-stopped-tint text-stopped" : "bg-foreground/[0.07] text-foreground",
                 )}
               >
                 {stopped ? "Stopped" : "Arrives"}
@@ -118,7 +118,7 @@ function BadList() {
         {others.map((o) => (
           <li key={o.name} className="rounded-xl bg-card px-3 py-2.5 shadow-e1">
             <div className="flex items-center gap-3">
-              <span className="size-2 shrink-0 rounded-full bg-witnessed" aria-hidden="true" />
+              <span className="size-2 shrink-0 rounded-full bg-foreground/30" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate font-medium">{o.name}</span>
               <span className="shrink-0 font-mono text-xs text-ink-muted">{o.rate} bounced</span>
             </div>
@@ -137,7 +137,7 @@ function BadList() {
             <span
               className={cn(
                 "size-2 shrink-0 rounded-full",
-                s.tone === "ok" ? "bg-witnessed" : s.tone === "warn" ? "bg-acted" : "bg-stopped",
+                s.tone === "ok" ? "bg-foreground/30" : s.tone === "warn" ? "bg-acted" : "bg-stopped",
               )}
               aria-hidden="true"
             />
@@ -233,7 +233,7 @@ export function HandsOn() {
         </Tile>
         <Tile
           className="md:col-span-2"
-          tone="152 58% 79%"
+          tone="192 70% 82%"
           title="One bad list can't sink the rest"
           body="Each customer is measured on their own. We warn, slow, then stop only them."
         >

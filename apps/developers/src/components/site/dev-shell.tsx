@@ -142,7 +142,7 @@ export function DevFooter() {
       {/* The same last sheet as rootmail.io: night blue with light moving
           through it, no rules, and the wordmark rising out of the bottom. */}
       <footer className="ground-ink ground-dusk relative isolate overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]">
-        <Aurora colors={["var(--brass)", "262 70% 62%", "174 60% 46%"]} alpha={0.42} size="70%" />
+        <Aurora colors={["var(--brass)", "262 70% 62%", "205 75% 55%"]} alpha={0.42} size="70%" />
         <div className="container relative flex flex-col gap-8 pb-4 pt-14 md:flex-row md:items-end md:justify-between md:pt-20">
           <p className="display-m max-w-[18ch] text-balance">
             One call to send. <em>Everything after it, on your webhook.</em>

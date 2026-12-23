@@ -22,7 +22,7 @@ export function HomeHero() {
     // continuous top, no strip, no boxed panel, no edge.
     <section className="relative isolate -mx-3 -mt-16 overflow-x-clip px-3 pb-16 pt-28 sm:-mx-5 sm:px-5 sm:pt-36 md:pb-24">
       {/* Depth: light drifting by itself, and a soft dotted field. */}
-      <Aurora colors={["var(--brass)", "14 90% 64%", "170 55% 50%"]} alpha={0.26} size="80%" className="[mask-image:linear-gradient(black_55%,transparent)]" />
+      <Aurora colors={["var(--brass)", "14 90% 64%", "262 70% 66%"]} alpha={0.26} size="80%" className="[mask-image:linear-gradient(black_55%,transparent)]" />
       <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_50%_at_50%_25%,black,transparent)]" />
       <ScrollFx mode="exit" className="relative">
         <FloatingTiles />
@@ -64,7 +64,7 @@ const PHONE_TILES = [
   { Icon: ReceiptText, cls: "left-[3%] top-[-0.5rem] -rotate-12 bg-brass text-brass-ink", dy: "-9rem" },
   { Icon: CornerDownLeft, cls: "right-[4%] top-[1rem] rotate-12 bg-foreground text-background", dy: "-13rem" },
   { Icon: Megaphone, cls: "left-[6%] bottom-[2.5rem] rotate-6 bg-card text-foreground", dy: "-5rem" },
-  { Icon: ShieldCheck, cls: "right-[7%] bottom-[4.5rem] -rotate-6 bg-witnessed-tint text-witnessed", dy: "-7rem" },
+  { Icon: ShieldCheck, cls: "right-[7%] bottom-[4.5rem] -rotate-6 bg-[hsl(262_88%_88%)] text-[hsl(262_40%_24%)]", dy: "-7rem" },
 ];
 
 function PhoneTiles() {

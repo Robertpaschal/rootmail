@@ -143,7 +143,7 @@ export function TrySend() {
         <section aria-label="Write an email" className="rounded-[1.5rem] bg-paper p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-semibold">Send an email</p>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted"><span className="size-1.5 rounded-full bg-witnessed motion-safe:animate-pulse" />Live preview</span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted"><span className="size-1.5 rounded-full bg-brass motion-safe:animate-pulse" />Live preview</span>
           </div>
 
           <div role="tablist" aria-label="Kind of email" className="mt-4 flex flex-wrap gap-2">
@@ -213,7 +213,7 @@ export function TrySend() {
           {/* The recipient's phone, small. */}
           <Tilt className="mx-auto w-full max-w-[19rem] rounded-[2.25rem]" max={10}>
           <div className="rounded-[2.25rem] bg-[hsl(30_8%_9%)] p-2 shadow-e3 ring-1 ring-white/10">
-            <div className="relative overflow-hidden rounded-[1.75rem] bg-[linear-gradient(165deg,hsl(44_92%_84%),hsl(32_70%_74%)_55%,hsl(150_24%_66%))] px-3 pb-4 pt-3 text-[hsl(30_10%_12%)]">
+            <div className="relative overflow-hidden rounded-[1.75rem] bg-[linear-gradient(165deg,hsl(44_92%_84%),hsl(32_70%_74%)_55%,hsl(16_70%_76%))] px-3 pb-4 pt-3 text-[hsl(30_10%_12%)]">
               <div className="flex items-center justify-between px-2 text-[11px] font-semibold opacity-80">
                 <span>{k.steps[0].at.slice(0, 5)}</span>
                 <span className="h-4 w-16 rounded-full bg-[hsl(30_8%_9%)]" aria-hidden="true" />

@@ -106,7 +106,7 @@ export function TwoTuesdays() {
                     <span
                       className={
                         r.kind === "confirmed"
-                          ? "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-witnessed-tint text-witnessed ring-4 ring-card"
+                          ? "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-brass text-brass-ink ring-4 ring-card"
                           : "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-brass-tint text-brass-text ring-4 ring-card"
                       }
                     >
