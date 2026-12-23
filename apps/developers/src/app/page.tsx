@@ -150,7 +150,7 @@ export default function DevelopersHome() {
             which is the headline read left to right. */}
         <section className="relative isolate container py-14 md:py-20">
           <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(70%_70%_at_30%_20%,black,transparent)]" />
-          <Aurora colors={["var(--brass)", "174 60% 46%", "262 70% 62%"]} alpha={0.24} size="70%" className="[mask-image:linear-gradient(black_50%,transparent)]" />
+          <Aurora colors={["var(--brass)", "262 70% 62%", "14 90% 64%"]} alpha={0.24} size="70%" className="[mask-image:linear-gradient(black_50%,transparent)]" />
           <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
             <h1 className="display-xl text-balance">One call to send. <em>One honest word back.</em></h1>
             <div className="lg:pb-1">
@@ -251,8 +251,8 @@ export default function DevelopersHome() {
         {/* ── D5 · one line, no lead ──────────────────────────────────────
             The only `display-l` on the page below the hero. It is the section
             that fails on purpose, and it earns the size. */}
-        <section id="proof" className="slab ground-ink ground-moss settle relative isolate overflow-clip">
-          <Aurora colors={["150 70% 45%", "var(--brass)", "190 70% 45%"]} alpha={0.28} />
+        <section id="proof" className="slab ground-ink ground-teal settle relative isolate overflow-clip">
+          <Aurora colors={["186 70% 45%", "var(--brass)", "210 70% 55%"]} alpha={0.28} />
           <div className="container py-14 md:py-24">
             <h2 className="display-l max-w-2xl text-balance">Sign it, verify it, <em>then break it.</em></h2>
             <div className="mt-10">

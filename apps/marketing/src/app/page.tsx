@@ -39,10 +39,14 @@ export default function HomePage() {
     <>
       <Navbar />
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
-        {/* Each section is its own Suspense boundary. Nothing here suspends;
-            the boundaries let React hydrate the page in small pieces and yield
-            between them, instead of one long task on a slow phone. */}
-        <Suspense><HomeHero /></Suspense>
+        {/* The hero is plain markup so it is always the first paint. Every
+            section after it is its own Suspense boundary, so React hydrates
+            the page in small pieces and yields between them on a slow phone.
+            React streams a large boundary after the shell and moves it into
+            place with a script; below the hero that happens off screen, so
+            nothing visible moves (23 Dec: with the hero bounded too, the
+            first paint showed pricing at the top, CLS 0.995). */}
+        <HomeHero />
         <Suspense><EveryEmail /></Suspense>
         <Suspense><TwoTuesdays /></Suspense>
         <Suspense><HandsOn /></Suspense>

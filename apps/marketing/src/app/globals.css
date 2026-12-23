@@ -2342,3 +2342,41 @@
   opacity: var(--s);
   transform: translate3d(0, calc((1 - var(--s)) * 18px), 0);
 }
+
+/* The statement lights up word by word as it scrolls up the screen, and its
+   chips pop in on their turn (every-email.tsx). Dim, never hidden: the whole
+   sentence is readable before it is lit. */
+[data-live] .sfx-word {
+  --s: clamp(0, calc((var(--p) - var(--t)) * 12), 1);
+  opacity: var(--s);
+  display: inline-block;
+  white-space: pre;
+  transform: translate3d(0, calc((1 - var(--s)) * 0.35em), 0);
+}
+[data-live] .sfx-pop {
+  --s: clamp(0, calc((var(--p) - var(--t)) * 12), 1);
+  opacity: calc(0.25 + var(--s) * 0.75);
+  transform: translate3d(0, calc((1 - var(--s)) * 0.3em), 0) scale(calc(0.8 + var(--s) * 0.2));
+}
+
+/* Two Tuesdays, with depth: the rootmail card starts tipped back and lies
+   flat as Tuesday begins, its glow growing with every event; each event
+   swings up into place on its top edge, and once the next one lands it
+   steps back a little so the newest is always the brightest. */
+[data-live] .tt-card {
+  --e: clamp(0, calc(var(--p) / 0.3), 1);
+  transform: perspective(1400px) rotateX(calc((1 - var(--e)) * 9deg)) translate3d(0, calc((1 - var(--e)) * 1.5rem), 0);
+  transform-origin: 50% 100%;
+  box-shadow: 0 0 calc(30px + var(--p) * 90px) calc(-20px + var(--p) * 8px) hsl(var(--brass) / calc(0.2 + var(--p) * 0.4));
+}
+.tt-card { box-shadow: 0 0 80px -12px hsl(var(--brass) / 0.45); }
+[data-live] .tt-step {
+  --after: clamp(0, calc((var(--p) - var(--t2, 2)) * 9), 1);
+  rotate: x calc((1 - var(--s)) * -55deg);
+  transform-origin: 50% 0;
+  opacity: calc(var(--s) * (1 - var(--after) * 0.4));
+}
+
+/* Decorative type drawn as a pseudo-element, so it is never read or measured
+   as text. */
+.outline-word::before { content: attr(data-word); }

@@ -55,7 +55,7 @@ export function CheckLive() {
   return (
     <div ref={root} aria-hidden="true" className="relative w-full rounded-[2rem] bg-card/85 p-4 shadow-e3 backdrop-blur-md sm:p-5">
       <div className="flex items-center gap-3 rounded-full bg-well px-4 py-3 font-mono text-[15px]">
-        <span className="size-2.5 shrink-0 rounded-full bg-witnessed motion-safe:animate-pulse" />
+        <span className="size-2.5 shrink-0 rounded-full bg-brass motion-safe:animate-pulse" />
         <span className="min-w-0 truncate">
           {DOMAIN.slice(0, typed)}
           <span className="ml-px inline-block h-[1.1em] w-[2px] translate-y-[0.15em] bg-foreground motion-safe:animate-blink" />
@@ -82,7 +82,7 @@ export function CheckLive() {
                 <span className="mt-1 block truncate font-mono text-[11px] text-ink-muted">{on ? r.value : "looking…"}</span>
               </span>
               <span
-                className={`grid size-8 place-items-center rounded-full transition-transform duration-narrative ${r.state === "found" ? "bg-witnessed-tint text-witnessed" : r.state === "weak" ? "bg-brass/30 text-brass-text" : "bg-muted text-ink-muted"}`}
+                className={`grid size-8 place-items-center rounded-full transition-transform duration-narrative ${r.state === "found" ? "bg-foreground text-background" : r.state === "weak" ? "bg-brass/30 text-brass-text" : "bg-muted text-ink-muted"}`}
                 style={{ transform: on ? "scale(1)" : "scale(0.4)" }}
               >
                 {r.state === "found" ? <Check className="size-4" /> : <Minus className="size-4" />}

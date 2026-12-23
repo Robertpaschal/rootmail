@@ -1,8 +1,7 @@
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 import { Aurora, ScrollFx } from "@rootmail/design";
 import { CheckLive } from "./home/check-live";
+import { CheckForm } from "./home/check-form";
 
 /**
  * The domain check, offered where it is useful: a bright brass sheet with
@@ -26,26 +25,7 @@ export function Cta() {
             Type your web address. Five seconds later you&apos;ll know whether the world believes it&apos;s really you.
           </p>
 
-          <form action="/check" method="get" className="mt-8 flex w-full max-w-lg flex-col gap-2 rounded-[1.75rem] bg-card p-2 shadow-e3 sm:flex-row sm:rounded-full">
-            <label htmlFor="cta-domain" className="sr-only">
-              Your web address
-            </label>
-            <input
-              id="cta-domain"
-              name="domain"
-              type="text"
-              required
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              autoComplete="off"
-              placeholder="yourbusiness.com"
-              className="h-12 min-w-0 flex-1 rounded-full bg-transparent px-5 font-mono text-[16px] outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
-            />
-            <button type="submit" className={cn(buttonVariants({ size: "lg" }), "shrink-0")}>
-              Check it
-            </button>
-          </form>
+          <CheckForm />
         </div>
 
         <ScrollFx mode="enter" className="relative mx-auto w-full max-w-md lg:max-w-none">

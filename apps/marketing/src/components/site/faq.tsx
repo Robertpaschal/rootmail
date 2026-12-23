@@ -1,4 +1,5 @@
-import { Plus } from "lucide-react";
+import { Aurora } from "@rootmail/design";
+import { FaqAccordion } from "./faq-accordion";
 import { FaqSplit } from "./faq-split";
 
 /**
@@ -77,7 +78,10 @@ const faqs = [
 
 export function Faq() {
   return (
-    <section className="cv-auto slab settle ground-linen">
+    <section className="cv-auto relative isolate mt-3 overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]">
+      {/* The owner's reference palette: the warm page with a soft sage light
+          and brass drifting through it. */}
+      <Aurora colors={["150 40% 60%", "var(--brass)", "150 30% 50%"]} alpha={0.16} size="70%" />
       <div className="container py-14 md:py-24">
         <div className="mx-auto mb-10 max-w-2xl text-center">
           <h2 className="display-l text-balance">Good questions, <em>plain answers.</em></h2>
@@ -85,24 +89,8 @@ export function Faq() {
 
         <FaqSplit faqs={faqs} />
 
-        <div className="rounded-2xl bg-well p-2 shadow-well sm:p-3 lg:hidden">
-          <div className="ruled">
-            {faqs.map((f) => (
-              /* `name` makes this an EXCLUSIVE accordion natively — opening one
-                 closes the others, with no JavaScript and no state to get out of
-                 sync. A browser without it degrades to independent toggles,
-                 which is the old behaviour rather than a broken one. */
-              <details key={f.q} name="faq" className="group faq-item px-4">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 text-[0.9375rem] font-medium [&::-webkit-details-marker]:hidden">
-                  {f.q}
-                  <Plus className="size-4 shrink-0 text-ink-muted transition-transform duration-interaction ease-interaction group-open:rotate-45" />
-                </summary>
-                <p className="faq-answer max-w-2xl pb-6 text-[0.9375rem] leading-relaxed text-ink-muted">
-                  {f.a}
-                </p>
-              </details>
-            ))}
-          </div>
+        <div className="lg:hidden">
+          <FaqAccordion faqs={faqs} />
         </div>
       </div>
     </section>

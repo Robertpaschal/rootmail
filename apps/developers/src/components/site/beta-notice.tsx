@@ -26,7 +26,7 @@ export function BetaTag() {
   }, []);
   if (!closed) return null;
   return (
-    <span className="inline-flex h-6 items-center rounded-full bg-brass/20 px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-brass-text ring-1 ring-inset ring-brass/30">
+    <span className="inline-flex h-6 items-center rounded-full bg-foreground/[0.07] px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
       Beta
     </span>
   );

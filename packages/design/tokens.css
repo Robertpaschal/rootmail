@@ -144,13 +144,15 @@
   /* Warm charcoal, not brown: depth is lift (lighter planes, an inset top
      highlight and a hairline), never a glow. */
   --paper: 30 6% 6.5%;
-  --paper-raised: 30 5% 10%;
-  --paper-lift: 30 5% 8.5%;
+  /* Cards step clearly off the canvas (owner, 23 Dec: "the background and
+     the foreground have the same colour and there is no life"). */
+  --paper-raised: 30 6% 13%;
+  --paper-lift: 30 5% 9.5%;
   --well: 30 6% 4.5%;
   --ink: 40 22% 94%;
   /* 7.4:1 on the canvas, 6.6:1 on a card. */
   --ink-muted: 36 6% 64%;
-  --rule: 30 5% 17%;
+  --rule: 30 5% 20%;
 
   --brass: 41 90% 58%;
   --brass-text: 42 92% 66%;
@@ -159,7 +161,7 @@
   --brass-rule: 40 46% 32%;
 
   --plum: 28 14% 4%;
-  --plum-raised: 28 10% 10%;
+  --plum-raised: 28 10% 14%;
   --lilac: 96 14% 14%;
   --lilac-rule: 96 12% 24%;
 
@@ -190,11 +192,11 @@
   --popover-foreground: var(--ink);
   --primary: var(--ink);
   --primary-foreground: 30 6% 7%;
-  --secondary: 30 5% 13%;
+  --secondary: 30 5% 16%;
   --secondary-foreground: var(--ink);
-  --muted: 30 5% 13%;
+  --muted: 30 5% 16%;
   --muted-foreground: var(--ink-muted);
-  --accent: 30 5% 15%;
+  --accent: 30 5% 18%;
   --accent-foreground: var(--ink);
   --destructive: var(--stopped);
   --destructive-foreground: 30 6% 7%;
@@ -508,7 +510,7 @@ time,
    ground is a MODIFIER on an existing one, so every token the base ground
    restates (cards, wells, rules, the state colours) still holds:
 
-     ground-ink + ground-moss   a deep green sheet (the proof band)
+     ground-ink + ground-teal   a deep sea-teal sheet (the proof band)
      ground-ink + ground-dusk   a deep blue-violet night (the footer)
      ground-linen + ground-blush a warm peach (the demos)
      ground-linen + ground-sky   a cool pale blue (pricing)
@@ -518,23 +520,23 @@ time,
 /* The class is doubled on purpose: it lifts a modifier above the base
    ground it sits on, whichever stylesheet or layer declares that one. */
 
-  .ground-moss.ground-moss {
-    --background: 156 42% 15%;
-    --card: 156 34% 20%;
-    --paper-raised: 156 34% 20%;
-    --plum-raised: 156 34% 20%;
-    --well: 158 46% 10%;
-    --muted: 156 26% 22%;
-    --secondary: 156 26% 22%;
-    --accent: 156 26% 24%;
-    --rule: 156 20% 28%;
-    --ink-muted: 140 16% 76%;
+  .ground-teal.ground-teal {
+    --background: 190 50% 15%;
+    --card: 190 40% 20%;
+    --paper-raised: 190 40% 20%;
+    --plum-raised: 190 40% 20%;
+    --well: 192 54% 10%;
+    --muted: 190 30% 22%;
+    --secondary: 190 30% 22%;
+    --accent: 190 30% 24%;
+    --rule: 190 24% 28%;
+    --ink-muted: 186 18% 78%;
   }
-  .dark .ground-moss.ground-moss {
-    --background: 158 44% 10%;
-    --card: 156 34% 15%;
-    --paper-raised: 156 34% 15%;
-    --well: 160 50% 6%;
+  .dark .ground-teal.ground-teal {
+    --background: 192 52% 10%;
+    --card: 190 40% 15%;
+    --paper-raised: 190 40% 15%;
+    --well: 194 58% 6%;
   }
   .ground-dusk.ground-dusk {
     --background: 236 40% 14%;
@@ -562,11 +564,11 @@ time,
     --rule: 20 46% 84%;
   }
   .dark .ground-blush.ground-blush {
-    --background: 14 36% 11%;
-    --card: 14 26% 15%;
-    --paper-raised: 14 26% 15%;
-    --well: 14 40% 7%;
-    --rule: 14 20% 22%;
+    --background: 345 34% 13%;
+    --card: 345 26% 18%;
+    --paper-raised: 345 26% 18%;
+    --well: 345 40% 8%;
+    --rule: 345 18% 24%;
   }
   .ground-sky.ground-sky {
     --background: 210 70% 94%;
@@ -583,3 +585,38 @@ time,
     --rule: 216 22% 22%;
   }
 
+
+/* ── Coloured tiles ─────────────────────────────────────────────────────
+   A tile painted in its own colour (`--tile`, an HSL triple), with its
+   controls set straight on it in white. It restates the light tokens so it
+   is just as bright on a dark page: on a dark page it is a lit card, not a
+   dimmed one. */
+.tile-tone,
+.dark .tile-tone {
+  --ink: 30 30% 9%;
+  --foreground: var(--ink);
+  --card-foreground: var(--ink);
+  --ink-muted: 30 16% 26%;
+  --muted-foreground: var(--ink-muted);
+  --card: 0 0% 100%;
+  --paper-raised: 0 0% 100%;
+  --well: 0 0% 100%;
+  --muted: 0 0% 100%;
+  --rule: 30 14% 82%;
+  --border: var(--rule);
+  --input: var(--rule);
+  --primary: var(--ink);
+  --primary-foreground: 0 0% 100%;
+  --brass-text: 28 86% 26%;
+  --brass-tint: 44 92% 90%;
+  --witnessed: 152 60% 26%;
+  --acted: 32 88% 30%;
+  --stopped: 4 72% 40%;
+  --witnessed-tint: 150 56% 90%;
+  --acted-tint: 40 90% 90%;
+  --stopped-tint: 6 80% 93%;
+  --elev-1: 0 1px 2px hsl(30 30% 20% / 0.08);
+  --ring: var(--ink);
+  background-color: hsl(var(--tile));
+  color: hsl(var(--foreground));
+}

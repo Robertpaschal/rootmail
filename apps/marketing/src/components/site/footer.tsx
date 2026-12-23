@@ -68,7 +68,7 @@ export function Footer() {
           squeezed: a phone stacks big thumb-sized links, a tablet centres the
           close over three columns, a desktop sets the close beside the map. */}
       <footer className="cv-auto ground-ink ground-dusk relative isolate overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]">
-        <Aurora colors={["var(--brass)", "262 70% 62%", "174 60% 46%"]} alpha={0.42} size="70%" />
+        <Aurora colors={["var(--brass)", "262 70% 62%", "205 75% 55%"]} alpha={0.42} size="70%" />
 
         <div className="container relative grid gap-14 pb-6 pt-16 md:pt-24 lg:grid-cols-12 lg:gap-10">
           {/* The close. */}

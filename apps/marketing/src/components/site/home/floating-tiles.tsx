@@ -16,7 +16,7 @@ const TILES = [
   { Icon: KeyRound, label: "Reset", className: "left-[5%] top-[40%] rotate-3 bg-foreground text-background", depth: 12, small: true },
   { Icon: CornerDownLeft, label: "Reply", className: "right-[6%] top-[10%] rotate-12 bg-foreground text-background", depth: 24 },
   { Icon: AtSign, label: "Your address", className: "right-[12%] top-[56%] -rotate-6 bg-card text-foreground", depth: 16 },
-  { Icon: ShieldCheck, label: "Signed", className: "right-[4%] top-[40%] -rotate-3 bg-witnessed-tint text-witnessed", depth: 34, small: true },
+  { Icon: ShieldCheck, label: "Signed", className: "right-[4%] top-[40%] -rotate-3 bg-[hsl(262_88%_88%)] text-[hsl(262_40%_24%)]", depth: 34, small: true },
 ];
 
 export function FloatingTiles() {

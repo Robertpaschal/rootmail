@@ -305,7 +305,9 @@ journey_ok() {
   # 3. The dashboard opens for them. A new account lands on onboarding first,
   # whose last step is the first send; once onboarding is done, Mail opens.
   local out landed=""
-  for page in /messages /compose; do
+  # /compose is a redirect to /messages/new (the Send page), so the check
+  # asks for that page itself.
+  for page in /messages /messages/new; do
     out="$(dash_get "$page")"; code="${out%% *}"
     if [[ "$code" =~ ^30[1278]$ && "${out#* }" == */onboarding ]]; then
       out="$(dash_get /onboarding)"; code="${out%% *}"

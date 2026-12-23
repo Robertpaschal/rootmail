@@ -56,7 +56,7 @@
 :root,
 .dark {
   --paper: 240 8% 6%;
-  --paper-raised: 240 7% 9%;
+  --paper-raised: 240 7% 12%;
   --paper-lift: 240 6% 13%;
   --ink: 0 0% 96%;
   --ink-muted: 240 5% 70%;

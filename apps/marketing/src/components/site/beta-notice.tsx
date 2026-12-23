@@ -16,7 +16,7 @@ export function BetaTag() {
   if (!closed) return null;
   const openTry = status?.open_try === true;
   const cls =
-    "inline-flex h-6 items-center rounded-full bg-brass/20 px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-brass-text ring-1 ring-inset ring-brass/30";
+    "inline-flex h-6 items-center rounded-full bg-foreground/[0.07] px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted";
   return openTry ? (
     <span className={cls}>Beta</span>
   ) : (
