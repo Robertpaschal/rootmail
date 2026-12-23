@@ -1,0 +1,4 @@
+dashboard-login: perf 97 a11y 100 bp 100 seo 100 | LCP 2.6 s CLS 0 TBT 90 ms
+developers-home: perf 96 a11y 100 bp 96 seo 100 | LCP 2.7 s CLS 0 TBT 80 ms
+marketing-home: perf 69 a11y 100 bp 100 seo 100 | LCP 3.5 s CLS 0 TBT 1,000 ms
+marketing-pricing: perf 95 a11y 100 bp 100 seo 100 | LCP 2.9 s CLS 0 TBT 100 ms
