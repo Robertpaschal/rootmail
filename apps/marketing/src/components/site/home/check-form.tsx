@@ -39,7 +39,7 @@ export function CheckForm() {
           autoCorrect="off"
           spellCheck={false}
           autoComplete="off"
-          placeholder="yourbusiness.com"
+          placeholder="acme.com"
           className="peer h-12 w-full bg-transparent font-mono text-[16px] outline-none placeholder:text-ink-muted/70"
         />
         {/* A caret that blinks at the start of the empty box, so it reads as
