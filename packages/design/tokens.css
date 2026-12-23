@@ -454,7 +454,6 @@ time,
 [data-live] .sfx-settle {
   --e: clamp(0, var(--p), 1);
   transform: perspective(1200px) rotateX(calc((1 - var(--e)) * 22deg)) translate3d(0, calc((1 - var(--e)) * 4rem), 0) scale(calc(0.92 + var(--e) * 0.08));
-  opacity: calc(0.35 + var(--e) * 0.65);
   transform-origin: 50% 100%;
 }
 [data-live] .sfx-grow { transform: scaleY(var(--p)); transform-origin: 50% 0; }
@@ -516,10 +515,10 @@ time,
 
    Dark mode gets its own, richer values rather than the light ones dimmed:
    a dark page reads as colour only when the sheet itself carries chroma. */
-/* They live here, unlayered, so they win over each app's layered base
-   grounds on the same element. */
+/* The class is doubled on purpose: it lifts a modifier above the base
+   ground it sits on, whichever stylesheet or layer declares that one. */
 
-  .ground-moss {
+  .ground-moss.ground-moss {
     --background: 156 42% 15%;
     --card: 156 34% 20%;
     --paper-raised: 156 34% 20%;
@@ -531,13 +530,13 @@ time,
     --rule: 156 20% 28%;
     --ink-muted: 140 16% 76%;
   }
-  .dark .ground-moss {
+  .dark .ground-moss.ground-moss {
     --background: 158 44% 10%;
     --card: 156 34% 15%;
     --paper-raised: 156 34% 15%;
     --well: 160 50% 6%;
   }
-  .ground-dusk {
+  .ground-dusk.ground-dusk {
     --background: 236 40% 14%;
     --card: 236 30% 20%;
     --paper-raised: 236 30% 20%;
@@ -549,34 +548,34 @@ time,
     --ink-muted: 230 18% 78%;
     --primary-foreground: 236 40% 14%;
   }
-  .dark .ground-dusk {
+  .dark .ground-dusk.ground-dusk {
     --background: 238 44% 9%;
     --card: 236 30% 14%;
     --paper-raised: 236 30% 14%;
     --well: 240 50% 5%;
   }
-  .ground-blush {
+  .ground-blush.ground-blush {
     --background: 22 90% 94%;
     --card: 30 100% 99%;
     --paper-raised: 30 100% 99%;
     --well: 20 70% 89%;
     --rule: 20 46% 84%;
   }
-  .dark .ground-blush {
+  .dark .ground-blush.ground-blush {
     --background: 14 36% 11%;
     --card: 14 26% 15%;
     --paper-raised: 14 26% 15%;
     --well: 14 40% 7%;
     --rule: 14 20% 22%;
   }
-  .ground-sky {
+  .ground-sky.ground-sky {
     --background: 210 70% 94%;
     --card: 210 100% 99%;
     --paper-raised: 210 100% 99%;
     --well: 212 56% 89%;
     --rule: 212 40% 84%;
   }
-  .dark .ground-sky {
+  .dark .ground-sky.ground-sky {
     --background: 216 40% 11%;
     --card: 216 30% 15%;
     --paper-raised: 216 30% 15%;
