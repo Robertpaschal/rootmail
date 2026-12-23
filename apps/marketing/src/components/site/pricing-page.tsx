@@ -21,6 +21,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PublicPricing } from "@/lib/pricing";
+import { betaSendCap } from "@/lib/beta-cap";
 import { Reveal } from "./motion";
 import { CtaButton } from "./cta-button";
 import { BlocksCalculator, ContactPricer } from "./pricing-calculators";
@@ -130,6 +131,7 @@ export function PricingClaim() {
 
 /* ═══ P2 · two equal columns ═══════════════════════════════════════════════ */
 export function PricingMeters({ pricing }: { pricing: PublicPricing }) {
+  const cap = betaSendCap(pricing.beta);
   return (
     <section id="pricing" className="slab settle lit lit-edge">
       <div className="container py-14 md:py-20">
@@ -143,14 +145,14 @@ export function PricingMeters({ pricing }: { pricing: PublicPricing }) {
         {/* What can be sent TODAY, before a calculator runs to millions. The
             number comes from the API, which reads the same env the cap is
             enforced from, so the page cannot drift from the gate. */}
-        {pricing.beta?.active ? (
+        {cap ? (
           <div className="mt-8 max-w-3xl border-l-2 border-acted pl-4">
             <p className="text-sm font-medium">
-              rootmail is in closed beta. Every account is capped at{" "}
+              {cap.open ? "rootmail is in beta. A new account can send" : "rootmail is in closed beta. Every account is capped at"}{" "}
               <span className="font-mono" data-fact>
-                {pricing.beta.daily_send_cap}
+                {cap.cap}
               </span>{" "}
-              sends a day for now
+              {cap.open ? "emails a day for now" : "sends a day for now"}
             </p>
           </div>
         ) : null}

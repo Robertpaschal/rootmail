@@ -28,6 +28,8 @@ import {
   yearlyPrice,
   YEARLY_MONTHS_FREE,
   env,
+  openTryEnabled,
+  ownRouteSandboxed,
 } from "@rootmail/core";
 import { db, type Organization, organizations, type OrgAddon, orgAddons } from "@rootmail/db";
 import { currentPeriod, getAiUsage, type QuotaState, quotaState } from "../lib/billing";
@@ -346,9 +348,14 @@ export async function billingRoutes(app: FastifyInstance): Promise<void> {
       // so reads as a promise we are not currently keeping — including to our
       // own email provider, who reads it. Served from the same env the cap is
       // ENFORCED from, so the page can never drift from the gate.
+      // While open signup is on and our own route is still in Amazon's sandbox,
+      // a new account that came in without an invite is held to the smaller
+      // open-try cap, not the invited-beta one. The page has to quote the cap a
+      // stranger actually gets, so it is served here from the same env.
       beta: {
         active: env.BETA_INVITE_REQUIRED === "true",
         daily_send_cap: env.BETA_DAILY_SEND_CAP,
+        open_try_daily_send_cap: openTryEnabled() && ownRouteSandboxed() ? env.OPEN_TRY_DAILY_SEND_CAP : null,
       },
     };
   });

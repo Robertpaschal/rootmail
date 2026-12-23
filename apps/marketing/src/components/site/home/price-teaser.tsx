@@ -8,6 +8,7 @@ import {
   Webhook,
 } from "lucide-react";
 import { getPublicPricing } from "@/lib/pricing";
+import { betaSendCap } from "@/lib/beta-cap";
 import { PriceDial } from "./price-dial";
 import { CtaButton } from "../cta-button";
 import { buttonVariants } from "@/components/ui/button";
@@ -36,6 +37,7 @@ const n = (v: number) => v.toLocaleString("en-US");
 
 export async function PriceTeaser() {
   const pricing = await getPublicPricing();
+  const cap = betaSendCap(pricing.beta);
   const tx = pricing.wings.transactional;
   const mk = pricing.wings.marketing;
   return (
@@ -66,11 +68,11 @@ export async function PriceTeaser() {
         <li className="inline-flex items-center px-1 py-1.5 text-sm text-ink-muted">on every plan, the free one too</li>
       </ul>
 
-      {pricing.beta?.active ? (
+      {cap ? (
         <p className="mx-auto mt-6 max-w-xl text-center text-sm text-ink-muted">
-          During the closed beta every account can send up to{" "}
+          {cap.open ? "During the beta a new account can send up to" : "During the closed beta every account can send up to"}{" "}
           <span className="font-mono text-foreground" data-fact>
-            {pricing.beta.daily_send_cap}
+            {cap.cap}
           </span>{" "}
           emails a day.
         </p>
