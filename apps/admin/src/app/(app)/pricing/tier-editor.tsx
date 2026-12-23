@@ -17,19 +17,19 @@ const cap = (n: number | null) => (n == null ? "—" : n === -1 ? "∞" : num(n)
 
 const WING_META: Record<AdminTier["wing"], { label: string; icon: typeof Zap; note: string }> = {
   transactional: {
-    label: "Transactional — priced by send volume",
+    label: "Transactional · priced by send volume",
     icon: Zap,
     note: "Blocks of 25k sends; the bracket rates live in code (BLOCK_BRACKETS). Editable here: the overage rate and what the tier includes.",
   },
   marketing: {
-    label: "Marketing — priced by contact size",
+    label: "Marketing · priced by contact size",
     icon: Megaphone,
-    note: "price = contacts × rate/1k contacts · volume = contacts × sends-per-contact. These multipliers ARE the product — a rate change re-mints the billed Stripe price (existing subscribers grandfathered).",
+    note: "price = contacts × rate/1k contacts · volume = contacts × sends-per-contact. A rate change re-mints the billed Stripe price. Existing subscribers keep theirs.",
   },
   platform: {
     label: "Platform base (legacy shell)",
     icon: Users,
-    note: "Platform-as-a-plan is retired — its offerings are add-ons now. Kept for the free base row.",
+    note: "Retired as a plan. Its offerings are add-ons now; this row holds the free base.",
   },
 };
 
@@ -182,7 +182,7 @@ function TierForm({ tier, onClose }: { tier: AdminTier; onClose: () => void }) {
             label="Overage ¢/1,000 sends"
             name="overage_per_1000_cents"
             defaultValue={tier.overagePer1000Cents}
-            hint="Billed on the metered overage sub — price re-mints on change"
+            hint="Billed on the metered overage sub. Price re-mints on change"
           />
         ) : null}
         {isMk ? (
@@ -191,7 +191,7 @@ function TierForm({ tier, onClose }: { tier: AdminTier; onClose: () => void }) {
               label="Rate ¢/1k contacts/mo"
               name="per_thousand_cents"
               defaultValue={tier.perThousandCents}
-              hint="THE price lever — re-mints the Stripe price"
+              hint="Re-mints the Stripe price"
             />
             <Field label="Sends per contact / mo" name="sends_per_contact" defaultValue={tier.sendsPerContact} />
             <Field label="Daily sends per contact" name="daily_per_contact" defaultValue={tier.dailyPerContact} />
@@ -206,7 +206,7 @@ function TierForm({ tier, onClose }: { tier: AdminTier; onClose: () => void }) {
       {state.error ? <p className="text-xs text-destructive">{state.error}</p> : null}
       {state.ok ? (
         <ActionNote className="text-xs">
-          Saved{state.sync === "synced" ? " — Stripe price re-minted" : state.sync === "failed" ? " — Stripe sync FAILED (check logs)" : ""}.
+          Saved{state.sync === "synced" ? " · Stripe price re-minted" : state.sync === "failed" ? " · Stripe sync failed, check logs" : ""}.
         </ActionNote>
       ) : null}
       <div className="flex items-center gap-2">

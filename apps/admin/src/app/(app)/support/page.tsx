@@ -19,7 +19,7 @@ export default async function SupportPage() {
     <div className="space-y-6">
       <PageHeader
         title="Support"
-        description={`Customer-care tickets filed from the dashboard — separate from sales leads. ${open} open. Replies are emailed to the customer.`}
+        description={`Tickets filed from the dashboard. ${open} open. Replies are emailed to the customer.`}
       />
 
       {error ? (

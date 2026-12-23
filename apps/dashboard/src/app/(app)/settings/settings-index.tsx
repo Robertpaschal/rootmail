@@ -123,7 +123,7 @@ export function SettingsIndex({ groups }: { groups: SettingGroup[] }) {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search settings — try “reply”, “2fa”, “unsubscribe”"
+          placeholder="Search settings, like “reply” or “2fa”"
           aria-label="Search settings"
           className="h-10 w-full rounded-lg border border-input bg-background pl-9 pr-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
@@ -156,8 +156,7 @@ export function SettingsIndex({ groups }: { groups: SettingGroup[] }) {
 
       {total === 0 ? (
         <p className="rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-          Nothing matches “{query}”. Settings for your team, plan and API keys live in their own
-          sections — they&apos;re listed here too, so try a broader word.
+          Nothing matches “{query}”. Try a broader word.
         </p>
       ) : null}
 

@@ -67,28 +67,28 @@ const PILLARS = [
   {
     icon: ShieldCheck,
     title: "Authenticate",
-    body: "SPF, DKIM and DMARC prove the mail is really from you. Verify your sending domain so mailbox providers trust it.",
+    body: "SPF, DKIM and DMARC prove the mail is from you. Verify your sending domain.",
     href: "/settings/sender",
     cta: "Set up sending",
   },
   {
     icon: TrendingUp,
     title: "Build reputation",
-    body: "Send steady volume from a stable identity. Sudden spikes from a cold sender look like spam and get throttled.",
+    body: "Send steady volume from a stable identity. Sudden spikes from a cold sender get throttled.",
     href: "/analytics?scope=all",
     cta: "Watch your volume trend",
   },
   {
     icon: Sparkles,
     title: "Keep lists clean",
-    body: "We auto-suppress bounces and complaints so you never re-hit a bad address. Bring your own suppression list too.",
+    body: "Bounces and complaints are suppressed automatically. Import your old suppression list too.",
     href: "/deliverability?import=suppressions",
     cta: "Import suppressions",
   },
   {
     icon: MousePointerClick,
     title: "Earn engagement",
-    body: "Opens and clicks tell providers your mail is wanted. Target the right people with content they asked for.",
+    body: "Opens and clicks tell providers your mail is wanted.",
     href: "/analytics",
     cta: "See engagement",
   },
@@ -131,8 +131,8 @@ function DedicatedIpBanner({
           </p>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {status === "active"
-              ? `Your mail sends from a dedicated IP${address ? ` (${address})` : ""} — its IP reputation reflects only your mail.`
-              : "Your dedicated IP is being set up by our team. We'll email you when it's live, then warm it gradually (usually 1–2 business days to start)."}
+              ? `Your mail sends from a dedicated IP${address ? ` (${address})` : ""}. Its reputation reflects only your mail.`
+              : "Your dedicated IP is being set up. We'll email you when it's live, usually within 1–2 business days, then warm it gradually."}
           </p>
         </div>
       </CardContent>
@@ -200,7 +200,7 @@ export default async function DeliverabilityPage({
   } catch (err) {
     return (
       <>
-        <PageHeader title="Deliverability" description="How reliably your email reaches inboxes — and what to fix when it doesn't." />
+        <PageHeader title="Deliverability" description="How reliably your email reaches inboxes, and what to fix." />
         <ConnectionErrorCard
           message={
             err instanceof ConnectionError || err instanceof ApiError ? err.message : "An unexpected error occurred."
@@ -226,14 +226,14 @@ export default async function DeliverabilityPage({
       <>
         <PageHeader
           title="Deliverability"
-          description="How reliably your email reaches inboxes — and what to do to keep it landing there."
+          description="How reliably your email reaches inboxes, and what to fix."
         />
         <Reveal className="space-y-8">
           {dip !== "none" ? <DedicatedIpBanner status={dip} address={org?.dedicated_ip_address} /> : null}
           <EmptyState
             icon={<ShieldCheck className="size-6" />}
-            title="Your deliverability picture builds as you send"
-            description="Once mail starts flowing we score your sending reputation from real delivery, bounce, complaint and engagement signals — and tell you exactly what to fix. Here's what shapes it:"
+            title="Your score builds as you send"
+            description="Your score appears once mail starts flowing. These four things shape it:"
             action={
               <Link
                 href="/settings/sender"
@@ -300,7 +300,7 @@ export default async function DeliverabilityPage({
                 <span className={meta.text}>{meta.label.toLowerCase()}</span>
                 {d.confidence === "low" ? (
                   <Badge variant="secondary" className="text-[12px] font-normal">
-                    low confidence — send more to be sure
+                    low confidence
                   </Badge>
                 ) : null}
               </p>
@@ -401,7 +401,7 @@ export default async function DeliverabilityPage({
             </CardHeader>
             <CardContent>
               {d.recommendations.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nothing to do — keep it up.</p>
+                <p className="text-sm text-muted-foreground">Nothing to fix.</p>
               ) : (
                 <ul className="space-y-2 text-sm text-muted-foreground">
                   {d.recommendations.map((r, i) => (
@@ -450,11 +450,11 @@ export default async function DeliverabilityPage({
                 <span className="font-medium tabular-nums">{d.suppressions.total}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">— from bounces</span>
+                <span className="pl-3 text-muted-foreground">from bounces</span>
                 <span className="tabular-nums">{d.suppressions.by_reason.bounce ?? 0}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">— from complaints</span>
+                <span className="pl-3 text-muted-foreground">from complaints</span>
                 <span className="tabular-nums">{d.suppressions.by_reason.complaint ?? 0}</span>
               </div>
               <div className="flex items-center justify-between border-t pt-3">
@@ -469,7 +469,7 @@ export default async function DeliverabilityPage({
                   className="flex items-start gap-1.5 text-xs text-acted hover:underline"
                 >
                   <Info className="mt-0.5 size-3.5 shrink-0" />
-                  {d.domains.unverified} domain(s) need DKIM verification — finish set-up
+                  {d.domains.unverified} domain(s) need DKIM verification
                 </Link>
               ) : null}
               <div className="border-t pt-3">

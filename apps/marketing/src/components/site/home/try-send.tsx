@@ -142,8 +142,8 @@ export function TrySend() {
         {/* ── Compose ───────────────────────────────────────────── */}
         <section aria-label="Write an email" className="rounded-[1.5rem] bg-paper p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold">Try it: send an email</p>
-            <span className="rounded-full bg-well px-2.5 py-1 text-[11px] font-medium text-ink-muted">Example</span>
+            <p className="text-sm font-semibold">Send an email</p>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted"><span className="size-1.5 rounded-full bg-witnessed motion-safe:animate-pulse" />Live preview</span>
           </div>
 
           <div role="tablist" aria-label="Kind of email" className="mt-4 flex flex-wrap gap-2">
@@ -205,7 +205,6 @@ export function TrySend() {
                 </span>
               </button>
             )}
-            <p className="text-xs text-ink-muted">Nothing is really sent. The people are made up.</p>
           </div>
         </section>
 

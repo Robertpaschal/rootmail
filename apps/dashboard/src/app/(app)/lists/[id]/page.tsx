@@ -188,13 +188,13 @@ export default async function ListDetailPage({
             </span>
             <h2 className="mt-3 text-lg font-semibold">This audience is empty</h2>
             <p className="mx-auto mt-1 max-w-lg text-sm text-muted-foreground">
-              Fill “{list.name}” three ways — let people subscribe themselves, bring a list, or add someone by hand.
+              Let people subscribe, bring a list, or add someone by hand.
             </p>
             <div className="mx-auto mt-5 grid max-w-2xl gap-3 sm:grid-cols-3">
               <a href="#grow" className="rounded-lg border p-4 text-left transition-colors hover:border-primary/50">
                 <TrendingUp className="size-5 text-brass-text" />
                 <p className="mt-2 text-sm font-semibold">Grow</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">Turn on signup — share the page or embed the form.</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Turn on signup and share the page or embed the form.</p>
               </a>
               <Link href="/contacts?add=import" className="rounded-lg border p-4 text-left transition-colors hover:border-primary/50">
                 <Upload className="size-5 text-brass-text" />
@@ -297,7 +297,7 @@ export default async function ListDetailPage({
             </Card>
           ) : (
             <Card>
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">Nobody here matches — try a different search or stage.</CardContent>
+              <CardContent className="py-10 text-center text-sm text-muted-foreground">Nobody here matches. Try a different search or stage.</CardContent>
             </Card>
           )}
 

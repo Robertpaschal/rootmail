@@ -18,7 +18,7 @@ export async function bootstrapAction(_prev: BootstrapState, formData: FormData)
   } catch (err) {
     if (err instanceof ConnectionError) return { error: err.message };
     if (err instanceof ApiError) {
-      if (err.status === 409) return { error: "Setup is already complete — a staff account exists. Sign in instead." };
+      if (err.status === 409) return { error: "Setup is already complete. Sign in instead." };
       if (err.status === 401) return { error: "Invalid bootstrap secret." };
       return { error: "Couldn't complete setup. Please try again." };
     }

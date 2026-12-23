@@ -98,7 +98,7 @@ export default async function OverviewPage() {
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 These orgs bought a dedicated IP. Assign the real SES address on the org page, then
-                switch it to active — the middle station stays dotted until you do.
+                switch it to active.
               </p>
               <ul className="mt-3 divide-y">
                 {ipQueue.map((q) => (
@@ -196,8 +196,7 @@ export default async function OverviewPage() {
           <ul className="mt-2 divide-y">
             {recentOrgs.length === 0 ? (
               <li className="py-3 text-sm text-muted-foreground">
-                An organization lands here the moment someone finishes signup, before they have sent
-                anything.
+                No organizations yet.
               </li>
             ) : (
               recentOrgs.map((o) => (
@@ -229,7 +228,7 @@ export default async function OverviewPage() {
           <ul className="mt-2 divide-y">
             {openTickets.length === 0 ? (
               <li className="py-3 text-sm text-muted-foreground">
-                Every ticket has an answer. A new one appears here the moment a customer writes in.
+                Every ticket has an answer.
               </li>
             ) : (
               openTickets.slice(0, 5).map((t) => (
@@ -261,7 +260,7 @@ export default async function OverviewPage() {
           <ul className="mt-2 divide-y">
             {newLeads.length === 0 ? (
               <li className="py-3 text-sm text-muted-foreground">
-                Nobody is waiting on a first reply. Contact-form submissions arrive here untriaged.
+                Nobody is waiting on a first reply.
               </li>
             ) : (
               newLeads.slice(0, 5).map((l) => (

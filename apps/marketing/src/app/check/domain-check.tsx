@@ -127,14 +127,13 @@ export function DomainCheck() {
               className="h-11 w-full max-w-sm rounded-sm border border-rule bg-background px-3 font-mono text-[15px] outline-none ring-ink placeholder:text-muted-foreground focus-visible:ring-2"
             />
             <p className="text-sm text-ink-muted">
-              We check both and show them side by side. Your reputation and theirs are two
-              different things, and this is where that stops being an abstraction.
+              We check both, side by side.
             </p>
           </div>
         </details>
 
         <p className="font-mono text-[12.5px] leading-relaxed text-muted-foreground">
-          public DNS only · we do not send anything · we do not store your domain
+          reads public DNS · live
         </p>
       </form>
 
@@ -218,7 +217,7 @@ function Result({ checked, paired }: { checked: CheckedDomain; paired: boolean }
         </h2>
         {result.fromEmail ? (
           <span className="text-sm text-ink-muted">
-            — that was an email address, so we checked the part after the @
+            from the address you entered
           </span>
         ) : null}
       </div>
@@ -257,7 +256,7 @@ function ReportBody({ result }: { result: Extract<CheckResult, { ok: true }> }) 
       <Sourcing
         queries={result.queries}
         checkedAt={result.checkedAt}
-        note="we did not send anything, and we did not store your domain"
+        note="read-only"
       />
     </>
   );
@@ -279,7 +278,7 @@ function UnavailableBody({ result }: { result: Extract<CheckResult, { ok: false 
           stations={unavailableStations(result)}
           label={
             severed
-              ? "No such domain — nothing to check."
+              ? "No such domain."
               : "We could not look. Every mechanism is unknown."
           }
         />
@@ -287,8 +286,8 @@ function UnavailableBody({ result }: { result: Extract<CheckResult, { ok: false 
 
       <p className={severed ? "text-sm text-stopped" : "text-sm text-ink-muted"}>
         {severed
-          ? "The resolver answered, and its answer was that this domain does not exist. There is nothing published here to read."
-          : "We could not reach an answer, so we are not going to tell you anything about this domain. Nothing below means “you have no records” — it means we did not see any."}
+          ? "DNS says this domain does not exist."
+          : "DNS did not answer, so everything below is unknown, not missing. Try again in a moment."}
       </p>
 
       <div className="ruled border-y border-rule">
@@ -296,7 +295,7 @@ function UnavailableBody({ result }: { result: Extract<CheckResult, { ok: false 
           <div key={m} className="grid grid-cols-[5.5rem_1fr] gap-x-4 py-3.5 sm:grid-cols-[7rem_1fr]">
             <span className="font-mono text-[13px]">{MECHANISM_LABEL[m]}</span>
             <span className="text-sm text-ink-muted">
-              not checked — {severed ? "there is no such domain" : "we could not look"}
+              not checked · {severed ? "no such domain" : "we could not look"}
             </span>
           </div>
         ))}
@@ -306,7 +305,7 @@ function UnavailableBody({ result }: { result: Extract<CheckResult, { ok: false 
         queries={0}
         checkedAt={result.checkedAt}
         lead={result.detail}
-        note="we did not send anything, and we did not store your domain"
+        note="read-only"
       />
     </>
   );
@@ -439,9 +438,7 @@ function Sourcing({
 function PairNote() {
   return (
     <p className="max-w-prose border-l-2 border-rule pl-4 text-sm leading-relaxed text-ink-muted">
-      Two domains, two answers, and nothing about the first one makes the second one true.
-      That is the whole reason a platform sending for its customers needs a score per
-      customer rather than a score.
+      Two domains, two answers. That is why rootmail scores every customer on their own.
     </p>
   );
 }

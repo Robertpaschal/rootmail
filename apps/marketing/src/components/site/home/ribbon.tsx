@@ -38,19 +38,56 @@ export function Ribbon() {
       mq.removeEventListener("change", apply);
     };
   }, []);
+  // The words travel along the ribbon on a slow drift AND with your scroll:
+  // scrolling down pushes the raw codes into the pill faster and pulls the
+  // plain sentences out the other side, so the strip answers your thumb. It
+  // runs only while on screen, and never under reduced motion.
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.pauseAnimations();
-      return;
-    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const paths = Array.from(el.querySelectorAll<SVGTextPathElement>("textPath[data-range]"));
+    let frame = 0;
+    let visible = false;
+    let last = 0;
+    const tick = (now: number) => {
+      if (now - last < 32) {
+        frame = visible ? requestAnimationFrame(tick) : 0;
+        return;
+      }
+      last = now;
+      const y = window.scrollY;
+      for (const tp of paths) {
+        const range = Number(tp.dataset.range);
+        const m = ((now / 1000) * Number(tp.dataset.rate) + y * Number(tp.dataset.scroll)) % range;
+        tp.setAttribute("startOffset", (tp.dataset.dir === "in" ? m - range : -m).toFixed(1));
+      }
+      frame = visible ? requestAnimationFrame(tick) : 0;
+    };
+    // The loop starts once the page has settled (the first touch, scroll or
+    // key, or a few idle seconds after load), so it never competes with the
+    // first paint and hydration on a slow phone. Until then the words rest
+    // where they were drawn.
+    let ready = false;
     const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) el.unpauseAnimations();
-      else el.pauseAnimations();
+      visible = entry.isIntersecting;
+      if (ready && visible && !frame) frame = requestAnimationFrame(tick);
     });
     io.observe(el);
-    return () => io.disconnect();
+    const start = () => {
+      if (ready) return;
+      ready = true;
+      if (visible && !frame) frame = requestAnimationFrame(tick);
+    };
+    const events = ["pointerdown", "scroll", "keydown", "wheel", "touchstart"] as const;
+    events.forEach((e) => window.addEventListener(e, start, { once: true, passive: true }));
+    const idle = window.setTimeout(start, 4500);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(frame);
+      window.clearTimeout(idle);
+      events.forEach((e) => window.removeEventListener(e, start));
+    };
   }, [show]);
 
   return (
@@ -63,16 +100,14 @@ export function Ribbon() {
               <path id="rm-out-p" d="M 232 124 C 300 116, 330 184, 450 176" />
             </defs>
             <text className="fill-muted-foreground" style={{ fontSize: 12.5, fontFamily: "var(--font-mono)" }}>
-              <textPath href="#rm-in-p" startOffset="0">
+              <textPath href="#rm-in-p" startOffset="-650" data-dir="in" data-range="1300" data-rate="38" data-scroll="0.9">
                 {RAW.repeat(3)}
-                <animate attributeName="startOffset" from="-1300" to="0" dur="34s" repeatCount="indefinite" />
               </textPath>
             </text>
             <use href="#rm-out-p" stroke="hsl(var(--plum))" strokeWidth="36" strokeLinecap="round" fill="none" />
             <text style={{ fontSize: 14.5, fontWeight: 600, fill: "hsl(40 33% 96%)" }} dy="5">
-              <textPath href="#rm-out-p" startOffset="0">
+              <textPath href="#rm-out-p" startOffset="0" data-dir="out" data-range="1640" data-rate="41" data-scroll="1.1">
                 {CLEAR.repeat(3)}
-                <animate attributeName="startOffset" from="0" to="-1640" dur="40s" repeatCount="indefinite" />
               </textPath>
             </text>
             <g transform="translate(196 124) scale(0.82)">
@@ -93,16 +128,14 @@ export function Ribbon() {
           <path id="rm-out" d="M 750 118 C 980 30, 1160 210, 1480 70" />
         </defs>
         <text className="fill-muted-foreground" style={{ fontSize: 17, fontFamily: "var(--font-mono)" }}>
-          <textPath href="#rm-in" startOffset="0">
+          <textPath href="#rm-in" startOffset="-700" data-dir="in" data-range="1400" data-rate="37" data-scroll="0.8">
             {RAW.repeat(4)}
-            <animate attributeName="startOffset" from="-1400" to="0" dur="38s" repeatCount="indefinite" />
           </textPath>
         </text>
         <use href="#rm-out" stroke="hsl(var(--plum))" strokeWidth="46" strokeLinecap="round" fill="none" />
         <text style={{ fontSize: 19, fontWeight: 600, fill: "hsl(40 33% 96%)" }} dy="6.5">
-          <textPath href="#rm-out" startOffset="0">
+          <textPath href="#rm-out" startOffset="0" data-dir="out" data-range="1640" data-rate="39" data-scroll="1">
             {CLEAR.repeat(4)}
-            <animate attributeName="startOffset" from="0" to="-1640" dur="42s" repeatCount="indefinite" />
           </textPath>
         </text>
         <g transform="translate(720 118)">

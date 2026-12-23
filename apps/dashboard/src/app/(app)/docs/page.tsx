@@ -11,7 +11,7 @@ export default function DocsIndex() {
     <>
       <PageHeader
         title="Developer docs"
-        description="Send through the REST API, the @rootmail/node SDK, or the CLI. Everyday work needs none of this — it's here for when you integrate. Everything the dashboard does, the API does."
+        description="Send through the REST API, the @rootmail/node SDK or the CLI. Everything the dashboard does, the API does."
         actions={
           <a
             href="https://developers.rootmail.io/docs"

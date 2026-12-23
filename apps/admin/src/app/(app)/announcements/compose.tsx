@@ -74,7 +74,7 @@ export function ComposeAnnouncement({ recipientCount }: { recipientCount: number
           }}
           required
           maxLength={10_000}
-          placeholder="Write your announcement — plain text; a greeting and footer are added automatically…"
+          placeholder="Write your announcement in plain text. A greeting and footer are added for you…"
           className="mt-4 w-full resize-none border-0 bg-transparent text-base leading-relaxed outline-none placeholder:text-muted-foreground"
         />
 

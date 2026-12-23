@@ -52,9 +52,9 @@ export function DkimRotation({ st }: { st: SubTenant }) {
               <p className="mt-1 text-sm text-muted-foreground">
                 Add the record for{" "}
                 <span className="font-mono text-xs">{st.dkim.pending_selector}</span>{" "}
-                <strong>alongside</strong> the existing one — do not remove the current record. Their
-                mail keeps signing with the key in use until the new record resolves, so nothing is
-                interrupted while you wait. We check hourly and switch over on our own.
+                <strong>alongside</strong> the existing one. Do not remove the current record. Mail keeps
+                signing with the current key until the new record resolves, and we switch over
+                automatically within the hour.
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
                 The exact record is in the DNS list above, marked as the new signing key.

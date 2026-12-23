@@ -31,7 +31,7 @@ import { completeOnboarding } from "./actions";
 const BUSINESS_TYPES = [
   { id: "ecommerce", label: "E-commerce & retail", desc: "Receipts, shipping updates, promotions", icon: ShoppingBag },
   { id: "saas", label: "SaaS or app", desc: "Transactional email from your product via API", icon: AppWindow },
-  { id: "agency", label: "Agency — I send for clients", desc: "Each client gets their own sending domain", icon: Briefcase },
+  { id: "agency", label: "Agency: I send for clients", desc: "Each client gets their own sending domain", icon: Briefcase },
   { id: "newsletter", label: "Newsletter & media", desc: "Editions, digests, and subscriber growth", icon: Newspaper },
   { id: "community", label: "Community & nonprofit", desc: "Member updates, events, and appeals", icon: HeartHandshake },
   { id: "other", label: "Something else", desc: "Tell us in a word or two", icon: Sparkles },
@@ -184,8 +184,8 @@ export function OnboardingWizard({
           </h1>
           <p className="mt-3 max-w-xl text-muted-foreground">
             By law (CAN-SPAM and its equivalents), marketing email has to show a real postal
-            address. We add it to those footers for you. Receipts and sign-in links don&apos;t need
-            it, so the address can wait and you can add it later under Settings → Sending.
+            address. We add it to those footers for you. You can add it later under Settings →
+            Sending.
           </p>
 
           <div className="mt-8 space-y-4">
@@ -240,8 +240,7 @@ export function OnboardingWizard({
             </div>
             <p className="flex items-start gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-              Shown only in the footer of marketing and sales emails — never sold, never shared.
-              Transactional mail is exempt.
+              Shown only in the footer of marketing and sales emails. Never sold or shared.
             </p>
           </div>
 
@@ -266,8 +265,7 @@ export function OnboardingWizard({
         <section className="mx-auto max-w-2xl">
           <h1 className="text-2xl font-semibold tracking-tight">What best describes {businessName || "you"}?</h1>
           <p className="mt-2 text-muted-foreground">
-            Pick all that apply — this shapes which parts of rootmail we put front and center for
-            you. Nothing is locked away either way.
+            Pick all that apply. We&apos;ll put those parts of rootmail up front.
           </p>
 
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -326,8 +324,8 @@ export function OnboardingWizard({
         <section className="mx-auto max-w-2xl">
           <h1 className="text-2xl font-semibold tracking-tight">How do you send email today?</h1>
           <p className="mt-2 text-muted-foreground">
-            If you&apos;re moving from another provider, we&apos;ll import your contacts and
-            suppression list from their export — your sender reputation moves with you.
+            Moving from another provider? Bring your contacts and suppression list from their
+            export.
           </p>
 
           <div className="mt-8 grid gap-3 sm:grid-cols-3">
@@ -355,7 +353,7 @@ export function OnboardingWizard({
           {byoAvailable && provider && provider !== "none" ? (
             <p className="mt-4 text-sm text-muted-foreground">
               You can send through your own Amazon SES or Mailgun account instead of the beta&apos;s
-              shared one — no daily cap, any recipient. Set it up in Settings → Sending.
+              shared one, with no daily cap. Set it up in Settings → Sending.
             </p>
           ) : null}
           {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
@@ -412,13 +410,11 @@ function FirstSend({
     <section className="mx-auto max-w-2xl">
       <div className="text-center">
         <h1 className="text-2xl font-semibold tracking-tight">
-          Now send one, and watch it land.
+          Now send one and watch it land.
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Send an email to your own address. It goes out on the real path — the real provider,
-          the real record — and you will watch this line fill in as each step is confirmed.
-          It takes about two minutes, and it is the only thing that proves the rest of the
-          setup was worth doing.
+          Send an email to your own address and watch this line fill in as each step is
+          confirmed. It takes about two minutes.
         </p>
       </div>
 
@@ -471,8 +467,7 @@ function FirstSend({
             <div>
               <dt className="font-medium">A hollow one is inferred</dt>
               <dd className="text-muted-foreground">
-                An open is a tracking pixel firing, and mail clients pre-load images. We draw
-                the difference rather than hide it.
+                An open is a tracking pixel firing, and mail clients pre-load images.
               </dd>
             </div>
           </div>
@@ -508,7 +503,7 @@ function FirstSend({
           </button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Free covers 3,000 sends and 500 contacts a month. Nothing to pay to send this one.
+          Free covers 3,000 sends and 500 contacts a month.
         </p>
       </div>
     </section>
@@ -554,7 +549,7 @@ function VolumePitch({
       ? `Marketing: a bracket for ${c.toLocaleString()} contacts`
       : "Marketing: Free (up to 500 contacts)",
   );
-  summary.push(t > 2 ? `Team: ${t} people — add ${t - 2} seat${t - 2 === 1 ? "" : "s"}` : "Team: 2 seats included, free");
+  summary.push(t > 2 ? `Team: ${t} people, add ${t - 2} seat${t - 2 === 1 ? "" : "s"}` : "Team: 2 seats included, free");
 
   const handoff = () => {
     const q = new URLSearchParams();
@@ -569,10 +564,8 @@ function VolumePitch({
       <div className="text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Size it to how you send</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          rootmail prices each side of email on its own axis, so scaling is never punished:
-          transactional email by <span className="font-medium text-foreground">send volume</span> (blocks
-          of 25,000), marketing by <span className="font-medium text-foreground">audience size</span> —
-          a campaign to your whole audience is always included.
+          Transactional email is priced by <span className="font-medium text-foreground">send volume</span>{" "}
+          (blocks of 25,000), marketing by <span className="font-medium text-foreground">audience size</span>.
         </p>
       </div>
 
@@ -606,7 +599,7 @@ function VolumePitch({
             onChange={(ev) => setContacts(ev.target.value)}
           />
           <p className="text-xs text-muted-foreground">
-            Marketing is priced by audience size — up to 500 contacts are free.
+            Up to 500 contacts are free.
           </p>
         </div>
         <div className="grid gap-2">

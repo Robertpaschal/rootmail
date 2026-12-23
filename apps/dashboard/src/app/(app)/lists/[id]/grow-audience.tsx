@@ -149,12 +149,12 @@ export function GrowAudience({
 
   const insight =
     net > 0
-      ? { text: `Growing — ${net} net new ${net === 1 ? "contact" : "contacts"} in the last 30 days.`, tone: "text-witnessed" }
+      ? { text: `Growing: ${net} net new ${net === 1 ? "contact" : "contacts"} in the last 30 days.`, tone: "text-witnessed" }
       : net < 0
-        ? { text: `Down ${Math.abs(net)} this month — more people left than joined. Worth a look at your content or cadence.`, tone: "text-stopped" }
+        ? { text: `Down ${Math.abs(net)} this month. More people left than joined.`, tone: "text-stopped" }
         : sub > 0
-          ? { text: "Steady — joins and unsubscribes balanced out this month.", tone: "text-muted-foreground" }
-          : { text: "No signups yet — share your page below to get the first ones.", tone: "text-muted-foreground" };
+          ? { text: "Steady. Joins and unsubscribes balanced out this month.", tone: "text-muted-foreground" }
+          : { text: "No signups yet.", tone: "text-muted-foreground" };
 
   return (
     <Card>
@@ -164,8 +164,7 @@ export function GrowAudience({
             <TrendingUp className="size-4 text-brass-text" /> Grow this audience
           </CardTitle>
           <CardDescription>
-            Let people subscribe themselves — share a page or embed the form. New subscribers can kick off a welcome
-            sequence automatically.
+            Share a signup page or embed the form. New subscribers can start a welcome sequence.
           </CardDescription>
         </div>
         <Switch checked={enabled} onChange={toggle} disabled={pending} />
@@ -228,8 +227,7 @@ export function GrowAudience({
                 <span className="font-medium">
                   {growth.waitlisted} {growth.waitlisted === 1 ? "person is" : "people are"} waiting to join
                 </span>{" "}
-                — they signed up while your audiences were at their contact limit. They're saved, and added automatically
-                the moment room opens up.
+                because your audiences hit their contact limit. They join automatically when room opens up.
               </span>
               <Link href="/billing/marketing" className="inline-flex shrink-0 items-center gap-1 rounded-md bg-acted px-3 py-1.5 text-sm font-medium text-white hover:bg-acted">
                 Make room now
@@ -257,8 +255,8 @@ export function GrowAudience({
                 <CopyBtn value={embedSnippet(growth.subscribe_endpoint, list.id)} label="Copy embed form" />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                Share the link anywhere (bio, posts, QR), or paste the embed form into your own site — style it however
-                you like; only the field names matter.
+                Share the link anywhere, or paste the embed form into your site and style it however you like.
+                Only the field names matter.
               </p>
             </div>
           </div>
@@ -277,7 +275,7 @@ export function GrowAudience({
               <span>
                 <span className="font-medium">Confirm by email first (double opt-in)</span>
                 <span className="block text-xs text-muted-foreground">
-                  A branded confirmation from your verified address before they join — keeps the list clean. Recommended.
+                  A branded confirmation from your verified address before they join. Recommended.
                 </span>
               </span>
             </label>
@@ -302,7 +300,7 @@ export function GrowAudience({
                     <span className="min-w-0 flex-1 text-muted-foreground">
                       {tag.trim()
                         ? `No welcome sequence runs on “${tag.trim()}” yet.`
-                        : "Set a tag, then a sequence triggered by it greets subscribers automatically."}
+                        : "Set a tag, and a sequence on that tag greets new subscribers."}
                     </span>
                     <Link href="/sequences/new" className="inline-flex shrink-0 items-center gap-1 font-medium text-brass-text hover:underline">
                       Create welcome sequence <ArrowRight className="size-3" />
@@ -339,8 +337,8 @@ export function GrowAudience({
       ) : (
         <CardContent className="space-y-3">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Sparkles className="size-4 shrink-0 text-brass-text" /> Turn it on to get a shareable signup page, an embeddable
-            form, subscribe/unsubscribe tracking, and automatic welcome sequences for new subscribers.
+            <Sparkles className="size-4 shrink-0 text-brass-text" /> Turn it on for a signup page, an embeddable form,
+            subscribe tracking and welcome sequences.
           </p>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
         </CardContent>

@@ -25,11 +25,11 @@ export const changelog: ChangelogEntry[] = [
     changes: [
       {
         kind: "Improved",
-        text: "The AI assistant now names each conversation from what you actually asked, lets you rename any chat inline, and has a roomier composer that grows as you type — with clear send and keyboard hints.",
+        text: "The AI assistant now names each conversation from what you actually asked, lets you rename any chat inline, and has a roomier composer that grows as you type, with clear send and keyboard hints.",
       },
       {
         kind: "New",
-        text: "Make the account yours — set a display name and upload a profile picture in Settings → Profile, shown across the app.",
+        text: "Make the account yours: set a display name and upload a profile picture in Settings → Profile, shown across the app.",
       },
       {
         kind: "New",
@@ -43,7 +43,7 @@ export const changelog: ChangelogEntry[] = [
     changes: [
       {
         kind: "New",
-        text: "Multiple workspaces — keep each product or brand fully separate, with its own domains, contacts, and keys, and switch between them from the top bar. Plans include from 1 on Free up to unlimited on Enterprise, and a +5 workspace add-on tops up any plan.",
+        text: "Multiple workspaces: keep each product or brand fully separate, with its own domains, contacts, and keys, and switch between them from the top bar. Plans include from 1 on Free up to unlimited on Enterprise, and a +5 workspace add-on tops up any plan.",
       },
       {
         kind: "New",
@@ -51,11 +51,11 @@ export const changelog: ChangelogEntry[] = [
       },
       {
         kind: "Improved",
-        text: "Annual billing now covers add-ons too — pay yearly on seats, dedicated IPs, sub-tenant and workspace packs, and AI credits, with the same two months free as the plan.",
+        text: "Annual billing now covers add-ons too. Pay yearly on seats, dedicated IPs, sub-tenant and workspace packs, and AI credits, with the same two months free as the plan.",
       },
       {
         kind: "Improved",
-        text: "On an annual plan, sending over your monthly volume is still billed monthly as usage — so you keep the yearly discount without giving up pay-as-you-grow.",
+        text: "On an annual plan, sending over your monthly volume is still billed monthly as usage, so you keep the yearly discount without giving up pay-as-you-grow.",
       },
     ],
   },
@@ -65,7 +65,7 @@ export const changelog: ChangelogEntry[] = [
     changes: [
       {
         kind: "New",
-        text: "A 0–100 deliverability score, computed from your real sending outcomes, with the specific factors hurting it and concrete fixes — per workspace or per sub-tenant.",
+        text: "A 0–100 deliverability score, computed from your real sending outcomes, with the specific factors hurting it and concrete fixes, per workspace or per sub-tenant.",
       },
       {
         kind: "New",
@@ -83,7 +83,7 @@ export const changelog: ChangelogEntry[] = [
     changes: [
       {
         kind: "New",
-        text: "One-click import of your contacts and suppression list from a SendGrid, Postmark, or Mailgun export — bounce, complaint, and unsubscribe reasons are normalized and deduplicated so you keep your history.",
+        text: "One-click import of your contacts and suppression list from a SendGrid, Postmark, or Mailgun export. Bounce, complaint and unsubscribe reasons are normalized and deduplicated so you keep your history.",
       },
       {
         kind: "Improved",
@@ -97,7 +97,7 @@ export const changelog: ChangelogEntry[] = [
     changes: [
       {
         kind: "New",
-        text: "The in-app AI assistant now builds (templates, lists, sequences, campaigns), operates (adds contacts, sends or schedules), and diagnoses — ask “why did this bounce?” and it reads the audit trail and suppression list to explain the fix.",
+        text: "The in-app AI assistant now builds (templates, lists, sequences, campaigns), operates (adds contacts, sends or schedules), and diagnoses. Ask “why did this bounce?” and it reads the audit trail and suppression list to explain the fix.",
       },
       {
         kind: "Improved",
@@ -111,7 +111,7 @@ export const changelog: ChangelogEntry[] = [
     changes: [
       {
         kind: "New",
-        text: "An engagement funnel — sent → delivered → opened → clicked — with open and click rates, a daily send trend, and your top-performing templates, in the dashboard and over the API.",
+        text: "An engagement funnel (sent → delivered → opened → clicked) with open and click rates, a daily send trend, and your top-performing templates, in the dashboard and over the API.",
       },
       {
         kind: "New",

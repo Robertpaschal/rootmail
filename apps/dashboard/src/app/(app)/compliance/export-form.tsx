@@ -51,7 +51,7 @@ export function ExportForm() {
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        Leave “To” empty to export up to now. Up to 5,000 messages per export — narrow the range for larger
+        Leave “To” empty to export up to now. Up to 5,000 messages per export; narrow the range for larger
         histories.
       </p>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}

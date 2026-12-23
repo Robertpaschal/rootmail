@@ -20,7 +20,7 @@ const TOPICS = {
     label: "General",
     title: "Let’s talk.",
     blurb:
-      "A question, some feedback, or hello. Tell us what is on your mind and we will get back to you.",
+      "A question, some feedback, or just hello. We'll get back to you.",
     fact: "routes to · the team · usually within one business day",
     cta: "Send message",
     source: "contact_general",
@@ -30,7 +30,7 @@ const TOPICS = {
     label: "Sales",
     title: "Find the right plan.",
     blurb:
-      "Planning a migration, or scaling up? Tell us the use case and the volume and we will land you on the right plan.",
+      "Planning a migration or scaling up? Tell us the use case and the volume, and we'll find your plan.",
     fact: "routes to · sales · overage · sub-tenancy · seats",
     cta: "Talk to sales",
     source: "contact_sales",
@@ -39,7 +39,7 @@ const TOPICS = {
   enterprise: {
     label: "Enterprise",
     title: "A custom enterprise plan.",
-    blurb: "Tell us your requirements and we will scope it with you.",
+    blurb: "Tell us your requirements and we'll scope it with you.",
     fact: "routes to · sales · scoped, then quoted",
     cta: "Contact sales",
     source: "contact_enterprise",
@@ -49,7 +49,7 @@ const TOPICS = {
     label: "Support",
     title: "Get a hand.",
     blurb:
-      "Describe what is happening and we will help. Signed in already? The in-app assistant can often diagnose it faster than we can.",
+      "Tell us what's happening and we'll help. Signed in? The in-app assistant can often diagnose it faster.",
     fact: "routes to · support · assistant diagnoses in-app",
     cta: "Get help",
     source: "contact_support",
@@ -156,9 +156,9 @@ export default async function ContactPage({
               ) : null}
 
               <p className="mt-8 border-t border-rule pt-5 text-sm text-ink-muted">
-                Just want to start sending? Every tier is self-serve —{" "}
+                Just want to start sending? Every tier is self-serve.{" "}
                 <a href="/pricing" className="font-medium text-brass-text underline underline-offset-4">
-                  see pricing
+                  See pricing
                 </a>
                 .
               </p>

@@ -57,7 +57,7 @@ export function SandboxToggle({
         )}
       >
         {pending ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowLeft className="size-3.5" />}
-        Leave the sandbox{liveName && variant !== "banner" ? ` — back to ${liveName}` : ""}
+        Leave the sandbox{liveName && variant !== "banner" ? ` · back to ${liveName}` : ""}
       </button>
     );
   }

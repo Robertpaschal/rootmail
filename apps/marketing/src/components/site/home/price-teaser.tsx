@@ -39,7 +39,8 @@ export async function PriceTeaser() {
   const tx = pricing.wings.transactional;
   const mk = pricing.wings.marketing;
   return (
-    <section id="pricing" className="container py-16 md:py-24 cv-auto">
+    <section id="pricing" className="cv-auto slab ground-linen ground-sky relative isolate mt-3 rounded-[2.5rem] md:rounded-[3.5rem]">
+      <div className="container py-16 md:py-24">
       <div className="mx-auto max-w-2xl text-center">
         <h2 className="display-l text-balance">
           Free to start. <em>You pay for volume, not features.</em>
@@ -80,6 +81,7 @@ export async function PriceTeaser() {
         <Link href="/pricing" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "gap-2")}>
           Work out your price <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
+      </div>
       </div>
     </section>
   );

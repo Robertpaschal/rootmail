@@ -78,9 +78,9 @@ function confirmEmailHtml(orgName: string, audienceName: string, confirmUrl: str
   return `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:28px 20px;color:#111">
   <h2 style="margin:0 0 4px">${safeOrg}</h2>
   <p style="margin:0 0 20px;color:#555;font-size:14px">Please confirm your subscription</p>
-  <p style="font-size:15px;line-height:1.6">You (or someone using this address) asked to join <strong>${safeAud}</strong> from ${safeOrg}. Click below to confirm — otherwise, just ignore this email and nothing happens.</p>
+  <p style="font-size:15px;line-height:1.6">You (or someone using this address) asked to join <strong>${safeAud}</strong> from ${safeOrg}. Confirm below, or ignore this email.</p>
   <p style="margin:24px 0"><a href="${confirmUrl}" style="background:#111;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600">Confirm subscription</a></p>
-  <p style="color:#888;font-size:12px;border-top:1px solid #eee;padding-top:14px;margin-top:26px">Sent by ${safeOrg} via rootmail. If you didn't request this, no action is needed — you won't be subscribed.</p>
+  <p style="color:#888;font-size:12px;border-top:1px solid #eee;padding-top:14px;margin-top:26px">Sent by ${safeOrg} via rootmail. If you didn't request this, you won't be subscribed.</p>
 </div>`;
 }
 

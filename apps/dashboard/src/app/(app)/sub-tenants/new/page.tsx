@@ -47,7 +47,7 @@ export default async function NewClientDomainPage() {
     <>
       <PageHeader
         title="Add a client domain"
-        description="Three steps: name it, publish the DNS, verify. You can stop after any of them and pick it up later."
+        description="Name it, publish the DNS, verify. You can stop and pick it up later."
         backHref="/sub-tenants"
         backLabel="Client domains"
       />

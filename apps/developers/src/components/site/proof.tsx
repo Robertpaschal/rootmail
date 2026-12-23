@@ -52,7 +52,7 @@ import { Panel, PanelHead } from "./panel";
 
 const CALL = `const proof = await mail.messages.proof(msg.id);
 
-// Anyone can check it — no key, no account.
+// Anyone can verify it without a key.
 await fetch("https://api.rootmail.io/v1/proof/verify", {
   method: "POST",
   headers: { "Content-Type": "application/json" },

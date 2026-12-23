@@ -28,21 +28,20 @@ export function WaitlistForm() {
         <CheckCircle2 className="mx-auto size-10 text-primary" />
         <h2 className="mt-4 text-xl font-semibold">You&apos;re on the list.</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-          We let people in a handful at a time, so the ones already inside get real attention. When
-          it&apos;s your turn you&apos;ll get an email with your invite code.
+          We let people in a handful at a time. When it&apos;s your turn, your invite code arrives
+          by email.
         </p>
         {/* Nobody clicks an unexplained AWS email. Saying it is coming, and why,
             is the difference between a tester who gets in and one who never
             hears from us again — we cannot send them anything until they do. */}
         <div className="mx-auto mt-5 max-w-md space-y-3 text-left">
           <div>
-            <p className="text-sm font-medium">One thing first — check for an email from Amazon</p>
+            <p className="text-sm font-medium">First, look for an email from Amazon</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              While we&apos;re in beta, our email provider asks each tester to confirm their address
-              once. Click the link inside and your invite follows — until you do, we&apos;re not able
-              to email you at all.
-              {" "}Already confirmed your address with Amazon? You won&apos;t need another AWS email.
-              Look for your Rootmail invite, or sign in if you already have an account.
+              During the beta, our email provider asks each tester to confirm their address once.
+              Click the link inside and your invite follows. Until then, we can&apos;t reach you.
+              {" "}Already confirmed with Amazon? Look for your Rootmail invite, or sign in if you
+              already have an account.
             </p>
           </div>
           {/* Shown, not just described: it arrives from an unfamiliar sender with
@@ -113,7 +112,7 @@ export function WaitlistForm() {
           id="use_case"
           name="use_case"
           rows={3}
-          placeholder="Receipts and password resets for a small storefront — and a monthly note to about 400 customers."
+          placeholder="Receipts and password resets for a small storefront, and a monthly note to about 400 customers."
         />
         <p className="text-xs text-muted-foreground">
           A sentence is plenty. We read these to decide who to invite next, and what to fix first.
@@ -138,7 +137,7 @@ export function WaitlistForm() {
         )}
       </Button>
       <p className="text-center text-xs text-muted-foreground">
-        No card, no charge. We&apos;ll only email you about your invite.
+        Free, and we&apos;ll only email you about your invite.
       </p>
     </form>
   );

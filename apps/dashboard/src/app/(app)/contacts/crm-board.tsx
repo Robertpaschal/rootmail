@@ -90,7 +90,7 @@ export function CrmBoard({ columns }: { columns: BoardColumn[] }) {
       {/* The instruction belongs where you are about to act, not underneath the
           thing it describes — you cannot follow it after you have scrolled past. */}
       <p className="text-center text-xs text-muted-foreground">
-        Drag someone between columns as the relationship changes — every move lands on their timeline.
+        Drag people between columns as the relationship changes.
       </p>
 
       <div className="flex items-stretch gap-2 overflow-x-auto pb-1">

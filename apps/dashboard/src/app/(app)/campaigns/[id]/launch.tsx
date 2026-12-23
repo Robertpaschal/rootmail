@@ -87,7 +87,7 @@ export function LaunchPanel({
                 , from {fromLabel}.
               </>
             ) : (
-              "Nobody matches this campaign's audience yet — nothing would be sent."
+              "Nobody matches this campaign's audience yet."
             )}
           </p>
         </div>

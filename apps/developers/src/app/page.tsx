@@ -11,6 +11,7 @@ import { Proof } from "@/components/site/proof";
 import { SubTenancy } from "@/components/site/sub-tenancy";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Aurora, ScrollFx } from "@rootmail/design";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -149,7 +150,7 @@ export default function DevelopersHome() {
             which is the headline read left to right. */}
         <section className="relative isolate container py-14 md:py-20">
           <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(70%_70%_at_30%_20%,black,transparent)]" />
-          <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-0 -z-10 h-80 w-[40rem] rounded-full bg-brass/15 blur-3xl" />
+          <Aurora colors={["var(--brass)", "174 60% 46%", "262 70% 62%"]} alpha={0.24} size="70%" className="[mask-image:linear-gradient(black_50%,transparent)]" />
           <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
             <h1 className="display-xl text-balance">One call to send. <em>One honest word back.</em></h1>
             <div className="lg:pb-1">
@@ -177,7 +178,8 @@ export default function DevelopersHome() {
             The one section whose artifact is tall enough that a heading at the
             top would be off-screen by the time you were reading the rows it
             describes — so it rides along beside them. */}
-        <section id="ledger" className="slab ground-ink lit-edge settle overflow-hidden">
+        <section id="ledger" className="slab ground-ink lit-edge settle relative isolate overflow-clip">
+          <Aurora colors={["var(--brass)", "330 60% 55%", "200 70% 50%"]} alpha={0.22} />
           <div className="container py-14 md:py-24">
             {/* `grid-cols-[minmax(0,1fr)]`, not a bare `grid`. A grid item's
                 default `min-width: auto` refuses to shrink below its content,
@@ -204,7 +206,7 @@ export default function DevelopersHome() {
         {/* ── D3 · a narrow slab ──────────────────────────────────────────
             Width is a structural variable and this is the only section that
             uses it: the claim is small and exact, so the section is too. */}
-        <section id="idempotency" className="slab settle">
+        <section id="idempotency" className="slab ground-linen ground-sky settle">
           <div className="container max-w-4xl py-14 md:py-20">
             {/* The mono line that used to sit out here — "watch the id, the
                 status and the header" — is gone. It was a CAPTION set in the
@@ -214,7 +216,7 @@ export default function DevelopersHome() {
                 message out at the bottom. */}
             <h2 className="display-m max-w-2xl text-balance">The same key twice <em>sends once.</em></h2>
             <p className="lead mt-4 max-w-xl text-ink-muted">
-              One key. Two requests. One message — and a response header that names the replay.
+              Two requests with one key make one message, and the response header names the replay.
             </p>
             <div className="mt-8">
               <Idempotency />
@@ -229,15 +231,15 @@ export default function DevelopersHome() {
             and the From address, the DKIM selector and the reputation switch
             with it") is deleted rather than reworded. A caption whose job is to
             hold a layout together is a layout that failed. */}
-        <section id="client-domains" className="slab settle">
+        <section id="client-domains" className="slab ground-linen ground-blush settle">
           <div className="container py-14 md:py-24">
             <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
               <h2 className="display-m text-balance">
                 One integration. <em>A branch for every customer you send for.</em>
               </h2>
               <p className="text-sm text-ink-muted lg:pb-1">
-                Their domain, their DKIM key, their reputation — hanging off the one API key you
-                already integrated.
+                Each customer gets their own domain, DKIM key and reputation, all under the API key
+                you already use.
               </p>
             </div>
             <div className="mt-10">
@@ -249,7 +251,8 @@ export default function DevelopersHome() {
         {/* ── D5 · one line, no lead ──────────────────────────────────────
             The only `display-l` on the page below the hero. It is the section
             that fails on purpose, and it earns the size. */}
-        <section id="proof" className="slab settle">
+        <section id="proof" className="slab ground-ink ground-moss settle relative isolate overflow-clip">
+          <Aurora colors={["150 70% 45%", "var(--brass)", "190 70% 45%"]} alpha={0.28} />
           <div className="container py-14 md:py-24">
             <h2 className="display-l max-w-2xl text-balance">Sign it, verify it, <em>then break it.</em></h2>
             <div className="mt-10">
@@ -262,8 +265,7 @@ export default function DevelopersHome() {
               <code className="font-mono text-[12.5px] text-foreground" data-fact>
                 POST /v1/proof/verify
               </code>{" "}
-              takes a bundle and a signature, needs no key, and answers someone who does not trust
-              us.
+              checks a bundle and its signature without a key, so anyone can verify it.
             </p>
           </div>
         </section>

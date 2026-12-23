@@ -60,32 +60,10 @@ const ARGUMENT_STATIONS: Station[] = [
   { label: "mail protected", state: "unknown" },
 ];
 
-const REFUSALS: Array<{ term: string; body: string }> = [
-  {
-    term: "We do not send anything.",
-    body:
-      "Not a test message, not a verification email, nothing. This reads public DNS and that is the entire extent of it. You typed a domain into an email company's input box; you are owed that sentence before you have to ask for it.",
-  },
-  {
-    term: "We do not store your domain.",
-    body:
-      "It is not written to a log, a cookie, a session or an analytics event. It exists for the length of one request and goes back to you. The rate limit counts lookups against a salted hash of your address and never sees the domain at all.",
-  },
-  {
-    term: "There is no permalink.",
-    body:
-      "The result has no URL of its own, and the answer travels in the body of a POST rather than a query string so it never lands in an access log or a referrer. Screenshot it — that is the sharing mechanism. A shareable link would make us a public directory of other people's DNS posture, which is a different and worse product.",
-  },
-  {
-    term: "This is a live resolver, always.",
-    body:
-      "rootmail ships a mock DNS mode for local development, and this page cannot reach it: the lookups here are written against a real resolver directly and no environment variable can turn them into a simulation. A mock rendering as a result would be exactly the lie this page exists to refuse.",
-  },
-  {
-    term: "“We could not look” is never drawn as “you have no record”.",
-    body:
-      "A resolver that fails is a fact about our lookup, not a fact about your DNS. A failed query renders as a severed line that says so; only a resolver that positively answered “there is nothing published at that name” is allowed to render as not-found.",
-  },
+const PROMISES: Array<{ term: string; body: string }> = [
+  { term: "Public DNS, read live", body: "Every lookup goes to a real resolver, the same one any mail provider asks." },
+  { term: "Your domain isn't kept", body: "No log, no cookie, no link. Screenshot the result if you want to share it." },
+  { term: "Blank when we can't tell", body: "A lookup that fails shows as failed, never as a missing record." },
 ];
 
 export default function CheckPage() {
@@ -103,7 +81,7 @@ export default function CheckPage() {
           <div className="container py-14 md:py-20">
             <div className="max-w-2xl">
               <p className="font-mono text-[12.5px] uppercase tracking-heading text-ink-muted">
-                public DNS · nothing sent · nothing stored
+                Domain check
               </p>
               <h1 className="display-l mt-4 text-balance">
                 What does the internet actually say about your email?
@@ -235,29 +213,16 @@ function HowToRead() {
 
 function Refusals() {
   return (
-    /* Linen, so the close is neither the paper it opened on nor a second ink
-       band against the one above it. */
-    <section className="slab settle ground-linen">
-      <div className="container py-14 md:py-20">
-        <h2 className="display-m max-w-2xl text-balance">What this page will not do</h2>
-        <dl className="ruled mt-8 max-w-3xl border-y border-rule">
-          {REFUSALS.map((r) => (
-            <div key={r.term} className="py-4">
-              <dt className="text-[15px] font-medium">{r.term}</dt>
-              <dd className="mt-1.5 max-w-prose text-sm leading-relaxed text-ink-muted">
-                {r.body}
-              </dd>
-            </div>
-          ))}
-        </dl>
-
-        <p className="mt-8 max-w-prose font-mono text-[12.5px] leading-relaxed text-muted-foreground">
-          {LIMITS.perIp} lookups an hour from one address, {LIMITS.global} an hour across
-          everyone · each lookup gets 3 seconds and then we say we do not know
-          <br />
-          the same answer as JSON: <code>POST /api/check</code> with{" "}
-          <code>{'{"domain":"yourbusiness.com"}'}</code> — it refuses GET so the domain never
-          lands in a URL
+    <section className="slab settle ground-linen ground-sky">
+      <div className="container grid gap-4 py-14 md:grid-cols-3 md:py-20">
+        {PROMISES.map((r) => (
+          <div key={r.term} className="rounded-[1.75rem] bg-card p-6 shadow-e2">
+            <p className="display-s text-balance">{r.term}</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{r.body}</p>
+          </div>
+        ))}
+        <p className="font-mono text-[12.5px] text-muted-foreground md:col-span-3">
+          {LIMITS.perIp} lookups an hour · also as JSON: <code>POST /api/check</code>
         </p>
       </div>
     </section>

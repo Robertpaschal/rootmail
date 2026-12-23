@@ -213,7 +213,7 @@ export function Ledger() {
 
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <p className="max-w-md text-sm text-ink-muted">
-          The hollow node is an open — a pixel fired, and mail clients prefetch images.
+          A hollow node is an open: a pixel fired, and mail clients prefetch images.
         </p>
         <p className="font-mono text-[12.5px] text-ink-muted" data-fact>
           Rootmail-Signature · HMAC-SHA256 of timestamp + raw body

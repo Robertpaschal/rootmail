@@ -56,8 +56,7 @@ export function AwsEmailPreview() {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          It&apos;s genuine, and it&apos;s the only way we&apos;re allowed to email you while
-          rootmail is in beta. Click the link and your invite follows.
+          It&apos;s genuine. Click the link and your invite follows.
         </p>
       </div>
     </figure>

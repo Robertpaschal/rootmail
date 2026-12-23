@@ -145,7 +145,7 @@ export function SendTest({
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">{busy === myEmail ? "Queueing test…" : "Send it to me"}</span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    A real email to {myEmail} — see exactly how it lands.
+                    A real email to {myEmail}.
                   </span>
                 </span>
               </button>
@@ -154,7 +154,7 @@ export function SendTest({
             <div className="p-2">
               <p className="flex items-center gap-1.5 px-1 pb-1.5 pt-1 text-[12.5px] font-medium text-muted-foreground">
                 <ShieldCheck className="size-3" />
-                Force an outcome — real send, safe address
+                Force an outcome
               </p>
               {recipients.map((r) => (
                 <button
@@ -188,7 +188,7 @@ export function SendTest({
                 </button>
               ))}
               <p className="px-1 pb-1 pt-1.5 text-[12.5px] leading-snug text-muted-foreground">
-                These take the same live path as real mail — and never affect your sending reputation.
+                Same live path as real mail. Never affects your sending reputation.
               </p>
             </div>
 

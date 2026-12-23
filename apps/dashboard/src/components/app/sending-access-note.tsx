@@ -11,8 +11,8 @@ export async function SendingAccessNote() {
       <aside className="mb-5 rounded-lg border bg-card px-4 py-3 text-sm">
         <p className="font-medium">Send to confirmed test inboxes</p>
         <p className="mt-1 text-muted-foreground">
-          Rootmail&apos;s SES account is in sandbox. Real recipients need AWS confirmation;
-          the delivery scenarios are available without it. Templates and campaign drafts stay in this workspace as access expands.
+          During the beta, real recipients confirm their inbox through AWS once. Delivery scenarios
+          work without it.
         </p>
         <p className="mt-2 text-xs text-muted-foreground">
           {ready.length ? `Confirmed: ${ready.slice(0, 3).map(r => r.email).join(", ")}${ready.length > 3 ? "…" : ""}` : "Start by confirming your own inbox."}

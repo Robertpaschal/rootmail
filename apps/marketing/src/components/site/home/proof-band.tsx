@@ -1,5 +1,8 @@
 import { Check, HelpCircle, Minus, Stamp } from "lucide-react";
-import { Tilt } from "@rootmail/design";
+import type { CSSProperties } from "react";
+import { Aurora, ScrollFx, Tilt } from "@rootmail/design";
+
+const v = (o: Record<string, string | number>) => o as CSSProperties;
 
 /**
  * The warm-ink band: what Rootmail promises about the truth, said once, big,
@@ -8,21 +11,21 @@ import { Tilt } from "@rootmail/design";
  */
 export function ProofBand() {
   return (
-    <section className="cv-auto slab ground-ink relative isolate overflow-hidden">
-      <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-40 -z-10 size-[40rem] rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.22),transparent)]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 right-0 -z-10 size-[34rem] rounded-full bg-[radial-gradient(closest-side,hsl(150_40%_50%/0.14),transparent)]" />
+    <section className="cv-auto slab ground-ink ground-moss relative isolate mt-3 overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]">
+      <Aurora colors={["150 70% 45%", "var(--brass)", "190 70% 45%"]} alpha={0.3} size="70%" />
       <div className="container grid gap-12 py-16 md:py-24 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center lg:gap-16">
-        <blockquote className="text-[clamp(1.6rem,3vw,2.6rem)] font-semibold leading-[1.3] tracking-[-0.025em]">
+        {/* The three marks land one after another as the quote arrives. */}
+        <ScrollFx as="blockquote" mode="enter" className="text-[clamp(1.6rem,3vw,2.6rem)] font-semibold leading-[1.3] tracking-[-0.025em]">
           If the provider told us, we say{" "}
-          <span className="inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-[hsl(152_45%_22%)] px-2.5 py-0.5 align-middle text-[0.7em] text-[hsl(150_60%_86%)]">
+          <span style={v({ "--t": 0.35 })} className="sfx-step inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-[hsl(150_62%_62%)] px-2.5 py-0.5 align-middle text-[0.7em] text-[hsl(156_60%_10%)]">
             <Check className="size-[0.9em]" aria-hidden="true" /> confirmed
           </span>
           . If we&apos;re guessing, we say{" "}
-          <span className="inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl border border-dashed border-ink/40 px-2.5 py-0.5 align-middle text-[0.7em] text-ink-muted">
+          <span style={v({ "--t": 0.6 })} className="sfx-step inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl border border-dashed border-ink/40 px-2.5 py-0.5 align-middle text-[0.7em] text-ink-muted">
             <HelpCircle className="size-[0.9em]" aria-hidden="true" /> a guess
           </span>
           . If we don&apos;t know, we{" "}
-          <span className="inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-muted px-2.5 py-0.5 align-middle text-[0.7em] text-ink-muted">
+          <span style={v({ "--t": 0.85 })} className="sfx-step inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-muted px-2.5 py-0.5 align-middle text-[0.7em] text-ink-muted">
             <Minus className="size-[0.9em]" aria-hidden="true" /> leave it blank
           </span>
           .
@@ -30,9 +33,12 @@ export function ProofBand() {
             The house rule behind every screen in rootmail. Most email tools show an open the same way as a
             delivery. We don&apos;t.
           </footer>
-        </blockquote>
+        </ScrollFx>
 
-        <figure className="relative">
+        {/* The record tips up off the page and settles flat as it arrives, then
+            the postmark comes down on it. */}
+        <ScrollFx as="figure" mode="enter" className="relative">
+          <div className="sfx-settle">
           <div aria-hidden="true" className="absolute -inset-2 -z-10 -rotate-2 rounded-[2rem] bg-brass/20" />
           <Tilt className="rounded-[1.75rem]">
           <div className="rounded-[1.75rem] bg-card p-6 shadow-e3 [transform-style:preserve-3d]">
@@ -42,7 +48,7 @@ export function ProofBand() {
                 <p className="text-sm text-ink-muted">Three weeks later, someone asks.</p>
               </div>
               {/* The postmark. */}
-              <span data-depth style={{ ["--d" as string]: 60 }} className="grid size-16 shrink-0 -rotate-12 place-items-center rounded-full border-2 border-brass-text/70 text-center text-[9px] font-bold uppercase leading-tight tracking-wider text-brass-text">
+              <span data-depth style={{ ["--d" as string]: 60 }} className="sfx-stamp grid size-16 shrink-0 -rotate-12 place-items-center rounded-full border-2 border-brass-text/70 text-center text-[9px] font-bold uppercase leading-tight tracking-wider text-brass-text">
                 <span><Stamp className="mx-auto mb-0.5 size-4" aria-hidden="true" />sealed<br />09:14</span>
               </span>
             </div>
@@ -71,7 +77,8 @@ export function ProofBand() {
             </details>
           </div>
           </Tilt>
-        </figure>
+          </div>
+        </ScrollFx>
       </div>
     </section>
   );

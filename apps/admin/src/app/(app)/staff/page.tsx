@@ -25,7 +25,7 @@ export default async function StaffPage() {
           Your internal team.{" "}
           {canManage
             ? "Create accounts, assign roles, deactivate, and reset passwords."
-            : "Read-only — ask a superadmin to make changes."}
+            : "Read-only. Ask a superadmin to make changes."}
         </p>
       </div>
 
@@ -39,8 +39,8 @@ export default async function StaffPage() {
           {audit.data.length === 0 ? (
             <EmptyState
               icon={History}
-              title="Every staff action is written down here"
-              description="Sign-ins, role changes, deactivations and password resets, append-only — so a revoked permission can always be traced to a person and a time."
+              title="Every staff action, logged"
+              description="Sign-ins, role changes, deactivations and password resets are logged here, append-only."
             />
           ) : (
             <Table>

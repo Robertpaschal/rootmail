@@ -20,8 +20,8 @@ export function VerifyEmailBanner({ blocked = false }: { blocked?: boolean }) {
         <MailWarning className="size-4 shrink-0" />
         <span>
           {blocked
-            ? "We couldn't deliver your verification email yet — during the closed beta our email provider only delivers to addresses that have confirmed with it. Click the link in the confirmation email from Amazon Web Services, then press Resend. Or sign in with Google or GitHub using this address to verify instantly."
-            : "Verify your email to unlock live sending — check your inbox for the link."}
+            ? "We couldn't deliver your verification email yet. Click the link in the confirmation email from Amazon Web Services, then press Resend. Or sign in with Google or GitHub using this address to verify instantly."
+            : "Verify your email to unlock live sending. The link is in your inbox."}
         </span>
       </div>
       <Button
@@ -31,7 +31,7 @@ export function VerifyEmailBanner({ blocked = false }: { blocked?: boolean }) {
         onClick={() =>
           startTransition(async () => {
             const res = await resendVerification();
-            if (res.sent) toast.success("Verification email sent — check your inbox.");
+            if (res.sent) toast.success("Verification email sent. Check your inbox.");
             else toast.error(res.error ?? "Couldn't resend right now.", { duration: 12_000 });
           })
         }

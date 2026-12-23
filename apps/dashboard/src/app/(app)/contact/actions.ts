@@ -59,7 +59,7 @@ export async function submitDashboardLead(_prev: ContactState, fd: FormData): Pr
     });
   } catch (err) {
     if (err instanceof ApiError && err.status === 429) {
-      return { error: "Too many requests — wait a minute and try again." };
+      return { error: "Too many requests. Wait a minute and try again." };
     }
     if (err instanceof ApiError || err instanceof ConnectionError) return { error: err.message };
     return { error: "Couldn't send your message. Please try again." };

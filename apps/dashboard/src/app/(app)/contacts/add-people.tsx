@@ -139,8 +139,8 @@ function AddOnePerson() {
       </div>
       <div className="sm:col-span-2">
         <p className="mb-2 text-xs text-muted-foreground">
-          Tags are how you slice people into subsets — “vip”, “trial”, “beta” — and target them in campaigns.
-          Adding an email that already exists updates that person.
+          Tags like “vip” or “trial” let you target people in campaigns. Adding an existing email updates
+          that person.
         </p>
         {state?.error ? <p className="mb-2 text-sm text-destructive">{state.error}</p> : null}
         <Button type="submit" disabled={pending}>
@@ -171,7 +171,7 @@ function ImportPeople({ lists }: { lists: { id: string; name: string }[] }) {
   const run = () => {
     setResult(null);
     setError(null);
-    if (entries.length === 0) return void setError("No email addresses detected — paste a CSV with an email column.");
+    if (entries.length === 0) return void setError("No email addresses found. Paste a CSV with an email column.");
     if (dest === "new" && !newName.trim()) return void setError("Name the new audience, or choose “no audience”.");
     start(async () => {
       const res = await importContactsAction(
@@ -192,8 +192,7 @@ function ImportPeople({ lists }: { lists: { id: string; name: string }[] }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Paste or upload a CSV from your old provider — we find the email and name columns automatically.
-        Imports never auto-enroll anyone in sequences.
+        Paste or upload a CSV. We find the email and name columns automatically.
       </p>
       {/* The one control on this screen that is not about convenience. An
           uploaded list is where someone else's consent problem becomes ours, so
@@ -208,7 +207,7 @@ function ImportPeople({ lists }: { lists: { id: string; name: string }[] }) {
         <span>
           <span className="font-medium">Everyone on this list gave me permission to email them.</span>
           <span className="mt-0.5 block text-xs text-muted-foreground">
-            Purchased, rented and scraped lists aren&apos;t allowed — they get us all blocked. We
+            Purchased, rented and scraped lists aren&apos;t allowed. We
             record this confirmation against the import.
           </span>
         </span>
@@ -219,7 +218,7 @@ function ImportPeople({ lists }: { lists: { id: string; name: string }[] }) {
       <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-4 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
         <Upload className="size-4" />
         {fileName ? (
-          <span><span className="font-medium text-foreground">{fileName}</span> loaded — review below, or choose another file</span>
+          <span><span className="font-medium text-foreground">{fileName}</span> loaded. Review below, or choose another file</span>
         ) : (
           <span>Drop your <span className="font-medium text-foreground">.csv</span> here or click to choose a file</span>
         )}
@@ -255,7 +254,7 @@ function ImportPeople({ lists }: { lists: { id: string; name: string }[] }) {
         <div className="grid gap-1.5">
           <Label htmlFor="dest">Put them in an audience?</Label>
           <Select id="dest" value={dest} onChange={(e) => setDest(e.target.value)} className="w-56">
-            <option value="">Not yet — just add them</option>
+            <option value="">No, just add them</option>
             {lists.map((l) => (
               <option key={l.id} value={l.id}>{l.name}</option>
             ))}

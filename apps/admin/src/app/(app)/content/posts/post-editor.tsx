@@ -189,7 +189,7 @@ export function PostEditor({ post }: { post: AdminBlogPost | null }) {
             name="body"
             value={body}
             onChange={setBody}
-            placeholder={"Write your post — type “/” for headings, lists, quotes…"}
+            placeholder={"Write your post. Type “/” for headings, lists and quotes…"}
           />
         </div>
       </div>
@@ -206,7 +206,7 @@ export function PostEditor({ post }: { post: AdminBlogPost | null }) {
               <Markdown>{body}</Markdown>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Nothing to preview yet — switch to Write, or this is a curated link post.
+                Nothing to preview yet.
               </p>
             )}
           </div>

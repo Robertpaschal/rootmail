@@ -16,7 +16,7 @@ export function ReplyBox({ id, status }: { id: string; status: SupportTicketStat
           name="body"
           rows={4}
           required
-          placeholder="Reply to the customer — they'll receive this by email, and can reply back…"
+          placeholder="Reply to the customer. They get it by email and can reply…"
           className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
         />
         <div className="flex items-center gap-3">

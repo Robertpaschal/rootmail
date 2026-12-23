@@ -22,7 +22,7 @@ const SCOPE_META: Record<Scope, { title: string; desc: string }> = {
     title: "Marketing analytics",
     desc: "Engagement across the campaigns, newsletters and promos you send to an audience.",
   },
-  all: { title: "Analytics", desc: "Engagement across everything you send — both wings together." },
+  all: { title: "Analytics", desc: "Engagement across everything you send." },
 };
 
 const SCOPE_TABS: { id: Scope; label: string; icon: typeof Zap }[] = [
@@ -142,8 +142,8 @@ export default async function AnalyticsPage({
 
         {noData ? (
           <EmptyState
-            title="Engagement is what happened after the send"
-            description={`Nothing has left ${scope === "all" ? "this workspace" : `the ${scope} wing`} in the last ${a.window_days} days. Send one real message and this fills in as the provider reports back — delivery within seconds, opens and clicks as they happen.`}
+            title="Delivery, opens and clicks"
+            description={`Nothing sent from ${scope === "all" ? "this workspace" : `the ${scope} wing`} in the last ${a.window_days} days. Delivery, opens and clicks show here as they come in.`}
           />
         ) : (
           <>

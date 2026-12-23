@@ -86,7 +86,7 @@ export const metadata: Metadata = {
     template: "%s · rootmail",
   },
   description:
-    "Operator console for rootmail — send, inspect, and audit email across workspaces and sub-tenants.",
+    "Send, inspect and audit email across workspaces and client domains.",
   robots: { index: false, follow: false },
 };
 

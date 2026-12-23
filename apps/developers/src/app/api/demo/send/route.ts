@@ -82,7 +82,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   if (overLimit(ip)) {
     return fallback(
-      `cached example — this address has used its ${LIMIT_PER_HOUR} live calls this hour`,
+      `hourly limit of ${LIMIT_PER_HOUR} reached · try again later`,
     );
   }
 
@@ -95,7 +95,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   if (!DEMO_KEY) {
-    return fallback("cached example — no live sandbox is configured for this deployment");
+    return fallback("sandbox offline");
   }
 
   const started = Date.now();
@@ -121,7 +121,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const json = (await res.json()) as Record<string, unknown>;
 
     if (!res.ok) {
-      return fallback(`cached example — the live sandbox answered ${res.status} at ${clockUtc()}`);
+      return fallback(`sandbox answered ${res.status} at ${clockUtc()}`);
     }
 
     const run: DemoRun = {
@@ -141,6 +141,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     };
     return NextResponse.json(run, { headers: { "cache-control": "no-store" } });
   } catch {
-    return fallback(`cached example — the live sandbox did not answer at ${clockUtc()}`);
+    return fallback(`sandbox timed out at ${clockUtc()}`);
   }
 }

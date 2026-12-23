@@ -25,7 +25,7 @@ export function ContactForm({
     return (
       <div className="py-6 text-center">
         <CheckCircle2 className="mx-auto size-10 text-brass-text" />
-        <h2 className="mt-3 text-lg font-semibold">Thanks — message sent.</h2>
+        <h2 className="mt-3 text-lg font-semibold">Message sent.</h2>
         <p className="mx-auto mt-1.5 max-w-sm text-sm text-muted-foreground">
           Our team will get back to you, usually within one business day.
         </p>
@@ -63,7 +63,7 @@ export function ContactForm({
           placeholder={
             showVolume
               ? "Tell us about your use case, volume, and any requirements (SSO, residency, SLA)…"
-              : "Describe what's happening — include your workspace and a recent message id if it's a sending issue."
+              : "Describe what's happening. For a sending issue, include a recent message id."
           }
         />
       </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import type React from "react";
+
 import { useEffect, useRef, useState } from "react";
 import {
   Bell,
@@ -176,7 +178,9 @@ export function WhoScroll() {
   const [pinned, setPinned] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
+    // Every screen size gets the sideways journey, phones included; only
+    // reduced motion falls back to a swipe row.
+    const mq = window.matchMedia("(prefers-reduced-motion: no-preference)");
     const sec = section.current;
     const tr = track.current;
     if (!sec || !tr) return;
@@ -186,7 +190,7 @@ export function WhoScroll() {
       const r = sec.getBoundingClientRect();
       const total = sec.offsetHeight - window.innerHeight;
       const p = Math.min(1, Math.max(0, -r.top / Math.max(1, total)));
-      const distance = tr.scrollWidth - window.innerWidth + 64;
+      const distance = tr.scrollWidth - window.innerWidth + (window.innerWidth < 640 ? 32 : 64);
       tr.style.transform = `translate3d(${(-p * distance).toFixed(1)}px,0,0)`;
       sec.style.setProperty("--p", p.toFixed(4));
       setActive(Math.min(SCENES.length - 1, Math.round(p * (SCENES.length - 1))));
@@ -220,19 +224,32 @@ export function WhoScroll() {
     <div
       ref={section}
       className="relative"
-      style={pinned ? { height: `${SCENES.length * 85}vh` } : undefined}
+      data-who={pinned ? "" : undefined}
+      style={pinned ? ({ height: `${SCENES.length * 80}vh`, "--n": SCENES.length } as React.CSSProperties) : undefined}
     >
-      <div className={pinned ? "sticky top-0 flex h-screen flex-col justify-center overflow-hidden" : ""}>
+      <div className={pinned ? "sticky top-[calc(var(--beta-notice-h,0px)+4rem)] flex h-[calc(100svh-var(--beta-notice-h,0px)-4rem)] flex-col justify-center overflow-hidden" : ""}>
+        {/* The backdrop takes on each sender's colour as their card arrives. */}
+        {pinned ? (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+            {SCENES.map((s, i) => (
+              <div
+                key={s.id}
+                className={`absolute inset-0 ${s.bg} transition-opacity duration-700 ease-narrative [mask-image:radial-gradient(80%_70%_at_50%_55%,black,transparent)]`}
+                style={{ opacity: i === active ? 0.3 : 0 }}
+              />
+            ))}
+          </div>
+        ) : null}
         <div className="container">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
               <h2 className="display-l text-balance">
                 If somebody is waiting on your email, <em>it fits.</em>
               </h2>
-              <p className="lead mt-4 text-ink-muted">Five very different senders, one product underneath. Scroll to meet them.</p>
+              <p className={`lead mt-4 text-ink-muted ${pinned ? "max-sm:hidden" : ""}`}>Five very different senders, one product underneath.</p>
             </div>
             {/* Where you are in the journey. */}
-            <ol aria-hidden="true" className="hidden gap-1.5 lg:flex">
+            <ol aria-hidden="true" className={pinned ? "flex gap-1.5" : "hidden"}>
               {SCENES.map((s, i) => (
                 <li
                   key={s.id}
@@ -247,7 +264,7 @@ export function WhoScroll() {
           ref={track}
           className={
             pinned
-              ? "mt-10 flex gap-6 pl-[max(1.5rem,calc((100vw-72rem)/2))] will-change-transform"
+              ? "mt-6 flex gap-4 pl-4 will-change-transform sm:mt-10 sm:gap-6 sm:pl-[max(1.5rem,calc((100vw-72rem)/2))]"
               : "mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:px-6"
           }
         >
@@ -263,7 +280,8 @@ export function WhoScroll() {
 function SceneCard({ s, index, pinned }: { s: Scene; index: number; pinned: boolean }) {
   return (
     <article
-      className={`${s.bg} ${s.fg} relative isolate flex w-[86vw] shrink-0 snap-center overflow-hidden rounded-[2rem] p-6 shadow-e3 sm:w-[34rem] sm:p-8 lg:h-[min(34rem,70vh)] lg:w-[min(64rem,78vw)] lg:rounded-[2.5rem] lg:p-12`}
+      style={{ "--i": index } as React.CSSProperties}
+      className={`who-card ${s.bg} ${s.fg} relative isolate flex w-[84vw] shrink-0 snap-center overflow-hidden rounded-[2rem] p-5 shadow-e3 sm:w-[34rem] sm:p-8 lg:h-[min(34rem,70vh)] lg:w-[min(64rem,78vw)] lg:rounded-[2.5rem] lg:p-12`}
     >
       {/* Drifting props: each moves at its own rate as the section scrolls. */}
       {/* Phones skip the drifting props entirely: they are decoration, and a
@@ -290,14 +308,14 @@ function SceneCard({ s, index, pinned }: { s: Scene; index: number; pinned: bool
       </div>
       ) : null}
 
-      <div className="grid w-full items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
+      <div className="grid w-full items-center gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
         <div>
-          <span className="grid size-14 place-items-center rounded-2xl tint-current-10 ring-1 ring-current/15">
+          <span className="grid size-12 place-items-center rounded-2xl sm:size-14 tint-current-10 ring-1 ring-current/15">
             <s.Icon className="size-7" aria-hidden="true" />
           </span>
-          <h3 className="mt-6 text-3xl font-semibold leading-tight tracking-heading lg:text-4xl">{s.who}</h3>
-          <p className={`mt-3 text-lg leading-relaxed ${s.sub}`}>{s.line}</p>
-          <ul className="mt-6 space-y-2.5">
+          <h3 className="mt-4 text-2xl font-semibold sm:mt-6 sm:text-3xl leading-tight tracking-heading lg:text-4xl">{s.who}</h3>
+          <p className={`mt-3 text-base leading-relaxed sm:text-lg ${s.sub}`}>{s.line}</p>
+          <ul className={`mt-6 space-y-2.5 ${pinned ? "max-sm:hidden" : ""}`}>
             {s.setup.map((x) => (
               <li key={x} className="flex items-start gap-2.5 text-[15px]">
                 <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -309,8 +327,8 @@ function SceneCard({ s, index, pinned }: { s: Scene; index: number; pinned: bool
         <div className={`${s.card} rounded-3xl p-4 shadow-e2 sm:p-5`}>
           <p className="px-1 text-sm font-semibold">Your first three emails</p>
           <ul className="mt-3 space-y-2">
-            {s.mail.map((m) => (
-              <li key={m.subject} className="flex items-center gap-3 rounded-2xl tint-current-4 px-3 py-3 ring-1 ring-current/10">
+            {s.mail.map((m, j) => (
+              <li key={m.subject} style={{ "--j": j } as React.CSSProperties} className="who-mail flex items-center gap-3 rounded-2xl tint-current-4 px-3 py-3 ring-1 ring-current/10">
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[hsl(41_90%_58%)] text-[hsl(30_60%_8%)]">
                   <s.Icon className="size-4" aria-hidden="true" />
                 </span>

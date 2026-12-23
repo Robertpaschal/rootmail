@@ -44,7 +44,7 @@ export default async function ActivityPage() {
     <>
       <PageHeader
         title="Activity log"
-        description="Your workspace's sending conditions and recorded actions. These are email operations, not product release notes."
+        description="Sending conditions on your workspace, and every action we recorded."
       />
 
       <section className="rounded-2xl border bg-card p-5 shadow-e1 sm:p-6"><ChangeFeed changes={changes} quiet={quietSentence(changes.length > 0)} /></section>
@@ -53,7 +53,7 @@ export default async function ActivityPage() {
           thresholds they are measured against — and these are the real
           constants the worker enforces on, imported rather than retyped. */}
       <section className="mt-6 rounded-2xl border bg-card p-5 sm:p-6">
-        <h2 className="text-sm font-medium">What we are doing while you are not looking</h2>
+        <h2 className="text-sm font-medium">Always running</h2>
         <dl className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
           <Rule
             term="Reputation sweep"
@@ -73,7 +73,7 @@ export default async function ActivityPage() {
           />
           <Rule
             term="The record"
-            def="Every message keeps an append-only trail of what happened to it, with the provider that reported each step. Nothing in it is ever rewritten — corrections are new entries."
+            def="Every message keeps an append-only trail of what happened to it, with the provider that reported each step. Nothing in it is rewritten; corrections are new entries."
             href="/compliance"
             hrefLabel="Proof & compliance"
           />

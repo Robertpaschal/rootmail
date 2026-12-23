@@ -71,7 +71,7 @@ export function NewAudienceForm({ tags }: { tags: ListTag[] }) {
         <div className="grid gap-1.5 sm:col-span-2 sm:max-w-md">
           <Label htmlFor="a-from">Who starts in it?</Label>
           <Select id="a-from" name="from_tag" value={fromTag} onChange={(e) => setFromTag(e.target.value)}>
-            <option value="">Nobody yet — I&apos;ll add people</option>
+            <option value="">Nobody yet</option>
             {tags.map((t) => (
               <option key={t.tag} value={t.tag}>
                 everyone tagged “{t.tag}” ({t.contacts})
@@ -81,7 +81,7 @@ export function NewAudienceForm({ tags }: { tags: ListTag[] }) {
           <p className="text-xs text-muted-foreground">
             {seed
               ? `Starts with the ${seed.contacts.toLocaleString()} ${seed.contacts === 1 ? "person" : "people"} carrying that tag.`
-              : "You can add people from the People tab, an import, or the audience page itself."}
+              : "Add people later from the People tab, an import or the audience page."}
           </p>
         </div>
         {state?.error ? <p className="text-sm text-destructive sm:col-span-2">{state.error}</p> : null}

@@ -82,11 +82,11 @@ export function MarketingBilling({
     { label: "Send a campaign, now or scheduled", value: (t) => t.features.includes("campaigns") },
     { label: "Design it visually, no code", value: () => true },
     { label: "Preview the exact email each person gets", value: () => true },
-    { label: "Grow the list — signup page, embedded form, opt-in confirmation", hint: "Collect subscribers straight into an audience", value: () => true },
-    { label: "Contact records — tags, notes, lifecycle stages", hint: "Every subscriber is a record you can work, not just an address", value: () => true },
+    { label: "Grow the list with a signup page, embedded form and opt-in", hint: "Collect subscribers straight into an audience", value: () => true },
+    { label: "Contact records with tags, notes and lifecycle stages", value: () => true },
     { label: "See who opened and clicked, per campaign and per person", value: () => true },
-    { label: "Replies come back to your inbox", hint: "Baseline on both wings — you never lose a reply", value: (t) => t.features.includes("threads") },
-    { label: "Multi-step follow-up sequences", hint: "Drips that stop the moment someone replies", value: (t) => t.features.includes("sequences") },
+    { label: "Replies come back to your inbox", value: (t) => t.features.includes("threads") },
+    { label: "Multi-step follow-up sequences", hint: "Stops the moment someone replies", value: (t) => t.features.includes("sequences") },
     { label: "No rootmail footer on your emails", value: (t) => t.id !== "mk_free" },
   ];
 
@@ -166,7 +166,7 @@ export function MarketingBilling({
       <div>
         <h2 className="mb-1 text-sm font-semibold">2. Choose your plan for {num(clamped)} contacts</h2>
         <p className="mb-3 text-xs text-muted-foreground">
-          Choosing doesn&apos;t charge anything yet — you&apos;ll review the full order (plan + any extras) before checkout.
+          You&apos;ll review the full order before checkout.
         </p>
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[720px] border-collapse text-sm">
@@ -218,14 +218,14 @@ export function MarketingBilling({
         <Link href="/billing/transactional" className="group flex items-center justify-between rounded-lg border p-4 transition-colors hover:border-primary/40">
           <span className="flex items-center gap-2 text-sm">
             <Zap className="size-4 text-muted-foreground" />
-            <span><span className="font-medium">Transactional is its own wing</span><span className="ml-1 text-muted-foreground">— product email, priced by send volume.</span></span>
+            <span><span className="font-medium">Transactional is its own wing</span><span className="ml-1 text-muted-foreground">Priced by send volume.</span></span>
           </span>
           <ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-brass-text" />
         </Link>
         <Link href={stitch?.team ? "/billing/addons?focus=extra_seat" : "/billing/addons"} className="group flex items-center justify-between rounded-lg border p-4 transition-colors hover:border-primary/40">
           <span className="flex items-center gap-2 text-sm">
             <Users className="size-4 text-muted-foreground" />
-            <span><span className="font-medium">Add-ons</span><span className="ml-1 text-muted-foreground">— seats, roles, SSO &amp; more, shared across both wings.</span></span>
+            <span><span className="font-medium">Add-ons</span><span className="ml-1 text-muted-foreground">Seats, roles, SSO and more, shared across both wings.</span></span>
           </span>
           <ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-brass-text" />
         </Link>
@@ -341,7 +341,7 @@ function OrderBar({
                             <p className="font-medium">{l.qty}× {l.a.name}</p>
                             <p className="text-xs text-muted-foreground">
                               {money(l.a.unit_amount)}/mo per {l.a.unit}
-                              {have > 0 ? ` · you have ${have} — you'll have ${have + l.qty}` : ""}
+                              {have > 0 ? ` · you have ${have}, you'll have ${have + l.qty}` : ""}
                             </p>
                           </div>
                           <span className="shrink-0 font-semibold tabular-nums">{money(l.amount)}/{unit}</span>
@@ -353,8 +353,8 @@ function OrderBar({
                       <span className="shrink-0 text-base font-bold tabular-nums">{money(planAmount + addonsAmount)}/{unit}</span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      One bill, one checkout. Anything you already own carries over and is never re-billed —
-                      and unused time on your current plan is credited automatically.
+                      One bill, one checkout. What you already own carries over, and unused time on your
+                      current plan is credited.
                     </p>
                   </div>
                 </motion.div>
@@ -387,7 +387,7 @@ function OrderBar({
                 {chosen && addonLines.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
                     <Sparkles className="mr-1 inline size-3" />
-                    Want seats, workspaces, or AI credits with it? Add extras above — same bill.
+                    Add seats, workspaces or AI credits above on the same bill.
                   </p>
                 ) : null}
               </div>
@@ -496,7 +496,7 @@ function MarketingHeader({
         )}
       </p>
       <p className="mb-2 h-4 text-[12px] text-witnessed">
-        {!isFree && interval === "month" ? `${money(monthly * 10)}/yr — 2 mo free` : !isFree ? "2 months free" : ""}
+        {!isFree && interval === "month" ? `${money(monthly * 10)}/yr, 2 mo free` : !isFree ? "2 months free" : ""}
       </p>
       {/* CTA sits ABOVE the feature rows and sticks with the header. */}
       {isFree && !freeEligible ? (
@@ -539,12 +539,12 @@ function MarketingAddons({
             <Plus className="size-4" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold">3. Add extras — optional, same bill</h2>
+            <h2 className="text-sm font-semibold">3. Add extras (optional)</h2>
             <p className="text-xs text-muted-foreground">
               {chosen
                 ? `They'll join your Marketing ${chosen.name} checkout as one bill.`
-                : "Choose a plan above and these ride the same checkout — one bill."}{" "}
-              What you already have carries over; pick only what you&apos;re adding.
+                : "Choose a plan above and these join the same checkout."}{" "}
+              What you already have carries over.
             </p>
           </div>
         </div>

@@ -55,7 +55,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
   const fromLabel =
     campaign.from_email ??
     (def ? (def.display_name ? `${def.display_name} <${def.email}>` : def.email) : "rootmail address (verify your own under Settings → Sending)");
-  const replyLabel = def ? def.email : "rootmail — set up a verified address to receive replies yourself";
+  const replyLabel = def ? def.email : "rootmail (verify your own address to receive replies)";
 
   // What still stands between this draft and a send. Each one is a real API
   // refusal we'd otherwise have swallowed; naming it here (with the door that
@@ -65,21 +65,21 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
   const blockers: Blocker[] = [];
   if (!campaign.list_id) {
     blockers.push({
-      what: "No audience chosen — there's nobody to send to.",
+      what: "No audience chosen.",
       fixHref: "/contacts",
       fixLabel: "Pick an audience",
     });
   }
   if (!campaign.template_id && !campaign.subject) {
     blockers.push({
-      what: "Nothing to send — this campaign has no content yet.",
+      what: "This campaign has no content yet.",
       fixHref: `/campaigns/new?id=${campaign.id}`,
       fixLabel: "Write it",
     });
   }
   if (!hasVerifiedSender) {
     blockers.push({
-      what: "No verified sending address — mail would go out from a rootmail address.",
+      what: "No verified sending address. Mail would go out from a rootmail address.",
       fixHref: "/settings/sender",
       fixLabel: "Verify yours",
     });

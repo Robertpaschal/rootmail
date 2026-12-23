@@ -7,8 +7,8 @@ import { docToHtml } from "@/lib/email-doc";
 import { cn } from "@/lib/utils";
 
 const WINGS: { id: StarterWing; label: string; hint: string }[] = [
-  { id: "transactional", label: "Transactional", hint: "Product email — receipts, resets, alerts." },
-  { id: "marketing", label: "Marketing", hint: "Audience email — newsletters, promos, news." },
+  { id: "transactional", label: "Transactional", hint: "Receipts, resets, alerts." },
+  { id: "marketing", label: "Marketing", hint: "Newsletters, promos, news." },
 ];
 
 /** A true-to-output thumbnail: the design rendered as real email HTML, scaled down. */
@@ -70,7 +70,7 @@ export function StarterGallery({
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brass-tint text-brass-text"><FilePlus2 className="size-5" /></span>
           <span>
             <span className="block font-medium group-hover:text-brass-text">Start from scratch</span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">A blank canvas. Add blocks and design it your way — no code.</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">A blank canvas. Add blocks and design it your way.</span>
           </span>
         </button>
         <button type="button" onClick={() => onHtml(wing)}
@@ -78,7 +78,7 @@ export function StarterGallery({
           <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground group-hover:text-foreground"><Code2 className="size-5" /></span>
           <span>
             <span className="block font-medium group-hover:text-brass-text">Paste your own HTML</span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">Already have a design? Drop in raw HTML — sent exactly as written.</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">Drop in raw HTML, sent exactly as written.</span>
           </span>
         </button>
       </div>
@@ -87,7 +87,7 @@ export function StarterGallery({
       <section className="space-y-3">
         <div>
           <h3 className="text-sm font-semibold">Basic layouts</h3>
-          <p className="text-xs text-muted-foreground">Simple scaffolds to fill in — pick the bones, add the words.</p>
+          <p className="text-xs text-muted-foreground">Simple scaffolds to fill in.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {BASIC_LAYOUTS.map((b) => (

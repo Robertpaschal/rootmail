@@ -26,15 +26,15 @@ export function asFeatureLocked(details: unknown): FeatureLockedInfo {
 // know what they're missing, they won't upgrade."
 const PITCHES: Record<string, { headline: string; capabilities: string[] }> = {
   campaigns: {
-    headline: "Send one message to your whole audience — and see exactly how it lands.",
+    headline: "Send one message to your whole audience and see how it lands.",
     capabilities: [
-      "Pick a list + a template, send or schedule in one step",
+      "Pick a list and a template, then send or schedule",
       "Suppressed and unsubscribed contacts are skipped automatically",
       "A per-campaign funnel: sent → delivered → opened → clicked",
     ],
   },
   sequences: {
-    headline: "Welcome, onboard, and follow up automatically — set it up once.",
+    headline: "Welcome, onboard and follow up automatically.",
     capabilities: [
       "Multi-step drips with waits between sends",
       "Stops automatically the moment someone replies",
@@ -42,7 +42,7 @@ const PITCHES: Record<string, { headline: string; capabilities: string[] }> = {
     ],
   },
   threads: {
-    headline: "When people reply, the conversation lands here — not in a void.",
+    headline: "When people reply, the conversation lands here.",
     capabilities: [
       "Replies parsed and threaded into a shared inbox",
       "Answer in-app or route replies to your systems via webhook",
@@ -50,7 +50,7 @@ const PITCHES: Record<string, { headline: string; capabilities: string[] }> = {
     ],
   },
   subtenants: {
-    headline: "Give every client their own sending domain — and a reputation score you can read per client.",
+    headline: "Give every client their own sending domain and reputation score.",
     capabilities: [
       "Per-client DKIM keys and DNS verification, managed for you",
       "Every client's bounces and complaints scored separately",
@@ -58,7 +58,7 @@ const PITCHES: Record<string, { headline: string; capabilities: string[] }> = {
     ],
   },
   rbac: {
-    headline: "Give teammates exactly the access they need — nothing more.",
+    headline: "Give teammates exactly the access they need.",
     capabilities: [
       "Custom roles remixing the full permission catalog",
       "Scope who can send, edit content, or touch billing",
@@ -66,7 +66,7 @@ const PITCHES: Record<string, { headline: string; capabilities: string[] }> = {
     ],
   },
   proof: {
-    headline: "Prove exactly what you sent — signed, timestamped, verifiable by anyone.",
+    headline: "Prove what you sent: signed, timestamped and verifiable by anyone.",
     capabilities: [
       "Ed25519-signed compliance exports over any date range",
       "Tamper-evident: any edit breaks the signature",
@@ -74,7 +74,7 @@ const PITCHES: Record<string, { headline: string; capabilities: string[] }> = {
     ],
   },
   sso: {
-    headline: "Your team signs in through your identity provider — joiners and leavers handled.",
+    headline: "Your team signs in through your identity provider.",
     capabilities: [
       "SAML 2.0 with Okta, Microsoft Entra ID, or Google Workspace",
       "New teammates provisioned automatically on first login",
@@ -185,10 +185,10 @@ export function FeatureLocked({ info, blurb }: { info: FeatureLockedInfo; blurb?
           {base ? (
             <p className="mt-2 text-xs text-muted-foreground">
               {isAddon
-                ? "Billed monthly on its own — an add-on never changes a wing's bill, and you can buy it with no plan at all."
+                ? "Billed monthly on its own, with or without a plan."
                 : info.price_unit === "per_1k_contacts"
-                  ? "Your audience size sets the exact monthly price — and it unlocks this wing's whole tier; the rest of your account stays as it is."
-                  : "That unlocks this wing's whole tier — and only this wing's bill changes; the rest of your account stays as it is."}
+                  ? "Your audience size sets the monthly price, and it unlocks this wing's whole tier."
+                  : "That unlocks this wing's whole tier. Only this wing's bill changes."}
             </p>
           ) : null}
           {extras ? <p className="mt-3 text-sm text-muted-foreground">{extras}</p> : null}

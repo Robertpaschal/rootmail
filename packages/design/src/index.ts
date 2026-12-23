@@ -11,3 +11,5 @@ export { Metric, Fact } from "./metric";
 export type { MetricProps } from "./metric";
 export { Wordmark } from "./wordmark";
 export { Tilt } from "./tilt";
+export { ScrollFx, useScrollProgress } from "./scroll-fx";
+export { Aurora } from "./aurora";

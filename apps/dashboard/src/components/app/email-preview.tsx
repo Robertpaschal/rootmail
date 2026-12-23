@@ -126,7 +126,7 @@ img{max-width:100%;height:auto}a{color:${dark ? "#8ab4ff" : "#2563eb"}}</style><
             <span className="break-words text-sm text-muted-foreground">
               Previewing as{" "}
               <span className="font-medium text-foreground">{person.name ?? person.email}</span>
-              {person.real ? "" : " (no matching contact record — check any sample details below)"}
+              {person.real ? "" : " (no contact record)"}
             </span>
           )}
         </div>
@@ -191,7 +191,7 @@ img{max-width:100%;height:auto}a{color:${dark ? "#8ab4ff" : "#2563eb"}}</style><
           {missing.map((v) => (
             <code key={v} className="rounded bg-acted/15 px-1 py-0.5 font-mono">{`{{${v}}}`}</code>
           ))}
-          <span className="opacity-80">— pass it when you send, or replace it with real words.</span>
+          <span className="opacity-80">Pass it when you send, or replace it.</span>
         </p>
       ) : null}
 

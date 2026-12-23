@@ -336,7 +336,7 @@ export function AssistantLauncher() {
               ...t,
               content:
                 (t.content ? `${t.content}\n\n` : "") +
-                "_You stopped watching. The assistant finishes this answer either way — reopen the assistant in a moment to read all of it._",
+                "_You stopped watching. The answer still finishes; reopen the assistant in a moment to read it._",
             }
           : t,
       ),
@@ -666,7 +666,7 @@ export function AssistantLauncher() {
               out
                 ? floating
                   ? "Out of AI credits"
-                  : "Out of AI credits — add more to continue"
+                  : "Out of AI credits. Add more to continue."
                 : floating
                   ? "Ask the assistant…"
                   : "Ask the assistant to do something…"

@@ -37,7 +37,7 @@ export function ImpersonationBanner({ email, internal }: { email: string; intern
           <AtSign className="size-4 shrink-0" />
           <span>
             You are in <strong>rootmail&apos;s own workspace</strong> as {email}. This audience is
-            our customers — anything sent here goes to real people who pay us.
+            our customers. Anything sent here goes to real people who pay us.
           </span>
         </div>
         {stop}
@@ -50,7 +50,7 @@ export function ImpersonationBanner({ email, internal }: { email: string; intern
       <div className="flex items-center gap-2">
         <UserCog className="size-4 shrink-0" />
         <span>
-          Impersonating <strong>{email}</strong> for support — actions are performed as this user.
+          Impersonating <strong>{email}</strong> for support. Actions are performed as this user.
         </span>
       </div>
       {stop}

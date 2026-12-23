@@ -8,7 +8,7 @@ import { getPublicBlog, isArticle, type Post } from "@/lib/blog";
 export const metadata: Metadata = {
   title: "Blog",
   description:
-    "Stories from the rootmail team, practical guides to getting the most out of the product, and things we think are worth reading.",
+    "Stories from the rootmail team, practical guides to the product, and things worth reading.",
 };
 
 /**
@@ -166,7 +166,7 @@ export default async function BlogPage() {
         <section className="container py-12 md:py-16">
           <div className="flex flex-col items-start justify-between gap-3 border-y border-rule py-6 sm:flex-row sm:items-baseline">
             <p className="max-w-xl text-[0.9375rem] text-ink-muted">
-              Shorter things — product updates and deliverability notes — go out on X first.
+              Product updates and deliverability notes go out on X first.
             </p>
             <a
               href="https://x.com/rootmail"

@@ -46,7 +46,7 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <div className="rounded-lg border border-acted/50 bg-acted-tint p-4">
               <div className="flex items-center gap-2 text-sm font-medium text-acted">
-                <ShieldAlert className="size-4" /> Copy your key now — you won&apos;t be able to see it again.
+                <ShieldAlert className="size-4" /> Copy your key now. You won&apos;t see it again.
               </div>
               {state.name ? <p className="mt-1 text-xs text-acted">For &ldquo;{state.name}&rdquo;</p> : null}
               <div className="mt-3 flex items-center gap-2">
@@ -68,8 +68,7 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
             <div>
               <p className="text-sm font-semibold">Your API keys</p>
               <p className="text-xs text-muted-foreground">
-                Keys inherit this workspace&apos;s mode — live keys send real mail. For a test key, open the
-                sandbox from{" "}
+                Live keys send real mail. For a test key, open the sandbox from{" "}
                 <Link href="/testing" className="font-medium text-foreground hover:underline">
                   Testing
                 </Link>{" "}
@@ -89,7 +88,7 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
                 <form action={formAction} className="border-b bg-muted/20 px-5 py-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                     <div className="grid flex-1 gap-1.5">
-                      <Label htmlFor="name">Name it — so you know where it&apos;s used</Label>
+                      <Label htmlFor="name">Name</Label>
                       <Input id="name" name="name" placeholder="Production server, Zapier, my-cli…" required autoFocus />
                     </div>
                     {/* Scoping only exists if there are clients to scope to. */}
@@ -117,9 +116,8 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
                     <p className="mt-2 text-xs text-muted-foreground">
                       A workspace key can act as any client by sending the{" "}
                       <code className="rounded bg-muted px-1 py-0.5 font-mono text-[12.5px]">X-Rootmail-Subtenant</code>{" "}
-                      header — keep those to yourself. A key scoped to one client can only ever reach
-                      that client&apos;s data, whatever headers it sends, so it&apos;s the one you can
-                      safely hand over.
+                      header, so keep those private. A key scoped to one client only reaches that
+                      client&apos;s data, so that&apos;s the one to hand over.
                     </p>
                   ) : null}
                 </form>
@@ -132,8 +130,8 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
             <div className="p-6">
               <EmptyState
                 icon={<KeyRound className="size-6" />}
-                title="Your product can send the same mail you send from here"
-                description="You don&apos;t need a key to send from the dashboard — this account&apos;s session already is one. A key is how the REST API, the @rootmail/node SDK or the CLI sends as you, scoped to one workspace, and we store only its hash. Create one when you&apos;re ready to wire rootmail into your product."
+                title="Send from your own product"
+                description="Keys let the REST API, the @rootmail/node SDK and the CLI send as this workspace. Sending from the dashboard needs no key."
                 action={<Button size="sm" onClick={() => setCreating(true)}><Plus className="size-4" /> Create your first key</Button>}
               />
             </div>
@@ -188,7 +186,7 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brass-tint text-brass-text"><BookOpen className="size-5" /></span>
             <div>
               <p className="text-sm font-medium">How to send with your key</p>
-              <p className="text-xs text-muted-foreground">Quickstart, the REST reference, SDK, and CLI — with copy-paste examples.</p>
+              <p className="text-xs text-muted-foreground">Quickstart, REST reference, SDK and CLI.</p>
             </div>
           </div>
           <div className="flex gap-2">

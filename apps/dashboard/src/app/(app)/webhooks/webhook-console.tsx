@@ -44,7 +44,7 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
         {state?.created ? (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <div className="rounded-lg border border-witnessed/40 bg-witnessed-tint p-4">
-              <p className="text-sm font-medium text-witnessed">Endpoint created. Copy your signing secret now — it won&apos;t be shown again.</p>
+              <p className="text-sm font-medium text-witnessed">Endpoint created. Copy your signing secret now. It won&apos;t be shown again.</p>
               <div className="mt-2 flex items-center gap-2">
                 <code className="flex-1 break-all rounded-md border bg-background px-2 py-1.5 font-mono text-xs">{state.created.secret}</code>
                 <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(state.created!.secret); toast.success("Secret copied."); }}>
@@ -52,7 +52,7 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
                 </Button>
               </div>
               <p className="mt-2 text-xs text-witnessed">
-                Verify each delivery with it — the <code className="font-mono">Rootmail-Signature</code> header is an HMAC of the raw body.{" "}
+                Verify each delivery with it. The <code className="font-mono">Rootmail-Signature</code> header is an HMAC of the raw body.{" "}
                 <Link href="/docs/webhooks" className="font-medium underline">See the verify snippet in the docs</Link>.
               </p>
             </div>
@@ -78,15 +78,15 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
         <div className="space-y-6">
           <EmptyState
             icon={<Webhook className="size-6" />}
-            title="Your server hears what we heard, the moment we hear it"
-            description="An endpoint gets a signed POST the instant a provider reports back — delivered, opened, clicked, bounced, a reply received. Nine event types, retried with backoff, every attempt and its response logged here. Nothing to poll."
+            title="Events pushed to your server"
+            description="An endpoint gets a signed POST the moment a provider reports back: delivered, opened, clicked, bounced or replied."
             action={<Button size="sm" onClick={() => setAdding(true)}><Plus className="size-4" /> Add your first endpoint</Button>}
           />
           <div className="grid gap-4 sm:grid-cols-3">
             {[
               { icon: Zap, title: "Real-time events", body: "Nine event types, from message.sent to message.received (inbound replies). Subscribe to all or a subset." },
-              { icon: ShieldCheck, title: "Signed & verifiable", body: "Every delivery carries a Rootmail-Signature HMAC of the raw body — so you can trust it came from us." },
-              { icon: ArrowRight, title: "Retried & observable", body: "Failed deliveries retry with backoff; the delivery log here shows every attempt and its response." },
+              { icon: ShieldCheck, title: "Signed & verifiable", body: "Every delivery carries a Rootmail-Signature HMAC of the raw body." },
+              { icon: ArrowRight, title: "Retried & observable", body: "Failed deliveries retry with backoff, and every attempt is logged here." },
             ].map((s) => (
               <Card key={s.title}><CardContent className="p-5">
                 <span className="mb-3 grid size-8 place-items-center rounded-xl bg-brass-tint text-brass-text"><s.icon className="size-4" /></span>

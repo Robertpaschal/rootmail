@@ -52,12 +52,12 @@ export function DedicatedIpForm({
             Customer purchased a dedicated IP. In SES: buy the IP, put it in a dedicated pool, and
             create a configuration set that routes through that pool <strong>with the same SNS event
             destinations as the shared set</strong> (or delivery/open/click events are lost). Then
-            record the address + config set to activate — the worker only routes through the IP once
+            record the address and config set to activate. The worker only routes through the IP once
             a config set is set.
           </p>
           <div className="grid gap-2 sm:max-w-md">
-            <Input value={ip} onChange={(e) => setIp(e.target.value)} placeholder="IP address — e.g. 23.251.x.x" />
-            <Input value={cfg} onChange={(e) => setCfg(e.target.value)} placeholder="SES configuration set — e.g. rootmail-ded-acme" />
+            <Input value={ip} onChange={(e) => setIp(e.target.value)} placeholder="IP address, e.g. 23.251.x.x" />
+            <Input value={cfg} onChange={(e) => setCfg(e.target.value)} placeholder="SES configuration set, e.g. rootmail-ded-acme" />
             <Button
               type="button"
               size="sm"
@@ -78,7 +78,7 @@ export function DedicatedIpForm({
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Routing through <span className="font-mono">{configSet ?? "— (shared set — not actually dedicated!)"}</span>
+            Routing through <span className="font-mono">{configSet ?? "the shared set (not dedicated yet)"}</span>
           </p>
         </div>
       )}

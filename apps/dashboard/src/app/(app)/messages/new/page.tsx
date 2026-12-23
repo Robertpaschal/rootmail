@@ -58,7 +58,7 @@ export default async function NewMessagePage({
     <>
       <PageHeader
         title="New email"
-        description="Write it and see exactly what the recipient would get."
+        description="Write it and preview exactly what they get."
         backHref="/messages"
         backLabel="Messages"
       />

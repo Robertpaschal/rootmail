@@ -54,7 +54,7 @@ function pitches(w: Wings | null): Record<Wing, Pitch> {
     entryRate == null
       ? "Free to start"
       : bestRate != null && bestRate < entryRate
-        ? `Free, then $${entryRate}/block — down to $${bestRate} at volume`
+        ? `Free, then $${entryRate}/block, down to $${bestRate} at volume`
         : `Free, then $${entryRate}/block`;
 
   return {
@@ -62,15 +62,15 @@ function pitches(w: Wings | null): Record<Wing, Pitch> {
       icon: Zap,
       title: "Transactional",
       tagline:
-        "The email your product owes someone: receipts, password resets, confirmations, alerts. One person, one message, right now.",
+        "Receipts, password resets, confirmations and alerts. One person, one message, right now.",
       sizedBy: tx ? `Priced by how much you send · ${num(tx.block_size)} sends a block` : "Priced by how much you send",
       includes: [
-        tx ? `${num(tx.free_sends)} sends every month on the free tier — no card` : "A free monthly allowance — no card",
+        tx ? `${num(tx.free_sends)} sends a month free, no card` : "A free monthly allowance, no card",
         "Buy sends in blocks; the rate per block drops as you buy more",
-        "Going over never blocks a send — you're billed for the overage, not cut off",
-        "Write it in the composer or reuse a saved template — no code needed",
+        "Going over never blocks a send; you're billed for the overage",
+        "Write it in the composer or reuse a saved template",
         "Every reply comes back to your inbox, on every tier",
-        "Rehearse a real send safely with test addresses before you go live",
+        "Rehearse a send with test addresses before you go live",
       ],
       addOns: ["Send on behalf of your clients' own domains", "A dedicated sending IP"],
       href: "/billing/transactional",
@@ -80,13 +80,13 @@ function pitches(w: Wings | null): Record<Wing, Pitch> {
       icon: Megaphone,
       title: "Marketing",
       tagline:
-        "The email you choose to send: campaigns and follow-ups to an audience you've built and can grow.",
+        "Campaigns and follow-ups to an audience you build and grow.",
       sizedBy: "Priced by how many contacts you keep",
       includes: [
-        mk ? `Up to ${num(mk.free_contacts)} contacts free — no card` : "A free contact allowance — no card",
+        mk ? `Up to ${num(mk.free_contacts)} contacts free, no card` : "A free contact allowance, no card",
         "Your contact size sets the price; your plan turns it into monthly and daily send volume",
         "Collect subscribers with a hosted signup page or an embedded form, with opt-in confirmation",
-        "Keep them in a real contact record — tags, audiences, notes and lifecycle stages",
+        "Contact records with tags, audiences, notes and lifecycle stages",
         "Design campaigns visually and preview the exact email each person will get",
         "See the whole funnel: delivered → opened → clicked, per campaign and per person",
         "Unsubscribes, one-click headers and footers handled for you",
@@ -142,8 +142,7 @@ export function ComparePlans({
       <div className="mb-6 text-center">
         <h2 className="text-lg font-semibold tracking-tight">Two ways to send. Take one, or run both.</h2>
         <p className="mx-auto mt-1 max-w-xl text-sm text-muted-foreground">
-          Transactional and Marketing are separate products with separate bills, and each is free until you
-          outgrow it — so you can run one seriously and leave the other alone. Most people start with one.
+          Transactional and Marketing are billed separately, and each is free until you outgrow it.
         </p>
       </div>
 
@@ -171,8 +170,7 @@ export function ComparePlans({
           {seg === "addons" ? (
             <div>
               <p className="mx-auto mb-4 max-w-xl text-center text-sm text-muted-foreground">
-                Buy any of these on their own — no plan required. Each is priced per one and lands on a single
-                add-ons bill, separate from either wing.
+                Buy any of these on their own, no plan required. They share one add-ons bill.
               </p>
               <AddonCards catalog={addonCatalog} quantities={addonQty} />
             </div>

@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Menu, X } from "lucide-react";
+import { ArrowUpRight, LayoutDashboard, Menu, X } from "lucide-react";
 import { Logo } from "./logo";
 import { NavIsland } from "./nav-island";
+import { BetaTag } from "./beta-notice";
 import { ThemeToggle } from "./theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { dashboardUrl, loginUrl, readSignedInHint } from "@/lib/links";
@@ -80,33 +81,47 @@ const links = [
   { href: "https://developers.rootmail.io", label: "Developers" },
 ];
 
+/** The rest of the site, in the phone menu only: quieter, under the two main links. */
+const MORE = [
+  { href: "/check", label: "Check a domain" },
+  { href: "/changelog", label: "Changelog" },
+  { href: "/docs", label: "Docs" },
+  { href: "/blog", label: "Blog" },
+  { href: "/about", label: "About" },
+];
+
 export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const signupHref = useSignupHref();
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  // While the sheet is open the page under it stays still.
   useEffect(() => {
     if (!open) return;
-    const closeOutside = (event: PointerEvent) => {
-      if (!header.current?.contains(event.target as Node)) setOpen(false);
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = prev;
     };
-    document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
   }, [open]);
+  useEffect(() => setOpen(false), [pathname]);
   // Reflect the signed-in state so we drop the "Sign in" wall for people who
   // already have an account — read on mount (SSR can't see the client cookie).
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => setSignedIn(readSignedInHint()), []);
 
   return (
-    <header ref={header} onKeyDown={(event) => { if (event.key === "Escape" && open) { setOpen(false); toggle.current?.focus(); } }} className="sticky top-[var(--beta-notice-h,0px)] z-50 w-full">
+    <header ref={header} onKeyDown={(event) => { if (event.key === "Escape" && open) { setOpen(false); toggle.current?.focus(); } }} className="sticky top-[var(--beta-notice-h,0px)] isolate z-50 w-full">
       {/* 0.375rem + 3.25rem + 0.375rem = 4rem. See the file note. */}
       <div className="px-3 py-2 sm:px-5">
         <NavIsland className="mx-auto flex h-[3.25rem] max-w-6xl items-center justify-between gap-3 pl-4 pr-2 sm:pl-5">
-          <Link href="/" aria-label="rootmail home" className="shrink-0">
-            <Logo />
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link href="/" aria-label="rootmail home">
+              <Logo />
+            </Link>
+            <BetaTag />
+          </div>
 
           {/* The destinations, in a recess. `nav-group` is a well cut into the
               island rather than a second raised plane — one lift per object. */}
@@ -181,54 +196,47 @@ export function Navbar() {
         </NavIsland>
       </div>
 
-      {/* The mobile panel is its own island below the bar, positioned OUT of
-          flow. In flow it would grow the header past 4rem while open and drag
-          the three scroll rigs with it — on a phone, mid-scroll, invisibly. */}
+      {/* The phone menu is a full-screen sheet BEHIND the bar (the bar stays
+          on top, so its close button is where the menu button was). It is
+          fixed, out of flow, so the header never grows past 4rem. */}
       {open && (
-        <nav id="mobile-site-menu" aria-label="Mobile navigation" className="absolute inset-x-0 top-full px-3 pb-2 sm:px-5 md:hidden">
-          <div className="nav-island mx-auto flex max-w-6xl flex-col gap-1 rounded-3xl p-2" data-stuck="true">
-            {links.map((l) => {
+        <nav id="mobile-site-menu" aria-label="Mobile navigation" className="menu-sheet fixed inset-0 z-[-1] flex flex-col overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 md:hidden">
+          <ul className="flex flex-col">
+            {[...links, ...MORE].map((l, i) => {
               const current = l.href === pathname;
+              const big = i < links.length;
               return (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={current ? "page" : undefined}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-2xl px-4 text-sm font-medium transition-colors duration-interaction ease-interaction",
-                    current
-                      ? "bg-foreground text-background shadow-e1"
-                      : "text-ink-muted hover:bg-foreground/10 hover:text-foreground",
-                  )}
-                >
-                  {l.label}
-                </Link>
+                <li key={l.href} data-i style={{ ["--i" as string]: i }}>
+                  <Link
+                    href={l.href}
+                    onClick={() => setOpen(false)}
+                    aria-current={current ? "page" : undefined}
+                    className={cn(
+                      "group flex items-center justify-between font-semibold tracking-[-0.03em]",
+                      big ? "min-h-16 text-[2.5rem] leading-none" : "min-h-12 text-xl text-ink-muted",
+                      current && "text-brass-text",
+                    )}
+                  >
+                    {l.label}
+                    {big && <ArrowUpRight className="size-6 text-ink-muted transition-transform duration-interaction group-active:translate-x-1" aria-hidden="true" />}
+                  </Link>
+                  {i === links.length - 1 && <div className="h-6" />}
+                </li>
               );
             })}
+          </ul>
+          <div className="mt-auto flex flex-col gap-3 pt-10" data-i style={{ ["--i" as string]: links.length + MORE.length }}>
             {signedIn ? (
-              <Link
-                href={dashboardUrl}
-                onClick={() => setOpen(false)}
-                className={cn(buttonVariants({ size: "sm" }), "mt-1 gap-1.5")}
-              >
+              <Link href={dashboardUrl} onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "lg" }), "w-full gap-1.5")}>
                 <LayoutDashboard className="size-4" /> Go to dashboard
               </Link>
             ) : (
               <>
-                <Link
-                  href={loginUrl}
-                  onClick={() => setOpen(false)}
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-1")}
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href={signupHref}
-                  onClick={() => setOpen(false)}
-                  className={cn(buttonVariants({ size: "sm" }))}
-                >
+                <Link href={signupHref} onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "lg" }), "w-full")}>
                   Start sending
+                </Link>
+                <Link href={loginUrl} onClick={() => setOpen(false)} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
+                  Sign in
                 </Link>
               </>
             )}

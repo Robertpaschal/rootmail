@@ -41,7 +41,7 @@ export default async function LoginPage({
             <CardTitle className="text-xl">{adding ? "Add another account" : "Sign in"}</CardTitle>
             <CardDescription>
               {adding
-                ? "Sign in with a different email. Your current account stays signed in — you'll be able to switch between them from the menu in the top bar."
+                ? "Sign in with a different email. Your current account stays signed in, and you can switch from the top bar."
                 : "Welcome back. Sign in to your rootmail workspace."}
             </CardDescription>
           </CardHeader>

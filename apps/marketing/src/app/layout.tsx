@@ -1,4 +1,3 @@
-import { BetaNotice } from "@/components/site/beta-notice";
 import type { Metadata } from "next";
 // Self-hosted (src/fonts, SIL OFL 1.1) so builds never fetch from Google.
 import localFont from "next/font/local";
@@ -71,12 +70,12 @@ const mono = localFont({
 // platform sending on behalf of others; a description that only speaks to the
 // second loses the first before they ever arrive.
 const description =
-  "Order confirmations, password resets, newsletters, and the replies people send back — one system, one contact list, one address of your own. If you send for your own customers, each of them gets their own sending domain, their own suppression list and their own score, and we throttle the one going wrong before it costs the others. Keep the provider you already use, or let us deliver it.";
+  "Order confirmations, password resets, newsletters and the replies that come back, in one system with one contact list. Send for your own customers and each gets its own domain, suppression list and score, and the one going wrong is throttled before it costs the others. Keep your provider, or let us deliver.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://rootmail.io"),
   title: {
-    default: "rootmail — send your business's email, and know what happened to every one",
+    default: "rootmail: send your business's email and know what happened to every one",
     template: "%s · rootmail",
   },
   description,
@@ -96,7 +95,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "rootmail",
-    title: "rootmail — send your business's email, and know what happened to every one",
+    title: "rootmail: send your business's email and know what happened to every one",
     description,
     url: "https://rootmail.io",
   },
@@ -140,7 +139,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             fallback is deliberately the safe, true message rather than a
             skeleton — a visitor who sees only this still learns the useful
             thing, and it never flashes a number that might be wrong. */}
-        <BetaNotice />
         {children}
       </body>
     </html>

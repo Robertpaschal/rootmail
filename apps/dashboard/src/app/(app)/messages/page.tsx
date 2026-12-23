@@ -117,11 +117,11 @@ export default async function MessagesPage({
            needs a way back rather than a call to action. */
         <EmptyState
           icon={<Mail className="size-6" />}
-          title={active === "all" ? "Nothing has left yet" : `Nothing is ${active} right now`}
+          title={active === "all" ? "Your sent mail" : `Nothing is ${active} right now`}
           description={
             active === "all"
-              ? "The first message you send appears here within seconds — from here, from a campaign, from a sequence, or straight through the API — and keeps its full record for as long as your retention window."
-              : `Nothing here with that status right now. Everything you have sent is still under “All”.`
+              ? "Every email you send, from here, a campaign, a sequence or the API, shows up with its full record."
+              : `Everything you have sent is under “All”.`
           }
           action={
             active === "all" ? (

@@ -71,13 +71,10 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
                 </li>
               ))}
             </ol>
-            <figcaption className="mt-4 text-sm leading-relaxed text-ink-muted">
-              Every step, in plain words, and an honest label on the ones we can only guess.
-            </figcaption>
           </figure>
         </div>
 
-        <p className="relative text-sm text-ink-muted">Nothing on this panel is a real message.</p>
+        <span aria-hidden="true" />
       </aside>
     </div>
   );

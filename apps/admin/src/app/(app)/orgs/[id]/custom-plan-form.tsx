@@ -45,8 +45,8 @@ export function CustomPlanForm({
       ) : (
         <div className="flex flex-col items-start gap-2 rounded-md border border-dashed p-4">
           <p className="text-sm text-muted-foreground">
-            No custom plan on this org — it&apos;s on a standard plan. Set a bespoke price, quota, and
-            limits here only when you need to.
+            This org is on a standard plan. Set a bespoke price, quota and limits here when you
+            need to.
           </p>
           <Button variant="outline" size="sm" onClick={() => setEditing(true)} className="gap-1.5">
             <Plus className="size-4" /> Set a custom plan
@@ -228,7 +228,7 @@ function BillingControls({
       <p className="text-xs text-muted-foreground">
         {plan.stripe_price_id
           ? `Stripe price ${plan.stripe_price_id}`
-          : "No Stripe price yet — set the Stripe keys, then re-save the plan to create one."}
+          : "No Stripe price yet. Set the Stripe keys, then save the plan again to create one."}
         {hasStripeCustomer ? "" : " · org has no Stripe customer yet"}
       </p>
       <div className="flex flex-wrap items-center gap-3">

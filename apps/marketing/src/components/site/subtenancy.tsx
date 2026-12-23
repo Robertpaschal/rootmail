@@ -258,7 +258,7 @@ export function SubTenancy() {
             <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
               <span className="display-s">One account, one branch per client</span>
               <span className="text-[12.5px] text-ink-muted">
-                made-up clients, real behaviour · a week compressed into ten seconds
+                a week in ten seconds
               </span>
             </figcaption>
 

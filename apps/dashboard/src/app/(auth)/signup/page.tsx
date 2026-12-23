@@ -31,10 +31,9 @@ export default async function SignupPage({
               {adding ? "Create another account" : "Create your account"}
             </CardTitle>
             <CardDescription>
-              Free to start. You get a live workspace and a sandbox for safe testing — send your
-              first email in minutes, nothing to install.
+              Free to start, with a live workspace and a sandbox for testing.
               {adding
-                ? " The account you're already signed into stays signed in — switch between them from the menu in the top bar."
+                ? " Your current account stays signed in. Switch between them from the top bar."
                 : null}
             </CardDescription>
           </CardHeader>
@@ -58,8 +57,8 @@ export default async function SignupPage({
                 While rootmail is in beta, our email provider asks every new account to confirm its
                 address once, including Google and GitHub signups. It comes from{" "}
                 <span className="font-medium text-foreground">Amazon Web Services</span>, subject
-                &ldquo;Email Address Verification Request&rdquo;. It&apos;s genuine — click the link
-                inside, and everything from us arrives normally afterwards.
+                &ldquo;Email Address Verification Request&rdquo;. Click the link inside and
+                everything from us arrives normally.
               </p>
             </div>
           </CardContent>

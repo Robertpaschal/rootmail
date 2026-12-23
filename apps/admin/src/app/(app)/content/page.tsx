@@ -22,8 +22,8 @@ export default async function ContentPage() {
       <div>
         <h1 className="text-xl font-semibold">Content</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Write and publish the marketing blog and changelog. Publishing pushes to the site
-          immediately — drafts stay private until you publish them.
+          Write and publish the marketing blog and changelog. Publishing updates the site
+          immediately.
         </p>
       </div>
 

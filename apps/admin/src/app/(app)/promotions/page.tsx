@@ -26,7 +26,7 @@ export default async function PromotionsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Promotions</h1>
         <p className="text-sm text-muted-foreground">
-          Coupons &amp; promo codes — redeemable by customers at checkout. Superadmin only.
+          Coupons and promo codes customers redeem at checkout. Superadmin only.
         </p>
       </div>
 
@@ -47,8 +47,8 @@ export default async function PromotionsPage() {
           {promos.length === 0 ? (
             <EmptyState
               icon={BadgePercent}
-              title="Coupon codes customers redeem at checkout"
-              description="Create one above; it appears here with a live redemption count and an off-switch that takes effect on the next checkout."
+              title="Coupon codes for checkout"
+              description="Create a coupon code above. Its redemption count and off-switch show here."
             />
           ) : (
             <Table>

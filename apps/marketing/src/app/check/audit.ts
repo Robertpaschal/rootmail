@@ -84,7 +84,7 @@ export function parseDomain(raw: unknown): ParsedDomain | { error: string } {
     // @". Refuse instead of guessing — the same reasoning as the scheme/path
     // rejection below.
     if (/[:/\\]/.test(before)) {
-      return { error: "Enter just the domain — no scheme, and no credentials before the @." };
+      return { error: "Enter just the domain, without a scheme or anything before the @." };
     }
     value = value.slice(at + 1);
     fromEmail = true;
@@ -96,10 +96,10 @@ export function parseDomain(raw: unknown): ParsedDomain | { error: string } {
   // what someone meant is how a checker ends up checking the wrong thing.
   if (/[\s"'<>\\]/.test(value)) return { error: "A domain has no spaces or punctuation like that." };
   if (value.includes("://") || value.includes("/") || value.includes("?") || value.includes("#")) {
-    return { error: "Enter just the domain — no scheme, no path. Example: yourbusiness.com" };
+    return { error: "Enter just the domain, like yourbusiness.com." };
   }
   if (value.includes(":")) {
-    return { error: "Enter just the domain — no port, and no IPv6 address." };
+    return { error: "Enter just the domain, without a port or an IPv6 address." };
   }
 
   // IDN → punycode. `domainToASCII` is the platform's IDNA implementation and
@@ -109,7 +109,7 @@ export function parseDomain(raw: unknown): ParsedDomain | { error: string } {
   if (ascii.length > 253) return { error: "That is too long to be a domain name." };
 
   const labels = ascii.split(".");
-  if (labels.length < 2) return { error: "Enter a full domain, including the ending. Example: yourbusiness.com" };
+  if (labels.length < 2) return { error: "Enter a full domain, ending included, like yourbusiness.com." };
   if (!labels.every((l) => LABEL.test(l))) return { error: "That is not a domain name we can look up." };
 
   const tld = labels[labels.length - 1]!;
@@ -119,7 +119,7 @@ export function parseDomain(raw: unknown): ParsedDomain | { error: string } {
   if (/^[0-9]+$/.test(tld)) return { error: "Enter a domain name, not an IP address." };
   if (tld.length < 2) return { error: "That is not a domain name we can look up." };
   if (REFUSED_TLDS.has(tld)) {
-    return { error: `“.${tld}” is a reserved or internal name — there is no public DNS to read.` };
+    return { error: `“.${tld}” is a reserved or internal name, with no public DNS to read.` };
   }
 
   return { domain: ascii, fromEmail };
@@ -240,7 +240,7 @@ function couldNotLook(mechanism: Mechanism, host: string, code: string): Mechani
     mechanism,
     "blocked",
     "failed",
-    `The resolver did not answer for ${host} (${code}). We could not look — this is not a claim that the record is absent.`,
+    `The resolver did not answer for ${host} (${code}). We could not look, so the record is unknown, not missing.`,
     { queried: [host], fact: code },
   );
 }

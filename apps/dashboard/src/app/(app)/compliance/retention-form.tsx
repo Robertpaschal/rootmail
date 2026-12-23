@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/select";
 import type { RetentionPolicy } from "@/lib/types";
 
 const WINDOWS = [
-  { v: "", label: "Off — keep forever" },
+  { v: "", label: "Off (keep forever)" },
   { v: "30", label: "30 days" },
   { v: "90", label: "90 days" },
   { v: "180", label: "180 days" },
@@ -33,7 +33,7 @@ export function RetentionForm({ policy }: { policy: RetentionPolicy }) {
         setMsg(
           days
             ? `Saved. ${res.affected} message(s) are already past this window and will be ${mode === "delete" ? "deleted" : "redacted"} on the next daily sweep.`
-            : "Retention disabled — messages are kept indefinitely.",
+            : "Retention off. Messages are kept indefinitely.",
         );
       } else {
         setErr(res.error ?? "Could not save.");

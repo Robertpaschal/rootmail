@@ -4,7 +4,7 @@ import { DocPage } from "@/components/site/doc-page";
 export const metadata: Metadata = {
   title: "Acceptable Use Policy",
   description:
-    "The sending rules every rootmail account agrees to: permission-based lists only, no purchased or scraped addresses, honored unsubscribes — and how we enforce them.",
+    "The sending rules every rootmail account agrees to: permission-based lists only, no purchased or scraped addresses, honored unsubscribes. And how we enforce them.",
 };
 
 /**
@@ -26,7 +26,7 @@ export default function AcceptableUsePage() {
   return (
     <DocPage
       title="Acceptable Use Policy"
-      subtitle="What you may and may not send through rootmail — and what we do about it."
+      subtitle="What you may and may not send through rootmail, and how we enforce it."
       updated="August 24, 2026"
     >
       <p>

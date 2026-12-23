@@ -29,7 +29,7 @@ export function SuppressionsImport({ defaultOpen = false }: { defaultOpen?: bool
   const run = () => {
     setResult(null);
     setError(null);
-    if (entries.length === 0) return void setError("No email addresses detected — paste a CSV with an email column.");
+    if (entries.length === 0) return void setError("No email addresses found. Paste a CSV with an email column.");
     start(async () => {
       const res = await importSuppressionsAction(entries.map((e) => ({ email: e.email, reason: e.reason })));
       if (res.error) return void setError(res.error);
@@ -57,14 +57,13 @@ export function SuppressionsImport({ defaultOpen = false }: { defaultOpen?: bool
           >
             <div className="mt-3 space-y-3 rounded-lg border bg-muted/20 p-4">
               <p className="text-sm text-muted-foreground">
-                Moving from another provider? Bring their suppression export (SendGrid, Postmark, Mailgun…) so
-                you never re-email an address that already bounced, complained, or unsubscribed. We detect the
-                email column and map reasons automatically.
+                Bring a suppression export from SendGrid, Postmark, Mailgun or similar. We detect the email
+                column and map reasons automatically.
               </p>
               <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-4 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
                 <Upload className="size-4" />
                 {fileName ? (
-                  <span><span className="font-medium text-foreground">{fileName}</span> loaded — review below, or choose another file</span>
+                  <span><span className="font-medium text-foreground">{fileName}</span> loaded. Review below, or choose another file</span>
                 ) : (
                   <span>Drop the <span className="font-medium text-foreground">.csv</span> here or click to choose a file</span>
                 )}

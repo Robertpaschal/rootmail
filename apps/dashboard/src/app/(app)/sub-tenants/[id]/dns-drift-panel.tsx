@@ -48,8 +48,7 @@ export function DnsDriftPanel({ st }: { st: SubTenant }) {
           ) : null}
 
           <p className="mt-3 text-xs text-muted-foreground">
-            We re-check every verified domain hourly. Once the record resolves again this clears by
-            itself — there is nothing to press here.
+            We re-check every verified domain hourly. This clears once the record resolves again.
           </p>
         </div>
       </div>

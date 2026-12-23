@@ -30,8 +30,8 @@ const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
 
 const TAB_DESC: Record<Tab, string> = {
   people: "Invite teammates to your workspace. A pending invitation holds a seat until it's accepted.",
-  roles: "What each teammate is allowed to do — built-in roles on every plan, custom ones when you need finer control.",
-  sso: "How your team signs in — SAML SSO with your identity provider, with SCIM provisioning.",
+  roles: "What each teammate can do. Built-in roles on every plan, custom roles when you need them.",
+  sso: "SAML SSO with your identity provider, plus SCIM provisioning.",
 };
 
 function TabStrip({ active }: { active: Tab }) {
@@ -108,7 +108,7 @@ async function PeopleSection() {
                 <InviteForm customRoles={customRoles} />
                 <p className="mt-3 text-xs text-muted-foreground">
                   Need more seats?{" "}
-                  <a href="/billing/addons?focus=extra_seat" className="underline">Add seats</a> — they take effect immediately.
+                  <a href="/billing/addons?focus=extra_seat" className="underline">Add seats</a>. They apply immediately.
                 </p>
               </div>
             </InlineReveal>
@@ -120,7 +120,7 @@ async function PeopleSection() {
               <EmptyState
                 icon={<Users className="size-6" />}
                 title="It's just you so far"
-                description="Invite teammates to send, manage content, or handle billing — each gets exactly the access their role allows."
+                description="Invite teammates to send, manage content or handle billing."
               />
             </div>
           ) : (

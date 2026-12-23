@@ -80,8 +80,8 @@ export default async function MessageDetailPage({ params }: { params: Promise<{ 
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">Test send · {scenario.label}</p>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {scenario.description} This took the real send path to your provider&apos;s mailbox simulator — no
-              person received it, and it doesn&apos;t count against your sending reputation.
+              {scenario.description} Sent to your provider&apos;s mailbox simulator. It doesn&apos;t count
+              against your sending reputation.
             </p>
           </div>
           <Link

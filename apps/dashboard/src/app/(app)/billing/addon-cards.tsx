@@ -216,7 +216,7 @@ export function AddonCards({
                             <div className="min-w-0">
                               <p className="truncate font-medium">{a.name}</p>
                               <p className="text-xs text-muted-foreground">
-                                {isToggle ? "New — added to your account" : h > 0 ? `You have ${h} → you'll have ${h + d}` : `You'll have ${d}`}
+                                {isToggle ? "New on your account" : h > 0 ? `You have ${h} → you'll have ${h + d}` : `You'll have ${d}`}
                               </p>
                             </div>
                             <div className="shrink-0 text-right">
@@ -233,7 +233,7 @@ export function AddonCards({
                     </ul>
                     <div className="mt-2 space-y-1 border-t pt-3 text-sm">
                       <div className="flex items-center justify-between font-semibold">
-                        <span>Due today — only what you&apos;re adding</span>
+                        <span>Due today</span>
                         <span className="tabular-nums">{money(deltaTotal)}</span>
                       </div>
                       <div className="flex items-center justify-between text-muted-foreground">
@@ -242,7 +242,7 @@ export function AddonCards({
                       </div>
                     </div>
                     <p className="mt-2 text-[12.5px] text-muted-foreground">
-                      Everything you already have is credited at checkout — you&apos;re never billed twice for it.
+                      What you already have is credited at checkout.
                     </p>
                   </div>
                 </motion.div>

@@ -52,7 +52,7 @@ export function LeadPipeline({ id, status }: { id: string; status: LeadStatus })
           {isLost
             ? "This lead is marked lost."
             : isWon
-              ? "Won — converted to a customer."
+              ? "Won. Converted to a customer."
               : `Stage ${currentIdx + 1} of ${STAGES.length} · click ahead to advance`}
         </span>
         {isLost ? (

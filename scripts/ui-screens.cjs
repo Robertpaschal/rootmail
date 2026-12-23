@@ -252,6 +252,74 @@ async function shoot() {
     }
   }
 
+  // SCROLL RECORDINGS. Every pass above renders with reduced motion, so the
+  // scroll scenes and the ambient light never show in a still. This pass
+  // allows motion and records a slow scroll top to bottom of the marketing
+  // and developer homepages, on a phone and on a desktop, plus stills at
+  // fixed points so the scenes can be checked mid-travel. It also opens the
+  // phone menu once.
+  for (const [group, cfgRec] of [["marketing", groups.marketing], ["developers", groups.developers]]) {
+    if (!cfgRec || !cfgRec.base || (only.length && !only.includes(group))) continue;
+    const dir = path.join(OUT, group, "scroll");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const v of [{ name: "phone", width: 390, height: 844, mobile: true }, { name: "desktop", width: 1440, height: 900, mobile: false }]) {
+      for (const theme of THEMES) {
+        const record = { dir, size: { width: v.width, height: v.height } };
+        const context = await browser.newContext({
+          viewport: { width: v.width, height: v.height }, deviceScaleFactor: 1, isMobile: v.mobile, hasTouch: v.mobile,
+          colorScheme: theme, reducedMotion: "no-preference", recordVideo: record,
+        });
+        await context.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
+        const page = await context.newPage();
+        try {
+          await page.goto(cfgRec.base + "/", { waitUntil: "load", timeout: 45_000 });
+          await page.evaluate(() => document.fonts && document.fonts.ready);
+          await page.waitForTimeout(1500);
+          await page.screenshot({ path: path.join(dir, `${v.name}-${theme}-00.jpg`), type: "jpeg", quality: 78 });
+          const total = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+          const step = v.mobile ? 22 : 34;
+          let y = 0, shot = 1, nextShot = v.height * 0.9;
+          while (y < total) {
+            y += step;
+            // "instant": the site sets smooth scrolling on <html>, and a smooth
+            // scrollTo restarted every frame never catches up with the script.
+            await page.evaluate((yy) => window.scrollTo({ top: yy, behavior: "instant" }), y);
+            await page.waitForTimeout(24);
+            if (y >= nextShot && theme === "light") {
+              await page.waitForTimeout(250);
+              await page.screenshot({ path: path.join(dir, `${v.name}-${theme}-${String(shot).padStart(2, "0")}.jpg`), type: "jpeg", quality: 72 });
+              shot++;
+              nextShot += v.height * 0.9;
+            }
+          }
+          await page.waitForTimeout(2500);
+          await page.screenshot({ path: path.join(dir, `${v.name}-${theme}-end.jpg`), type: "jpeg", quality: 78 });
+          if (v.mobile && group === "marketing") {
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await page.waitForTimeout(600);
+            try {
+              await page.locator('button[aria-controls="mobile-site-menu"]').click({ timeout: 4000 });
+              await page.waitForTimeout(1000);
+              await page.screenshot({ path: path.join(dir, `${v.name}-${theme}-menu.jpg`), type: "jpeg", quality: 78 });
+              await page.locator('button[aria-controls="mobile-site-menu"]').click({ timeout: 4000 });
+              await page.waitForTimeout(500);
+            } catch (err) {
+              failures.push(`${group}/scroll menu ${theme}: ${err.message.split("\n")[0]}`);
+            }
+          }
+          count++;
+        } catch (err) {
+          failures.push(`${group}/scroll ${v.name} ${theme}: ${err.message.split("\n")[0]}`);
+        }
+        const video = page.video();
+        await context.close();
+        if (video) {
+          try { fs.renameSync(await video.path(), path.join(dir, `${v.name}-${theme}.webm`)); } catch {}
+        }
+      }
+    }
+  }
+
   // rootmail's own mail, rendered to files by apps/api/scripts/render-system-mail.ts.
   // Light only: mail clients choose their own dark treatment.
   if (process.env.EMAIL_DIR && fs.existsSync(process.env.EMAIL_DIR) && (!only.length || only.includes("emails"))) {

@@ -59,14 +59,14 @@ export const REPUTATION_VISUAL: Record<ReputationState, ReputationVisual> = {
     badge: "warning",
     text: "text-acted",
     dot: "bg-acted",
-    effect: "Nothing is restricted yet — this is the point where it is still cheap to fix.",
+    effect: "Nothing is restricted yet. Now is the cheap moment to fix it.",
   },
   throttled: {
     label: "Throttled",
     badge: "warning",
     text: "text-acted",
     dot: "bg-acted",
-    effect: `Sending is metered to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour. Nothing is dropped — mail waits its turn.`,
+    effect: `Sending is metered to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour. Mail is queued, not dropped.`,
   },
   paused: {
     label: "Paused",
@@ -190,7 +190,7 @@ export function readDrift(st: SubTenant): DriftReading | null {
   const hoursLeft = stopped ? null : Math.max(0, Math.floor(DNS_DRIFT_GRACE_HOURS - elapsedH));
 
   return {
-    label: stopped ? "Sending stopped — DNS" : "DNS records missing",
+    label: stopped ? "Sending stopped: DNS" : "DNS records missing",
     effect: stopped
       ? "Their records have been unreachable long enough that we stopped accepting sends. Restoring the record switches them back on automatically."
       : hoursLeft === 0

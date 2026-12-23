@@ -64,7 +64,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
         // ("assigned"). Purchases always open the checkout instead.
         setDoneMsg(
           res.mode === "updated"
-            ? "Updated — the change is applied, and any difference is credited on your next invoice."
+            ? "Updated. Any difference is credited on your next invoice."
             : `${lbl ?? "your plan"} is active.`,
         );
         setPhase("done");

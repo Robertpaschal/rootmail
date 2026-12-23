@@ -45,7 +45,7 @@ export default async function ProfileSettingsPage() {
           description={
             <>
               The address you sign in with, and where we send account and security mail. This is{" "}
-              <strong>not</strong> the address your recipients see — that&apos;s a{" "}
+              <strong>not</strong> the address your recipients see. That&apos;s a{" "}
               <Link href="/settings/sender" className="font-medium text-brass-text hover:underline">
                 sending address
               </Link>
@@ -97,8 +97,8 @@ export default async function ProfileSettingsPage() {
         title={workspaces.length === 1 ? "Your workspace" : "Your workspaces"}
         hint={
           org?.name
-            ? `Everything you see in the dashboard belongs to one workspace inside ${org.name}. Switching here changes what the whole app is showing you.`
-            : "Everything you see in the dashboard belongs to one workspace. Switching here changes what the whole app is showing you."
+            ? `Everything in the dashboard belongs to one workspace inside ${org.name}. Switching changes what the whole app shows.`
+            : "Everything in the dashboard belongs to one workspace. Switching changes what the whole app shows."
         }
       >
         <WorkspaceList workspaces={workspaces} activeId={me?.active_workspace?.id ?? null} />

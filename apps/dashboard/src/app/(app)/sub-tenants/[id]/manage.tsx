@@ -52,8 +52,8 @@ export function ManageSubTenant({ id, name, domain }: { id: string; name: string
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Client name</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            How {domain} appears in your list. The sending domain itself can&apos;t change — the DKIM key
-            and verified records are tied to it, so a different domain means adding a new one.
+            How {domain} appears in your list. The sending domain can&apos;t change; a different domain
+            means adding a new one.
           </p>
           <AnimatePresence initial={false} mode="wait">
             {editing ? (
@@ -122,8 +122,7 @@ export function ManageSubTenant({ id, name, domain }: { id: string; name: string
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Remove this client domain</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Sending as {domain} stops immediately. Mail already sent keeps its records — this only removes
-            the domain from your account.
+            Sending as {domain} stops immediately. Mail already sent keeps its records.
           </p>
         </div>
         <AnimatePresence mode="wait" initial={false}>

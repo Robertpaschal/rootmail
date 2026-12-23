@@ -138,7 +138,7 @@ export default async function SubTenantDetailPage({
                   reputation decides whether mail actually goes out. */}
               {st.status === "verified" ? (
                 <div className="flex items-center gap-2 rounded-lg bg-witnessed-tint px-3 py-2.5 text-sm text-witnessed">
-                  <CheckCircle2 className="size-4" /> Domain verified — sending from this domain is
+                  <CheckCircle2 className="size-4" /> Domain verified. Sending from this domain is
                   live
                   {st.reputation.state === "throttled"
                     ? ", though currently metered for reputation (see above)."
@@ -146,8 +146,8 @@ export default async function SubTenantDetailPage({
                 </div>
               ) : st.reputation.state === "paused" ? (
                 <div className="flex items-center gap-2 rounded-lg bg-stopped-tint px-3 py-2.5 text-sm text-stopped">
-                  <PauseCircle className="size-4" /> DNS for this domain is published and valid —
-                  sending is stopped for reputation, not for DNS. See Sending reputation above.
+                  <PauseCircle className="size-4" /> DNS is valid. Sending is stopped for reputation; see
+                  Sending reputation above.
                 </div>
               ) : null}
             </CardContent>
@@ -158,7 +158,7 @@ export default async function SubTenantDetailPage({
               <CardHeader>
                 <CardTitle className="text-base">Email authentication</CardTitle>
                 <CardDescription>
-                  SPF, DKIM, DMARC &amp; BIMI for {auth.domain} — {auth.summary.passing}/{auth.summary.total} passing
+                  SPF, DKIM, DMARC &amp; BIMI for {auth.domain} · {auth.summary.passing}/{auth.summary.total} passing
                   {auth.mode === "mock" ? " (mock mode)" : ""}.
                 </CardDescription>
               </CardHeader>
@@ -244,10 +244,6 @@ export default async function SubTenantDetailPage({
         </details>
       </div>
 
-      <p className="mt-4 text-xs text-muted-foreground">
-        In local mock mode (<span className="font-mono">DNS_VERIFY_MODE=mock</span>), verification
-        auto-passes so you can demo the flow without a real domain.
-      </p>
     </>
   );
 }

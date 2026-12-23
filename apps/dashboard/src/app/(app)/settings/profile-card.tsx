@@ -64,7 +64,7 @@ export function ProfileCard({
       return;
     }
     if (file.size > MAX_AVATAR_BYTES) {
-      setAvatarError("Image is too large — use one under 2MB.");
+      setAvatarError("Image is too large. Use one under 2MB.");
       return;
     }
     setAvatar(URL.createObjectURL(file)); // optimistic preview while it uploads

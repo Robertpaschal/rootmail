@@ -86,7 +86,7 @@ export function ImportTemplate() {
           />
           <p className="text-xs text-muted-foreground">
             Handlebars placeholders like <code className="font-mono">{"{{first_name}}"}</code> keep
-            working — SendGrid templates use the same syntax.
+            working, the same syntax SendGrid uses.
           </p>
         </div>
 

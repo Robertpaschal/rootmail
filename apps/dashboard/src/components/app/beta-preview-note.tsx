@@ -24,7 +24,7 @@ import { api } from "@/lib/rootmail";
  */
 export function BetaPreviewNote({
   children,
-  title = "This is a preview — it doesn't apply to your account",
+  title = "Preview pricing. It doesn't apply to your account yet.",
 }: {
   children: React.ReactNode;
   title?: string;
@@ -52,17 +52,16 @@ export function BetaPreviewNote({
 export async function BetaQuotaNote({ dailyCap: _legacyDailyCap }: { dailyCap?: number }) {
   const billing = await api.getBilling().catch(() => null);
   return (
-    <BetaPreviewNote title="How your sending is actually counted right now">
+    <BetaPreviewNote title="Your sending limits during the beta">
       <p>
         Beta access includes daily sending allowances. {billing ? (
           <span className="font-medium text-foreground">Today: {billing.usage.used_today} / {billing.usage.daily_limit === -1 ? "unlimited" : billing.usage.daily_limit} transactional sends; {billing.usage.marketing_sent_today} / {billing.usage.marketing_daily_limit === -1 ? "unlimited" : billing.usage.marketing_daily_limit} marketing sends.</span>
         ) : "Your current allowances could not be loaded."} Daily counters reset at midnight UTC.
-        These are Rootmail account allowances; provider restrictions apply separately.
+        Provider restrictions apply separately.
       </p>
       <p className="mt-2">
         On Rootmail&apos;s SES sandbox route, real recipients must confirm their inboxes before
         receiving mail. <Link href="/testing#test-inboxes" className="font-medium text-foreground underline underline-offset-4 hover:no-underline">Check your sending access and test inboxes</Link>.
-        Templates and drafts stay in your workspace as access expands.
       </p>
     </BetaPreviewNote>
   );

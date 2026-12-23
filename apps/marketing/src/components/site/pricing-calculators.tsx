@@ -76,14 +76,14 @@ export function BlocksCalculator({ tx }: { tx: PublicPricing["wings"]["transacti
         <div>
           <h3 className="display-s">Transactional</h3>
           <p className="text-[13px] text-ink-muted">
-            Receipts, resets, alerts — priced by send volume.
+            Receipts, resets and alerts, priced by send volume.
           </p>
         </div>
       </div>
 
       <div className={cn(INSET, "mt-5 flex flex-wrap items-baseline gap-x-2")}>
         <span className="display-num text-[1.75rem] leading-none">{num(tx.free_sends)}</span>
-        <span className="text-sm text-ink-muted">sends every month, free — no card.</span>
+        <span className="text-sm text-ink-muted">sends every month, free.</span>
       </div>
 
       <div className="mt-6">
@@ -127,7 +127,7 @@ export function BlocksCalculator({ tx }: { tx: PublicPricing["wings"]["transacti
           <span className="text-base text-ink-muted">/mo</span>
         </p>
         <p className="mt-2 font-mono text-[12.5px] text-ink-muted" data-fact>
-          ${rate}/block · {money(monthly * 10)}/yr — 2 months free
+          ${rate}/block · {money(monthly * 10)}/yr · 2 months free
         </p>
       </div>
 
@@ -216,7 +216,7 @@ export function ContactPricer({ mk }: { mk: PublicPricing["wings"]["marketing"] 
         <div>
           <h3 className="display-s">Marketing</h3>
           <p className="text-[13px] text-ink-muted">
-            Campaigns, sequences, replies — priced by audience size.
+            Campaigns, sequences and replies, priced by audience size.
           </p>
         </div>
       </div>
@@ -224,7 +224,7 @@ export function ContactPricer({ mk }: { mk: PublicPricing["wings"]["marketing"] 
       <div className={cn(INSET, "mt-5 flex flex-wrap items-baseline gap-x-2")}>
         <span className="display-num text-[1.75rem] leading-none">Free</span>
         <span className="text-sm text-ink-muted">
-          up to {num(mk.free_contacts)} contacts — no card.
+          up to {num(mk.free_contacts)} contacts.
         </span>
       </div>
 
