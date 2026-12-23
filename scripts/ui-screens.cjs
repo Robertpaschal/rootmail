@@ -276,6 +276,30 @@ async function shoot() {
           await page.evaluate(() => document.fonts && document.fonts.ready);
           await page.waitForTimeout(1500);
           await page.screenshot({ path: path.join(dir, `${v.name}-${theme}-00.jpg`), type: "jpeg", quality: 78 });
+          // CLIPPED CONTENT. A section clips its own overflow, so a card that
+          // runs past the screen never widens the page and the overflow check
+          // above can't see it. List anything visible that pokes past either
+          // edge, outside the places built to scroll or slide sideways.
+          if (v.mobile && theme === "light") {
+            const poking = await page.evaluate(() => {
+              const out = [];
+              const W = window.innerWidth;
+              for (const el of document.querySelectorAll("main *, footer *")) {
+                if (el.closest('[aria-hidden="true"], [data-who], .aurora, svg, [class*="overflow-x-auto"], [class*="snap-x"]')) continue;
+                const r = el.getBoundingClientRect();
+                if (r.width < 8 || r.height < 8) continue;
+                if (r.right > W + 2 || r.left < -2) {
+                  const cs = getComputedStyle(el);
+                  if (cs.visibility === "hidden" || cs.display === "none" || cs.position === "fixed") continue;
+                  out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ").slice(0, 3).join(".")} ${Math.round(r.left)}..${Math.round(r.right)}`);
+                  if (out.length >= 8) break;
+                }
+              }
+              return out;
+            });
+            for (const p of poking) failures.push(`${group}/ phone: runs past the screen: ${p}`);
+          }
+
           const total = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
           const step = v.mobile ? 22 : 34;
           let y = 0, shot = 1, nextShot = v.height * 0.9;

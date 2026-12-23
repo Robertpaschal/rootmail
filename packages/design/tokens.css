@@ -562,11 +562,11 @@ time,
     --rule: 20 46% 84%;
   }
   .dark .ground-blush.ground-blush {
-    --background: 14 36% 11%;
-    --card: 14 26% 15%;
-    --paper-raised: 14 26% 15%;
-    --well: 14 40% 7%;
-    --rule: 14 20% 22%;
+    --background: 345 34% 13%;
+    --card: 345 26% 18%;
+    --paper-raised: 345 26% 18%;
+    --well: 345 40% 8%;
+    --rule: 345 18% 24%;
   }
   .ground-sky.ground-sky {
     --background: 210 70% 94%;
@@ -583,3 +583,38 @@ time,
     --rule: 216 22% 22%;
   }
 
+
+/* ── Coloured tiles ─────────────────────────────────────────────────────
+   A tile painted in its own colour (`--tile`, an HSL triple), with its
+   controls set straight on it in white. It restates the light tokens so it
+   is just as bright on a dark page: on a dark page it is a lit card, not a
+   dimmed one. */
+.tile-tone,
+.dark .tile-tone {
+  --ink: 30 30% 9%;
+  --foreground: var(--ink);
+  --card-foreground: var(--ink);
+  --ink-muted: 30 16% 26%;
+  --muted-foreground: var(--ink-muted);
+  --card: 0 0% 100%;
+  --paper-raised: 0 0% 100%;
+  --well: 0 0% 100%;
+  --muted: 0 0% 100%;
+  --rule: 30 14% 82%;
+  --border: var(--rule);
+  --input: var(--rule);
+  --primary: var(--ink);
+  --primary-foreground: 0 0% 100%;
+  --brass-text: 28 86% 26%;
+  --brass-tint: 44 92% 90%;
+  --witnessed: 152 60% 26%;
+  --acted: 32 88% 30%;
+  --stopped: 4 72% 40%;
+  --witnessed-tint: 150 56% 90%;
+  --acted-tint: 40 90% 90%;
+  --stopped-tint: 6 80% 93%;
+  --elev-1: 0 1px 2px hsl(30 30% 20% / 0.08);
+  --ring: var(--ink);
+  background-color: hsl(var(--tile));
+  color: hsl(var(--foreground));
+}

@@ -15,18 +15,22 @@ function Tile({
   body,
   children,
   className,
-  well = "bg-well",
+  tone,
 }: {
   title: string;
   body: string;
   children: React.ReactNode;
   className?: string;
-  well?: string;
+  /** The tile's own colour, an HSL triple. */
+  tone: string;
 }) {
+  // One coloured surface per tile, its controls sitting straight on it in
+  // white: no box inside a box. The tile restates its own light tokens
+  // (`.tile-tone`), so it is equally bright on a light or a dark page.
   return (
-    <article className={cn("lift flex flex-col rounded-[1.75rem] bg-card p-5 shadow-e2 sm:p-6", className)}>
-      <div className={cn("flex-1 rounded-2xl p-4 sm:p-6", well)}>{children}</div>
-      <h3 className="mt-5 text-lg font-semibold tracking-heading">{title}</h3>
+    <article style={{ "--tile": tone } as React.CSSProperties} className={cn("tile-tone lift flex min-w-0 flex-col rounded-[1.75rem] p-5 sm:p-7", className)}>
+      <div className="flex-1">{children}</div>
+      <h3 className="mt-6 text-lg font-semibold tracking-heading">{title}</h3>
       <p className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">{body}</p>
     </article>
   );
@@ -112,10 +116,13 @@ function BadList() {
     <div className="space-y-3">
       <ul className="space-y-2 text-sm">
         {others.map((o) => (
-          <li key={o.name} className="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5 shadow-e1">
-            <span className="size-2 shrink-0 rounded-full bg-witnessed" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate font-medium">{o.name}</span>
-            <span className="font-mono text-xs text-ink-muted">{o.rate} bounced</span>
+          <li key={o.name} className="rounded-xl bg-card px-3 py-2.5 shadow-e1">
+            <div className="flex items-center gap-3">
+              <span className="size-2 shrink-0 rounded-full bg-witnessed" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate font-medium">{o.name}</span>
+              <span className="shrink-0 font-mono text-xs text-ink-muted">{o.rate} bounced</span>
+            </div>
+            <p className="mt-1 pl-5 text-xs text-ink-muted">Sending normally</p>
           </li>
         ))}
         <li
@@ -135,7 +142,7 @@ function BadList() {
               aria-hidden="true"
             />
             <span className="min-w-0 flex-1 truncate font-medium">northlakegym.com</span>
-            <span className="font-mono text-xs">{s.rate.toFixed(1)}% bounced</span>
+            <span className="shrink-0 font-mono text-xs">{s.rate.toFixed(1)}% bounced</span>
           </div>
           <p aria-live="polite" className="mt-1 pl-5 text-xs font-medium">{s.state}</p>
         </li>
@@ -207,10 +214,10 @@ export function HandsOn() {
           Built around <em>how you actually send.</em>
         </h2>
       </div>
-      <div className="mx-auto mt-12 grid max-w-6xl gap-4 md:grid-cols-6">
+      <div className="mx-auto mt-12 grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-6">
         <Tile
           className="md:col-span-4"
-          well="bg-[linear-gradient(135deg,hsl(var(--brass-tint)),hsl(var(--well)))]"
+          tone="44 96% 70%"
           title="From your own address"
           body="Type your web address. We give you five records to paste, check them, and tell you if one goes missing."
         >
@@ -218,7 +225,7 @@ export function HandsOn() {
         </Tile>
         <Tile
           className="md:col-span-2"
-          well="bg-lilac"
+          tone="262 88% 87%"
           title="Unsubscribe means the newsletter"
           body="Marketing stops. Receipts and resets keep arriving."
         >
@@ -226,6 +233,7 @@ export function HandsOn() {
         </Tile>
         <Tile
           className="md:col-span-2"
+          tone="152 58% 79%"
           title="One bad list can't sink the rest"
           body="Each customer is measured on their own. We warn, slow, then stop only them."
         >
@@ -233,7 +241,7 @@ export function HandsOn() {
         </Tile>
         <Tile
           className="md:col-span-4"
-          well="bg-[linear-gradient(135deg,hsl(var(--lilac)),hsl(var(--brass-tint)))]"
+          tone="16 95% 83%"
           title="Replies come back to people"
           body="No more no-reply. Answers land in one shared inbox with your original underneath."
         >
