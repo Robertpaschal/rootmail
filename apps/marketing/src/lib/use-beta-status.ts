@@ -23,9 +23,20 @@ function loadBetaStatus(): Promise<BetaStatus | null> {
   return pending;
 }
 
-/** The API's beta status, or null until (and unless) it arrives. */
+/**
+ * What the build knew, for the first paint and for readers that run no
+ * script (link previews, crawlers). It must say the same thing the API says
+ * today, so set the repo variables NEXT_PUBLIC_BETA_CLOSED and
+ * NEXT_PUBLIC_OPEN_TRY whenever the API's OPEN_TRY changes.
+ */
+const BUILD_STATUS: BetaStatus = {
+  closed: (process.env.NEXT_PUBLIC_BETA_CLOSED ?? "true") !== "false",
+  open_try: process.env.NEXT_PUBLIC_OPEN_TRY === "true",
+};
+
+/** The API's beta status; the build's answer until the API's arrives. */
 export function useBetaStatus(): BetaStatus | null {
-  const [status, setStatus] = useState<BetaStatus | null>(null);
+  const [status, setStatus] = useState<BetaStatus | null>(BUILD_STATUS);
   useEffect(() => {
     let cancelled = false;
     loadBetaStatus().then((s) => {
