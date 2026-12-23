@@ -52,7 +52,7 @@ export function TwoTuesdays() {
 
           <div className="mx-auto mt-8 grid max-w-5xl gap-3 md:mt-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-4">
             {/* The usual way: says one thing, then fades into silence. */}
-            <div className="sfx-fade rounded-[1.75rem] border border-dashed border-ink/25 p-5 sm:p-8" style={v({ "--t": T[1], "--to": 0.4 })}>
+            <div className="sfx-fade rounded-[1.75rem] bg-foreground/[0.05] p-5 ring-1 ring-inset ring-ink/10 sm:p-8" style={v({ "--t": T[1], "--to": 0.62 })}>
               <div className="flex items-center justify-between gap-4 md:block">
                 <p className="text-sm font-semibold text-ink-muted">The usual way</p>
                 <p className="flex items-baseline gap-2 md:mt-4 md:gap-3">
