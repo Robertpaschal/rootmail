@@ -3,7 +3,7 @@ import { a, b, c, callout, code, DocPage, endpoint, h, list, p, params } from ".
 export const messages: DocPage = {
   slug: "messages",
   title: "Messages",
-  summary: "Send email — inline or templated — and read its full lifecycle back.",
+  summary: "Send email, inline or templated, and read its full lifecycle back.",
   blocks: [
     p("A message is a single email to a single recipient. Send inline HTML, or reference a template by slug or id and pass variables."),
     h("Send a message"),
@@ -13,11 +13,11 @@ export const messages: DocPage = {
       { name: "subject", type: "string", desc: ["Required unless the template supplies one."] },
       { name: "html / text", type: "string", desc: ["Inline body. Omit when using a template."] },
       { name: "template", type: "string", desc: ["A template slug. Use ", c("template_id"), " for the id."] },
-      { name: "variables", type: "object", desc: ["Values merged into the template (Handlebars). A saved contact's details merge in automatically first — see ", a("Personalization", "messages"), " below."] },
+      { name: "variables", type: "object", desc: ["Values merged into the template (Handlebars). A saved contact's details merge in automatically first. See ", a("Personalization", "messages"), " below."] },
       { name: "from / reply_to", type: "string", desc: ["Override the sender / reply-to (must be a verified sender)."] },
-      { name: "type", type: "enum", desc: ["`transactional` (default), `marketing` or `sales` — meters against the right wing. Marketing and sales sends require the recipient to already be one of your contacts, and require a postal address on your organization; transactional has neither restriction."] },
-      { name: "send_at", type: "string", desc: ["ISO 8601 — schedule for later instead of sending now."] },
-      { name: "idempotency_key", type: "string", desc: ["Exactly-once — see ", a("Idempotency", "idempotency"), "."] },
+      { name: "type", type: "enum", desc: ["`transactional` (default), `marketing` or `sales`: meters against the right wing. Marketing and sales sends require the recipient to already be one of your contacts, and require a postal address on your organization; transactional has neither restriction."] },
+      { name: "send_at", type: "string", desc: ["ISO 8601. Schedule for later instead of sending now."] },
+      { name: "idempotency_key", type: "string", desc: ["Exactly-once. See ", a("Idempotency", "idempotency"), "."] },
       { name: "tags / metadata", type: "array / object", desc: ["Your own labels; echoed back on events."] },
     ]),
     code(
@@ -44,7 +44,7 @@ export const messages: DocPage = {
   "tags": ["onboarding"],
   "idempotency_key": "welcome-42"
 }`,
-      "POST /v1/messages — request body",
+      "POST /v1/messages. Request body",
     ),
     code(
       "json",
@@ -76,18 +76,18 @@ export const messages: DocPage = {
   "created_at": "2026-07-22T10:00:00Z",
   "updated_at": "2026-07-22T10:00:00Z"
 }`,
-      "202 Accepted — the message, queued",
+      "202 Accepted. The message, queued",
     ),
-    callout("note", "Pass idempotency either as the ", c("idempotency_key"), " field or an ", c("Idempotency-Key"), " request header — a retried key returns the SAME message instead of sending twice."),
+    callout("note", "Pass idempotency either as the ", c("idempotency_key"), " field or an ", c("Idempotency-Key"), " request header. A retried key returns the SAME message instead of sending twice."),
     h("Personalization"),
     p(
       "When the recipient is a saved contact, their details fill the template's ",
       c("{{placeholders}}"),
-      " automatically — you don't have to look anything up or pass it per send. The same happens for every campaign recipient and sequence enrollee.",
+      " automatically. You don't have to look anything up or pass it per send. The same happens for every campaign recipient and sequence enrollee.",
     ),
     list([
-      [c("{{email}}"), ", ", c("{{name}}"), ", ", c("{{first_name}}"), ", ", c("{{last_name}}"), ", ", c("{{phone}}"), " — from the contact record (first/last are split from the name)."],
-      ["Every custom field on the contact's ", c("metadata"), " is available by its own name — import once, personalize everywhere."],
+      [c("{{email}}"), ", ", c("{{name}}"), ", ", c("{{first_name}}"), ", ", c("{{last_name}}"), ", ", c("{{phone}}"), ": from the contact record (first/last are split from the name)."],
+      ["Every custom field on the contact's ", c("metadata"), " is available by its own name. Import once, personalize everywhere."],
       ["Precedence: your explicit ", c("variables"), " override contact fields, which override the derived built-ins. ", c("{{unsubscribe_url}}"), " is always rootmail's signed link."],
     ]),
     code(
@@ -125,9 +125,9 @@ const proof = await mail.messages.proof(msg.id); // { bundle, signature }`,
     { "event": "opened",    "actor": "system", "ip": "9x.x.x.x", "user_agent": "Mozilla/5.0…", "timestamp": "2026-07-22T10:14:00Z", "metadata": {} }
   ]
 }`,
-      "GET /v1/messages/:id/audit — response",
+      "GET /v1/messages/:id/audit. Response",
     ),
-    callout("note", "Suppressed, bounced, and unsubscribed recipients are checked automatically before every send — you can't accidentally email someone who opted out."),
+    callout("note", "Suppressed, bounced, and unsubscribed recipients are checked automatically before every send. You can't accidentally email someone who opted out."),
   ],
 };
 
@@ -141,7 +141,7 @@ export const templates: DocPage = {
       c("slug"),
       " when sending and pass ",
       c("variables"),
-      " — they're merged with Handlebars. Saved-contact details (name, first_name, custom fields) fill in automatically for every recipient; explicit variables override them.",
+      ": they're merged with Handlebars. Saved-contact details (name, first_name, custom fields) fill in automatically for every recipient; explicit variables override them.",
     ),
     endpoint("GET", "/v1/templates", "List templates."),
     endpoint("POST", "/v1/templates", "Create a template."),
@@ -177,7 +177,7 @@ export const senders: DocPage = {
 export const suppressions: DocPage = {
   slug: "suppressions",
   title: "Suppressions",
-  summary: "The do-not-send list — respected automatically, queryable on demand.",
+  summary: "The do-not-send list. Respected automatically, queryable on demand.",
   blocks: [
     p(
       "rootmail maintains a suppression list per workspace (and per client domain): every bounce, complaint, and unsubscribe is added and honored before each send. You can check or import it directly.",

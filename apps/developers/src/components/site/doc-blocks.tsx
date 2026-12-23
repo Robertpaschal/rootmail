@@ -51,9 +51,9 @@ function methodChip(method: HttpMethod): string {
 }
 
 const CALLOUT_TONE = {
-  note: "border-l-2 border-rule",
-  tip: "border-l-2 border-primary",
-  warn: "border-l-2 border-rule bg-muted",
+  note: "bg-muted/70",
+  tip: "bg-brass-tint",
+  warn: "bg-card shadow-e1 ring-1 ring-rule",
 } as const;
 
 const CALLOUT_LABEL = {
@@ -92,15 +92,28 @@ const Runs = ({ content }: { content: Inline[] }) => (
 /** Render one documentation block into developer-site styling. */
 export function DocBlockView({ block }: { block: DocBlock }) {
   switch (block.kind) {
-    case "heading":
+    case "heading": {
+      // "1. Get an API key" becomes a brass step number beside the words, so a
+      // walkthrough reads as steps; other headings get air above them, no rule.
+      const step = /^(\d+)\.\s+(.*)$/.exec(block.text);
       return (
-        <h2 id={block.id} className="display-s scroll-mt-24 border-t border-rule pt-8">
-          {block.text}
+        <h2 id={block.id} className="display-s flex scroll-mt-28 items-center gap-3 pt-8">
+          {step ? (
+            <>
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brass font-mono text-[15px] font-semibold text-brass-ink shadow-e1">
+                {step[1]}
+              </span>
+              <span>{step[2]}</span>
+            </>
+          ) : (
+            block.text
+          )}
         </h2>
       );
+    }
     case "prose":
       return (
-        <p className="leading-relaxed text-ink-muted">
+        <p className="text-[1.0625rem] leading-[1.75] text-ink-muted">
           <Runs content={block.content} />
         </p>
       );
@@ -108,7 +121,7 @@ export function DocBlockView({ block }: { block: DocBlock }) {
       return <CodeBlock code={block.code} filename={block.label ?? block.lang} className="text-left" />;
     case "endpoint":
       return (
-        <div className="flex items-center gap-3 rounded-lg border border-rule bg-card px-3 py-2.5 shadow-e1">
+        <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3 shadow-e1 ring-1 ring-rule/70">
           <span
             className={cn(
               "shrink-0 rounded-sm px-2 py-0.5 font-mono text-[12.5px] font-medium",
@@ -127,14 +140,15 @@ export function DocBlockView({ block }: { block: DocBlock }) {
       );
     case "params":
       return (
-        <div className="overflow-x-auto rounded-lg border border-rule">
+        <div className="overflow-x-auto rounded-2xl bg-card p-1.5 shadow-e1 ring-1 ring-rule/70">
           {block.title ? (
-            <p className="border-b border-rule bg-muted px-3 py-2 text-[13px] text-ink-muted">
+            <p className="px-3 pb-1 pt-2.5 text-[13px] font-medium text-foreground">
               {block.title}
             </p>
           ) : null}
+          {/* Alternate grounds instead of a rule under every row. */}
           <table className="w-full min-w-[30rem] text-sm">
-            <tbody className="ruled">
+            <tbody className="[&>tr:nth-child(odd)>td:first-child]:rounded-l-xl [&>tr:nth-child(odd)>td:last-child]:rounded-r-xl [&>tr:nth-child(odd)>td]:bg-muted/50">
               {block.rows.map((r) => (
                 <tr key={r.name} className="align-top">
                   <td className="w-40 p-3">
@@ -159,7 +173,7 @@ export function DocBlockView({ block }: { block: DocBlock }) {
       );
     case "list":
       return block.ordered ? (
-        <ol className="ml-5 list-decimal space-y-1.5 text-ink-muted marker:text-ink-muted">
+        <ol className="ml-5 list-decimal space-y-2 text-[1.0625rem] leading-[1.7] text-ink-muted marker:font-mono marker:text-brass-text">
           {block.items.map((it, i) => (
             <li key={i}>
               <Runs content={it} />
@@ -167,7 +181,7 @@ export function DocBlockView({ block }: { block: DocBlock }) {
           ))}
         </ol>
       ) : (
-        <ul className="ml-5 list-disc space-y-1.5 text-ink-muted marker:text-ink-muted">
+        <ul className="ml-5 list-disc space-y-2 text-[1.0625rem] leading-[1.7] text-ink-muted marker:text-brass">
           {block.items.map((it, i) => (
             <li key={i}>
               <Runs content={it} />
@@ -179,7 +193,7 @@ export function DocBlockView({ block }: { block: DocBlock }) {
       return (
         <div
           className={cn(
-            "rounded-r-lg px-4 py-3 text-sm text-ink-muted",
+            "rounded-2xl px-4 py-3.5 text-[0.9375rem] leading-relaxed text-ink-muted sm:px-5",
             CALLOUT_TONE[block.tone],
           )}
         >

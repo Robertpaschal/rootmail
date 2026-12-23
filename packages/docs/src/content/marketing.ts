@@ -5,11 +5,11 @@ export const campaigns: DocPage = {
   title: "Campaigns",
   summary: "Send one email to a whole audience, and measure how it lands.",
   blocks: [
-    p("A campaign is a one-time send to an audience — a newsletter, an announcement. Create it, then send (or schedule) it; suppressed and unsubscribed contacts are skipped automatically."),
+    p("A campaign is a one-time send to an audience. A newsletter, an announcement. Create it, then send (or schedule) it; suppressed and unsubscribed contacts are skipped automatically."),
     p(
       "Every recipient gets a personalized copy: the template's ",
       c("{{placeholders}}"),
-      " fill from each contact's own record (name, first_name, phone, custom metadata fields) at send time — one template, tailored per person.",
+      " fill from each contact's own record (name, first_name, phone, custom metadata fields) at send time. One template, tailored per person.",
     ),
     endpoint("GET", "/v1/campaigns", "List campaigns."),
     endpoint("POST", "/v1/campaigns", "Create a campaign (audience + template)."),
@@ -30,7 +30,7 @@ const funnel = await mail.campaigns.analytics(c.id);`,
       "campaign.ts",
     ),
     h("Segments & A/B by tags"),
-    p("Two optional fields target the send. ", c("segment_tag"), " narrows the audience to list members carrying that tag. ", c("variants"), " (up to 4) A/B-tests by tag: a contact carrying a variant's tag gets that variant's template (and optional subject) instead of the base message — first matching variant wins, everyone else gets the base. Distinct tags for a list come from ", c("GET /v1/lists/:id/tags"), "."),
+    p("Two optional fields target the send. ", c("segment_tag"), " narrows the audience to list members carrying that tag. ", c("variants"), " (up to 4) A/B-tests by tag: a contact carrying a variant's tag gets that variant's template (and optional subject) instead of the base message. First matching variant wins, everyone else gets the base. Distinct tags for a list come from ", c("GET /v1/lists/:id/tags"), "."),
     code(
       "json",
       `POST /v1/campaigns
@@ -50,14 +50,14 @@ const funnel = await mail.campaigns.analytics(c.id);`,
     p(
       "A campaign reaches everyone at once, so there's no checking it afterwards. ",
       c("GET /v1/campaigns/:id/preview"),
-      " resolves each recipient's ACTUAL email — the variant their tags select, rendered with their contact fields — by the same rules the send applies. It's read-only.",
+      " resolves each recipient's ACTUAL email (the variant their tags select, rendered with their contact fields) by the same rules the send applies. It's read-only.",
     ),
     p(
       "If one person's copy isn't right, replace it. ",
       c("PUT /v1/campaigns/:id/overrides"),
       " stores a subject and/or body against a single recipient; theirs wins over the template ",
       b("and"),
-      " over any A/B variant. Draft and scheduled campaigns only — an override on a campaign that already went out is refused rather than silently ignored.",
+      " over any A/B variant. Draft and scheduled campaigns only. An override on a campaign that already went out is refused rather than silently ignored.",
     ),
     ...reqres("GET", "/v1/campaigns/:id/preview", "Each recipient's actual copy, before it goes.", {
       response: `{
@@ -73,8 +73,8 @@ const funnel = await mail.campaigns.analytics(c.id);`,
       "template_name": "Newsletter VIP",
       "edited": false,
       "subject": "VIP news, Grace",
-      "html": "<p>Hi Grace — as an Enterprise customer…</p>",
-      "text": "Hi Grace — as an Enterprise customer…"
+      "html": "<p>Hi Grace. As an Enterprise customer…</p>",
+      "text": "Hi Grace. As an Enterprise customer…"
     }
   ]
 }`,
@@ -83,7 +83,7 @@ const funnel = await mail.campaigns.analytics(c.id);`,
       request: `{
   "email": "linus@example.com",
   "subject": "Just for you, {{first_name}}",
-  "html": "<p>Hi {{first_name}} — a hand-written note only you get.</p>"
+  "html": "<p>Hi {{first_name}}. A hand-written note only you get.</p>"
 }`,
     }),
     endpoint("DELETE", "/v1/campaigns/:id/overrides?email=…", "Put a recipient back on the normal copy."),
@@ -96,7 +96,7 @@ if (odd) {
   await mail.campaigns.setRecipientCopy(c.id, {
     email: odd.email,
     subject: "A quick note",
-    html: "<p>Hi there — here's the update.</p>",
+    html: "<p>Hi there. Here's the update.</p>",
   });
 }`,
       "preflight.ts",
@@ -113,7 +113,7 @@ export const sequences: DocPage = {
   title: "Sequences",
   summary: "Automated, multi-step drips that stop when someone replies.",
   blocks: [
-    p("A sequence emails a contact over time — a welcome series, an onboarding drip — with waits between steps. It exits automatically the moment the contact replies. Each step's template personalizes from the enrollee's own contact record (name, first_name, custom fields), automatically."),
+    p("A sequence emails a contact over time (a welcome series, an onboarding drip) with waits between steps. It exits automatically the moment the contact replies. Each step's template personalizes from the enrollee's own contact record (name, first_name, custom fields), automatically."),
     endpoint("GET", "/v1/sequences", "List sequences."),
     endpoint("POST", "/v1/sequences", "Create a sequence with its steps."),
     endpoint("GET", "/v1/sequences/:id", "Fetch a sequence."),
@@ -135,13 +135,13 @@ export const sequences: DocPage = {
 await mail.sequences.enroll(seq.id, "ada@example.com");`,
       "sequence.ts",
     ),
-    callout("note", "Sequences and campaigns are Marketing-wing features — enrolling or sending checks your plan and returns a ", c("feature_locked"), " error if it isn't enabled."),
+    callout("note", "Sequences and campaigns are Marketing-wing features. Enrolling or sending checks your plan and returns a ", c("feature_locked"), " error if it isn't enabled."),
     // "Multi-step drip that stops on reply" is the shape of a cold-outreach tool,
     // and the restriction that makes it NOT one lived only in code. Anyone
     // judging what this product is for reads this page.
     callout(
       "warn",
-      "Sequences are for people you already have a relationship with — onboarding, activation, renewals. Marketing and sales mail can only go to contacts already in your audience: a send to an address you haven't collected is refused. rootmail isn't a cold-outreach tool and won't work as one.",
+      "Sequences are for people you already have a relationship with. Onboarding, activation, renewals. Marketing and sales mail can only go to contacts already in your audience: a send to an address you haven't collected is refused. rootmail isn't a cold-outreach tool and won't work as one.",
     ),
   ],
 };
@@ -149,7 +149,7 @@ await mail.sequences.enroll(seq.id, "ada@example.com");`,
 export const threads: DocPage = {
   slug: "threads",
   title: "Replies & threads",
-  summary: "Inbound replies, parsed and threaded — answer in-app or by webhook.",
+  summary: "Inbound replies, parsed and threaded. Answer in-app or by webhook.",
   blocks: [
     p("When someone replies, rootmail parses the message and attaches it to a thread. Read threads over the API, answer them, and get a webhook the moment a reply arrives."),
     endpoint("GET", "/v1/threads", "List conversation threads."),

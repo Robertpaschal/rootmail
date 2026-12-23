@@ -57,7 +57,7 @@ export function CodeBlock({
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-code-ring/40 bg-white/[0.03] px-3 py-2">
+      <div className="flex items-center justify-between gap-3 bg-white/[0.04] px-3 py-2">
         <span className="truncate font-mono text-[12.5px] text-code-fg/60" data-fact>
           {filename}
         </span>

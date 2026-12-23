@@ -3,7 +3,7 @@ import { a, b, c, callout, code, DocPage, h, list, p, params } from "../types";
 export const sdk: DocPage = {
   slug: "sdk",
   title: "Node SDK",
-  summary: "@rootmail/node — the whole API, fully typed, one import.",
+  summary: "@rootmail/node. The whole API, fully typed, one import.",
   blocks: [
     p("The official Node client wraps every endpoint with end-to-end TypeScript types, maps snake_case JSON to camelCase, normalizes errors into one ", c("RootMailError"), ", and adds sub-tenant scoping."),
     code("bash", "pnpm add @rootmail/node", "terminal"),
@@ -44,7 +44,7 @@ await scoped.messages.create({ to, subject, html }); // sends as that client`, "
 export const cli: DocPage = {
   slug: "cli",
   title: "CLI",
-  summary: "@rootmail/cli — drive the same API from your shell or CI.",
+  summary: "@rootmail/cli. Drive the same API from your shell or CI.",
   blocks: [
     code("bash", "npm i -g @rootmail/cli\nexport ROOTMAIL_API_KEY=rm_live_…", "terminal"),
     p("Common commands:"),
@@ -57,7 +57,7 @@ rootmail assistant "set up a 3-step onboarding sequence"`,
       "terminal",
     ),
     list([
-      ["Everything is a subcommand of the same API — scriptable in CI."],
+      ["Everything is a subcommand of the same API. Scriptable in CI."],
       ["Use a ", c("rm_test_…"), " key to dry-run in the sandbox."],
     ]),
   ],
@@ -72,11 +72,11 @@ export const migration: DocPage = {
     h("Steps"),
     list([
       ["Export your ", b("suppression/unsubscribe list"), " from your current provider and ", a("import it first", "imports"), "."],
-      ["Export your ", b("contacts"), " and import them — anyone previously suppressed stays suppressed."],
+      ["Export your ", b("contacts"), " and import them. Anyone previously suppressed stays suppressed."],
       ["Add and verify your ", a("sender domain", "senders"), " (publish a few DNS records; the dashboard checks them)."],
-      ["Swap your send calls to ", a("mail.messages.create", "messages"), " — the shape is familiar."],
+      ["Swap your send calls to ", a("mail.messages.create", "messages"), ": the shape is familiar."],
       ["Point a ", a("webhook", "webhooks"), " at your app for delivery + engagement events."],
     ], true),
-    callout("tip", "Run in the sandbox with a test key while you cut over — sandbox sends are free and exercise your full integration."),
+    callout("tip", "Run in the sandbox with a test key while you cut over. Sandbox sends are free and exercise your full integration."),
   ],
 };

@@ -11,7 +11,7 @@ export const webhooks: DocPage = {
     endpoint("POST", "/v1/webhook-endpoints", "Register an endpoint (URL + events). Returns a signing secret."),
     endpoint("GET", "/v1/webhook-endpoints/:id", "Fetch one endpoint."),
     endpoint("PATCH", "/v1/webhook-endpoints/:id", "Change the URL or subscribed events."),
-    endpoint("GET", "/v1/webhook-endpoints/:id/deliveries", "The delivery log — inspect and replay."),
+    endpoint("GET", "/v1/webhook-endpoints/:id/deliveries", "The delivery log. Inspect and replay."),
     endpoint("DELETE", "/v1/webhook-endpoints/:id", "Remove an endpoint."),
     h("Events"),
     params([
@@ -19,7 +19,7 @@ export const webhooks: DocPage = {
       { name: "message.delivered", type: "event", desc: ["Confirmed delivered to the recipient's server."] },
       { name: "message.opened", type: "event", desc: ["The recipient opened it."] },
       { name: "message.clicked", type: "event", desc: ["The recipient clicked a tracked link."] },
-      { name: "message.bounced", type: "event", desc: ["Hard or soft bounce — the reason is included."] },
+      { name: "message.bounced", type: "event", desc: ["Hard or soft bounce. The reason is included."] },
       { name: "message.complained", type: "event", desc: ["Marked as spam by the recipient."] },
       { name: "message.failed", type: "event", desc: ["Could not be sent."] },
       { name: "message.suppressed", type: "event", desc: ["Skipped because the address was on the suppression list."] },
@@ -27,7 +27,7 @@ export const webhooks: DocPage = {
     ]),
     h("Payloads"),
     p(
-      "Every event is the same envelope — the ",
+      "Every event is the same envelope. The ",
       c("event"),
       " name, when it ",
       c("occurred_at"),
@@ -99,7 +99,7 @@ export const webhooks: DocPage = {
 }`,
       "message.received (inbound reply)",
     ),
-    callout("note", "The remaining lifecycle events — message.sent, message.failed, message.suppressed — use the identical envelope with their own event name."),
+    callout("note", "The remaining lifecycle events (message.sent, message.failed, message.suppressed) use the identical envelope with their own event name."),
     h("Verify the signature"),
     p(
       "Every delivery carries a ",
@@ -125,7 +125,7 @@ export function verify(raw: string, header: string, secret: string): boolean {
 }`,
       "verify-webhook.ts",
     ),
-    callout("warn", "Verify against the RAW request body, before any JSON parsing or middleware reformats it — re-serialized JSON won't match the signature."),
+    callout("warn", "Verify against the RAW request body, before any JSON parsing or middleware reformats it. Re-serialized JSON won't match the signature."),
     callout("note", "An endpoint that fails 10 deliveries in a row is auto-disabled; re-enable it from the dashboard once your receiver is healthy."),
   ],
 };
@@ -139,7 +139,7 @@ export const clientDomains: DocPage = {
       "If you're an agency or a platform, client domains let each of your customers send from their own address, with their own DKIM keys, their own suppression list, and their own reputation score measured separately from everyone else's. Provision a client, hand back the DNS records, verify them, then send scoped to that client.",
     ),
     endpoint("GET", "/v1/sub-tenants", "List client domains."),
-    endpoint("POST", "/v1/sub-tenants", "Provision a client — returns the DNS records to publish."),
+    endpoint("POST", "/v1/sub-tenants", "Provision a client. Returns the DNS records to publish."),
     endpoint("GET", "/v1/sub-tenants/:id", "Fetch a client and its verification state."),
     endpoint("POST", "/v1/sub-tenants/:id/verify", "Check DNS live and mark the client verified."),
     h("Send as a client"),
@@ -167,7 +167,7 @@ await mail.withSubTenant(client.id).messages.create({
       "client-domain.ts",
     ),
     p(
-      "The scope applies to READS as well as sends. With the header set, listing messages, or asking for analytics or deliverability, returns that client's numbers alone — so you can build a per-client view without filtering client-side. Leave it off and you get the whole workspace, every client included.",
+      "The scope applies to READS as well as sends. With the header set, listing messages, or asking for analytics or deliverability, returns that client's numbers alone. So you can build a per-client view without filtering client-side. Leave it off and you get the whole workspace, every client included.",
     ),
     code(
       "ts",
@@ -186,7 +186,7 @@ await mail.messages.list();      // everything, all clients`,
     list([
       ["Each client's bounces and complaints are scored on their own, so a reputation problem points at the client causing it."],
       ["Everything rolls up to you for billing and oversight."],
-      ["Client domains are sold per-domain — buy them with a plan or on their own."],
+      ["Client domains are sold per-domain. Buy them with a plan or on their own."],
     ]),
   ],
 };
@@ -202,7 +202,7 @@ export const insights: DocPage = {
     code("ts", `const rep = await mail.deliverability.get();
 console.log(rep.score, rep.grade); // 96 "A"`, "deliverability.ts"),
     h("Analytics"),
-    p("The engagement funnel — sent → delivered → opened → clicked — platform-wide, or per campaign and per sequence."),
+    p("The engagement funnel (sent → delivered → opened → clicked), platform-wide, or per campaign and per sequence."),
     endpoint("GET", "/v1/analytics", "The funnel and rates over a window."),
     code("ts", `const stats = await mail.analytics.get({ windowDays: 30 });
 console.log(stats.rates.open, stats.rates.click);`, "analytics.ts"),
@@ -214,14 +214,14 @@ export const sendingProvider: DocPage = {
   title: "Your own sending account",
   summary: "Send through your own Amazon SES or Mailgun instead of rootmail's.",
   blocks: [
-    p("rootmail can deliver your mail, or you can keep the provider you already use. Connect your own account and messages send on your credentials, your IPs and your reputation — rootmail stays the layer above it: per-client domains, per-client reputation scoring, suppression, threading and proof."),
+    p("rootmail can deliver your mail, or you can keep the provider you already use. Connect your own account and messages send on your credentials, your IPs and your reputation. Rootmail stays the layer above it: per-client domains, per-client reputation scoring, suppression, threading and proof."),
     p("This is usually the right choice if you already send email at any scale. Your deliverability history is an asset; there is no reason to start a new one."),
     endpoint("GET", "/v1/sending-provider", "What's connected, if anything."),
     endpoint("POST", "/v1/sending-provider", "Connect an account. Credentials are checked before they're stored."),
     endpoint("DELETE", "/v1/sending-provider", "Disconnect. Sending returns to rootmail's account."),
     code(
       "ts",
-      `// Amazon SES — the key needs ses:SendEmail and ses:GetAccount.
+      `// Amazon SES. The key needs ses:SendEmail and ses:GetAccount.
 await mail.sendingProvider.connect({
   provider: "ses",
   access_key_id: "AKIA…",
@@ -240,7 +240,7 @@ await mail.sendingProvider.connect({
     ),
     callout(
       "note",
-      "Credentials are encrypted at rest and never returned by the API — reads tell you whether they work, not what they are.",
+      "Credentials are encrypted at rest and never returned by the API. Reads tell you whether they work, not what they are.",
     ),
     callout(
       "warn",
@@ -254,16 +254,16 @@ await mail.sendingProvider.connect({
 export const compliance: DocPage = {
   slug: "compliance",
   title: "Proof & compliance",
-  summary: "Signed, verifiable records of what you sent — and data-retention controls.",
+  summary: "Signed, verifiable records of what you sent. And data-retention controls.",
   blocks: [
     p("For disputes, audits, and regulators: export a cryptographically signed record of exactly what was sent and when. Anyone can verify it without trusting you."),
     endpoint("GET", "/v1/messages/:id/proof", "A signed proof bundle for one message."),
     endpoint("GET", "/v1/exports/compliance", "A signed export over a date range (Enterprise)."),
-    endpoint("POST", "/v1/proof/verify", "Verify a bundle + signature — offline-checkable."),
+    endpoint("POST", "/v1/proof/verify", "Verify a bundle + signature. Offline-checkable."),
     endpoint("GET", "/v1/retention", "Your data-retention policy."),
     endpoint("PUT", "/v1/retention", "Set redact/delete retention rules."),
     h("Data-subject requests"),
-    p("When one of your recipients asks what you hold about them, or asks you to delete it, these answer it directly — GDPR gives you 30 days, which is not time to be writing database queries."),
+    p("When one of your recipients asks what you hold about them, or asks you to delete it, these answer it directly. GDPR gives you 30 days, which is not time to be writing database queries."),
     endpoint("POST", "/v1/privacy/export", "Everything held about one email address."),
     endpoint("POST", "/v1/privacy/erase", "Erase a recipient. Requires confirm: true."),
     code(
@@ -277,7 +277,7 @@ await mail.privacy.erase({ email: "ada@example.com", confirm: true });`,
     ),
     callout(
       "note",
-      "Erasing a recipient keeps their suppression entry, deliberately. Deleting it would mean your next campaign emails them again — the opposite of what they asked for. Messages they were sent are redacted rather than deleted, so you keep the proof you were entitled to send them without keeping them.",
+      "Erasing a recipient keeps their suppression entry, deliberately. Deleting it would mean your next campaign emails them again. The opposite of what they asked for. Messages they were sent are redacted rather than deleted, so you keep the proof you were entitled to send them without keeping them.",
     ),
     code(
       "ts",
@@ -292,10 +292,10 @@ const valid = await mail.compliance.verify(proof);  // true — verifiable witho
 export const assistant: DocPage = {
   slug: "assistant",
   title: "AI assistant",
-  summary: "An agent that builds, operates, and diagnoses your email — over the API.",
+  summary: "An agent that builds, operates, and diagnoses your email. Over the API.",
   blocks: [
     p(
-      "The same assistant you use in the dashboard is available programmatically. Ask in plain language — “set up a 3-step onboarding sequence”, “why did my last campaign bounce?” — and it plans and executes within your plan, role, and AI-credit limits, then reports what it did.",
+      "The same assistant you use in the dashboard is available programmatically. Ask in plain language (“set up a 3-step onboarding sequence”, “why did my last campaign bounce?”) and it plans and executes within your plan, role, and AI-credit limits, then reports what it did.",
     ),
     endpoint("POST", "/v1/assistant/chats", "Start a chat / send a message to the agent."),
     endpoint("GET", "/v1/assistant/chats", "List your chats."),
