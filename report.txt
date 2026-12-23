@@ -1,0 +1,7 @@
+293 screenshots
+app/compose: page error: Minified React error #310; visit https://react.dev/errors/310 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+app/lists: page error: Minified React error #310; visit https://react.dev/errors/310 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+app/test-inbox: page error: Minified React error #310; visit https://react.dev/errors/310 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+app/phone-tab-bar sheets light: locator.click: Timeout 5000ms exceeded.
+app/phone-tab-bar light: locator.click: Timeout 5000ms exceeded.
+app/phone-tab-bar sheets dark: locator.click: Timeout 5000ms exceeded.
