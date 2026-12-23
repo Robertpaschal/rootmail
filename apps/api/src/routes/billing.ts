@@ -28,6 +28,8 @@ import {
   yearlyPrice,
   YEARLY_MONTHS_FREE,
   env,
+  openTryEnabled,
+  ownRouteSandboxed,
 } from "@rootmail/core";
 import { db, type Organization, organizations, type OrgAddon, orgAddons } from "@rootmail/db";
 import { currentPeriod, getAiUsage, type QuotaState, quotaState } from "../lib/billing";
@@ -349,6 +351,11 @@ export async function billingRoutes(app: FastifyInstance): Promise<void> {
       beta: {
         active: env.BETA_INVITE_REQUIRED === "true",
         daily_send_cap: env.BETA_DAILY_SEND_CAP,
+        // Open try-out: accounts made without an invite code. While our own
+        // route is sandboxed they are held to a smaller cap of their own, so
+        // the page must say so instead of quoting the tester cap to everyone.
+        open_try: openTryEnabled() && ownRouteSandboxed(),
+        open_try_daily_send_cap: env.OPEN_TRY_DAILY_SEND_CAP,
       },
     };
   });
