@@ -98,7 +98,7 @@ export default async function CampaignsPage() {
 
       {empty ? (
         <Reveal className="space-y-6">
-          <EmptyState
+          <EmptyState scene="flow"
             icon={<Megaphone className="size-6" />}
             title="One email to a whole audience"
             description="Pick an audience, design the message, send."

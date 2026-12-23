@@ -117,7 +117,7 @@ async function PeopleSection() {
         <CardContent className="p-0">
           {members.length === 0 ? (
             <div className="px-6 pb-6">
-              <EmptyState
+              <EmptyState scene="people"
                 icon={<Users className="size-6" />}
                 title="You run this workspace alone so far"
                 description="Invite teammates to send, manage content or handle billing."

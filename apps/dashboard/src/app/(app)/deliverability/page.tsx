@@ -230,7 +230,7 @@ export default async function DeliverabilityPage({
         />
         <Reveal className="space-y-8">
           {dip !== "none" ? <DedicatedIpBanner status={dip} address={org?.dedicated_ip_address} /> : null}
-          <EmptyState
+          <EmptyState scene="chart"
             icon={<ShieldCheck className="size-6" />}
             title="Your score builds as you send"
             description="Your score appears once mail starts flowing. These four things shape it:"

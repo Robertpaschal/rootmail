@@ -67,7 +67,7 @@ function Row({ r, reduce }: { r: SettingRow; reduce: boolean | null }) {
     <motion.div layout={reduce ? false : "position"} transition={reduce ? { duration: 0 } : { duration: 0.7, ease: [0.32, 0.72, 0, 1] }}>
       <Link
         href={r.href}
-        className="group flex items-start gap-3 border-b px-4 py-3.5 transition-colors last:border-b-0 hover:bg-accent/50"
+        className="group flex items-start gap-3 rounded-xl px-4 py-3.5 transition-colors hover:bg-accent/60"
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -146,7 +146,7 @@ export function SettingsIndex({ groups }: { groups: SettingGroup[] }) {
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-acted">
               Worth finishing
             </h2>
-            <div className="overflow-hidden rounded-lg border border-acted/40 bg-acted/[0.04]">
+            <div className="overflow-hidden rounded-2xl border border-acted/40 bg-acted/[0.04] p-1.5">
               {attention.map((r) => (
                 <Row key={`att-${r.id}`} r={r} reduce={reduce} />
               ))}
@@ -166,7 +166,7 @@ export function SettingsIndex({ groups }: { groups: SettingGroup[] }) {
             {g.label}
           </h2>
           {g.hint ? <p className="mb-2 -mt-1 text-xs text-muted-foreground">{g.hint}</p> : null}
-          <div className="overflow-hidden rounded-lg border bg-card">
+          <div className="overflow-hidden rounded-2xl bg-card p-1.5 shadow-e1 ring-1 ring-border/60">
             {g.rows.map((r) => (
               <Row key={r.id} r={r} reduce={reduce} />
             ))}

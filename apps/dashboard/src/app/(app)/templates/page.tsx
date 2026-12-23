@@ -56,7 +56,7 @@ export default async function TemplatesPage() {
       {failed ? (
         <ConnectionErrorCard message={failed} status={errStatus} />
       ) : rows.length === 0 ? (
-        <EmptyState
+        <EmptyState scene="letters"
           icon={<FileText className="size-6" />}
           title="Design once, reuse everywhere"
           description="Design an email once and reuse it in sends, campaigns and sequences."

@@ -101,7 +101,7 @@ export function computeDeliverability(input: DeliverabilityInput): Deliverabilit
       });
       recommendations.push("Verify DKIM/SPF for your sending domains (Sub-tenants) before you start sending.");
     }
-    recommendations.push("Send some email — once there's delivery data we can score your reputation.");
+    recommendations.push("Send some email. Once there's delivery data we can score your reputation.");
     return {
       window_days: input.windowDays,
       volume,
@@ -166,7 +166,7 @@ export function computeDeliverability(input: DeliverabilityInput): Deliverabilit
     factors.push(band("failure_rate", "warning", "Send failures", rates.failure, 1));
   }
   if (failureRate > 0.01) {
-    recommendations.push("Investigate failed sends under Messages (filter: failed) — these are errors before delivery.");
+    recommendations.push("Investigate failed sends under Messages (filter: failed). These are errors before delivery.");
   }
 
   // --- Domain authentication ---
@@ -176,7 +176,7 @@ export function computeDeliverability(input: DeliverabilityInput): Deliverabilit
       id: "unverified_domains",
       severity: "warning",
       label: "Unverified sending domain(s)",
-      detail: `${domains.unverified} of ${domains.total} sending domain(s) aren't DKIM-verified — mail from them is far more likely to be filtered.`,
+      detail: `${domains.unverified} of ${domains.total} sending domain(s) aren't DKIM-verified. Mail from them is far more likely to be filtered.`,
     });
     recommendations.push("Verify DKIM/SPF for your sending domains under Sub-tenants.");
   }
@@ -193,16 +193,16 @@ export function computeDeliverability(input: DeliverabilityInput): Deliverabilit
       id: "healthy",
       severity: "info",
       label: "Healthy reputation",
-      detail: `Delivery ${rates.delivery}%, bounce ${rates.bounce}%, complaint ${rates.complaint}% — all within target.`,
+      detail: `Delivery ${rates.delivery}%, bounce ${rates.bounce}%, complaint ${rates.complaint}%. All within target.`,
     });
-    recommendations.push("Deliverability is healthy — keep monitoring and maintain list hygiene.");
+    recommendations.push("Deliverability is healthy. Keep monitoring and maintain list hygiene.");
   }
   if (confidence === "low") {
     factors.push({
       id: "low_volume",
       severity: "info",
       label: "Low volume",
-      detail: `Only ${verdicts} delivery verdict(s) in the last ${input.windowDays} days — the score is indicative until you send more.`,
+      detail: `Only ${verdicts} delivery verdict(s) in the last ${input.windowDays} days. The score is indicative until you send more.`,
     });
   }
 

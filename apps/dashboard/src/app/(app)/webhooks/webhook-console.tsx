@@ -60,9 +60,9 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
         ) : null}
       </AnimatePresence>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className={empty ? "hidden" : "flex flex-wrap items-center justify-between gap-2"}>
         <p className="text-sm text-muted-foreground">
-          {empty ? "Webhooks push message events to your server in real time." : `${initial.length} endpoint${initial.length === 1 ? "" : "s"}`}
+          {empty ? null : `${initial.length} endpoint${initial.length === 1 ? "" : "s"}`}
         </p>
         {!empty ? (
           !adding ? (
@@ -76,7 +76,7 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
       {/* Empty: teach what webhooks do + the signed model, then reveal the form. */}
       {empty && !adding ? (
         <div className="space-y-6">
-          <EmptyState
+          <EmptyState scene="code"
             icon={<Webhook className="size-6" />}
             title="Events pushed to your server"
             description="An endpoint gets a signed POST the moment a provider reports back: delivered, opened, clicked, bounced or replied."

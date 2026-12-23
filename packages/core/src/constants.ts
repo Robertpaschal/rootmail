@@ -593,7 +593,7 @@ export const ADD_ONS: Record<AddOnId, AddOnDef> = {
     name: "Team seat",
     description: "One more teammate who can sign in and work in rootmail.",
     unit: "seat",
-    unitNote: "Priced per seat — one seat is one teammate.",
+    unitNote: "Priced per seat. One seat is one teammate.",
     defaultUnitAmount: 8,
     kind: "recurring",
     priceEnvKey: "STRIPE_PRICE_SEAT",
@@ -603,9 +603,9 @@ export const ADD_ONS: Record<AddOnId, AddOnDef> = {
   workspace_pack: {
     id: "workspace_pack",
     name: "Workspace",
-    description: "One more workspace — a separate space per product or brand, each with its own sending, templates, and audiences.",
+    description: "One more workspace. A separate space per product or brand, each with its own sending, templates, and audiences.",
     unit: "workspace",
-    unitNote: "Priced per workspace — one workspace is one product or brand.",
+    unitNote: "Priced per workspace. One workspace is one product or brand.",
     defaultUnitAmount: 10,
     kind: "recurring",
     priceEnvKey: "STRIPE_PRICE_ADDON_WORKSPACE_PACK",
@@ -617,7 +617,7 @@ export const ADD_ONS: Record<AddOnId, AddOnDef> = {
     name: "Dedicated IP",
     description: "Your own sending IP address, used only for your mail, so its IP reputation reflects only what you send (most senders share a warm pool). It still sends through our one provider account, so that account's overall reputation and suppression list still apply.",
     unit: "dedicated IP",
-    unitNote: "Priced per IP — one IP is one dedicated address.",
+    unitNote: "Priced per IP. One IP is one dedicated address.",
     defaultUnitAmount: 30,
     kind: "recurring",
     priceEnvKey: "STRIPE_PRICE_ADDON_DEDICATED_IP",
@@ -630,7 +630,7 @@ export const ADD_ONS: Record<AddOnId, AddOnDef> = {
     name: "Client sending domain",
     description: "Send on behalf of a client from their own verified domain, with their own suppression list and their own reputation score (for agencies and platforms). Every client sends through one shared provider account and IP pool.",
     unit: "client domain",
-    unitNote: "Priced per domain — one is a single client's sending domain.",
+    unitNote: "Priced per domain. One is a single client's sending domain.",
     defaultUnitAmount: 2,
     kind: "recurring",
     priceEnvKey: "STRIPE_PRICE_ADDON_SUBTENANT_PACK",
@@ -642,9 +642,9 @@ export const ADD_ONS: Record<AddOnId, AddOnDef> = {
     id: "contact_pack",
     name: "Contact pack",
     description:
-      "Room for 500 more contacts in your audiences without changing your plan — headroom when a signup wave hits. Raising your plan's contact size costs less per contact; this is the quick overflow valve.",
+      "Room for 500 more contacts in your audiences without changing your plan. Headroom when a signup wave hits. Raising your plan's contact size costs less per contact; this is the quick overflow valve.",
     unit: "pack of 500 contacts",
-    unitNote: "Each pack fits 500 more contacts. Growing your plan's contact size is cheaper per contact — packs are for right-now headroom.",
+    unitNote: "Each pack fits 500 more contacts. Growing your plan's contact size is cheaper per contact. Packs are for right-now headroom.",
     // $16/mo per +500 = $32 per 1k/mo — deliberately above every marketing tier's
     // per-1k rate (Starter $12 / Growth $18 / Pro $28), so upgrading the wing's
     // contact size stays the better deal (pricing doctrine: add-ons nudge up).
@@ -658,9 +658,9 @@ export const ADD_ONS: Record<AddOnId, AddOnDef> = {
     id: "audience_pack",
     name: "Audience pack",
     description:
-      "Room for 5 more audiences (lists) without changing your plan — for when you want another segment, campaign list, or brand and you're at your plan's limit. Moving up a plan raises your audience allowance for less per audience; this is the quick add-a-few valve.",
+      "Room for 5 more audiences (lists) without changing your plan. For when you want another segment, campaign list, or brand and you're at your plan's limit. Moving up a plan raises your audience allowance for less per audience; this is the quick add-a-few valve.",
     unit: "pack of 5 audiences",
-    unitNote: "Each pack adds 5 audiences. A higher plan includes more audiences for less per audience — packs are for right-now headroom.",
+    unitNote: "Each pack adds 5 audiences. A higher plan includes more audiences for less per audience. Packs are for right-now headroom.",
     // $12/mo per +5 audiences = $2.40/audience/mo — a stopgap that's pricier per
     // audience than the jump a wing upgrade buys, so upgrading stays the better
     // deal (pricing doctrine: add-ons nudge up).
@@ -673,9 +673,9 @@ export const ADD_ONS: Record<AddOnId, AddOnDef> = {
   ai_credit_pack: {
     id: "ai_credit_pack",
     name: "AI credits",
-    description: "100 more AI assistant actions per month — drafting, building, and diagnosing across both wings.",
+    description: "100 more AI assistant actions per month. Drafting, building, and diagnosing across both wings.",
     unit: "100 credits/mo",
-    unitNote: "Priced per pack — one pack is 100 AI actions each month.",
+    unitNote: "Priced per pack. One pack is 100 AI actions each month.",
     defaultUnitAmount: 5,
     kind: "recurring",
     priceEnvKey: "STRIPE_PRICE_ADDON_AI_CREDITS",
@@ -685,7 +685,7 @@ export const ADD_ONS: Record<AddOnId, AddOnDef> = {
   custom_roles: {
     id: "custom_roles",
     name: "Custom team roles",
-    description: "Define your own roles from the full permission set — decide exactly who can send, edit content, or touch billing.",
+    description: "Define your own roles from the full permission set. Decide exactly who can send, edit content, or touch billing.",
     unit: "custom roles",
     unitNote: "One flat price enables custom roles for your whole team.",
     defaultUnitAmount: 15,
@@ -1146,7 +1146,7 @@ export const TEST_RECIPIENTS: TestRecipientDef[] = [
   {
     slug: "delivered",
     label: "Delivers cleanly",
-    description: "A normal successful delivery — the message reaches the mailbox and you get a real delivered event.",
+    description: "A normal successful delivery. The message reaches the mailbox and you get a real delivered event.",
     simulator: "success@simulator.amazonses.com",
     outcome: "delivered",
   },
@@ -1167,14 +1167,14 @@ export const TEST_RECIPIENTS: TestRecipientDef[] = [
   {
     slug: "suppressed",
     label: "On the provider suppression list",
-    description: "Already suppressed at the provider — the send is refused before it goes anywhere.",
+    description: "Already suppressed at the provider. The send is refused before it goes anywhere.",
     simulator: "suppressionlist@simulator.amazonses.com",
     outcome: "suppressed",
   },
   {
     slug: "away",
     label: "Auto-reply (out of office)",
-    description: "Delivers, then bounces back an out-of-office auto-reply — useful for testing reply handling.",
+    description: "Delivers, then bounces back an out-of-office auto-reply. Useful for testing reply handling.",
     simulator: "ooto@simulator.amazonses.com",
     outcome: "delivered_ooto",
   },
