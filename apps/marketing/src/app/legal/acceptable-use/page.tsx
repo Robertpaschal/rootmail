@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DocPage } from "@/components/site/doc-page";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/legal/acceptable-use" },
   title: "Acceptable Use Policy",
   description:
     "The sending rules every rootmail account agrees to: permission-based lists only, no purchased or scraped addresses, honored unsubscribes. And how we enforce them.",

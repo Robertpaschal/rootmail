@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DocPage } from "@/components/site/doc-page";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/legal/terms" },
   title: "Terms of Service",
   description: "The terms that govern your access to and use of rootmail.",
 };

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DocPage } from "@/components/site/doc-page";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/legal/security" },
   title: "Security",
   description: "How rootmail protects your data and your sending.",
 };

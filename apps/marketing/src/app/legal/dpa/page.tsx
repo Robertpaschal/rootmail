@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DocPage } from "@/components/site/doc-page";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/legal/dpa" },
   title: "Data Processing Addendum",
   description: "How rootmail processes personal data on your behalf as a processor.",
 };

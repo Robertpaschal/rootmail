@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DocPage } from "@/components/site/doc-page";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/legal/privacy" },
   title: "Privacy Policy",
   description: "How rootmail collects, uses, shares, and protects personal data.",
 };

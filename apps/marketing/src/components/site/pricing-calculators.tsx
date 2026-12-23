@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Megaphone, Minus, Plus, Users, Zap } from "lucide-react";
+import { Check, Megaphone, Minus, Plus, Users, Zap } from "lucide-react";
 import type { PublicPricing, PublicTier } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 import { CtaButton } from "./cta-button";
@@ -135,10 +135,10 @@ export function BlocksCalculator({ tx }: { tx: PublicPricing["wings"]["transacti
         Past your blocks it&apos;s ${overage}/1,000. Sending never stops.
       </p>
 
-      <div className="mt-4 overflow-hidden rounded-lg bg-well">
+      <div className="mt-4 overflow-hidden rounded-xl bg-well p-1">
         <table className="w-full text-xs">
           <thead>
-            <tr className="border-b border-rule text-left text-ink-muted">
+            <tr className="text-left text-ink-muted">
               <th className="p-2.5 font-medium">Blocks</th>
               <th className="p-2.5 font-medium">Per block</th>
               <th className="p-2.5 text-right font-medium">Emails / month</th>
@@ -153,8 +153,7 @@ export function BlocksCalculator({ tx }: { tx: PublicPricing["wings"]["transacti
                 <tr
                   key={i}
                   className={cn(
-                    "border-b border-rule last:border-0",
-                    active && "bg-card font-medium",
+                    active && "bg-card font-medium shadow-e1 [&>td:first-child]:rounded-l-md [&>td:last-child]:rounded-r-md",
                   )}
                 >
                   <td className="p-2.5">
@@ -174,15 +173,16 @@ export function BlocksCalculator({ tx }: { tx: PublicPricing["wings"]["transacti
         </table>
       </div>
 
-      <ul className="ruled mt-5 flex-1 border-t border-rule font-mono text-[12.5px] text-ink-muted">
+      <ul className="mt-5 flex-1 space-y-2 text-sm text-ink-muted">
         {[
           "send from your app, or from a template you designed",
           "reputation score, do-not-send list, webhooks",
           "a sending domain for each of your clients",
           "a record of every message that cannot be edited",
         ].map((f) => (
-          <li key={f} className="py-2" data-fact>
-            {f}
+          <li key={f} className="flex items-start gap-2.5">
+            <Check className="mt-0.5 size-4 shrink-0 text-brass-text" aria-hidden />
+            <span className="first-letter:uppercase">{f}</span>
           </li>
         ))}
       </ul>
@@ -305,15 +305,16 @@ export function ContactPricer({ mk }: { mk: PublicPricing["wings"]["marketing"] 
         })}
       </div>
 
-      <ul className="ruled mt-5 flex-1 border-t border-rule font-mono text-[12.5px] text-ink-muted">
+      <ul className="mt-5 flex-1 space-y-2 text-sm text-ink-muted">
         {[
           "campaigns · sequences · inbox",
           "who it reached, and who opened it",
           "unsubscribe footers, handled for you",
           "billed apart from your receipts and resets",
         ].map((f) => (
-          <li key={f} className="py-2" data-fact>
-            {f}
+          <li key={f} className="flex items-start gap-2.5">
+            <Check className="mt-0.5 size-4 shrink-0 text-brass-text" aria-hidden />
+            <span className="first-letter:uppercase">{f}</span>
           </li>
         ))}
       </ul>

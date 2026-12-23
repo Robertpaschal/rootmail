@@ -68,7 +68,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { topic } = await searchParams;
   const t = TOPICS[isTopic(topic) ? topic : "general"];
-  return { title: t.label === "General" ? "Contact" : t.label, description: t.blurb };
+  return { title: t.label === "General" ? "Contact" : t.label, description: t.blurb, alternates: { canonical: "/contact" } };
 }
 
 /**
