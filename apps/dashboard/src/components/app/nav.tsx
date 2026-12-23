@@ -327,7 +327,7 @@ export function Sidebar({ workspaceName = null, sandbox = false, inboxCount = 0 
     >
       {/* Just the brand. Hiding and showing live on ONE control in the top bar
           (plus ⌘\) — a second pair in here was the same job twice. */}
-      <div className="flex h-20 shrink-0 items-center border-b px-5">
+      <div className="flex h-20 shrink-0 items-center px-5">
         <Link href="/" aria-label="rootmail" onClick={overlay ? () => closePeek(true) : undefined}>
           <Logo />
         </Link>

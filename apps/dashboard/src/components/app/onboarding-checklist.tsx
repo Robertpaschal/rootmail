@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CheckCircle2, Circle } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/rootmail";
 import { cn } from "@/lib/utils";
@@ -205,36 +205,26 @@ export async function OnboardingChecklist() {
         </div>
       </CardHeader>
       <CardContent className="space-y-4 px-5 pb-5 sm:px-6 sm:pb-6">
-        <div className="grid gap-3 xl:grid-cols-2">
-        {steps.filter((s) => !s.done).map((s) => (
+        {/* One step leads: the one that blocks sending gets a card of its
+            own. The rest read as a single list on a raised tray, so the
+            checklist is not the same card shape repeated (owner, 23 Dec:
+            repetition reads as predictable and skippable). */}
+        {steps.filter((s) => !s.done && s.crucial).map((s) => (
           <div
             key={s.label}
-            className={cn(
-              "group/step flex flex-wrap items-start gap-3 rounded-2xl sm:flex-nowrap border border-border/70 bg-background p-4 transition-[transform,box-shadow] duration-interaction hover:-translate-y-0.5 hover:shadow-e2",
-              !s.done && s.crucial && "border-acted/40 bg-acted-tint/40 ring-1 ring-acted/20",
-            )}
+            className="group/step flex flex-wrap items-start gap-3 rounded-2xl border border-acted/40 bg-acted-tint/40 p-4 ring-1 ring-acted/20 sm:flex-nowrap sm:p-5"
           >
-            {s.done ? (
-              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-witnessed" />
-            ) : s.crucial ? (
-              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-acted" />
-            ) : (
-              <Circle className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-            )}
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-acted" />
             <div className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-auto">
               <div className="flex flex-wrap items-center gap-x-2">
-                <p className={cn("text-sm font-medium", s.done && "text-muted-foreground line-through")}>
-                  {s.label}
-                </p>
-                {!s.done && s.crucial ? (
-                  <span className="rounded-full bg-acted-tint px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-acted">
-                    Required to send
-                  </span>
-                ) : null}
-                {!s.done ? <span className="text-[12.5px] text-muted-foreground">~{s.minutes} min</span> : null}
+                <p className="text-base font-semibold tracking-heading">{s.label}</p>
+                <span className="rounded-full bg-acted-tint px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-acted">
+                  Required to send
+                </span>
+                <span className="text-[12.5px] text-muted-foreground">~{s.minutes} min</span>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{s.desc}</p>
-              {!s.done && s.sub ? (
+              {s.sub ? (
                 <ol className="mt-1.5 space-y-0.5">
                   {s.sub.map((step, i) => (
                     <li key={step} className="flex gap-1.5 text-sm text-muted-foreground">
@@ -244,21 +234,55 @@ export async function OnboardingChecklist() {
                 </ol>
               ) : null}
             </div>
-            {!s.done && s.href ? (
+            {s.href ? (
               <Link
                 href={s.href}
-                aria-label={`${s.crucial ? "Set up" : "Continue"}: ${s.label}`}
-                className={cn(
-                  "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 max-sm:ml-8 text-sm font-medium transition-colors duration-interaction",
-                  s.crucial ? "bg-foreground text-background hover:bg-foreground/90" : "border border-border bg-card hover:border-foreground/30",
-                )}
+                aria-label={`Set up: ${s.label}`}
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-4 text-sm font-medium text-background transition-colors duration-interaction hover:bg-foreground/90 max-sm:ml-8"
               >
-                {s.crucial ? "Set up" : "Go"} <ArrowRight className="size-3.5 transition-transform duration-interaction group-hover/step:translate-x-0.5" />
+                Set up <ArrowRight className="size-3.5 transition-transform duration-interaction group-hover/step:translate-x-0.5" />
               </Link>
             ) : null}
           </div>
         ))}
-        </div>
+        {steps.some((s) => !s.done && !s.crucial) ? (
+          <ol className="checklist-tray rounded-2xl p-1.5">
+            {steps.filter((s) => !s.done && !s.crucial).map((s, i) => {
+              const row = (
+                <>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brass-tint font-mono text-xs font-semibold text-brass-text">
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="text-sm font-medium">{s.label}</span>
+                      <span className="text-[12.5px] text-muted-foreground">~{s.minutes} min</span>
+                    </span>
+                    <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">{s.desc}</span>
+                  </span>
+                  {s.href ? (
+                    <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform duration-interaction group-hover/row:translate-x-0.5 group-hover/row:text-foreground" />
+                  ) : null}
+                </>
+              );
+              return (
+                <li key={s.label}>
+                  {s.href ? (
+                    <Link
+                      href={s.href}
+                      aria-label={`Continue: ${s.label}`}
+                      className="group/row flex min-h-14 items-start gap-3 rounded-xl px-3 py-3 transition-colors duration-interaction hover:bg-card focus-visible:bg-card"
+                    >
+                      {row}
+                    </Link>
+                  ) : (
+                    <div className="flex min-h-14 items-start gap-3 px-3 py-3">{row}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        ) : null}
         {doneCount > 0 ? (
           <details className="group pt-1">
             <summary className="cursor-pointer rounded-md py-2 text-sm font-medium text-muted-foreground hover:text-foreground">
