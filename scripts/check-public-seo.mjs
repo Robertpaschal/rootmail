@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 const dev = "apps/developers/.next";
 const manifest = JSON.parse(await read(`${dev}/prerender-manifest.json`));
-const docs = Object.keys(manifest.routes).filter((path) => path.startsWith("/docs/"));
+// Share-card image routes are prerendered too; they are images, not pages.
+const docs = Object.keys(manifest.routes).filter((path) => path.startsWith("/docs/") && !path.endsWith("/opengraph-image"));
 assert.ok(docs.length > 0, "Public docs must be prerendered, not personalized on the server");
 assert.ok(manifest.routes["/"], "Developer homepage must remain prerendered");
 const homepage = await read(`${dev}/server/app/index.html`);

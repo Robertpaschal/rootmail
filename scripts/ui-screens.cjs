@@ -59,7 +59,7 @@ const groups = {
   },
   developers: {
     base: process.env.DEVELOPERS_URL,
-    routes: ["/", "/docs"],
+    routes: ["/", "/docs", "/docs/quickstart", "/docs/messages"],
   },
   admin: {
     base: process.env.ADMIN_URL,

@@ -3,7 +3,7 @@ import { a, b, c, callout, code, DocPage, h, list, p, params, reqres } from "../
 export const idempotency: DocPage = {
   slug: "idempotency",
   title: "Idempotency",
-  summary: "Make retries safe — the same key sends exactly once.",
+  summary: "Make retries safe. The same key sends exactly once.",
   blocks: [
     p(
       "Networks are unreliable: a request times out, a process restarts, a queue retries. Pass an ",
@@ -26,7 +26,7 @@ export const idempotency: DocPage = {
     code("bash", `Idempotency-Key: pwd-reset-8821-4c1`, "header"),
     h("Choosing a key"),
     list([
-      ["Derive it from the ", b("action"), ", not the attempt — e.g. the order id, not a random per-request value."],
+      ["Derive it from the ", b("action"), ", not the attempt. E.g. the order id, not a random per-request value."],
       ["Keys are scoped to your workspace and remembered for 24 hours."],
       ["Reusing a key with a different body returns the first result; it does not send the new one."],
     ]),
@@ -117,8 +117,8 @@ try {
       { name: "402", type: "feature_locked", desc: ["The feature needs a higher plan or an add-on. ", c("details"), " carries the upgrade path."] },
       { name: "403", type: "forbidden", desc: ["Authenticated, but your role or scope isn't allowed."] },
       { name: "404", type: "not_found", desc: ["No such resource in this workspace."] },
-      { name: "409", type: "conflict", desc: ["A uniqueness or state conflict — e.g. a duplicate slug."] },
-      { name: "429", type: "rate_limited", desc: ["Too many requests. Back off and retry — see Rate limits."] },
+      { name: "409", type: "conflict", desc: ["A uniqueness or state conflict. E.g. a duplicate slug."] },
+      { name: "429", type: "rate_limited", desc: ["Too many requests. Back off and retry. See Rate limits."] },
     ]),
     callout(
       "note",
@@ -135,31 +135,31 @@ export const sandbox: DocPage = {
     p(
       "Testing email splits cleanly in two. The ",
       b("sandbox"),
-      " proves your integration — that you're calling the API correctly and your templates render. ",
+      " proves your integration. That you're calling the API correctly and your templates render. ",
       b("Test recipients"),
-      " prove the outside world — that mail actually goes out, gets signed, delivers, bounces and comes back through your webhooks.",
+      " prove the outside world. That mail actually goes out, gets signed, delivers, bounces and comes back through your webhooks.",
     ),
 
     h("The sandbox: a free rehearsal"),
     p(
       "A ",
       c("rm_test_…"),
-      " key runs every request through the full pipeline — validation, suppression, rendering, events — but ",
+      " key runs every request through the full pipeline (validation, suppression, rendering, events), but ",
       b("never delivers"),
       " and ",
       b("never bills"),
       ". It's a separate workspace with its own data, so nothing you do there can touch production. Open it in the dashboard from ",
       b("Developers → Testing"),
-      " — it's deliberately kept out of the workspace picker, since it isn't a product you run.",
+      ": it's deliberately kept out of the workspace picker, since it isn't a product you run.",
     ),
     list([
-      ["Sandbox messages are stored with their full rendered content — read them back over the API, or in the dashboard under ", b("Testing"), "."],
+      ["Sandbox messages are stored with their full rendered content. Read them back over the API, or in the dashboard under ", b("Testing"), "."],
       ["Webhooks still fire for sandbox sends, so you can verify your handlers."],
       ["Sandbox sends are free forever and don't count toward any quota."],
     ]),
     callout(
       "warn",
-      "What the sandbox can't prove: delivery. Nothing is handed to a provider, so a green sandbox run says your code is right — not that your mail arrives.",
+      "What the sandbox can't prove: delivery. Nothing is handed to a provider, so a green sandbox run says your code is right. Not that your mail arrives.",
     ),
 
     h("Test recipients: the real path, safely"),
@@ -168,15 +168,15 @@ export const sandbox: DocPage = {
       c("test.rootmail.dev"),
       " is a scenario. Mail sent to one takes the ",
       b("real"),
-      " send path — your DKIM key, your sending provider, your webhooks — but is delivered to the provider's mailbox simulator. No person receives it, and it's excluded from your sender reputation, so you can force a hard bounce as often as you like at no cost.",
+      " send path (your DKIM key, your sending provider, your webhooks) but is delivered to the provider's mailbox simulator. No person receives it, and it's excluded from your sender reputation, so you can force a hard bounce as often as you like at no cost.",
     ),
     params(
       [
         { name: "delivered@test.rootmail.dev", type: "delivered", desc: ["A clean delivery, with a real ", c("message.delivered"), " event."] },
         { name: "bounced@test.rootmail.dev", type: "bounced", desc: ["A permanent rejection. The address is auto-suppressed, exactly as a real hard bounce would be."] },
-        { name: "complained@test.rootmail.dev", type: "complained", desc: ["The recipient reports spam — proves complaint handling and auto-suppression."] },
+        { name: "complained@test.rootmail.dev", type: "complained", desc: ["The recipient reports spam. Proves complaint handling and auto-suppression."] },
         { name: "suppressed@test.rootmail.dev", type: "suppressed", desc: ["Already on the provider's suppression list; the send is refused before it goes anywhere."] },
-        { name: "away@test.rootmail.dev", type: "delivered", desc: ["Delivers, then returns an out-of-office auto-reply — useful for reply handling."] },
+        { name: "away@test.rootmail.dev", type: "delivered", desc: ["Delivers, then returns an out-of-office auto-reply. Useful for reply handling."] },
       ],
       "Scenarios",
     ),
@@ -223,7 +223,7 @@ await mail.testing.reset();`,
     }),
     callout(
       "note",
-      "Test recipients work from a live workspace (an ordinary send against your quota) and from the sandbox, where they still go out for real — free, up to 50 a day.",
+      "Test recipients work from a live workspace (an ordinary send against your quota) and from the sandbox, where they still go out for real. Free, up to 50 a day.",
     ),
     callout("tip", "Point your CI's ROOTMAIL_API_KEY at a test key, and assert on real responses without emailing anyone. Reach for a test recipient when the thing under test is delivery itself."),
   ],
@@ -254,6 +254,6 @@ export const rateLimits: DocPage = {
 }`,
       "retry.ts",
     ),
-    callout("note", "Send volume itself is governed by your plan's blocks and daily caps, not the request rate limit — the two are separate."),
+    callout("note", "Send volume itself is governed by your plan's blocks and daily caps, not the request rate limit. The two are separate."),
   ],
 };
