@@ -80,13 +80,18 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.DASHBOARD_URL?.trim() || "https://app.rootmail.io"),
+  applicationName: "rootmail",
   appleWebApp: { capable: true, title: "rootmail", statusBarStyle: "black-translucent" },
   title: {
-    default: "rootmail dashboard",
+    default: "rootmail",
     template: "%s · rootmail",
   },
-  description:
-    "Send, inspect and audit email across workspaces and client domains.",
+  description: "Send your business's email from your own address and see what happened to every one.",
+  openGraph: { siteName: "rootmail", type: "website", locale: "en" },
+  twitter: { card: "summary_large_image" },
+  // Signed-in pages and one-off flows stay out of search; sign in and sign
+  // up opt back in on their own pages.
   robots: { index: false, follow: false },
 };
 

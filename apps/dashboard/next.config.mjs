@@ -6,6 +6,11 @@ const nextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
   reactStrictMode: true,
   poweredByHeader: false,
+  // Metadata goes in the <head> of the first byte for every visitor, not
+  // streamed into the body after it: link previews, Lighthouse and older
+  // crawlers read only the head. Every page here has static metadata (one
+  // public page looks up its list), so nothing waits on it.
+  htmlLimitedBots: /.*/,
   // @rootmail/docs ships raw TS (the shared docs content) — Next must transpile it.
   // @rootmail/core is here for ONE leaf subpath, `@rootmail/core/email-motion`,
   // which the studio serializer needs on the client. Import only leaf subpaths

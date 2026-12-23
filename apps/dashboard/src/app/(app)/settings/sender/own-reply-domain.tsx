@@ -79,7 +79,7 @@ export function OwnReplyDomain({ initial }: { initial: Organization }) {
         <button
           type="button"
           onClick={() => setRevealed(true)}
-          className="flex w-full items-center gap-3 rounded-lg border border-dashed p-3 text-left text-sm hover:bg-accent/50"
+          className="flex w-full items-center gap-3 rounded-2xl border border-dashed bg-well/50 p-3 text-left text-sm hover:bg-accent/50"
         >
           <span className="grid size-8 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
             <Globe className="size-4" />

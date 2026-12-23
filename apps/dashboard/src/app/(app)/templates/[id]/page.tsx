@@ -3,7 +3,7 @@ import { ConnectionError as ConnectionErrorCard } from "@/components/app/connect
 import { PageHeader } from "@/components/app/page-header";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Template } from "@/lib/types";
-import { TemplateEditor } from "../template-editor";
+import { TemplateEditor } from "../template-editor-lazy";
 import { studioContext } from "../studio-context";
 
 export default async function EditTemplatePage({ params }: { params: Promise<{ id: string }> }) {

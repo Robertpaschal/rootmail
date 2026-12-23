@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/app/auth-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,6 +7,14 @@ import { LoginForm } from "./login-form";
 
 // Render per-request so OAuth buttons reflect runtime env (creds injected at
 // runtime, not baked at build).
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to your rootmail workspace and see what happened to every email you sent.",
+  alternates: { canonical: "/login" },
+  robots: { index: true, follow: true },
+  openGraph: { title: "Sign in · rootmail", description: "Sign in to your rootmail workspace and see what happened to every email you sent.", url: "/login" },
+};
+
 export const dynamic = "force-dynamic";
 
 /**
@@ -38,7 +47,7 @@ export default async function LoginPage({
     <AuthShell>
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">{adding ? "Add another account" : "Sign in"}</CardTitle>
+            <CardTitle className="text-[1.75rem] leading-tight tracking-[-0.03em]">{adding ? "Add another account" : "Sign in"}</CardTitle>
             <CardDescription>
               {adding
                 ? "Sign in with a different email. Your current account stays signed in, and you can switch from the top bar."
@@ -47,17 +56,17 @@ export default async function LoginPage({
           </CardHeader>
           <CardContent>
             {reset ? (
-              <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+              <p className="mb-4 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
                 Your password was reset. Sign in with your new password.
               </p>
             ) : null}
             {expired ? (
-              <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+              <p className="mb-4 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
                 Your session expired. Sign in again to pick up where you left off.
               </p>
             ) : null}
             {refusal ? (
-              <p className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <p className="mb-4 rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                 {refusal}
               </p>
             ) : null}

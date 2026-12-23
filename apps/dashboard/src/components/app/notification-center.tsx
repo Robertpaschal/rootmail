@@ -88,13 +88,13 @@ export function NotificationCenter({ initial }: { initial: NotificationsSnapshot
       }
     }}>
       <Dialog.Trigger asChild>
-        <button type="button" className="topbar-control topbar-icon relative" aria-label={hasIndicator ? "Notifications — new items or attention needed" : "Notifications"} title="Notifications">
+        <button type="button" className="topbar-control topbar-icon relative" aria-label={hasIndicator ? "Notifications: new items or attention needed" : "Notifications"} title="Notifications">
           <Bell className="size-[18px]" />
           {hasIndicator ? <span aria-hidden="true" className="absolute right-2.5 top-2 size-2 rounded-full bg-brass ring-2 ring-card" /> : null}
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-background/60 backdrop-blur-sm" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-background/70" />
         <Dialog.Content className="ui-menu-enter fixed inset-x-3 top-3 z-50 flex max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-e3 sm:inset-x-auto sm:right-6 sm:top-6 sm:w-[29rem]">
           <div className="flex items-start justify-between gap-3 px-5 pb-4 pt-5">
             <div className="min-w-0">

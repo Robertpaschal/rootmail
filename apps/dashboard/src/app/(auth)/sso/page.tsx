@@ -47,7 +47,7 @@ export default async function SsoPage({
     <AuthShell>
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">
+            <CardTitle className="text-[1.75rem] leading-tight tracking-[-0.03em]">
               {adding ? "Add an account with SSO" : "Single sign-on"}
             </CardTitle>
             <CardDescription>

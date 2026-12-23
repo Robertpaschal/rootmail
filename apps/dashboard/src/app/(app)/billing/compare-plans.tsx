@@ -235,7 +235,7 @@ function WingPitch({ pitch: p, priceLine, gated }: { pitch: Pitch; priceLine: st
 
         {/* Kept visibly apart from the list above: these are NOT included, and
             reading them as included is the mistake this page used to invite. */}
-        <div className="mt-5 rounded-lg border border-dashed p-4">
+        <div className="mt-5 rounded-2xl border border-dashed bg-well/50 p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Add separately, if you need it
           </p>

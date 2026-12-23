@@ -20,7 +20,7 @@ export default async function VerifyEmailPage({
     <AuthShell>
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">Confirm your email</CardTitle>
+            <CardTitle className="text-[1.75rem] leading-tight tracking-[-0.03em]">Confirm your email</CardTitle>
             <CardDescription>One click and live sending is unlocked.</CardDescription>
           </CardHeader>
           <CardContent>

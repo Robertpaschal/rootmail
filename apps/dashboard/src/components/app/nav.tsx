@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import {
   BarChart3,
   BookOpen,
@@ -153,8 +152,36 @@ function useIsActive() {
     exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * The current-page pill glides from the row you left to the row you opened.
+ * Clicking a row records where the pill was; the new pill starts there and
+ * slides home (transform only). Reduced motion: it simply appears.
+ */
+const pillFrom = new Map<string, DOMRect>();
+function rememberPill(id: string) {
+  const el = document.querySelector<HTMLElement>(`[data-pill="${id}"]`);
+  if (el) pillFrom.set(id, el.getBoundingClientRect());
+}
+function GlidePill({ id, className }: { id: string; className: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const from = pillFrom.get(id);
+    pillFrom.delete(id);
+    if (!el || !from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = el.getBoundingClientRect();
+    const dy = from.top - to.top;
+    if (Math.abs(dy) < 1 || Math.abs(dy) > 600) return;
+    el.animate(
+      [{ transform: `translateY(${dy}px) scaleY(${from.height / to.height})` }, { transform: "none" }],
+      { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+  }, [id]);
+  return <span ref={ref} aria-hidden="true" data-pill={id} className={className} />;
+}
+
 /** A nav row with a GLIDING active pill — the highlight physically travels to the
- * item you open (shared layoutId), so navigation reads as one continuous motion. */
+ * item you open, so navigation reads as one continuous motion. */
 function NavLink({
   item,
   isActive,
@@ -171,11 +198,10 @@ function NavLink({
   chevron?: boolean;
 }) {
   const active = isActive(item.href, item.exact);
-  const reduce = useReducedMotion();
   return (
     <Link
       href={item.href}
-      onClick={onNavigate}
+      onClick={() => { rememberPill(indicatorId); onNavigate?.(); }}
       aria-current={active ? "page" : undefined}
       className={cn(
         "ui-nav-link relative flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
@@ -183,12 +209,9 @@ function NavLink({
       )}
     >
       {active ? (
-        <motion.span
-          aria-hidden="true"
-          initial={false}
-          layoutId={indicatorId}
+        <GlidePill
+          id={indicatorId}
           className="pointer-events-none absolute inset-0 rounded-xl bg-foreground/[0.08] shadow-[inset_0_1px_0_hsl(0_0%_100%/0.05)] before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brass"
-          transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 38, mass: 0.8 }}
         />
       ) : null}
       <span className="ui-nav-label relative z-10 flex items-center gap-3">
@@ -310,7 +333,7 @@ export function Sidebar({ workspaceName = null, sandbox = false, inboxCount = 0 
         </Link>
       </div>
 
-      <LayoutGroup id="sidebar">
+      <>
         <div className="space-y-3 px-3 py-4">
           {/* One neutral compose action: a one-off email from here is a one-to-one
               (transactional) send; bulk lives in Campaigns. */}
@@ -353,7 +376,7 @@ export function Sidebar({ workspaceName = null, sandbox = false, inboxCount = 0 
             ),
           )}
         </nav>
-      </LayoutGroup>
+      </>
 
       {/* No fixed footer: help (assistant + contact support) rides in the
           floating Ask-AI launcher, in context on every page. */}
@@ -485,7 +508,7 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
         </div>
       </nav>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45" />
         <Dialog.Content className="ui-panel-enter glass-sheet fixed inset-x-2 bottom-2 z-50 flex max-h-[85dvh] flex-col rounded-[2rem] pb-[env(safe-area-inset-bottom)]">
           <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20" aria-hidden="true" />
           <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-3">

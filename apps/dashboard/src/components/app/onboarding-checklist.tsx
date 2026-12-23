@@ -165,7 +165,7 @@ export async function OnboardingChecklist() {
 
   return (
     <Card className="relative mb-6 overflow-hidden border-transparent bg-card shadow-e2">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-brass/15 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 size-80 rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.18),transparent)]" />
       <CardHeader className="relative p-5 sm:p-6">
         <div className="flex items-center gap-4">
           {/* A ring that fills as steps are done. */}
@@ -210,7 +210,7 @@ export async function OnboardingChecklist() {
           <div
             key={s.label}
             className={cn(
-              "group/step flex items-start gap-3 rounded-2xl border border-border/70 bg-background p-4 transition-[transform,box-shadow] duration-interaction hover:-translate-y-0.5 hover:shadow-e2",
+              "group/step flex flex-wrap items-start gap-3 rounded-2xl sm:flex-nowrap border border-border/70 bg-background p-4 transition-[transform,box-shadow] duration-interaction hover:-translate-y-0.5 hover:shadow-e2",
               !s.done && s.crucial && "border-acted/40 bg-acted-tint/40 ring-1 ring-acted/20",
             )}
           >
@@ -221,7 +221,7 @@ export async function OnboardingChecklist() {
             ) : (
               <Circle className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
             )}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-auto">
               <div className="flex flex-wrap items-center gap-x-2">
                 <p className={cn("text-sm font-medium", s.done && "text-muted-foreground line-through")}>
                   {s.label}
@@ -249,7 +249,7 @@ export async function OnboardingChecklist() {
                 href={s.href}
                 aria-label={`${s.crucial ? "Set up" : "Continue"}: ${s.label}`}
                 className={cn(
-                  "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors duration-interaction",
+                  "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 max-sm:ml-8 text-sm font-medium transition-colors duration-interaction",
                   s.crucial ? "bg-foreground text-background hover:bg-foreground/90" : "border border-border bg-card hover:border-foreground/30",
                 )}
               >
@@ -260,7 +260,7 @@ export async function OnboardingChecklist() {
         ))}
         </div>
         {doneCount > 0 ? (
-          <details className="group border-t pt-3">
+          <details className="group pt-1">
             <summary className="cursor-pointer rounded-md py-2 text-sm font-medium text-muted-foreground hover:text-foreground">
               {doneCount} completed {doneCount === 1 ? "step" : "steps"}
             </summary>

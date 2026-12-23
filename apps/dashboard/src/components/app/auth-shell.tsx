@@ -1,3 +1,4 @@
+import { Aurora } from "@rootmail/design";
 import { Logo } from "@/components/app/logo";
 
 /**
@@ -19,17 +20,21 @@ const STEPS = [
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      <div className="flex min-h-screen flex-col px-5 py-6 sm:px-10">
+    <div className="auth-ground relative isolate grid min-h-screen overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      {/* The homepage hero's light, drifting slowly behind the form. */}
+      <Aurora colors={["41 90% 60%", "16 95% 76%", "150 40% 62%"]} alpha={0.34} size="75%" />
+      <div className="relative flex min-h-screen flex-col px-5 pb-0 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-10">
         <Logo className="text-lg" />
         <div className="flex flex-1 items-center justify-center py-10">
-          <div className="w-full max-w-[26rem] animate-fade-rise">{children}</div>
+          <div className="auth-slot w-full max-w-[26rem] animate-fade-rise">{children}</div>
         </div>
+        {/* The wordmark every rootmail site ends on, quiet under the form. */}
+        <p aria-hidden="true" className="auth-wordmark">rootmail</p>
       </div>
 
       <aside
         aria-label="What rootmail tells you"
-        className="plum-panel relative hidden overflow-hidden lg:m-3 lg:flex lg:flex-col lg:justify-between lg:rounded-[2rem] lg:p-12 xl:p-16"
+        className="plum-panel relative isolate hidden overflow-hidden lg:m-3 lg:flex lg:flex-col lg:justify-between lg:rounded-[2rem] lg:p-12 xl:p-16"
       >
         {/* Two soft lights and a faint orbit: decoration only. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -38,7 +43,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           <div className="absolute right-[-10rem] top-1/3 size-[36rem] rounded-full border border-ink/10" />
         </div>
 
-        <p className="relative inline-flex w-fit items-center gap-2 rounded-full border border-ink/15 px-3 py-1 text-xs font-medium text-ink-muted"><span className="size-1.5 rounded-full bg-brass" aria-hidden="true" /> rootmail · in beta</p>
+        <p className="relative inline-flex w-fit items-center gap-2 rounded-full border border-ink/15 px-3 py-1 text-xs font-medium text-ink-muted"><span className="size-1.5 rounded-full bg-brass" aria-hidden="true" /> Beta</p>
 
         <div className="relative">
           <h2 className="max-w-[14ch] text-[clamp(2.25rem,3.4vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
@@ -49,7 +54,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             one, step by step.
           </p>
 
-          <figure className="mt-10 rounded-3xl bg-card p-5 shadow-e2">
+          <figure className="mt-10 rounded-[1.75rem] bg-card p-5 shadow-e3 ring-1 ring-brass/30">
             <div className="flex items-center justify-between gap-4 text-xs text-ink-muted">
               <span className="font-medium text-foreground">Your booking is confirmed</span>
               <span>to Ana</span>

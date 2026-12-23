@@ -160,7 +160,7 @@ export function ProfileCard({
                     </Button>
                   ) : null}
                 </div>
-                <p className="text-xs text-muted-foreground">PNG, JPEG, GIF, or WEBP — up to 2MB.</p>
+                <p className="text-xs text-muted-foreground">PNG, JPEG, GIF or WEBP, up to 2MB.</p>
                 {avatarError ? <p className="text-xs text-destructive">{avatarError}</p> : null}
               </div>
             </div>

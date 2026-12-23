@@ -13,7 +13,7 @@ export default async function ResetPasswordPage({
     <AuthShell>
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">Choose a new password</CardTitle>
+            <CardTitle className="text-[1.75rem] leading-tight tracking-[-0.03em]">Choose a new password</CardTitle>
             <CardDescription>Set a new password for your account.</CardDescription>
           </CardHeader>
           <CardContent>

@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/app/page-header";
 import { studioContext } from "../studio-context";
-import { TemplateEditor } from "../template-editor";
+import { TemplateEditor } from "../template-editor-lazy";
 
 export default async function NewTemplatePage() {
   const ctx = await studioContext();

@@ -323,7 +323,7 @@ function OrderBar({
                     {chosen ? (
                       <div className="flex items-baseline justify-between gap-3">
                         <div>
-                          <p className="font-medium">Marketing {chosen.name} — {num(contacts)} contacts</p>
+                          <p className="font-medium">Marketing {chosen.name}, {num(contacts)} contacts</p>
                           <p className="text-xs text-muted-foreground">
                             {money(per1k)} per 1,000 contacts
                             {currentContacts > 0 ? ` · replaces your current ${num(currentContacts)}-contact plan` : ""}

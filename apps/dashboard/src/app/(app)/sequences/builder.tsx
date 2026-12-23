@@ -222,7 +222,7 @@ export function SequenceBuilder({
             <Card>
               <CardContent className="space-y-4 p-6">
                 {templates.length === 0 ? (
-                  <div className="rounded-lg border border-dashed p-6 text-center">
+                  <div className="rounded-2xl border border-dashed bg-well/50 p-6 text-center">
                     <Mail className="mx-auto size-6 text-muted-foreground" />
                     <p className="mt-2 text-sm font-medium">You need a template first</p>
                     <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">

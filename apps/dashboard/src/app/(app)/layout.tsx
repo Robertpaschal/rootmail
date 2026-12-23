@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { AssistantLauncher } from "@/components/app/assistant-launcher";
+import { AssistantLauncherLazy } from "@/components/app/assistant-launcher-lazy";
 import { ClientScopeBanner } from "@/components/app/client-scope-banner";
 import { CommandMenu } from "@/components/app/command-menu";
 import { ImpersonationBanner } from "@/components/app/impersonation-banner";
@@ -99,7 +99,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </ShellMain>
       </div>
       {/* The assistant, one tap away on every page (hides itself on /assistant). */}
-      <AssistantLauncher />
+      <AssistantLauncherLazy />
     </SidebarProvider>
   );
 }

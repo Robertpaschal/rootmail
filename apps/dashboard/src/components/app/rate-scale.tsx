@@ -121,7 +121,7 @@ export function RateScale({
         value={v}
         onChange={setV}
         rules={rulesFor(kind)}
-        label={`${cfg.noun} — drag to see what happens at a given rate`}
+        label={`${cfg.noun}: drag to see what happens at a given rate`}
         valueText={`${fmt(v)}. ${consequence(kind, v)}`}
         format={fmt}
       />

@@ -47,7 +47,7 @@ import type { Template, TemplateType, TestRecipient } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const NEW_HTML = `<h1>Hello {{name}}</h1>
-<p>Welcome to {{product}} — we're glad you're here.</p>
+<p>Welcome to {{product}}. We're glad you're here.</p>
 <p><a href="{{action_url}}">Get started</a></p>`;
 
 // The type is a CONSEQUENCE, not a question: it decides whether a compliance

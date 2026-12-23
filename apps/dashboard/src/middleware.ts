@@ -141,6 +141,6 @@ export const config = {
     // failure with no error anywhere. Any new file in `app/` that a browser
     // fetches WITHOUT a session belongs in this list, the web app manifest
     // included (a phone reads it when adding the dashboard to the home screen).
-    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|robots.txt|sitemap.xml|impersonate).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|pwa-icon|robots.txt|sitemap.xml|impersonate).*)",
   ],
 };

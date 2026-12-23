@@ -107,7 +107,7 @@ export function EngagementChart({ messages }: { messages: EngagementPoint[] }) {
                 className={DEPTH_FILL[d]}
               >
                 {/* Native tooltip: no JS, works on keyboard focus and in print. */}
-                <title>{`${fmt(m.sent_at)} · ${m.subject} — ${DEPTH_LABEL[d]}`}</title>
+                <title>{`${fmt(m.sent_at)} · ${m.subject}: ${DEPTH_LABEL[d]}`}</title>
               </rect>
             );
           })}

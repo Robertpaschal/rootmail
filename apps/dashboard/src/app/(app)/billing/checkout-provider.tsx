@@ -109,7 +109,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
       <AnimatePresence>
         {modalOpen ? (
           <motion.div
-            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm sm:items-center"
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:items-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -151,7 +151,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
                 <div className="grid place-items-center gap-3 p-12 text-center">
                   <Loader2 className="size-6 animate-spin text-brass-text" />
                   <p className="text-sm font-medium">Confirming your payment…</p>
-                  <p className="text-xs text-muted-foreground">Applying {label} — just a moment.</p>
+                  <p className="text-xs text-muted-foreground">Applying {label}.</p>
                 </div>
               ) : phase === "done" ? (
                 <motion.div

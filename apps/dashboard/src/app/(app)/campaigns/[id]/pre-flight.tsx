@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Loader2, PenLine, RotateCcw, Save, Split, Users, X } from "lucide-react";
 import { resetRecipientCopy, saveRecipientCopy } from "../actions";
-import { ComposeEditor } from "../../messages/new/compose-editor";
+import { ComposeEditor } from "../../messages/new/compose-editor-lazy";
 import { EmailPreview } from "@/components/app/email-preview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

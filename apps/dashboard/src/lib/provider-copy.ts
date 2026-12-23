@@ -21,13 +21,13 @@ export function operatorReason(raw: string | null | undefined): string | null {
   }
 
   if (/configuration set/i.test(text)) {
-    return "Sending stopped — this workspace is not ready to send yet.";
+    return "Sending stopped: this workspace is not ready to send yet.";
   }
   if (/not verified/i.test(text) || /identities failed the check/i.test(text) || /mailfromdomainnotverified/i.test(text)) {
-    return "Sending stopped — that from address is not a sending identity.";
+    return "Sending stopped: that from address is not a sending identity.";
   }
   if (SES_INTERNALS.test(text)) {
-    return "Sending stopped — the provider refused this send.";
+    return "Sending stopped: the provider refused this send.";
   }
   return text;
 }

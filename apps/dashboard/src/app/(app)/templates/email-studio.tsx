@@ -718,7 +718,7 @@ function BlocksPalette({ editor, onInserted, onAiSubject }: { editor: Editor; on
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/15 text-brass-text"><Sparkles className="size-4" /></span>
             <span className="min-w-0">
               <span className="block text-sm font-medium leading-tight">Ask AI to write it</span>
-              <span className="block text-[12.5px] text-muted-foreground">Describe it — get a full draft</span>
+              <span className="block text-[12.5px] text-muted-foreground">Describe it and get a full draft</span>
             </span>
           </button>
         )}
@@ -821,7 +821,7 @@ function Slider({ label, value, min, max, unit, onChange }: { label: string; val
 function Inspector({ editor, selected, onSwitchToBlocks }: { editor: Editor; selected: Selected | null; onSwitchToBlocks: () => void }) {
   if (!selected) {
     return (
-      <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+      <div className="rounded-2xl border border-dashed bg-well/50 p-4 text-center text-sm text-muted-foreground">
         <p>Click a block in the email to edit it here.</p>
         <button type="button" onClick={onSwitchToBlocks} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brass-text hover:underline">
           <Plus className="size-3.5" /> Or add a new block

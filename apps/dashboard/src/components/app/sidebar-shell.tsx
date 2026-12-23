@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { PanelLeft } from "lucide-react";
 import { Logo } from "./logo";
@@ -149,11 +148,9 @@ export function ShellMain({ children }: { children: React.ReactNode }) {
       {/* A whisper of the panel behind the edge, so the affordance is visible
           rather than folklore — it brightens as you approach. */}
       {collapsed && !overlay ? (
-        <motion.div
+        <div
           aria-hidden
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="pointer-events-none fixed inset-y-0 left-0 z-30 hidden w-1 bg-gradient-to-r from-border to-transparent md:block"
+          className="animate-in fade-in pointer-events-none fixed inset-y-0 left-0 z-30 hidden w-1 bg-gradient-to-r from-border to-transparent md:block"
         />
       ) : null}
 
@@ -173,24 +170,14 @@ export function ShellMain({ children }: { children: React.ReactNode }) {
 /** The scrim under a peeked sidebar — dims and blurs the page it floats over. */
 export function PeekBackdrop() {
   const { overlay, closePeek } = useSidebar();
-  const reduce = useReducedMotion();
-  return (
-    <AnimatePresence>
-      {overlay ? (
-        <motion.div
-          key="peek-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reduce ? 0 : 0.18 }}
-          onMouseEnter={() => closePeek()}
-          onClick={() => closePeek(true)}
-          aria-hidden
-          className="fixed inset-0 z-30 hidden bg-background/60 md:block"
-        />
-      ) : null}
-    </AnimatePresence>
-  );
+  return overlay ? (
+    <div
+      onMouseEnter={() => closePeek()}
+      onClick={() => closePeek(true)}
+      aria-hidden
+      className="fixed inset-0 z-30 hidden bg-background/60 duration-interaction animate-in fade-in motion-reduce:animate-none md:block"
+    />
+  ) : null;
 }
 
 /**

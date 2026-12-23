@@ -301,29 +301,29 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
               ) : (
               <>
               {/* The empty CRM sells its own doors: grow, bring, or add. */}
-              <div className="rounded-lg border border-dashed p-8 text-center">
-                <span className="mx-auto grid size-12 place-items-center rounded-xl bg-brass-tint text-brass-text">
+              <div className="rounded-[2rem] bg-card p-6 text-center shadow-e1 sm:p-10">
+                <span className="mx-auto grid size-14 rotate-6 place-items-center rounded-2xl bg-brass text-brass-ink shadow-e2">
                   <Users className="size-6" />
                 </span>
-                <h2 className="mt-3 text-lg font-semibold">Your people, in one place</h2>
+                <h2 className="mt-4 text-2xl font-semibold tracking-tight">Your people, in one place</h2>
                 <p className="mx-auto mt-1 max-w-lg text-sm text-muted-foreground">
                   Every person you email gets a profile with stages, tags, notes and their whole history.
                 </p>
                 <div className="mx-auto mt-5 grid max-w-2xl gap-3 sm:grid-cols-3">
-                  <Link href="/contacts?tab=audiences" className="rounded-lg border p-4 text-left transition-colors hover:border-primary/50">
-                    <TrendingUp className="size-5 text-brass-text" />
-                    <p className="mt-2 text-sm font-semibold">Grow</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Turn on signup for an audience and share the page or embed the form.</p>
+                  <Link href="/contacts?tab=audiences" className="tile-tone press lift min-h-11 rounded-3xl p-5 text-left shadow-e1 [--tile:44_96%_70%]">
+                    <span className="grid size-9 place-items-center rounded-xl bg-white/80 shadow-e1"><TrendingUp className="size-4" /></span>
+                    <p className="mt-4 text-base font-semibold">Grow</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Turn on signup for an audience and share the page or embed the form.</p>
                   </Link>
-                  <Link href={hubUrl({ add: "import" })} className="rounded-lg border p-4 text-left transition-colors hover:border-primary/50">
-                    <Upload className="size-5 text-brass-text" />
-                    <p className="mt-2 text-sm font-semibold">Import</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Bring a CSV from your old provider, tags and details included.</p>
+                  <Link href={hubUrl({ add: "import" })} className="tile-tone press lift min-h-11 rounded-3xl p-5 text-left shadow-e1 [--tile:192_70%_82%]">
+                    <span className="grid size-9 place-items-center rounded-xl bg-white/80 shadow-e1"><Upload className="size-4" /></span>
+                    <p className="mt-4 text-base font-semibold">Import</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Bring a CSV from your old provider, tags and details included.</p>
                   </Link>
-                  <Link href={hubUrl({ add: "one" })} className="rounded-lg border p-4 text-left transition-colors hover:border-primary/50">
-                    <UserPlus className="size-5 text-brass-text" />
-                    <p className="mt-2 text-sm font-semibold">Add by hand</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Type one person in.</p>
+                  <Link href={hubUrl({ add: "one" })} className="tile-tone press lift min-h-11 rounded-3xl p-5 text-left shadow-e1 [--tile:16_95%_83%]">
+                    <span className="grid size-9 place-items-center rounded-xl bg-white/80 shadow-e1"><UserPlus className="size-4" /></span>
+                    <p className="mt-4 text-base font-semibold">Add by hand</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Type one person in.</p>
                   </Link>
                 </div>
               </div>
