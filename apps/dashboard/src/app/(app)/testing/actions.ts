@@ -21,7 +21,7 @@ export async function addTestInbox(email: string): Promise<InboxResult> {
 export async function removeTestInbox(id: string): Promise<InboxResult> {
   try {
     await api.removeTestInbox(id);
-    return { access: await api.sendingAccess(), message: "Removed from this workspace's test inboxes. Your contacts and message history are kept." };
+    return { access: await api.sendingAccess(), message: "Removed from test inboxes. Contacts and message history are kept." };
   } catch (err) { return { error: err instanceof Error ? err.message : "Could not remove this inbox." }; }
 }
 
@@ -38,10 +38,9 @@ export async function prepareBetaAudience(): Promise<{ list_id: string } | { err
 function sampleHtml(scenario: string): string {
   return `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;padding:8px 4px;">
   <p>Hi there,</p>
-  <p>This is a rootmail test email. Open its message record in Rootmail to see the events reported by your sending provider.</p>
+  <p>This is a rootmail test email. Its message record in Rootmail shows each event your provider reports.</p>
   <p><strong>Scenario:</strong> ${scenario}</p>
-  <p>Simulator outcomes test event handling. They do not prove inbox placement, authentication or how a real recipient will engage.</p>
-  <p>— The rootmail team</p>
+  <p>The rootmail team</p>
 </div>`;
 }
 

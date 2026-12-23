@@ -107,14 +107,14 @@ export function Scenarios({ recipients }: { recipients: TestRecipient[] }) {
                 "error" in res
                   ? res.error
                   : res.cleared === 0
-                    ? "Nothing to clear — all scenarios are ready to run."
+                    ? "Nothing to clear. All scenarios are ready."
                     : `Cleared ${res.cleared} test suppression${res.cleared === 1 ? "" : "s"}.`,
               );
               router.refresh();
             })
           }
           className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-accent disabled:opacity-60"
-          title="Bounce and complaint tests suppress the address — clear them to run again"
+          title="Bounce and complaint tests suppress the address. Clear them to run again."
         >
           {resetting ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
           Reset test addresses

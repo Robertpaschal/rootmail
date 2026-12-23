@@ -89,8 +89,8 @@ export function Idempotency() {
       setSecond(await call());
     } catch {
       setKey(CACHED_KEY);
-      setFirst({ ...CACHED_SEND, note: "cached example — this browser could not reach the demo" });
-      setSecond({ ...CACHED_REPLAY, note: "cached example" });
+      setFirst({ ...CACHED_SEND, note: "couldn't reach the sandbox" });
+      setSecond({ ...CACHED_REPLAY, note: "couldn't reach the sandbox" });
     } finally {
       setPending(false);
     }

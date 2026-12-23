@@ -110,7 +110,7 @@ export default async function BillingPage({
               {!summary.custom ? <span className="text-base font-normal text-muted-foreground">/mo</span> : null}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {billing.billing_mode === "local" ? "Demo billing — no card is charged." : "Billed per wing + add-ons, each on its own."}
+              {billing.billing_mode === "local" ? "Local billing. No card is charged." : "Each wing and your add-ons bill separately."}
             </p>
           </div>
           <Link href="/billing?tab=plans" className={cn(buttonVariants({ variant: "outline" }))}>
@@ -129,10 +129,9 @@ export default async function BillingPage({
             <CardTitle className="text-sm">Transactional</CardTitle>
             <InfoHint label="What counts as a transactional send">
               <span className="font-medium text-foreground">Transactional sends</span> are one-to-one emails a
-              person can&apos;t unsubscribe from — receipts, password resets, alerts, and your personal replies
-              in a conversation. It doesn&apos;t matter where the send comes from: your app via the API, the
-              SDK, the CLI, or writing one here. Metered against your monthly send blocks, with a per-day
-              burst cap.
+              person can&apos;t unsubscribe from: receipts, password resets, alerts and your replies in a
+              conversation, from the API, SDK, CLI or the dashboard. Metered against your monthly send
+              blocks, with a daily cap.
             </InfoHint>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -176,11 +175,10 @@ export default async function BillingPage({
             <Megaphone className="size-4 text-muted-foreground" />
             <CardTitle className="text-sm">Marketing</CardTitle>
             <InfoHint label="What counts as a marketing send">
-              <span className="font-medium text-foreground">Marketing sends</span> are bulk mail to an audience
-              — campaigns, sequences, promos — always carrying an unsubscribe. They draw on their own monthly
+              <span className="font-medium text-foreground">Marketing sends</span> are bulk mail to an audience,
+              like campaigns, sequences and promos, always with an unsubscribe. They draw on their own monthly
               allowance <span className="font-medium text-foreground">and</span> a daily cap, both scaled by
-              your contact size. Never mixed with transactional: if a campaign turns into a one-on-one
-              conversation, those replies count as transactional.
+              your contact size. Replies in a one-on-one conversation count as transactional.
             </InfoHint>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -219,7 +217,7 @@ export default async function BillingPage({
               }
             />
             <p className="text-xs text-muted-foreground">
-              Priced by audience size — {num(usage.contacts_used)}
+              Priced by audience size: {num(usage.contacts_used)}
               {usage.contacts_limit === -1 ? "" : ` of ${num(usage.contacts_limit)}`} contacts. Both caps grow
               with it.
             </p>
@@ -242,7 +240,7 @@ export default async function BillingPage({
               <span className="text-xs text-muted-foreground">this month</span>
             </div>
             <Meter pct={usage.ai_credits === -1 ? 4 : aiPct} tone={aiPct > 80 ? "bg-acted" : "bg-primary"} />
-            <p className="text-xs text-muted-foreground">Shared across both wings — top up with AI credit packs.</p>
+            <p className="text-xs text-muted-foreground">Shared across both wings. Top up with AI credit packs.</p>
             <Link href="/billing/addons?focus=ai_credit_pack" className="inline-flex items-center text-xs font-medium text-brass-text hover:underline">
               Add credits <ArrowRight className="ml-0.5 size-3" />
             </Link>
@@ -292,7 +290,7 @@ export default async function BillingPage({
         </CardHeader>
         <CardContent>
           {summary.custom ? (
-            <p className="text-sm text-muted-foreground">Custom pricing — contact sales for your invoice.</p>
+            <p className="text-sm text-muted-foreground">Custom pricing. Contact sales for your invoice.</p>
           ) : (
             <>
               <ul className="divide-y text-sm">
@@ -321,7 +319,7 @@ export default async function BillingPage({
         <CardContent>
           {invoices.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No invoices yet. Once you&apos;re on a paid wing or add-on, every invoice appears here — downloadable as PDF.
+              No invoices yet.
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -404,7 +402,7 @@ export default async function BillingPage({
           {[
             "Write and send without touching code",
             "Design emails visually and save them as templates",
-            "Every reply lands in your inbox — both wings",
+            "Every reply lands in your inbox",
             "See what happened to each email, and why",
             "Rehearse a real send before it goes out",
             "An AI assistant that builds, sends and explains",
@@ -416,10 +414,9 @@ export default async function BillingPage({
           ))}
         </ul>
         <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
-          Rather wire it up yourself? The REST API, official SDKs, webhooks and a free test sandbox are on
-          every plan too —{" "}
+          The REST API, official SDKs, webhooks and a free test sandbox are on every plan too.{" "}
           <Link href="/docs" className="font-medium text-brass-text hover:underline">
-            read the developer docs
+            Read the developer docs
           </Link>
           .
         </p>
@@ -427,7 +424,7 @@ export default async function BillingPage({
 
       <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
         <Tag className="size-4 shrink-0 text-brass-text" />
-        <span>Have a promo code? Enter it at checkout — your discount applies to the first invoice.</span>
+        <span>Have a promo code? Enter it at checkout and it applies to your first invoice.</span>
       </div>
     </div>
   );
@@ -440,7 +437,7 @@ export default async function BillingPage({
       {isBeta ? <BetaQuotaNote dailyCap={12} /> : null}
       <PageHeader
         title="Plan & usage"
-        description="Your billing dashboard — what you use, what you pay, and every invoice, all in one place."
+        description="What you use, what you pay, and every invoice."
       />
       <BillingTabs initialTab={initialTab} usage={usageSlot} plans={plansSlot} />
     </>

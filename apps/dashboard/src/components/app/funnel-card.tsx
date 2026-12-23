@@ -43,8 +43,7 @@ export function FunnelCard({
       <CardContent className="space-y-4">
         {stats.total === 0 ? (
           <p className="text-sm text-muted-foreground">
-            The first send fills this in. Delivery comes from the provider; opens and clicks are
-            inferred from a pixel and a redirect, and are drawn as inferences.
+            Nothing sent yet.
           </p>
         ) : (
           <>

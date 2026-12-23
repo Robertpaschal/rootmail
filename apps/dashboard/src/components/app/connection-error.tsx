@@ -63,7 +63,7 @@ export function ConnectionError({
 
       <p className="max-w-md text-sm text-muted-foreground">
         {authExpired
-          ? "Your session has expired, which happens after a while away. Sign in again and you'll come straight back here."
+          ? "Your session expired. Sign in again and you'll come straight back here."
           : message}
       </p>
 
@@ -85,8 +85,7 @@ export function ConnectionError({
 
       {!authExpired ? (
         <p className="mt-1 max-w-md text-xs text-muted-foreground">
-          Nothing you&apos;ve set up is affected — this is only about loading the page. If it keeps
-          happening, tell us and we&apos;ll look into it.
+          Nothing you&apos;ve set up is affected. If it keeps happening, tell us.
         </p>
       ) : null}
     </Card>

@@ -37,7 +37,7 @@ export default async function TemplatesPage() {
     <>
       <PageHeader
         title="Templates"
-        description="Emails you design once and reuse everywhere — blocks for product email, designs for your audience."
+        description="Emails you design once and reuse everywhere."
         actions={
           <div className="flex items-center gap-2">
             <Link
@@ -58,8 +58,8 @@ export default async function TemplatesPage() {
       ) : rows.length === 0 ? (
         <EmptyState
           icon={<FileText className="size-6" />}
-          title="Design an email once, send it a million times"
-          description="A template is the design plus the blanks. Sends, campaigns and sequences all fill in the same one, so a wording change lands everywhere the next time it goes out — and every message keeps the version number it was rendered from."
+          title="Design once, reuse everywhere"
+          description="Design an email once and reuse it in sends, campaigns and sequences."
           action={
             <Link href="/templates/new" className={cn(buttonVariants({ size: "sm" }))}>
               <Plus className="size-4" /> New template

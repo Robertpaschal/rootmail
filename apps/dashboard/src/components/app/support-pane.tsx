@@ -341,7 +341,7 @@ export function SupportPane({
 
             {active.status === "open" && (active.messages ?? []).every((m) => m.author === "customer") ? (
               <p className="text-center text-[12.5px] text-muted-foreground">
-                Sent — the team replies here and by email, usually within a business day.
+                Sent. The team replies here and by email, usually within a business day.
               </p>
             ) : null}
           </>
@@ -352,21 +352,21 @@ export function SupportPane({
             </span>
             <h2 className="text-xl font-semibold">Talk to the Rootmail team</h2>
             <p className="max-w-md text-base leading-relaxed text-muted-foreground">
-              A real person, not the AI assistant. Tell us what happened and what you need help with. Replies arrive here and by email.
+              Tell us what happened and what you need. A person replies here and by email.
             </p>
           </div>
         )}
       </div>
 
       <div className={cn("shrink-0 border-t", compact ? "p-3" : "p-4")}>
-        {!active ? <label className="mb-3 block text-sm font-medium">Topic <span className="font-normal text-muted-foreground">(optional)</span><input value={subject} onChange={(event) => setSubject(event.target.value)} disabled={loading || sending} maxLength={200} placeholder="For example, help with sender verification" className="mt-1 w-full rounded-xl border bg-background px-3 py-2" /></label> : null}
+        {!active ? <label className="mb-3 block text-sm font-medium">Topic <span className="font-normal text-muted-foreground">(optional)</span><input value={subject} onChange={(event) => setSubject(event.target.value)} disabled={loading || sending} maxLength={200} placeholder="Sender verification, billing…" className="mt-1 w-full rounded-xl border bg-background px-3 py-2" /></label> : null}
         {!active && handoffContext ? <p className="mb-3 text-sm text-muted-foreground">Your recent assistant messages will be included for context.</p> : null}
         {/* The composer stayed fully live on a closed ticket without ever
             saying so, which reads as "the team is still here" when they have
             moved on. Say what writing here does, and offer the other door. */}
         {resolved ? (
           <p className="mb-2 text-[12.5px] text-muted-foreground">
-            This one was marked resolved — replying reopens it.{" "}
+            This one was marked resolved. Replying reopens it.{" "}
             <button
               type="button"
               onClick={newConversation}

@@ -57,8 +57,8 @@ export function ContentTabs({
             <li>
               <EmptyState
                 icon={FileText}
-                title="Writing here publishes to the marketing blog"
-                description="Drafts stay private in this console until you publish; publishing revalidates the public page."
+                title="Posts for the marketing blog"
+                description="Drafts stay private until you publish them."
                 action={
                   <Link href="/content/posts/new" className="text-sm font-medium text-primary hover:underline">
                     Write the first post →
@@ -91,8 +91,8 @@ export function ContentTabs({
             <li>
               <EmptyState
                 icon={ListChecks}
-                title="Entries here become the public changelog"
-                description="One dated list of change lines per release, drafted privately and published when you are ready."
+                title="The public changelog"
+                description="Each entry is a dated list of changes, private until you publish it."
                 action={
                   <Link href="/content/changelog/new" className="text-sm font-medium text-primary hover:underline">
                     Write the first entry →

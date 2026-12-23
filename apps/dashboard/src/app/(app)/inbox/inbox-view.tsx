@@ -475,8 +475,7 @@ export function InboxView({
           </span>
           <h2 className="text-lg font-semibold">No conversations yet</h2>
           <p className="text-sm text-muted-foreground">
-            Every email you send opens a thread under its contact — one thread per subject, every reply on the
-            thread it answers. Make sure reply capture is on under{" "}
+            Replies show up here, one thread per contact and subject. Reply capture lives under{" "}
             <a href="/settings/sender" className="font-medium text-brass-text hover:underline">
               Settings → Sending
             </a>
@@ -559,7 +558,7 @@ export function InboxView({
             <button
               type="button"
               onClick={() => toggleRail(false)}
-              title="Collapse — give the conversation the full width"
+              title="Collapse the list"
               className="hidden rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:block"
             >
               <PanelLeftClose className="size-4" />
@@ -904,8 +903,8 @@ export function InboxView({
                               <span className="font-medium text-foreground">“{t.subject}”</span>
                               <InfoHint label="What a reply costs and counts as">
                                 {det?.messages?.some((m) => m.kind === "campaign" || m.kind === "sequence" || m.kind === "marketing")
-                                  ? "This conversation started from a bulk send, but a reply is one-to-one: it uses your transactional sends, never your marketing volume, and a personal conversation can't be unsubscribed from."
-                                  : "A real one-to-one email — it uses your transactional sends, and a personal conversation can't be unsubscribed from."}
+                                  ? "A reply is one-to-one, even on a bulk send. It uses your transactional sends and can't be unsubscribed from."
+                                  : "A one-to-one email. It uses your transactional sends and can't be unsubscribed from."}
                               </InfoHint>
                             </p>
                               {error ? (
@@ -967,8 +966,7 @@ export function InboxView({
                                   className="font-medium text-brass-text hover:underline"
                                 >
                                   Open the full editor
-                                </Link>{" "}
-                                — it lands on this thread.
+                                </Link>
                               </span>
                               {sandbox ? (
                                 // A demo tool for the sandbox only — in live, everything in the

@@ -20,7 +20,7 @@ import type { SubTenant } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const DESC =
-  "Give each client or brand their own verified sending domain, with its own DKIM keys and its own reputation score. (Sending from your own address instead? Set that under Settings → Sending.)";
+  "Give each client or brand their own verified sending domain, with its own DKIM keys and reputation score.";
 
 // The three stages of /sub-tenants/new, shown here as a preview of the journey.
 // They used to be a static explainer with the create form opening UNDERNEATH
@@ -28,8 +28,8 @@ const DESC =
 // they're what the flow does, and the button starts it.
 const STEPS = [
   { icon: Network, title: "Add the client's domain", body: "Name the client and enter the domain they'll send from, e.g. news.acme.com." },
-  { icon: KeyRound, title: "Publish the DNS records", body: "We generate DKIM + SPF records; the client (or you) adds them at their DNS host — we show exactly what to paste." },
-  { icon: ShieldCheck, title: "Verify & send", body: "Once the records resolve, the domain goes verified and mail sends under it — with its reputation scored separately from everyone else's." },
+  { icon: KeyRound, title: "Publish the DNS records", body: "We generate DKIM and SPF records for the client's DNS host, ready to paste." },
+  { icon: ShieldCheck, title: "Verify & send", body: "Once the records resolve, mail sends under the domain with its own reputation score." },
 ];
 
 export default async function SubTenantsPage() {
@@ -116,8 +116,8 @@ export default async function SubTenantsPage() {
         <Reveal className="space-y-6">
           <EmptyState
             icon={<Network className="size-6" />}
-            title="See which client is going wrong before it costs the others"
-            description="Give every client their own sending domain, verified and signed under their own name, with their bounces and complaints scored separately. They share our IP pool — so when one client&apos;s list goes bad, we throttle that client and the rest keep flowing."
+            title="A sending domain for every client"
+            description="Each client gets their own signed sending domain and reputation score. If one client&apos;s list goes bad, we throttle that client and the rest keep flowing."
           />
           {/* How it works — three plain steps, then the form on demand. */}
           <div className="grid gap-4 sm:grid-cols-3">

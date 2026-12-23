@@ -15,7 +15,7 @@ import { getPublicPricing } from "@/lib/pricing";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Two products, each priced by what it uses: transactional email by send volume, marketing email by audience size. Each is free until you outgrow it, and each bills on its own. Sending for your clients is included on every plan — Mailgun gates subaccounts at $90/month. Start free — no card.",
+    "Two products, each priced by what it uses: transactional email by send volume, marketing email by audience size. Each is free until you outgrow it and bills on its own. Sending for your clients comes with every plan, where Mailgun gates subaccounts at $90/month. Start free, no card.",
 };
 
 /**

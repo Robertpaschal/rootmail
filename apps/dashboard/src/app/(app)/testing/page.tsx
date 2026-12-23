@@ -84,20 +84,20 @@ export default async function TestingPage() {
     <>
       <PageHeader
         title="Testing"
-        description="Prepare an email you will actually use. Check it in an inbox, follow its delivery record, and rehearse what happens when a send fails."
+        description="Check an email in a real inbox, follow its delivery record, and rehearse a failed send."
       />
 
       <div className="mb-8 space-y-6">
         {me?.beta ? (
           <section className="rounded-lg border bg-card p-5 shadow-e1">
             <h2 className="text-xl font-semibold">Build your first reusable email workflow</h2>
-            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Choose a welcome email, receipt or update your business needs. Your templates, audience structure and sequence drafts stay in this workspace as sending access expands.</p>
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Start with a welcome email, receipt or update your business needs. Everything you build here stays as sending access expands.</p>
             <ol className="mt-5 grid gap-5 md:grid-cols-3">
-              <li><p className="text-sm font-semibold">1. Set up your sending address</p><p className="mt-1 text-sm text-muted-foreground">Start with an authenticated Rootmail beta address, or authenticate a domain you own. The beta address keeps replies in your Rootmail inbox.</p><Link className="mt-2 inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline" href="/settings/sender">Set up sending →</Link></li>
+              <li><p className="text-sm font-semibold">1. Set up your sending address</p><p className="mt-1 text-sm text-muted-foreground">Use a Rootmail beta address, or authenticate a domain you own.</p><Link className="mt-2 inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline" href="/settings/sender">Set up sending →</Link></li>
               <li><p className="text-sm font-semibold">2. Make an email worth keeping</p><p className="mt-1 text-sm text-muted-foreground">Adapt the starter template to your brand. Reuse it in individual emails, campaigns and sequences.</p><Link className="mt-2 inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline" href="/templates">Open templates →</Link></li>
               <li><p className="text-sm font-semibold">3. Check it with a real person</p><p className="mt-1 text-sm text-muted-foreground">Confirm an inbox below, send your template from the composer, then inspect the delivery record and replies.</p><Link className="mt-2 inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline" href="/messages">Follow your messages →</Link></li>
             </ol>
-            <p className="mt-5 border-t pt-3 text-sm text-muted-foreground">Already sending with your own provider? <Link href="/settings/sender" className="text-foreground underline underline-offset-4 hover:no-underline">Connect an approved SES or active Mailgun account</Link> to use its sending access. Tell us where this workflow slows you down through the <Link href="/assistant?pane=support" className="text-foreground underline underline-offset-4 hover:no-underline">support team</Link>.</p>
+            <p className="mt-5 border-t pt-3 text-sm text-muted-foreground">Already sending with your own provider? <Link href="/settings/sender" className="text-foreground underline underline-offset-4 hover:no-underline">Connect an approved SES or active Mailgun account</Link> to use its sending access.</p>
           </section>
         ) : null}
         <TestInboxes initial={access.status === "fulfilled" ? access.value : null} email={me?.user.email ?? ""} beta={Boolean(me?.beta)} error={access.status === "rejected" ? "We could not load your test inboxes. Try checking status again." : undefined} />
@@ -114,12 +114,11 @@ export default async function TestingPage() {
                 <Radio className="size-4 text-witnessed" /> Delivery scenarios
               </p>
               <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                With SES, these addresses route to Amazon&apos;s mailbox simulator to exercise delivery,
-                bounce and complaint events. No person reads the email. Simulator results test event handling;
-                they do not measure inbox placement or whether a person read your message.
+                These addresses route to Amazon&apos;s mailbox simulator to trigger delivery, bounce and
+                complaint events. They test event handling, not inbox placement.
               </p>
               <p className="mt-2 text-xs font-medium text-witnessed">
-                Inspect each run&apos;s provider and audit trail for the events actually received.
+                Each run&apos;s audit trail shows the events actually received.
               </p>
             </div>
 
@@ -127,8 +126,7 @@ export default async function TestingPage() {
 
             {sandbox ? (
               <p className="text-sm text-muted-foreground">
-                You&apos;re in the sandbox — and these runs still go out for real from here, free, up to 50 a
-                day. It&apos;s the one thing the sandbox can prove about the outside world.
+                These runs still go out for real from the sandbox, free, up to 50 a day.
               </p>
             ) : null}
 
@@ -136,8 +134,8 @@ export default async function TestingPage() {
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm">
               <PenLine className="size-4 shrink-0 text-muted-foreground" />
               <span className="text-muted-foreground">
-                Want to see a specific email land in your own inbox? <strong className="font-medium text-foreground">Send a
-                test</strong> sits right next to Send in the composer and the template studio.
+                <strong className="font-medium text-foreground">Send a test</strong> sits next to Send in the
+                composer and the template studio.
               </span>
               <Link href="/messages/new" className="font-medium hover:underline">
                 Write one →
@@ -153,8 +151,7 @@ export default async function TestingPage() {
                 <CircleDashed className="mx-auto size-6 text-muted-foreground" />
                 <p className="mt-2 text-sm font-medium">No test sends yet</p>
                 <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-                  Run a scenario above and it shows up here with its outcome — so you can see the promise and the
-                  proof side by side.
+                  Run a scenario above to see its expected and actual outcome.
                 </p>
               </div>
             ) : (
@@ -215,8 +212,8 @@ export default async function TestingPage() {
             )}
             {runs.length > 0 ? (
               <p className="text-xs text-muted-foreground">
-                Bounces and complaints arrive from your provider a moment after the send — refresh if a row still
-                says &ldquo;in flight&rdquo;.
+                Bounces and complaints arrive a moment after the send. Refresh if a row still says
+                &ldquo;in flight&rdquo;.
               </p>
             ) : null}
           </section>
@@ -233,13 +230,11 @@ export default async function TestingPage() {
                     </span>
                   </p>
                   <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                    A separate workspace with its own API keys and its own data, for wiring up an integration.
-                    Mail you send there is rendered and recorded but never handed to a provider — it costs
-                    nothing and can&apos;t reach anyone. If you&apos;re not calling the API, you never need it.
+                    A separate workspace with its own API keys and data, for wiring up an integration. Mail
+                    sent there is rendered and recorded, never handed to a provider.
                   </p>
                   <p className="mt-2 text-xs font-medium text-acted">
-                    Proves: your integration, templates and rendering. Not delivery — that&apos;s the section
-                    above, which works from in here too.
+                    Tests your integration, templates and rendering. Delivery is tested above.
                   </p>
                 </div>
                 <SandboxToggle
@@ -255,15 +250,14 @@ export default async function TestingPage() {
               <>
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <h2 className="text-sm font-semibold">Sandbox inbox</h2>
-                  <span className="text-xs text-muted-foreground">Simulated mail — rendered here, sent nowhere</span>
+                  <span className="text-xs text-muted-foreground">Rendered here, sent nowhere</span>
                 </div>
                 {sandboxMail.length === 0 ? (
                   <div className="rounded-lg border border-dashed p-8 text-center">
                     <Inbox className="mx-auto size-6 text-muted-foreground" />
                     <p className="mt-2 text-sm font-medium">Nothing rehearsed yet</p>
                     <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-                      Send from this workspace — with its sandbox API key or from the composer — and the message
-                      appears here in full, without leaving rootmail.
+                      Send with the sandbox API key or the composer, and the message appears here in full.
                     </p>
                   </div>
                 ) : (

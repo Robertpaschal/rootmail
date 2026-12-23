@@ -43,19 +43,19 @@ type Tone = "progress" | "success" | "inferred" | "error" | "warn" | "muted";
 const STATUS_META: Record<string, { label: string; tone: Tone; blurb: string }> = {
   queued: { label: "Queued", tone: "progress", blurb: "Your email is in line to send." },
   sending: { label: "Sending", tone: "progress", blurb: "Handing your email to the mail servers…" },
-  sent: { label: "Sent", tone: "progress", blurb: "Accepted by the mail provider — we'll show delivery here once it confirms." },
+  sent: { label: "Sent", tone: "progress", blurb: "Accepted by the mail provider. Delivery shows here once it confirms." },
   delivered: { label: "Delivered", tone: "success", blurb: "The recipient's mail server accepted it. Inbox or spam placement is not reported to us." },
   opened: {
     label: "Opened",
     tone: "inferred",
     blurb:
-      "A tracking pixel in this email loaded — which usually means someone opened it. Mail clients pre-load images, so we cannot be certain, and we do not count it as confirmed.",
+      "A tracking pixel loaded, which usually means someone opened it. Mail clients pre-load images, so this isn't confirmed.",
   },
   clicked: {
     label: "Clicked",
     tone: "inferred",
     blurb:
-      "A link in this email was requested. Some security scanners follow links before a person sees them, so this is strong evidence rather than proof.",
+      "A link was requested. Security scanners sometimes follow links first, so this is strong evidence, not proof.",
   },
   bounced: { label: "Bounced", tone: "error", blurb: "The address couldn't receive it." },
   complained: { label: "Marked as spam", tone: "warn", blurb: "The recipient reported this as spam." },
@@ -354,7 +354,7 @@ export function LiveStatus({
           <div className="flex items-start gap-2.5 rounded-lg border border-dashed bg-muted/40 px-3.5 py-2.5 text-sm">
             <FlaskConical className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <p className="text-muted-foreground">
-              <span className="font-medium text-foreground">Sandbox send.</span> This was rendered and recorded but never handed to a provider — it reached no one. Use it to try the delivery lifecycle.
+              <span className="font-medium text-foreground">Sandbox send.</span> Rendered and recorded, never handed to a provider.
             </p>
           </div>
         ) : null}
@@ -378,7 +378,7 @@ export function LiveStatus({
               // only the history, put back on screen.
               <p className="mt-1 text-xs text-muted-foreground">
                 Re-sent {message.retry_count === 1 ? "once" : `${message.retry_count} times`} after
-                a failure — see the full history below.
+                a failure. Full history below.
               </p>
             ) : null}
           </div>
@@ -403,7 +403,7 @@ export function LiveStatus({
 
         {message.status === "sent" ? (
           <p className="text-xs text-muted-foreground">
-            Delivery, opens, and bounces appear here automatically as your mail provider reports them back.
+            Delivery, opens and bounces appear here as the provider reports them.
           </p>
         ) : null}
 
@@ -542,7 +542,7 @@ function SimulatePanel({ id, status, onUpdate }: { id: string; status: string; o
   return (
     <div className="rounded-lg border border-dashed bg-muted/30 p-3.5">
       <p className="text-sm font-medium">Try the delivery lifecycle</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">Simulate what a real provider would report. Bounces and complaints also add the recipient to your suppression list — just like production.</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">Simulate provider events. Bounces and complaints add the recipient to your suppression list.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {SIMULATE.map((s) => (
           <button

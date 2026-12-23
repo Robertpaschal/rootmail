@@ -76,7 +76,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
                 {m.content_hash}
               </span>
             ) : (
-              <span className="text-muted-foreground">— (no proof bundle)</span>
+              <span className="text-muted-foreground">No proof bundle</span>
             )}
           </Row>
         </CardContent>

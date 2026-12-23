@@ -13,7 +13,7 @@ export function CustomPlansCard({ plans }: { plans: CustomPlanListItem[] }) {
     return (
       <p className="text-sm text-muted-foreground">
         No custom plans yet. Create one from an organization&apos;s page (Organizations → pick an
-        org → Custom plan), or convert a won sales lead — it appears here once created.
+        org → Custom plan), or convert a won sales lead.
       </p>
     );
   }

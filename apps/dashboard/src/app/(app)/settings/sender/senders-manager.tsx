@@ -45,7 +45,7 @@ export function SendersManager({ senders: initialSenders }: { senders: SenderIde
       const res = await checkSenderAction(id);
       if (res.error) setRowError(res.error);
       else if (res.status !== "verified") {
-        setRowError("Not confirmed yet — click the link in the email we sent to that address, then check again.");
+        setRowError("Not confirmed yet. Click the link in the email we sent, then check again.");
       }
     });
 
@@ -81,7 +81,7 @@ export function SendersManager({ senders: initialSenders }: { senders: SenderIde
                 </p>
                 {s.status === "pending" ? (
                   <p className="text-xs text-muted-foreground">
-                    Confirmation email sent to this address — click the link inside, then check.
+                    Confirmation sent. Click the link inside, then check.
                   </p>
                 ) : s.is_default ? (
                   <p className="text-xs text-muted-foreground">Campaigns and composes send from this address unless you pick another.</p>
@@ -117,7 +117,7 @@ export function SendersManager({ senders: initialSenders }: { senders: SenderIde
       ) : null}
       {verified.length > 0 && !hasDefault ? (
         <p className="text-xs text-muted-foreground">
-          No default set — sends without a named From still go from rootmail&apos;s address. Pick one above to send as your own.
+          No default set. Sends without a From go from rootmail&apos;s address.
         </p>
       ) : null}
       {rowError ? <p className="text-sm text-destructive">{rowError}</p> : null}
@@ -175,7 +175,7 @@ export function SendersManager({ senders: initialSenders }: { senders: SenderIde
       {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
       {state.ok ? (
         <p className="text-sm text-witnessed">
-          Added — a confirmation email is on its way to that inbox.
+          Added. A confirmation email is on its way.
         </p>
       ) : null}
     </div>

@@ -62,7 +62,7 @@ export function ComposeEditor({
     extensions: [
       StarterKit.configure({ link: { openOnClick: false, HTMLAttributes: { rel: "noopener" } } }),
       Placeholder.configure({
-        placeholder: placeholder ?? "Write your email…   ( press / for a menu — or to ask AI )",
+        placeholder: placeholder ?? "Write your email…   ( press / for a menu or to ask AI )",
       }),
     ],
     content: initialHtml,

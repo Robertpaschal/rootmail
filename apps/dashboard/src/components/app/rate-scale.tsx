@@ -80,9 +80,9 @@ function consequence(kind: Kind, v: number): string {
   if (v >= pct(t.pause[kind]))
     return `At this ${noun} rootmail pauses your sending and tells you the number that stopped it. Your provider can suspend the whole account near here too, which stops every other sender on it.`;
   if (v >= pct(t.throttle[kind]))
-    return `At this ${noun} rootmail throttles you to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour. Nothing is dropped — it is metered until the rate comes back down.`;
+    return `At this ${noun} rootmail throttles you to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour. Mail is queued, not dropped, until the rate comes back down.`;
   if (v >= pct(t.warn[kind]))
-    return `At this ${noun} rootmail tells you and does nothing else. This is the cheap moment to fix it.`;
+    return `At this ${noun} rootmail tells you and changes nothing else.`;
   return `At this ${noun} nothing is restricted. The first thing that changes is a message from us at ${kind === "bounce" ? `${pct(t.warn.bounce)}%` : `${pct(t.warn.complaint).toFixed(2)}%`}.`;
 }
 

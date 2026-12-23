@@ -133,7 +133,7 @@ export function SendForm({
         setPhase(1);
         window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
       } catch {
-        setReviewError("Could not load the preview. Your draft is still here — please try again.");
+        setReviewError("Could not load the preview. Your draft is safe; try again.");
       }
     });
   };
@@ -228,7 +228,7 @@ export function SendForm({
       : "your workspace address";
 
   const stages: Stage[] = [
-    { id: "write", label: "Write", hint: "Who it's for and what it says. Nothing is sent yet." },
+    { id: "write", label: "Write", hint: "Who it's for and what it says." },
     {
       id: "review",
       label: "Review & send",
@@ -343,7 +343,7 @@ export function SendForm({
                     </Select>
                   </>
                 ) : (
-                  <span className="text-xs text-muted-foreground">No templates yet —</span>
+                  <span className="text-xs text-muted-foreground">No templates yet</span>
                 )}
                 <Link
                   href="/templates/new"
@@ -355,7 +355,7 @@ export function SendForm({
                 <button
                   type="button"
                   onClick={() => router.refresh()}
-                  title="Refresh templates (after designing one in the studio)"
+                  title="Refresh templates"
                   className="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <RefreshCw className="size-3.5" />
@@ -367,12 +367,12 @@ export function SendForm({
                 {template ? (
                   <div className="space-y-3">
                     <p className="text-sm text-muted-foreground">
-                      Using the <span className="font-medium text-foreground">{template.name}</span> template — the preview shows its content.
+                      Using the <span className="font-medium text-foreground">{template.name}</span> template.
                     </p>
                     {hasPlaceholders ? (
                       <p className="text-xs text-muted-foreground">
                         Its <span className="font-mono">{"{{placeholders}}"}</span> fill in from this person&apos;s contact record.
-                        Anything we can&apos;t know, you&apos;ll be asked for once — on the next step, next to the preview.
+                        Anything missing is asked for on the next step.
                       </p>
                     ) : null}
                   </div>
@@ -418,7 +418,7 @@ export function SendForm({
               </Button>
             </div>
 
-            {attachError ? <p className="border-t px-5 py-2 text-xs text-acted">{attachError} <span className="text-muted-foreground">Files up to 15MB — for a big video, share a link instead.</span></p> : null}
+            {attachError ? <p className="border-t px-5 py-2 text-xs text-acted">{attachError} <span className="text-muted-foreground">Files up to 15MB. Share a link for anything bigger.</span></p> : null}
           </div>
         </CardContent>
       </Card>
@@ -435,8 +435,7 @@ export function SendForm({
                   <div>
                     <p className="text-sm font-semibold">Fill in the blanks</p>
                     <p className="text-xs text-muted-foreground">
-                      Everything else came from {previewPerson.real ? "their contact record" : "your account"}. These are the
-                      only pieces we can&apos;t know.
+                      Everything else came from {previewPerson.real ? "their contact record" : "your account"}.
                     </p>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">

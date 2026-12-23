@@ -50,7 +50,7 @@ export default async function OurWorkspacePage() {
     <div className="space-y-6">
       <PageHeader
         title="Our workspace"
-        description="rootmail is a customer of rootmail. Our customer email lives in a real workspace, sends through the real pipeline, and is managed in the real dashboard — not in here."
+        description="Our own customer email runs in a regular rootmail workspace, managed in the dashboard."
         actions={<OpenDoor compact />}
       />
 
@@ -111,7 +111,7 @@ export default async function OurWorkspacePage() {
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-acted" />
               <p className="text-sm text-acted">
                 <span className="font-medium">Our marketing footers have no postal address.</span>{" "}
-                CAN-SPAM requires one on commercial email — the same rule we enforce for every
+                CAN-SPAM requires one on commercial email, the same rule we enforce for every
                 customer. Add rootmail&apos;s real address in the dashboard under Settings →
                 Business.
               </p>
@@ -124,8 +124,7 @@ export default async function OurWorkspacePage() {
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
               <p className="text-sm text-destructive">
                 <span className="font-medium">Our own bounce and complaint rate is {badRate.toFixed(1)}%.</span>{" "}
-                Above 2% is where mailbox providers start throttling — the same warning we show
-                customers. Open Deliverability below.
+                Above 2%, mailbox providers start throttling. Open Deliverability below.
               </p>
             </div>
           ) : null}
@@ -134,8 +133,7 @@ export default async function OurWorkspacePage() {
             <div>
               <h2 className="text-sm font-semibold">Do it in the product</h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Opens the dashboard signed in as rootmail. There is no composer in this console on
-                purpose — two email products would mean one of them goes unloved.
+                Opens the dashboard signed in as rootmail.
               </p>
             </div>
             <OpenDoor />

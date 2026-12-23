@@ -157,9 +157,6 @@ export function SubTenancy() {
           <span className="font-mono text-[12.5px] text-ink-muted" data-fact>
             sub_tenants
           </span>
-          <span className="font-mono text-[12.5px] text-ink-muted" data-fact>
-            demonstration
-          </span>
         </div>
 
         {/* ── THE TRUNK ───────────────────────────────────────────────────
@@ -326,17 +323,12 @@ export function SubTenancy() {
           own. A three-line disclosure inside the head made the head the
           tallest thing in the artifact at 375px, and it belongs under the
           record it sources rather than on top of it. */}
-      <p className="mt-3 font-mono text-[12.5px] text-ink-muted" data-fact>
-        these two clients are invented · the record shapes, thresholds and throttle rate are the
-        real ones
-      </p>
-
       {/* The claim, stated once, in the words the code can back. */}
       <p className="mt-4 max-w-2xl text-sm text-ink-muted">
-        Every branch is scored on its own trailing 7 days. Cross a line — Cliffside is over the
-        complaint threshold — and a 15-minute sweep throttles{" "}
-        <span className="text-foreground">that branch</span>, sixty sends an hour, re-queued rather
-        than dropped, while the rest of your platform keeps sending at full rate.
+        Every branch is scored on its own trailing 7 days. Cross a line, as Cliffside has on
+        complaints, and a 15-minute sweep throttles{" "}
+        <span className="text-foreground">that branch</span> to sixty sends an hour, re-queued
+        rather than dropped. The rest of your platform keeps sending at full rate.
       </p>
     </div>
   );

@@ -47,7 +47,7 @@ export default async function TransactionalBillingPage({
     <>
       <PageHeader
         title="Transactional plan"
-        description="Product email — receipts, resets, alerts — priced by send volume alone. Buy blocks of 25,000 sends; scaling is never punished."
+        description="Receipts, resets and alerts, priced by send volume. Buy blocks of 25,000 sends."
         backHref="/billing"
         backLabel="Plan & usage"
       />
@@ -55,12 +55,12 @@ export default async function TransactionalBillingPage({
       {params.checkout === "success" ? (
         <div className="mb-6 flex items-center gap-2 rounded-lg border border-witnessed/40 bg-witnessed/10 p-3 text-sm">
           <CheckCircle2 className="size-4 shrink-0 text-witnessed" />
-          Payment complete — your transactional plan updates the moment Stripe confirms it.
+          Payment complete. Your transactional plan updates as soon as Stripe confirms it.
         </div>
       ) : params.checkout === "cancel" ? (
         <div className="mb-6 flex items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
           <XCircle className="size-4 shrink-0" />
-          Checkout canceled — nothing changed.
+          Checkout canceled.
         </div>
       ) : null}
 

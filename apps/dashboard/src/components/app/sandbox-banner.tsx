@@ -32,12 +32,10 @@ export function SandboxBanner({
           Sandbox{workspaceName ? ` · ${workspaceName}` : ""}
         </span>
         <span className="min-w-0 flex-1 text-acted">
-          A rehearsal room for developers: sends here are simulated and never reach a real person, and none of
-          your live data is shown.{" "}
+          Sends here are simulated and reach no one. Live data isn&apos;t shown.{" "}
           <Link href="/testing" className="font-medium underline underline-offset-2">
-            Prove real delivery
-          </Link>{" "}
-          without leaving.
+            Test real delivery
+          </Link>
         </span>
         <SandboxToggle sandboxId={null} liveId={liveId} liveName={liveName} inSandbox variant="banner" />
       </div>

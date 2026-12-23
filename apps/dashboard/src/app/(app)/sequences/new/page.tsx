@@ -22,7 +22,7 @@ export default async function NewSequencePage() {
     return (
       <>
         <PageHeader title="New sequence" backHref="/sequences" backLabel="Sequences" />
-        <FeatureLocked info={locked} blurb="Sequences drip a series of timed, event-driven emails to your contacts automatically — welcome, onboard, and follow up without lifting a finger." />
+        <FeatureLocked info={locked} blurb="Timed, event-driven emails that welcome, onboard and follow up on their own." />
       </>
     );
   }

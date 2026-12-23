@@ -33,7 +33,7 @@ export default async function SequencesPage() {
     return (
       <>
         <PageHeader title="Sequences" />
-        <FeatureLocked info={locked} blurb="Sequences drip a series of timed, event-driven emails to your contacts automatically." />
+        <FeatureLocked info={locked} blurb="Timed, event-driven emails that send on their own." />
       </>
     );
   }
@@ -42,7 +42,7 @@ export default async function SequencesPage() {
     <>
       <PageHeader
         title="Sequences"
-        description="A series of emails sent automatically over days — welcome new signups, onboard, follow up. Stops the moment someone replies."
+        description="Emails sent over days to welcome, onboard and follow up. Stops the moment someone replies."
         actions={
           <Link href="/sequences/new" className={cn(buttonVariants({ size: "sm" }))}>
             <Plus className="size-4" /> New sequence
@@ -55,8 +55,8 @@ export default async function SequencesPage() {
       ) : rows && rows.length === 0 ? (
         <EmptyState
           icon={<Workflow className="size-6" />}
-          title="A sequence sends itself over days"
-          description="Set the steps once; it greets every new subscriber on schedule and stops the moment they write back. Nobody gets step three after they have already replied."
+          title="Emails that send themselves over days"
+          description="Set the steps once. Each new subscriber gets them on schedule until they reply."
         />
       ) : (
         <Card>

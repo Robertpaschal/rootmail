@@ -9,7 +9,7 @@ import { actAsClient, exitClientScope } from "./client-scope-actions";
 
 // One dot tells the domain's story at a glance; the label spells it out on hover.
 const statusDot: Record<SubTenantStatus, { className: string; label: string }> = {
-  verified: { className: "bg-witnessed", label: "Verified — sending live" },
+  verified: { className: "bg-witnessed", label: "Verified · sending live" },
   pending_verification: { className: "bg-acted", label: "Waiting on DNS records" },
   verifying: { className: "bg-acted", label: "Verifying DNS…" },
   failed: { className: "bg-stopped", label: "DNS check failed" },

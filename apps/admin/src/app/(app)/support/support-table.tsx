@@ -135,7 +135,7 @@ export function SupportTable({ tickets }: { tickets: SupportTicketListItem[] }) 
                     title={tickets.length === 0 ? "No support tickets" : "No matching tickets"}
                     description={
                       tickets.length === 0
-                        ? "When a customer reaches out from their dashboard, the conversation lands here — your reply is emailed back to them."
+                        ? "Tickets customers file from the dashboard land here."
                         : "Try a different search or status filter."
                     }
                   />

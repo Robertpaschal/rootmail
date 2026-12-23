@@ -293,8 +293,8 @@ export default async function OverviewPage() {
                 // scorer damps below 20 judged sends and refuses to score with
                 // none (packages/core/src/deliverability.ts).
                 <span className="max-w-sm text-sm text-muted-foreground">
-                  Not enough sending to score yet — we need about <Fact>20</Fact> judged messages in
-                  the window before a score means anything.
+                  Not enough sending to score yet. Scores start at about <Fact>20</Fact> judged
+                  messages.
                 </span>
               )}
             </Link>
@@ -332,7 +332,7 @@ export default async function OverviewPage() {
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Send a few emails and your journey — sent, delivered, opened, clicked — shows up here.
+                Sent, delivered, opened and clicked show up here once you send.
               </p>
             )}
           </div>
@@ -489,8 +489,7 @@ export default async function OverviewPage() {
                 ))}
               </div>
               <p className="mt-5 max-w-sm text-sm text-muted-foreground">
-                The first message you send appears here within seconds, with the line showing how far
-                it got.
+                Your messages show up here, with how far each one got.
               </p>
               <Link href="/messages/new" className={cn(buttonVariants({ size: "sm" }), "mt-4")}>
                 <Send className="size-4" /> Send your first email
@@ -563,8 +562,8 @@ export default async function OverviewPage() {
                 {billing.summary.lines.length + billing.summary.add_ons.length > 0
                   ? `${billing.summary.lines.length + billing.summary.add_ons.length} item${
                       billing.summary.lines.length + billing.summary.add_ons.length === 1 ? "" : "s"
-                    } — full breakdown in Plan & usage.`
-                  : "You're on the free allowances — nothing billed."}
+                    }. Full breakdown in Plan & usage.`
+                  : "You're on the free allowances."}
               </p>
             ) : null}
 

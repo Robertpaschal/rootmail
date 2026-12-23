@@ -25,9 +25,8 @@ export default async function PricingPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Pricing</h1>
         <p className="text-sm text-muted-foreground">
-          Your pricing control center — the per-wing model (send blocks, contact-size tiers),
-          every add-on, sale, and custom sub, editable inline. Changes apply immediately; the
-          billed Stripe price syncs automatically. Superadmin only.
+          Wings, add-ons, sales and custom plans, editable inline. Changes apply immediately and
+          the billed Stripe price syncs on save. Superadmin only.
         </p>
       </div>
 
@@ -63,12 +62,12 @@ export default async function PricingPage() {
       {/* THE pricing model — per-wing tiers (tx blocks / mk contact-size). */}
       <Card>
         <CardHeader>
-          <CardTitle>Wing pricing — the live model</CardTitle>
+          <CardTitle>Wing pricing</CardTitle>
         </CardHeader>
         <CardContent>
           {tiers.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No pricing tiers in the database — run the pricing seed, then{" "}
+              No pricing tiers in the database. Run the pricing seed, then{" "}
               <code className="rounded bg-muted px-1 py-0.5">sync-wing-prices</code>.
             </p>
           ) : (

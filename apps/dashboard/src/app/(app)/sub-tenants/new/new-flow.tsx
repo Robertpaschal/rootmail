@@ -41,7 +41,7 @@ import type { SubTenant } from "@/lib/types";
 
 const STAGES: Stage[] = [
   { id: "add", label: "Add the domain", hint: "Who the client is, and the domain their mail will come from." },
-  { id: "dns", label: "Publish DNS", hint: "Add these records at the domain's DNS host — copy each one across." },
+  { id: "dns", label: "Publish DNS", hint: "Add these records at the domain's DNS host." },
   { id: "verify", label: "Verify & send", hint: "We check the records resolve, then the domain goes live." },
 ];
 
@@ -114,9 +114,8 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
               </span>
               <h2 className="mt-3 text-lg font-semibold">Whose domain are we setting up?</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Their mail will send from this domain, signed with its own DKIM key — and this client&apos;s
-                bounces and complaints are scored separately, so a bad week shows up against the client
-                that caused it.
+                Their mail sends from this domain with its own DKIM key, and their bounces and
+                complaints are scored separately.
               </p>
 
               <div className="mt-5 space-y-4">
@@ -129,7 +128,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                     placeholder="Sunset Villas"
                     autoFocus
                   />
-                  <p className="text-xs text-muted-foreground">Just for you — how they&apos;ll appear in your list.</p>
+                  <p className="text-xs text-muted-foreground">Only you see this.</p>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="domain">Sending domain</Label>
@@ -144,8 +143,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                     }}
                   />
                   <p className="text-xs text-muted-foreground">
-                    A subdomain is the usual choice — it keeps this sending separate from the client&apos;s
-                    everyday email.
+                    A subdomain keeps this separate from the client&apos;s everyday email.
                   </p>
                 </div>
                 <details className="group">
@@ -194,8 +192,8 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                 Publish these at {tenant.sending_domain}&apos;s DNS host
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Whoever manages the domain — you or the client — adds each record exactly as shown. It&apos;s
-                the same place you&apos;d add records for Google Workspace or a website.
+                Whoever manages the domain adds each record exactly as shown, in the same place as records
+                for Google Workspace or a website.
               </p>
 
               <div className="mt-5 space-y-3">
@@ -224,8 +222,8 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
               </div>
 
               <p className="mt-4 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-                DNS changes usually appear within minutes, but some hosts take a few hours. You can leave and
-                come back — the domain is saved, and it&apos;s waiting for you under Client domains.
+                DNS changes usually appear within minutes, sometimes a few hours. The domain is saved under
+                Client domains if you leave.
               </p>
 
               <div className="mt-6 flex items-center justify-between">
@@ -260,8 +258,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                     </span>
                     <h2 className="mt-3 text-lg font-semibold">{tenant.sending_domain} is live</h2>
                     <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                      The records check out. Mail for {tenant.name} now sends under their own domain, and its
-                      reputation is scored on its own.
+                      Mail for {tenant.name} now sends under their own domain, with its own reputation.
                     </p>
                     <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                       <Button onClick={() => router.push(`/sub-tenants/${tenant.id}`)}>
@@ -304,8 +301,8 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                         >
                           <span className="mx-auto mt-4 flex max-w-sm items-start gap-2 rounded-lg bg-acted/10 px-3 py-2 text-left text-xs text-acted">
                             <Clock className="mt-0.5 size-3.5 shrink-0" />
-                            Not showing up yet. DNS can take a while to spread — give it a few minutes and
-                            check again, or double-check the records on the previous step.
+                            Not showing up yet. Give DNS a few minutes and check again, or double-check the
+                            records on the previous step.
                           </span>
                         </motion.p>
                       ) : null}
@@ -328,8 +325,8 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                       In no rush?{" "}
                       <Link href="/sub-tenants" className="text-brass-text hover:underline">
                         Finish later
-                      </Link>{" "}
-                      — {tenant.name} is saved and will be waiting.
+                      </Link>
+                      . {tenant.name} is saved.
                     </p>
                   </motion.div>
                 )}

@@ -66,14 +66,14 @@ export function ResumeClient({ id, name, domain }: { id: string; name: string; d
             <li>
               <span className="font-medium text-foreground">{domain} can send again immediately.</span>{" "}
               Anything your app queued for them while they were paused was rejected at the time
-              and is not waiting — they will need to be sent again.
+              and is not waiting. It needs to be sent again.
             </li>
             <li>
               <span className="font-medium text-foreground">
                 We start their {REPUTATION_WINDOW_DAYS}-day window over.
               </span>{" "}
-              The bounces and complaints that caused this pause will not count against them
-              twice — they are judged on what they send from now on.
+              The bounces and complaints that caused this pause won&apos;t count twice. They are
+              judged on what they send from now on.
             </li>
             <li>
               <span className="font-medium text-foreground">Nothing has been fixed by this.</span>{" "}

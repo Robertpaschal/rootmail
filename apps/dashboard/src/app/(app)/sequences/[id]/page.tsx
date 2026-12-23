@@ -75,8 +75,7 @@ export default async function SequenceDetailPage({ params }: { params: Promise<{
             ) : null
           ) : activeCount === 0 && doneCount === 0 ? (
             <>
-              Nobody has been through this yet — {emails} {emails === 1 ? "email" : "emails"} waiting
-              for the first enrolment.
+              Nobody enrolled yet · {emails} {emails === 1 ? "email" : "emails"} ready.
             </>
           ) : (
             <>

@@ -68,8 +68,8 @@ export function WorkspaceList({
                 </span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
                   {w.environment === "live"
-                    ? "Real sends, real contacts, real billing."
-                    : "A safe copy for trying things — sends here never reach anyone or cost anything."}
+                    ? "Sends reach real people and are billed."
+                    : "For trying things. Sends here reach no one and cost nothing."}
                 </span>
               </span>
               {!active ? (

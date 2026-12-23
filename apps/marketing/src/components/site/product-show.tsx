@@ -9,7 +9,6 @@ import {
   MousePointer2,
   Sparkles,
   Type,
-  Users,
 } from "lucide-react";
 import { Carousel, type Slide } from "./carousel";
 import { cn } from "@/lib/utils";
@@ -420,10 +419,6 @@ export function ProductTour() {
       <div className="mx-auto max-w-4xl">
         <Carousel slides={slides} label="A tour of rootmail" interval={7000} />
       </div>
-      <p className="mx-auto mt-5 max-w-4xl font-mono text-[12.5px] text-muted-foreground" data-fact>
-        <Users className="mr-1.5 inline size-3 align-[-1px]" />
-        illustrative sample data · drawn in the page, not screenshotted · no real contacts
-      </p>
     </div>
   );
 }

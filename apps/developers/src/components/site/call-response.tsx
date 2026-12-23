@@ -124,7 +124,7 @@ export function CallResponse() {
       });
       setRun((await res.json()) as DemoRun);
     } catch {
-      setRun({ ...CACHED_SEND, note: "cached example — this browser could not reach the demo" });
+      setRun({ ...CACHED_SEND, note: "couldn't reach the sandbox" });
     } finally {
       setPending(false);
     }
@@ -174,9 +174,8 @@ export function CallResponse() {
         <Response run={run} className="mt-3" />
 
         <p className="mt-4 max-w-md text-sm text-ink-muted">
-          <code className="font-mono text-foreground">queued</code> is the only status we can
-          honestly return in a request. Everything after it arrives on your webhook, and we draw
-          the difference.
+          A send returns <code className="font-mono text-foreground">queued</code>. Everything
+          after that arrives on your webhook.
         </p>
       </div>
     </div>
@@ -210,7 +209,7 @@ export function Response({
           {request ? `${request}  ` : ""}
           {run.status} {run.statusText} · {run.ms}ms
         </span>
-        <span>{run.live ? "live" : run.note}</span>
+        <span>{run.live ? "live" : (run.note ?? "")}</span>
       </PanelHead>
       {run.replayed ? (
         // The real response header, on its own ground because it is the single

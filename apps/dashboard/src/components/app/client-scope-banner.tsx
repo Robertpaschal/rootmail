@@ -57,7 +57,7 @@ export async function ClientScopeBanner() {
           <span className="font-mono text-xs text-muted-foreground">{active.sending_domain}</span>
           <span className="hidden text-muted-foreground sm:inline">
             {" "}
-            — email, audience &amp; insights are scoped to them.
+            · email, audience and insights scoped to them
           </span>
         </p>
         {active.status !== "verified" ? <SubTenantStatusBadge status={active.status} /> : null}

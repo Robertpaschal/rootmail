@@ -377,9 +377,9 @@ export function ContactCrm({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-muted-foreground">
             {atRisk
-              ? "In the at-risk lane — a win-back email or sequence is the usual next move."
+              ? "At risk. A win-back email or sequence is the usual next move."
               : stage === "champion"
-                ? "A champion — your best kind of customer."
+                ? "A champion."
                 : `${STAGE_META[stage].label} · click ahead to escalate, back to de-escalate`}
           </span>
           {atRisk ? (
@@ -564,7 +564,7 @@ export function ContactCrm({
             <>
               <StickyNote className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="flex-1 text-sm text-muted-foreground">
-                Nothing has happened yet — add a note about who they are.
+                Add a note about who they are.
               </span>
               <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
             </>
@@ -877,7 +877,7 @@ export function ContactCrm({
                     onClick={() => setEditDetails(true)}
                     className="mt-1 w-full rounded-lg border border-dashed px-3 py-2.5 text-left text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                   >
-                    Add a name, phone, or custom fields — they fill your templates as{" "}
+                    Add a name, phone or custom fields. They fill your templates as{" "}
                     <span className="font-mono">{"{{field_name}}"}</span>.
                   </button>
                 ) : null}
@@ -895,7 +895,7 @@ export function ContactCrm({
                 </label>
                 <div>
                   <p className="mb-1 text-xs font-medium text-muted-foreground">
-                    Custom fields <span className="font-normal">— fill templates as {"{{field_name}}"}</span>
+                    Custom fields <span className="font-normal">· use as {"{{field_name}}"}</span>
                   </p>
                   <div className="space-y-1.5">
                     {fields.map((f, i) => (
@@ -980,7 +980,7 @@ export function ContactCrm({
               </ul>
             ) : (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                Nothing yet — notes you add, plus their subscribes, emails, opens and clicks, all land here.
+                Nothing yet.
               </p>
             )}
           </div>
@@ -997,7 +997,7 @@ export function ContactCrm({
         <div className="border-b px-5 py-3">
           <h2 className="text-sm font-semibold">Engagement</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Every email we sent them, oldest first — how far they got with each.
+            Every email we sent them, oldest first, and how far they got with each.
           </p>
         </div>
         <div className="p-5">
@@ -1010,7 +1010,7 @@ export function ContactCrm({
                fragments where one sentence and a button belong. */
             <div className="py-6 text-center">
               <p className="text-sm text-muted-foreground">
-                Nothing to show yet — you haven&apos;t emailed{" "}
+                You haven&apos;t emailed{" "}
                 {contact.name ?? "them"} since they were added{" "}
                 {relativeTime(contact.created_at)}.
               </p>

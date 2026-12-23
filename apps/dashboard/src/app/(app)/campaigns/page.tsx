@@ -29,12 +29,12 @@ const BEATS = [
   {
     icon: Users,
     title: "Pick your audience",
-    body: "A list of contacts — everyone, or just the ones carrying a tag (“vip”, “trial”, …).",
+    body: "Everyone on a list, or just the contacts with a tag like “vip” or “trial”.",
   },
   {
     icon: Split,
     title: "Design the message",
-    body: "Pick a studio-designed template, tweak the subject — and A/B it: differently-tagged contacts can get different versions.",
+    body: "Pick a template, tweak the subject, and give tagged contacts their own version.",
   },
   {
     icon: BarChart3,
@@ -62,7 +62,7 @@ export default async function CampaignsPage() {
     return (
       <>
         <PageHeader title="Campaigns" />
-        <FeatureLocked info={locked} blurb="Campaigns send a designed email to a whole audience in one go — with tag segments and A/B variants." />
+        <FeatureLocked info={locked} blurb="Send a designed email to a whole audience, with tag segments and A/B variants." />
       </>
     );
   }
@@ -70,7 +70,7 @@ export default async function CampaignsPage() {
   if (failed) {
     return (
       <>
-        <PageHeader title="Campaigns" description="Send one email to a whole audience — a newsletter, a promotion, an announcement." />
+        <PageHeader title="Campaigns" description="Newsletters, promotions and announcements to a whole audience." />
         <ConnectionErrorCard message={failed} status={errStatus} />
       </>
     );
@@ -83,7 +83,7 @@ export default async function CampaignsPage() {
     <>
       <PageHeader
         title="Campaigns"
-        description="Send one email to a whole audience — a newsletter, a promotion, an announcement."
+        description="Newsletters, promotions and announcements to a whole audience."
         actions={
           !empty ? (
             <Link
@@ -100,8 +100,8 @@ export default async function CampaignsPage() {
         <Reveal className="space-y-6">
           <EmptyState
             icon={<Megaphone className="size-6" />}
-            title="Your first campaign starts here"
-            description="One flow takes you from audience to designed message to send. Start here; if you do not have an audience yet, the next step helps you create one."
+            title="One email to a whole audience"
+            description="Pick an audience, design the message, send."
             action={
               <Link
                 href="/campaigns/new"

@@ -172,8 +172,8 @@ export function AccountSwitcher({ view }: { view: AccountsView }) {
                 <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-acted" />
                 <span>
                   {view.expiredCount === 1
-                    ? "One other account was signed out — its session expired."
-                    : `${view.expiredCount} other accounts were signed out — their sessions expired.`}
+                    ? "One other account was signed out. Its session expired."
+                    : `${view.expiredCount} other accounts were signed out. Their sessions expired.`}
                 </span>
               </p>
               <button
@@ -200,12 +200,11 @@ export function AccountSwitcher({ view }: { view: AccountsView }) {
               /* Say why the door is missing. A support session that silently
                  lacks the controls every other session has reads as a bug. */
               <p className="px-2 py-2 text-xs text-muted-foreground">
-                This is a support session, so it stands alone — stop impersonating to get back to
-                your own accounts.
+                Support session. Stop impersonating to get back to your own accounts.
               </p>
             ) : (
               <p className="px-2 py-2 text-xs text-muted-foreground">
-                You&apos;re signed into {view.max} accounts — the most one browser can hold. Sign
+                You&apos;re signed into {view.max} accounts, the most one browser can hold. Sign
                 out of one to add another.
               </p>
             )}

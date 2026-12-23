@@ -177,7 +177,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
     <>
       <PageHeader
         title="Audience"
-        description="Everyone you email, in one place — add or import people, slice them by tag, and group them into the audiences your campaigns send to."
+        description="Everyone you email. Add or import people, tag them, and group them into audiences."
       />
 
       {/* Tabs: People | Audiences */}
@@ -249,7 +249,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
               <CardContent className="divide-y pt-0">
                 {personMissing ? (
                   <p className="py-2 text-sm text-muted-foreground">
-                    No contact record for this email yet — it can still be suppressed. Add them with “Add people”.
+                    No contact record for this email yet. It can still be suppressed.
                   </p>
                 ) : person ? (
                   <>
@@ -287,8 +287,8 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                   title={sp.add === "import" ? "Import your people" : "Add someone"}
                   description={
                     sp.add === "import"
-                      ? "Bring a CSV from your old provider — tags and details come along, and you can drop everyone straight into an audience."
-                      : "One person, by hand. Perfect for testing the whole flow end to end before you import."
+                      ? "Bring a CSV from your old provider, with tags and details, straight into an audience."
+                      : "One person, by hand."
                   }
                   backHref={hubUrl({})}
                   backLabel="Back to your audience"
@@ -305,26 +305,25 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                 <span className="mx-auto grid size-12 place-items-center rounded-xl bg-brass-tint text-brass-text">
                   <Users className="size-6" />
                 </span>
-                <h2 className="mt-3 text-lg font-semibold">Your customers will live here</h2>
+                <h2 className="mt-3 text-lg font-semibold">Your people, in one place</h2>
                 <p className="mx-auto mt-1 max-w-lg text-sm text-muted-foreground">
-                  Every person you email becomes a profile you can manage — stages, tags, notes, and their whole
-                  history. Three ways to get the first ones in:
+                  Every person you email gets a profile with stages, tags, notes and their whole history.
                 </p>
                 <div className="mx-auto mt-5 grid max-w-2xl gap-3 sm:grid-cols-3">
                   <Link href="/contacts?tab=audiences" className="rounded-lg border p-4 text-left transition-colors hover:border-primary/50">
                     <TrendingUp className="size-5 text-brass-text" />
                     <p className="mt-2 text-sm font-semibold">Grow</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Turn on signup for an audience — share the page or embed the form; people add themselves.</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Turn on signup for an audience and share the page or embed the form.</p>
                   </Link>
                   <Link href={hubUrl({ add: "import" })} className="rounded-lg border p-4 text-left transition-colors hover:border-primary/50">
                     <Upload className="size-5 text-brass-text" />
                     <p className="mt-2 text-sm font-semibold">Import</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Bring a CSV from your old provider — tags and details come along.</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Bring a CSV from your old provider, tags and details included.</p>
                   </Link>
                   <Link href={hubUrl({ add: "one" })} className="rounded-lg border p-4 text-left transition-colors hover:border-primary/50">
                     <UserPlus className="size-5 text-brass-text" />
                     <p className="mt-2 text-sm font-semibold">Add by hand</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Type one person in — perfect for testing the whole flow end to end.</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Type one person in.</p>
                   </Link>
                 </div>
               </div>
@@ -553,7 +552,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
             sp.create === "1" ? (
               <FocusedTask
                 title="Create your first audience"
-                description="Name it, and choose who starts in it — nobody yet, or everyone carrying a tag."
+                description="Name it, and choose who starts in it."
                 backHref={hubUrl({ tab: "audiences" })}
                 backLabel="Back to audiences"
               >
@@ -562,8 +561,8 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
             ) : (
               <EmptyState
                 icon={<ListChecks className="size-6" />}
-                title="A campaign needs somebody to send to"
-                description="An audience is a named group of your people — “Newsletter subscribers”, “Customers” — and it is what a campaign addresses. Start one empty, or from everyone already carrying a tag. Unsubscribes and bounces leave it on their own."
+                title="Group people into audiences"
+                description="An audience is a named group, like “Newsletter subscribers”, that a campaign sends to. Start one empty or from a tag."
                 action={
                   <Link
                     href={hubUrl({ tab: "audiences", create: "1" })}
@@ -612,7 +611,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                 </CardContent>
               </Card>
               <p className="text-xs text-muted-foreground">
-                A person can be in several audiences — marketing plans are sized by total memberships across them.
+                A person can be in several audiences. Marketing plans are sized by total memberships.
               </p>
             </>
           )}

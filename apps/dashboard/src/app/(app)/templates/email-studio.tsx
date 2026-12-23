@@ -779,7 +779,7 @@ function DesignPanel({ theme, setTheme }: { theme: EmailTheme; setTheme: (t: Ema
         <p className="text-[12.5px] leading-snug text-muted-foreground">
           {MOTION_LEVELS.find((m) => m.value === theme.motion)?.hint}{" "}
           {theme.motion !== "none" && (
-            <span>Apple Mail plays it. Gmail and Outlook show the email static — so it never carries meaning.</span>
+            <span>Apple Mail plays it. Gmail and Outlook show it static.</span>
           )}
         </p>
       </div>
@@ -1002,8 +1002,8 @@ function FooterFields({ attrs, patch }: { attrs: Record<string, unknown>; patch:
         <input type="checkbox" checked={attrs.showViewInBrowser !== false} onChange={(e) => patch({ showViewInBrowser: e.target.checked })} className="accent-primary" />
         Show &ldquo;view in browser&rdquo; link
       </label>
-      <p className="text-[12.5px] text-muted-foreground">Marketing emails always include a working unsubscribe + your postal address to stay compliant — we add it automatically.</p>
-      <p className="text-[12.5px] leading-snug text-muted-foreground">The browser copy renders this exact email as a web page, for readers whose inbox mangles it or blocks images. It stops working when the message passes your retention window.</p>
+      <p className="text-[12.5px] text-muted-foreground">Marketing emails always get an unsubscribe link and your postal address, added automatically.</p>
+      <p className="text-[12.5px] leading-snug text-muted-foreground">Opens this email as a web page. The link stops working once the message passes your retention window.</p>
     </div>
   );
 }
@@ -1025,7 +1025,7 @@ function EmbedFields({ attrs, patch }: { attrs: Record<string, unknown>; patch: 
       </Field>
       {attrs.thumbnail ? <img src={String(attrs.thumbnail)} alt="" className="w-full rounded-md border" /> : null}
       <Field label="Caption"><TextInput value={String(attrs.title ?? "")} onChange={(v) => patch({ title: v })} placeholder="Watch the video" /></Field>
-      <p className="text-[12.5px] text-muted-foreground">Inboxes can&apos;t play video, so this becomes a clickable poster that opens the link — the reliable way to share video in email.</p>
+      <p className="text-[12.5px] text-muted-foreground">Inboxes can&apos;t play video, so this becomes a clickable poster that opens the link.</p>
     </div>
   );
 }
@@ -1113,10 +1113,8 @@ function LiveFields({ attrs, patch }: { attrs: Record<string, unknown>; patch: (
         />
       </Field>
       <p className="text-[12.5px] leading-snug text-muted-foreground">
-        The image is redrawn every time it loads, so Gmail and webmail readers see the time left when they open the
-        email. Apple Mail loads images on delivery instead, so those readers see the time left when it arrived, and
-        Outlook blocks images until the reader allows them. It counts in days, hours and minutes — never seconds. So
-        keep the fallback line true on its own, and don&apos;t promise to-the-minute accuracy in your copy.
+        Redrawn each time it loads, in days, hours and minutes. Apple Mail shows the time left on delivery, and
+        Outlook blocks images until the reader allows them, so keep the fallback line true on its own.
       </p>
     </div>
   );

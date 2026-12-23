@@ -23,7 +23,7 @@ export function SignupForm({
       result.state === "confirm_sent"
         ? [MailCheck, "Check your email", `We've sent a confirmation link. Click it and you're on the list.`]
         : result.state === "subscribed"
-          ? [CheckCircle2, "You're subscribed", `Welcome — you'll hear from ${orgName} soon.`]
+          ? [CheckCircle2, "You're subscribed", `Welcome. You'll hear from ${orgName} soon.`]
           : [CheckCircle2, "You're on the list", `${orgName} will finish adding you shortly.`];
     return (
       <div className="text-center">

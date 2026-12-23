@@ -34,7 +34,7 @@ export async function SsoSection() {
       <Reveal>
         <FeatureLocked
           info={locked}
-          blurb="Your team signs in through Okta, Microsoft Entra ID, Google Workspace, or any SAML identity provider — with just-in-time provisioning, SCIM deprovisioning, and optional enforcement."
+          blurb="Sign in through Okta, Microsoft Entra ID, Google Workspace or any SAML provider, with just-in-time provisioning, SCIM deprovisioning and optional enforcement."
         />
       </Reveal>
     );

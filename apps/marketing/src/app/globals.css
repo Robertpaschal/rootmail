@@ -2274,3 +2274,152 @@
 .tint-current-4 { background-color: color-mix(in srgb, currentColor 5%, transparent); }
 .ring-current\/15 { --tw-ring-color: color-mix(in srgb, currentColor 15%, transparent); }
 .ring-current\/10 { --tw-ring-color: color-mix(in srgb, currentColor 10%, transparent); }
+
+/* ---- Scroll scenes on the homepage (see ScrollFx in @rootmail/design) ---- */
+/* The first screen lifts away as the reader leaves it. */
+[data-live] .hero-lift {
+  transform: translate3d(0, calc(var(--p) * -5rem), 0) scale(calc(1 - var(--p) * 0.05));
+  opacity: calc(1 - var(--p) * 1.3);
+}
+/* The postmark comes down on the record once it has settled. */
+[data-live] .sfx-stamp {
+  --m: clamp(0, calc((var(--p) - 0.82) * 8), 1);
+  opacity: var(--m);
+  scale: calc(1.9 - var(--m) * 0.9);
+}
+
+/* ─── COLOUR FROM SECTION TO SECTION ─────────────────────────────────────
+   The owner, 23 Dec: "the colours are way too monotone from section to
+   section ... especially in dark mode". So the page now changes colour on
+   purpose as you travel down it, the way Wispr Flow's sheets do. Each new
+   ground is a MODIFIER on an existing one, so every token the base ground
+   restates (cards, wells, rules, the state colours) still holds:
+
+     ground-ink + ground-moss   a deep green sheet (the proof band)
+     ground-ink + ground-dusk   a deep blue-violet night (the footer)
+     ground-linen + ground-blush a warm peach (the demos)
+     ground-linen + ground-sky   a cool pale blue (pricing)
+
+   Dark mode gets its own, richer values rather than the light ones dimmed:
+   a dark page reads as colour only when the sheet itself carries chroma. */
+@layer components {
+  .ground-moss {
+    --background: 156 42% 15%;
+    --card: 156 34% 20%;
+    --paper-raised: 156 34% 20%;
+    --plum-raised: 156 34% 20%;
+    --well: 158 46% 10%;
+    --muted: 156 26% 22%;
+    --secondary: 156 26% 22%;
+    --accent: 156 26% 24%;
+    --rule: 156 20% 28%;
+    --ink-muted: 140 16% 76%;
+  }
+  .dark .ground-moss {
+    --background: 158 44% 10%;
+    --card: 156 34% 15%;
+    --paper-raised: 156 34% 15%;
+    --well: 160 50% 6%;
+  }
+  .ground-dusk {
+    --background: 236 40% 14%;
+    --card: 236 30% 20%;
+    --paper-raised: 236 30% 20%;
+    --well: 238 44% 9%;
+    --muted: 236 24% 22%;
+    --secondary: 236 24% 22%;
+    --accent: 236 24% 24%;
+    --rule: 236 18% 28%;
+    --ink-muted: 230 18% 78%;
+    --primary-foreground: 236 40% 14%;
+  }
+  .dark .ground-dusk {
+    --background: 238 44% 9%;
+    --card: 236 30% 14%;
+    --paper-raised: 236 30% 14%;
+    --well: 240 50% 5%;
+  }
+  .ground-blush {
+    --background: 22 90% 94%;
+    --card: 30 100% 99%;
+    --paper-raised: 30 100% 99%;
+    --well: 20 70% 89%;
+    --rule: 20 46% 84%;
+  }
+  .dark .ground-blush {
+    --background: 14 36% 11%;
+    --card: 14 26% 15%;
+    --paper-raised: 14 26% 15%;
+    --well: 14 40% 7%;
+    --rule: 14 20% 22%;
+  }
+  .ground-sky {
+    --background: 210 70% 94%;
+    --card: 210 100% 99%;
+    --paper-raised: 210 100% 99%;
+    --well: 212 56% 89%;
+    --rule: 212 40% 84%;
+  }
+  .dark .ground-sky {
+    --background: 216 40% 11%;
+    --card: 216 30% 15%;
+    --paper-raised: 216 30% 15%;
+    --well: 218 44% 7%;
+    --rule: 216 22% 22%;
+  }
+
+}
+
+/* ─── THE TOP, 23 DEC ─────────────────────────────────────────────────────
+   The beta strip is gone (the tag now sits beside the logo) and the hero runs
+   full-bleed up under the bar. So the island is glass from the first frame,
+   with the hero's moving light showing through it, and it tightens its width
+   as soon as you scroll: wide enough to breathe at the top, a compact pill
+   once you're reading. Height stays 4rem in total (see navbar.tsx). */
+@layer components {
+  .nav-island {
+    background-color: hsl(var(--paper-raised) / 0.55);
+    backdrop-filter: blur(18px) saturate(1.7);
+    -webkit-backdrop-filter: blur(18px) saturate(1.7);
+    border-color: hsl(var(--rule) / 0.45);
+    transition: max-width 600ms var(--ease-narrative), background-color 300ms, box-shadow 300ms, border-color 300ms;
+  }
+  @media (min-width: 768px) {
+    .nav-island { max-width: 60rem; }
+    .nav-island[data-stuck="true"] { max-width: 48rem; }
+  }
+
+  /* The phone menu: a full-screen sheet of glass under the bar, links set
+     large and arriving one after another. */
+  .menu-sheet {
+    background: hsl(var(--background) / 0.82);
+    backdrop-filter: blur(28px) saturate(1.6);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6);
+    animation: sheet-in 380ms var(--ease-narrative) both;
+  }
+  .menu-sheet [data-i] {
+    animation: menu-item 520ms var(--ease-narrative) both;
+    animation-delay: calc(var(--i) * 45ms + 60ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu-sheet, .menu-sheet [data-i] { animation: none; }
+  }
+}
+@keyframes sheet-in { from { opacity: 0; clip-path: inset(0 0 100% 0 round 0 0 2rem 2rem); } to { opacity: 1; clip-path: inset(0 0 0 0 round 0); } }
+@keyframes menu-item { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* Who it's for: the card in the middle of the stage is full size and level;
+   the ones arriving and leaving are smaller, tipped and dimmer, and a card's
+   three emails drop in one after another as it reaches the centre. All from
+   the section's own `--p`, so it follows the thumb exactly. */
+[data-who] .who-card {
+  --d: calc(var(--p, 0) * (var(--n) - 1) - var(--i));
+  --ad: min(1, max(var(--d), calc(var(--d) * -1)));
+  transform: scale(calc(1 - var(--ad) * 0.09)) rotate(calc(var(--d) * -2.5deg));
+  opacity: calc(1 - var(--ad) * 0.4);
+}
+[data-who] .who-mail {
+  --s: clamp(0, calc(1.5 - var(--ad) * 2.2 - var(--j) * 0.22), 1);
+  opacity: var(--s);
+  transform: translate3d(0, calc((1 - var(--s)) * 18px), 0);
+}

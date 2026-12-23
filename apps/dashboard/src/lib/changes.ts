@@ -88,10 +88,10 @@ const REPUTATION_VERB: Record<string, { verb: string; tone: ChangeTone }> = {
 };
 
 const CONSEQUENCE: Record<string, string> = {
-  tenant_warned: `Nothing is restricted yet. This is the point where it is still cheap to fix — the numbers are judged over a rolling ${REPUTATION_WINDOW_DAYS} days, so a cleaned list shows up in the score within the week.`,
-  tenant_throttled: `Their mail is metered to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour. Nothing is dropped — it waits its turn — and every other client on the shared trunk keeps flowing at full rate.`,
-  tenant_paused: "We are rejecting their sends until someone resumes them. This is the state that protects the other clients on the shared pool from a provider-level suspension.",
-  tenant_resumed: "They are sending normally again. The next sweep re-reads their numbers from the resume forward, so the window that caused the stop is no longer being judged.",
+  tenant_warned: `Nothing is restricted yet. Rates are judged over a rolling ${REPUTATION_WINDOW_DAYS} days, so a cleaned list shows up in the score within the week.`,
+  tenant_throttled: `Their mail is metered to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour, queued rather than dropped. Every other client keeps sending at full rate.`,
+  tenant_paused: "Their sends are rejected until someone resumes them, which protects your other clients from a provider suspension.",
+  tenant_resumed: "They are sending normally again, judged only on mail sent since the resume.",
 };
 
 /** A reputation transition out of the append-only trail, as a change. */
@@ -161,7 +161,7 @@ function fromSubTenantState(st: SubTenant): Change[] {
       headline: `rootmail is rotating ${st.sending_domain}'s signing key`,
       detail:
         `A new selector (${st.dkim.pending_selector ?? "pending"}) is waiting to be published. ` +
-        "Nothing switches over until DNS agrees, and the current key keeps signing every message until it does — so this state is safe to sit in.",
+        "The current key keeps signing every message until the new record resolves.",
       tone: "acted",
       action: { href: `/sub-tenants/${st.id}`, label: "Publish the record" },
     });
@@ -217,7 +217,7 @@ function fromQuota(usage: {
       actor: "rootmail",
       headline: "rootmail is billing your sends as overage",
       detail:
-        "You are past the block included in your plan. Sending has not stopped and will not — the excess is metered and appears on this month's bill. Adding a block costs less per message than the overage rate.",
+        "You are past the block included in your plan. Sending continues, and the excess appears on this month's bill. Adding a block costs less per message than overage.",
       tone: "acted",
       metric: {
         value: `${usage.used.toLocaleString()} / ${usage.quota.toLocaleString()}`,
@@ -252,8 +252,8 @@ function fromQuota(usage: {
     actor: "rootmail",
     headline: `rootmail counts you at ${pct(share * 100)} of this month's transactional block`,
     detail: hitsOn
-      ? `At the rate you have sent so far this month, the block runs out around ${hitsOn}. Sending does not stop when it does — the excess is metered as overage.`
-      : "At the rate you have sent so far this month, the block lasts the rest of the period. Sending does not stop if it doesn't — the excess is metered as overage.",
+      ? `At the rate you have sent so far this month, the block runs out around ${hitsOn}. Sending continues after that as metered overage.`
+      : "At the rate you have sent so far this month, the block lasts the rest of the period.",
     tone: "acted",
     metric: {
       value: `${usage.used.toLocaleString()} / ${usage.quota.toLocaleString()}`,
@@ -287,8 +287,8 @@ function fromRecentStops(messages: Message[]): Change | null {
     headline: `${stopped.length} message${stopped.length === 1 ? "" : "s"} stopped in the last day`,
     detail:
       complaints > 0
-        ? `${complaints} of them were reported as spam by the recipient. Every one is on the suppression list now, so nothing will be sent to those addresses again.`
-        : "Every bounced address is on the suppression list now, so nothing will be sent to it again. Each message keeps the provider's own reason.",
+        ? `${complaints} of them were reported as spam. Every one is on the suppression list now.`
+        : "Every bounced address is on the suppression list now, with the provider's reason.",
     tone: "stopped",
     metric: {
       value: String(stopped.length),
@@ -312,11 +312,10 @@ function gaps(d: Deliverability | null): Change[] {
       id: "gap-suppression-rate",
       at: null,
       actor: "rootmail",
-      headline: "rootmail cannot yet tell you how fast your suppression list is growing",
+      headline: `${d.suppressions.total.toLocaleString()} addresses on your suppression list`,
       detail:
-        "A suppression list that jumps is what a dirty import looks like from the outside, and it is the earliest warning there is. We hold the total and every entry's reason, but not a daily series to compare it against — so there is no honest way to say \"unusually fast\" on this screen yet.",
+        "Bounces, complaints, unsubscribes and imports, each with its reason. A sudden jump usually means a dirty import.",
       tone: "unknown",
-      gap: `Needs a daily suppression count retained per workspace. Today: ${d.suppressions.total.toLocaleString()} entries, total, no series.`,
       metric: {
         value: d.suppressions.total.toLocaleString(),
         label: "suppressed addresses",
@@ -417,6 +416,6 @@ export const loadChanges = cache(async (limit = 12): Promise<ChangesResult> => {
  */
 export function quietSentence(sending: boolean): string {
   return sending
-    ? `Nothing crossed a line. We re-check every client's DNS hourly and score bounce and complaint rates over a rolling ${REPUTATION_WINDOW_DAYS} days, and neither has moved anything today.`
-    : `Nothing to report yet. Enforcement needs ${REPUTATION_MIN_VERDICTS} judged sends before it will act on a client at all — below that, a single bounce would read as a catastrophe.`;
+    ? `Nothing crossed a line today. DNS is re-checked hourly, and bounce and complaint rates over a rolling ${REPUTATION_WINDOW_DAYS} days.`
+    : `Nothing to report yet. Enforcement starts after ${REPUTATION_MIN_VERDICTS} judged sends per client.`;
 }

@@ -237,8 +237,8 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
       subject,
       html:
         `<p>${escapeHtml(text).replace(/\n/g, "<br>")}</p>` +
-        `<hr><p style="color:#888;font-size:12px">You're receiving this because you contacted rootmail support. Just reply to this email to continue the conversation.</p>`,
-      text: `${text}\n\n— rootmail support`,
+        `<hr><p style="color:#888;font-size:12px">You're receiving this because you contacted rootmail support. Reply to this email to continue the conversation.</p>`,
+      text: `${text}\n\nrootmail support`,
       // transactional: a reply in a conversation the customer started.
       cls: "transactional",
       // No explicit Reply-To: "just reply" lands on the capture address, in the

@@ -31,7 +31,7 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
   const leadResp = await adminApi.listLeads().catch(() => null);
   const openLeads = (leadResp?.data ?? [])
     .filter((l) => l.status !== "won" && l.status !== "lost")
-    .map((l) => ({ id: l.id, label: l.company ? `${l.company} — ${l.name}` : l.name }));
+    .map((l) => ({ id: l.id, label: l.company ? `${l.company} · ${l.name}` : l.name }));
 
   return (
     <div className="space-y-6">

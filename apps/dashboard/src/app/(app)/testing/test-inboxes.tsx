@@ -34,8 +34,8 @@ export function TestInboxes({ initial, email, beta, error: initialError }: {
         <div>
           <h2 className="text-lg font-semibold">Test inboxes</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Send your actual email to yourself or a teammate. Check its layout in your inbox,
-            reply to it, and follow the conversation back in Rootmail.
+            Send your real email to yourself or a teammate, reply to it, and follow the conversation
+            in Rootmail.
           </p>
         </div>
         <Button variant="outline" size="sm" disabled={pending} onClick={() => run(refreshTestInboxes)}>
@@ -56,7 +56,7 @@ export function TestInboxes({ initial, email, beta, error: initialError }: {
             </label>
             <Button disabled={pending || !address.trim()} type="submit">Request confirmation</Button>
           </form>
-          <p className="mt-2 text-xs text-muted-foreground">Use an inbox you own or a teammate who has agreed to test with you. Check spam if the AWS email hasn&apos;t arrived.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Use your own inbox or a teammate&apos;s. Check spam if the AWS email hasn&apos;t arrived.</p>
         </>
       ) : access ? (
         <p className="mt-4 text-sm text-muted-foreground">
@@ -76,7 +76,7 @@ export function TestInboxes({ initial, email, beta, error: initialError }: {
                 <p className="break-all text-sm font-medium">{inbox.email}</p>
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                   {inbox.status === "verified" ? <CheckCircle2 className="size-3.5 text-witnessed" /> : <Clock3 className="size-3.5" />}
-                  {inbox.status === "verified" ? "Confirmed by SES" : "Awaiting AWS confirmation — request it above, then check status"}
+                  {inbox.status === "verified" ? "Confirmed by SES" : "Awaiting AWS confirmation. Request it above, then check status."}
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -89,11 +89,11 @@ export function TestInboxes({ initial, email, beta, error: initialError }: {
             </li>
           ))}
         </ul>
-      ) : access?.required ? <p className="mt-4 text-sm text-muted-foreground">Start with your own inbox above. Your verified test addresses stay available as your sending access grows.</p> : null}
+      ) : access?.required ? <p className="mt-4 text-sm text-muted-foreground">Start with your own inbox above.</p> : null}
       {beta && access && !access.sandbox ? (
         <div className="mt-5 border-t pt-4">
           <h3 className="text-sm font-semibold">Rehearse a campaign</h3>
-          <p className="mt-1 text-sm text-muted-foreground">Prepare a separate beta audience with your inbox and delivery, bounce and complaint scenarios. Confirm your own inbox first. Keep real customer audiences separate from deliberate failure tests.</p>
+          <p className="mt-1 text-sm text-muted-foreground">A separate audience with your inbox plus delivery, bounce and complaint scenarios. Confirm your own inbox first.</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Button variant="outline" size="sm" disabled={pending} onClick={() => {
               setError(""); startTransition(async () => {

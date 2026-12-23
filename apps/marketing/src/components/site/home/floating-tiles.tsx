@@ -49,7 +49,7 @@ export function FloatingTiles() {
         <div
           key={label}
           className={`absolute ${className.split(" ").filter((c) => c.startsWith("left") || c.startsWith("right") || c.startsWith("top")).join(" ")}`}
-          style={{ transform: `translate(calc(var(--px, 0) * ${depth}px), calc(var(--py, 0) * ${depth}px))`, transition: "transform 0.6s var(--ease-narrative)" }}
+          style={{ transform: `translate(calc(var(--px, 0) * ${depth}px), calc(var(--py, 0) * ${depth}px + var(--p, 0) * ${-depth * 9}px))`, transition: "transform 0.6s var(--ease-narrative)" }}
         >
           <div className="animate-float" style={{ animationDelay: `${i * -1.1}s` }}>
             <div

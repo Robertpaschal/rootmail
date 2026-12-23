@@ -54,10 +54,10 @@ const NEW_HTML = `<h1>Hello {{name}}</h1>
 // footer is appended and which meter the send counts against. A starter already
 // knows its own answer, so we state it and let you change it — never ask first.
 const TYPE_FACT: Record<TemplateType, string> = {
-  transactional: "Transactional — one-to-one, sent fast, no unsubscribe footer.",
-  marketing: "Marketing — bulk send; the postal address + unsubscribe footer is added for you.",
-  sales: "Sales — outreach; treated as bulk for compliance, so it gets the unsubscribe footer.",
-  any: "General — usable anywhere; appears on both shelves.",
+  transactional: "Transactional: one-to-one, sent fast, no unsubscribe footer.",
+  marketing: "Marketing: bulk send, with the postal address and unsubscribe footer added for you.",
+  sales: "Sales: outreach, treated as bulk, so it gets the unsubscribe footer.",
+  any: "General: usable anywhere, on both shelves.",
 };
 const TYPE_LABEL: Record<TemplateType, string> = {
   transactional: "Transactional",
@@ -424,7 +424,7 @@ export function TemplateEditor({
           /* ── 3. Review & save ────────────────────────────────────────── */
           <div key="review" className="ui-content-enter">
             <div className="space-y-5">
-              <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Preview uses sample values for personalization. Actual appearance can vary by email app. Saving this template does not send an email.</p>
+              <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Appearance can vary by email app.</p>
               <EmailPreview
                 html={effectiveHtml}
                 text={effectiveText}

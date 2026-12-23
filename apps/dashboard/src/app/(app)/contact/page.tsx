@@ -12,20 +12,20 @@ const TOPICS = {
   support: {
     title: "Get support",
     blurb:
-      "Describe what's happening and we'll help. The in-app assistant can often diagnose and fix things instantly — but a human is here whenever you need one.",
+      "Describe what's happening and a person on our team will help.",
     cta: "Send to support",
     showVolume: false,
   },
   sales: {
     title: "Talk to sales",
     blurb:
-      "Scaling up, or need an Enterprise plan — committed volume, SSO/SAML, EU residency, dedicated IPs, an SLA? Tell us about your use case and we'll scope a custom plan with you.",
+      "Committed volume, SSO/SAML, EU residency, dedicated IPs or an SLA. Tell us your use case and we'll scope a plan with you.",
     cta: "Contact sales",
     showVolume: true,
   },
   general: {
     title: "Get in touch",
-    blurb: "A question, feedback, or anything else — we'd love to hear from you.",
+    blurb: "Questions, feedback, anything else.",
     cta: "Send message",
     showVolume: false,
   },
@@ -76,8 +76,7 @@ export default async function ContactPage({
                 <div className="text-sm">
                   <p className="font-medium">Try the assistant first</p>
                   <p className="mt-1 text-muted-foreground">
-                    It can diagnose bounces, deliverability, and setup right now — often faster than
-                    waiting on a reply.{" "}
+                    It can diagnose bounces, deliverability and setup right now.{" "}
                     <Link href="/assistant" className="font-medium text-foreground underline">
                       Open the assistant →
                     </Link>

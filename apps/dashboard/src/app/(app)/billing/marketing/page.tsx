@@ -46,7 +46,7 @@ export default async function MarketingBillingPage({
     <>
       <PageHeader
         title="Marketing plan"
-        description="Audience email — campaigns, sequences, replies — priced by how many contacts you keep. A campaign to everyone is always included."
+        description="Campaigns, sequences and replies, priced by how many contacts you keep."
         backHref="/billing"
         backLabel="Plan & usage"
       />
@@ -54,12 +54,12 @@ export default async function MarketingBillingPage({
       {params.checkout === "success" ? (
         <div className="mb-6 flex items-center gap-2 rounded-lg border border-witnessed/40 bg-witnessed/10 p-3 text-sm">
           <CheckCircle2 className="size-4 shrink-0 text-witnessed" />
-          Payment complete — your marketing plan updates the moment Stripe confirms it.
+          Payment complete. Your marketing plan updates as soon as Stripe confirms it.
         </div>
       ) : params.checkout === "cancel" ? (
         <div className="mb-6 flex items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
           <XCircle className="size-4 shrink-0" />
-          Checkout canceled — nothing changed.
+          Checkout canceled.
         </div>
       ) : null}
 

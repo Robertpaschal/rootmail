@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Careers",
   description:
-    "rootmail is an early-stage team rebuilding email infrastructure from the ground up. We're not actively hiring yet — but if you push boundaries, we'd love to know you.",
+    "rootmail is an early-stage team rebuilding email infrastructure from the ground up. If you push boundaries, we'd love to hear from you.",
 };
 
 /**
@@ -39,7 +39,7 @@ const principles = [
   },
   {
     name: "Ship things that are real",
-    cost: "we cut claims from the site when the code does not back them",
+    cost: "a feature waits until the code behind it is live",
   },
   {
     name: "Serve everyone who sends",
@@ -120,14 +120,14 @@ export default function CareersPage() {
         {/* ── C4 · back on the bare ground, honest answer first ───────────── */}
         <section className="container flex flex-col items-start gap-6 py-16 md:py-24">
           <h2 className="display-l max-w-2xl text-balance">
-            We are not posting roles right now.
+            Introduce yourself before the roles go up.
           </h2>
           <p className="lead max-w-xl text-ink-muted">
-            We are early and deliberate about who joins. Introduce yourself anyway — what you have
-            made, and what you would want to make here. We read every message.
+            We are early and deliberate about who joins. Tell us what you have made, and what you
+            would want to make here.
           </p>
           <p className="font-mono text-[12.5px] text-ink-muted" data-fact>
-            open roles · 0 · we will say so here when that changes
+            open roles · 0 · posted here first
           </p>
           <Link href="/contact" className={cn(buttonVariants({ size: "lg" }))}>
             Introduce yourself

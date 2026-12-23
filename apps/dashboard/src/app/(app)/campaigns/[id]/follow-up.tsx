@@ -68,7 +68,7 @@ export function FollowUp({ campaignId, sequences }: { campaignId: string; sequen
         {result ? (
           <p className="flex items-center gap-2 text-sm text-witnessed">
             <CheckCircle2 className="size-4" />
-            Enrolled {result.enrolled.toLocaleString()} {result.enrolled === 1 ? "person" : "people"} — the sequence takes it from here.
+            Enrolled {result.enrolled.toLocaleString()} {result.enrolled === 1 ? "person" : "people"}.
           </p>
         ) : (
           <>

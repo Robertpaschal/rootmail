@@ -155,8 +155,8 @@ export function AudienceRule({
           <div className="min-w-0">
             <p className="text-sm font-medium">This audience holds the people you add to it.</p>
             <p className="mt-0.5 max-w-prose text-xs text-muted-foreground">
-              It can describe itself instead — “everyone on a free plan who never finished setting
-              up” — and stay correct on its own as people change.
+              Or define it by a rule, like “everyone on a free plan who never finished setup”, and it
+              keeps itself current.
               {/* Switching an audience that already has members REPLACES who is
                   in it: membership stops being the people you added and becomes
                   whoever matches. Say so before the click, not after — this is
@@ -168,7 +168,7 @@ export function AudienceRule({
                   <span className="text-acted">
                     The {memberCount.toLocaleString()}{" "}
                     {memberCount === 1 ? "person" : "people"} in it now would be replaced by
-                    whoever matches — you’ll see the new count before saving.
+                    whoever matches. You’ll see the new count before saving.
                   </span>
                 </>
               ) : null}
@@ -301,7 +301,7 @@ export function AudienceRule({
               <span className="text-muted-foreground">Check who this reaches before you save it.</span>
             ) : preview === 0 ? (
               <span className="font-medium text-acted">
-                This reaches nobody right now — a campaign to it would send nothing.
+                This reaches nobody right now.
               </span>
             ) : (
               <span>

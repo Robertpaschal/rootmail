@@ -151,7 +151,7 @@ export function SequenceWorkbench({
               <Mail className="mx-auto size-5 text-muted-foreground" />
               <p className="mt-2 text-sm font-medium">No emails in this sequence yet</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Nobody receives anything until you add at least one.
+                Add one to start sending.
               </p>
               <Button variant="outline" size="sm" className="mt-3" onClick={() => setEditing(true)}>
                 <Pencil className="size-3.5" /> Add the emails
@@ -246,7 +246,7 @@ export function SequenceWorkbench({
                           </div>
                         ) : i === 0 && sequence.status === "paused" ? (
                           <p className="mt-2 border-t pt-2 text-xs text-muted-foreground">
-                            Paused — nobody is being enrolled right now.
+                            Paused. Nobody is being enrolled.
                           </p>
                         ) : null}
                       </div>
@@ -361,7 +361,7 @@ export function SequenceWorkbench({
           {shown.length === 0 ? (
             <p className="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">
               {selected === null
-                ? "Nobody is enrolled yet. Add someone above, or let the trigger bring them in on its own."
+                ? "Nobody is enrolled yet."
                 : "Nobody here right now."}
             </p>
           ) : (

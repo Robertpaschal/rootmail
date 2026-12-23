@@ -69,7 +69,7 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
             ? "Mail leaves through your provider, on your domain and your reputation. Rootmail keeps the record, the suppression list and the proof."
             : "Mail sends through Rootmail's account, inside its beta limits. Connect your own to send on your domain, without the daily cap."
           : connected
-          ? "Your mail sends through your own provider — your domains, your reputation, your limits."
+          ? "Your mail sends through your own provider, on your domains and your limits."
           : "Your mail sends through rootmail's account today. Connect your own and it sends from yours instead."
       }
       value={value}
@@ -79,10 +79,8 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
         {/* Why anyone would do this, said once, plainly. */}
         <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
           <Server className="mr-1.5 inline size-3.5 align-[-2px]" />
-          If you already send email, you already have a provider and a reputation you built. Connect
-          it and rootmail becomes the layer on top — per-client domains, per-client reputation,
-          suppression and proof — while delivery stays on your account. Nothing about your existing
-          setup changes.
+          Connect the provider you already use. Delivery stays on your account, and rootmail adds
+          per-client domains, reputation, suppression and proof on top.
         </p>
 
         {byo && connected ? <ByoDetails current={current!} /> : null}
@@ -204,7 +202,7 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              The domain must already be verified at Mailgun — we check before saving.
+              The domain must already be verified at Mailgun.
             </p>
             {byo ? (
               <div className="space-y-2">

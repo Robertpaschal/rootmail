@@ -34,10 +34,10 @@ export function ContactForm({ topic }: { topic: ContactTopic }) {
     return (
       <div className="rounded-2xl border bg-card p-8 text-center shadow-sm">
         <CheckCircle2 className="mx-auto size-10 text-primary" />
-        <h2 className="mt-4 text-xl font-semibold">Thanks — we&apos;ve got it.</h2>
+        <h2 className="mt-4 text-xl font-semibold">Thanks, we&apos;ve got it.</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-          Our team will reach out within one business day to scope a plan that fits. In the meantime
-          you can start building on any tier — no card required.
+          We&apos;ll reply within one business day. You can start building on any tier right now,
+          no card required.
         </p>
       </div>
     );

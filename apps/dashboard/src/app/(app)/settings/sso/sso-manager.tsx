@@ -214,7 +214,7 @@ export function SsoManager({ connection }: { connection: SsoConnection | null })
                   <span>
                     <span className="font-medium">Require SSO</span>
                     <span className="block text-xs text-muted-foreground">
-                      Block password login for {connection?.email_domain || "this domain"} — everyone
+                      Block password login for {connection?.email_domain || "this domain"}. Everyone
                       signs in through your IdP.
                     </span>
                   </span>
@@ -290,8 +290,8 @@ function ScimCard({ connection }: { connection: SsoConnection }) {
         <div>
           <CardTitle className="text-base">Automatic provisioning (SCIM)</CardTitle>
           <CardDescription>
-            Let your IdP create, update, and deactivate members automatically — deprovisioned
-            users lose access immediately.
+            Let your IdP create, update and deactivate members. Deprovisioned users lose access
+            immediately.
           </CardDescription>
         </div>
         <Badge variant={enabled ? "success" : "muted"}>{enabled ? "on" : "off"}</Badge>
@@ -307,7 +307,7 @@ function ScimCard({ connection }: { connection: SsoConnection }) {
             className="space-y-2 rounded-lg border border-acted/40 bg-acted-tint p-3"
           >
             <p className="text-xs font-medium text-acted">
-              Copy this bearer token now — it&apos;s shown only once. Paste it into your IdP&apos;s
+              Copy this bearer token now. It&apos;s shown only once. Paste it into your IdP&apos;s
               SCIM configuration.
             </p>
             <CopyRow label="SCIM token" value={token} />

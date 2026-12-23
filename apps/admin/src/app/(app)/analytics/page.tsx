@@ -122,8 +122,7 @@ export default async function AnalyticsPage() {
           <CardContent className="space-y-3">
             {statusEntries.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Nothing has left the platform this period. The first live send appears here within
-                seconds of the provider accepting it.
+                No mail sent this period.
               </p>
             ) : (
               statusEntries.map(([s, n]) => (

@@ -21,7 +21,7 @@ import { ImageResponse } from "next/og";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "rootmail — send your business's email, and know what happened to every one";
+export const alt = "rootmail: send your business's email and know what happened to every one";
 
 const PAPER = "#191410";
 const INK = "#F3ECE2";

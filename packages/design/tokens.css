@@ -333,29 +333,64 @@ time,
    from the bottom edge plus a light that follows the pointer (--mx/--my, set
    by footer-mark.tsx). Painted with background-clip so it stays one text
    node and costs one layer. */
+@property --mx { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+@property --my { syntax: "<percentage>"; inherits: true; initial-value: 70%; }
 .footer-mark {
   --mx: 50%;
   --my: 70%;
+  --p: 1;
 }
-.footer-mark-word {
+/* The light wanders by itself until a pointer takes it over. */
+@media (prefers-reduced-motion: no-preference) {
+  .footer-mark[data-live]:not([data-pointer]) {
+    animation: mark-wander 16s ease-in-out infinite alternate;
+  }
+  .footer-mark[data-pointer] {
+    transition: --mx 500ms var(--ease-narrative), --my 500ms var(--ease-narrative);
+  }
+}
+@keyframes mark-wander {
+  0% { --mx: 8%; --my: 80%; }
+  35% { --mx: 46%; --my: 30%; }
+  70% { --mx: 78%; --my: 75%; }
+  100% { --mx: 96%; --my: 40%; }
+}
+/* Each letter is painted with the same light as if the word were one piece:
+   the background is the width of the whole word and slid along by the
+   letter's place in it. */
+.footer-mark-letter {
+  display: inline-block;
   color: transparent;
+  --bgw: calc(var(--n) * 100%);
   background:
-    radial-gradient(22rem 16rem at var(--mx) var(--my), hsl(var(--brass) / 0.95), transparent 70%),
-    radial-gradient(120% 70% at 50% 120%, hsl(var(--brass) / 0.85), transparent 60%),
+    radial-gradient(calc(var(--bgw) * 0.32) 120% at calc(var(--mx) * var(--n) - var(--i) * 100%) var(--my), hsl(var(--brass) / 0.95), transparent 70%),
+    radial-gradient(var(--bgw) 80% at calc(var(--n) * 50% - var(--i) * 100%) 125%, hsl(var(--brass) / 0.8), transparent 60%),
     linear-gradient(180deg, hsl(var(--ink)) 0%, hsl(var(--ink) / 0.92) 55%, hsl(28 40% 22%) 100%);
   -webkit-background-clip: text;
   background-clip: text;
-  transition: background-position var(--duration-narrative, 700ms) var(--ease-narrative);
+  transition: translate 500ms var(--ease-narrative, cubic-bezier(0.16, 1, 0.3, 1));
 }
-.dark .footer-mark-word {
+.dark .footer-mark-letter {
   background:
-    radial-gradient(22rem 16rem at var(--mx) var(--my), hsl(var(--brass) / 0.9), transparent 70%),
-    radial-gradient(120% 70% at 50% 120%, hsl(var(--brass) / 0.6), transparent 60%),
+    radial-gradient(calc(var(--bgw) * 0.32) 120% at calc(var(--mx) * var(--n) - var(--i) * 100%) var(--my), hsl(var(--brass) / 0.9), transparent 70%),
+    radial-gradient(var(--bgw) 80% at calc(var(--n) * 50% - var(--i) * 100%) 125%, hsl(var(--brass) / 0.6), transparent 60%),
     linear-gradient(180deg, hsl(var(--ink) / 0.95) 0%, hsl(var(--ink) / 0.7) 60%, hsl(30 30% 30%) 100%);
   -webkit-background-clip: text;
   background-clip: text;
 }
-
+/* The rise: each letter waits its turn, then comes up out of the page. */
+.footer-mark[data-live] .footer-mark-letter {
+  --s: clamp(0, calc((var(--p) - var(--i) * 0.06) * 2.4), 1);
+  transform: translate3d(0, calc((1 - var(--s)) * 0.55em), 0) rotate(calc((1 - var(--s)) * (var(--i) - 3.5) * 2deg));
+}
+.footer-mark[data-live] .footer-mark-stamp {
+  --s: clamp(0, calc((var(--p) - 0.55) * 3), 1);
+  opacity: var(--s);
+  scale: calc(0.4 + var(--s) * 0.6);
+}
+@media (hover: hover) {
+  .footer-mark-letter:hover { translate: 0 -0.06em; }
+}
 
 /* Tilt (packages/design/src/tilt.tsx): a card that leans towards the pointer. */
 .rm-tilt { perspective: 1100px; }
@@ -381,3 +416,88 @@ time,
 @media (prefers-reduced-motion: reduce) {
   .rm-tilt-inner { transform: none; transition: none; }
 }
+
+/* ---- Scroll-linked scenes (ScrollFx) ---------------------------------------
+   `--p` runs 0 → 1 as the reader scrolls (see src/scroll-fx.tsx). Every rule
+   that hides or moves something sits under [data-live], which the script sets
+   only when motion is allowed, so the finished state is the default.
+
+   .sfx-pin    a tall section whose .sfx-stage holds still under the header
+               while scrolling plays it; its height comes from --pin-h.
+   .sfx-step   appears when --p passes its --t (0–1), rising into place.
+   .sfx-fade   fades from 1 toward --to as --p passes its --t.
+   .sfx-drift  moves by --dy (and --dx) across the whole of --p: parallax.
+   .sfx-settle tilts back and rises as it arrives, then sits flat (enter).
+*/
+.sfx-pin[data-live] { height: var(--pin-h, 300vh); }
+.sfx-pin[data-live] > .sfx-stage {
+  position: sticky;
+  top: calc(var(--beta-notice-h, 0px) + 4rem);
+  height: calc(100svh - var(--beta-notice-h, 0px) - 4rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: clip;
+}
+[data-live] .sfx-step {
+  --s: clamp(0, calc((var(--p) - var(--t, 0)) * var(--k, 9)), 1);
+  opacity: var(--s);
+  transform: translate3d(0, calc((1 - var(--s)) * 1.5rem), 0) scale(calc(0.96 + var(--s) * 0.04));
+}
+[data-live] .sfx-fade {
+  --f: clamp(0, calc((var(--p) - var(--t, 0)) * var(--k, 5)), 1);
+  opacity: calc(1 - var(--f) * (1 - var(--to, 0.3)));
+}
+[data-live] .sfx-drift {
+  transform: translate3d(calc(var(--p) * var(--dx, 0px)), calc(var(--p) * var(--dy, -60px)), 0);
+}
+[data-live] .sfx-settle {
+  --e: clamp(0, var(--p), 1);
+  transform: perspective(1200px) rotateX(calc((1 - var(--e)) * 22deg)) translate3d(0, calc((1 - var(--e)) * 4rem), 0) scale(calc(0.92 + var(--e) * 0.08));
+  opacity: calc(0.35 + var(--e) * 0.65);
+  transform-origin: 50% 100%;
+}
+[data-live] .sfx-grow { transform: scaleY(var(--p)); transform-origin: 50% 0; }
+[data-live] .sfx-sheet {
+  transform: scale(calc(0.94 + clamp(0, var(--p), 1) * 0.06));
+  transform-origin: 50% 0;
+}
+/* A count that climbs with a scene: stacked numerals, each shown between its
+   --t and the next one's --t2. Without motion only the final one shows. */
+.sfx-count:not(:last-child) { visibility: hidden; }
+[data-live] .sfx-count {
+  visibility: visible;
+  opacity: calc(clamp(0, calc((var(--p) - var(--t, 0)) * 40), 1) * (1 - clamp(0, calc((var(--p) - var(--t2, 2)) * 40), 1)));
+}
+
+  /* ─── AURORA: light that moves by itself ───────────────────────────────
+     Three soft blobs of colour drifting behind a section on slow, unequal
+     clocks, so a sheet is never still even when the reader is. Only
+     `transform` animates, the blobs are pre-blurred gradients (no filter),
+     and the layer is clipped by its section, so it costs one compositor
+     layer. Under reduced motion they rest where they are. */
+  .aurora {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: clip;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  .aurora > i {
+    position: absolute;
+    width: var(--w, 60%);
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    background: radial-gradient(closest-side, hsl(var(--c) / var(--a, 0.5)), transparent);
+    will-change: transform;
+  }
+  .aurora > i:nth-child(1) { left: -15%; top: -25%; animation: aurora-a 19s ease-in-out infinite alternate; }
+  .aurora > i:nth-child(2) { right: -20%; top: 10%; animation: aurora-b 23s ease-in-out infinite alternate; }
+  .aurora > i:nth-child(3) { left: 20%; bottom: -35%; animation: aurora-c 29s ease-in-out infinite alternate; }
+  @media (prefers-reduced-motion: reduce) {
+    .aurora > i { animation: none; }
+  }
+@keyframes aurora-a { to { transform: translate3d(35%, 30%, 0) scale(1.25); } }
+@keyframes aurora-b { to { transform: translate3d(-40%, 25%, 0) scale(0.8); } }
+@keyframes aurora-c { to { transform: translate3d(25%, -35%, 0) scale(1.15); } }

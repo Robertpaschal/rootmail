@@ -85,7 +85,7 @@ const included: { what: string; plan: string; where: string }[] = [
 const edges = [
   {
     q: "Can a bill surprise me?",
-    a: "No. Free tiers pause at the cap instead of charging you; a paid wing bills overage at a rate you saw first.",
+    a: "No. Free tiers pause at the cap instead of charging you, and a paid wing bills overage at a rate you saw first.",
     fact: "free · pauses at cap · never auto-charges",
   },
   {
@@ -112,8 +112,7 @@ export function PricingClaim() {
             You pay for volume, <em>never for features.</em>
           </h1>
           <p className="lead mx-auto mt-6 max-w-xl text-ink-muted">
-            Drag the numbers below to your size. They run the same sums checkout bills on, against the
-            live price list, so the two can&apos;t disagree.
+            Drag the numbers to your size. The figure you see is the figure checkout bills.
           </p>
           <ul className="mt-7 flex flex-wrap justify-center gap-2 text-sm">
             {["Free to start", "No card", "Either meter can be $0"].map((t) => (
@@ -147,11 +146,11 @@ export function PricingMeters({ pricing }: { pricing: PublicPricing }) {
         {pricing.beta?.active ? (
           <div className="mt-8 max-w-3xl border-l-2 border-acted pl-4">
             <p className="text-sm font-medium">
-              rootmail is in closed beta — every account is capped at{" "}
+              rootmail is in closed beta. Every account is capped at{" "}
               <span className="font-mono" data-fact>
                 {pricing.beta.daily_send_cap}
               </span>{" "}
-              sends a day right now
+              sends a day for now
             </p>
           </div>
         ) : null}
@@ -182,15 +181,15 @@ export function PricingFloor({ pricing }: { pricing: PublicPricing }) {
   const tx = pricing.wings.transactional;
   const mk = pricing.wings.marketing;
   const promises = [
-    { icon: InfinityIcon, title: "No expiry", text: `${num(tx.free_sends)} emails a month and ${num(mk.free_contacts)} contacts stay free for as long as you like.` },
-    { icon: PauseCircle, title: "Pauses at the limit", text: "Go past the free amount and sending waits for you. It doesn't quietly start billing." },
-    { icon: CreditCard, title: "Never charges by itself", text: "You start paying only when you choose a plan. No card is asked for to begin." },
+    { icon: InfinityIcon, title: "Free for good", text: `${num(tx.free_sends)} emails a month and ${num(mk.free_contacts)} contacts stay free for as long as you like.` },
+    { icon: PauseCircle, title: "Pauses at the limit", text: "Go past the free amount and sending waits until you pick a plan." },
+    { icon: CreditCard, title: "Billing starts when you say", text: "You pay only once you choose a plan, and signing up takes no card." },
   ];
   return (
     <section className="slab settle">
       <div className="container py-14 md:py-20">
         <Reveal inView className="mx-auto max-w-2xl text-center">
-          <h2 className="display-l text-balance">The free tier is <em>not a trial.</em></h2>
+          <h2 className="display-l text-balance">The free tier <em>stays free.</em></h2>
         </Reveal>
         <div className="mx-auto mt-10 grid max-w-5xl gap-4 md:grid-cols-3">
           {promises.map(({ icon: Icon, title, text }, i) => (
@@ -217,7 +216,7 @@ export function PricingIncluded() {
       <div className="container py-14 md:py-20">
         <Reveal inView className="max-w-2xl">
           <h2 className="display-m text-balance">
-            Sending for your own customers is not a tier.
+            Sending for your clients comes with every plan.
           </h2>
         </Reveal>
 
@@ -295,7 +294,7 @@ export function PricingAddons({ pricing }: { pricing: PublicPricing }) {
             Add what you need, <em>one at a time.</em>
           </h2>
           <p className="lead mt-4 text-ink-muted" data-fact>
-            No plan required. Buying one never changes the bill you already have.
+            Works on any plan, free included. Each one adds its own line to your bill.
           </p>
         </Reveal>
 
@@ -352,7 +351,7 @@ export function PricingEdges() {
           <div className="lg:sticky lg:top-24 lg:self-start">
             <h2 className="display-m text-balance">The edges of the bill.</h2>
             <p className="mt-4 font-mono text-[12.5px] text-ink-muted" data-fact>
-              three questions · answered in full
+              surprise bills · one half only · prices you hold
             </p>
           </div>
 
@@ -382,7 +381,7 @@ export function PricingClose() {
   return (
     <section className="container flex flex-col items-center gap-6 py-16 text-center md:py-24">
       <h2 className="display-l max-w-2xl text-balance">Start free. <em>Both meters.</em></h2>
-      <p className="text-ink-muted">No card and no sales call.</p>
+      <p className="text-ink-muted">Self-serve from the first send.</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         <CtaButton label="Start free" size="lg" arrow />
         <Link

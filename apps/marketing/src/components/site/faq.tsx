@@ -43,35 +43,35 @@ import { FaqSplit } from "./faq-split";
 const faqs = [
   {
     q: "How do I send to a list?",
-    a: "Import your contacts (or paste them in), group them into a list, and send a campaign to the whole list from the dashboard — or set up a sequence that emails people automatically over days. Already on another provider? You can bring your contacts and your unsubscribe/suppression list straight over from a SendGrid, Postmark, or Mailgun export, so you keep your history and don't email anyone who opted out.",
+    a: "Import your contacts or paste them in, group them into a list, and send a campaign from the dashboard. Or set up a sequence that emails people over days. Coming from SendGrid, Postmark or Mailgun? Bring your contacts and suppression list straight over from an export, so your history comes with you and everyone who opted out stays opted out.",
   },
   {
     q: "What do you do about deliverability?",
-    a: "Four things, none of them a promise about the inbox — nobody can make that promise. We authenticate with DKIM, SPF and DMARC and generate the records to publish. We stop sending to addresses that bounced or marked you as spam, before each send. We score you 0–100 from what actually happened over the last 7 days, and name what is moving it. And we re-check your DNS hourly, so a record that disappears is something you hear from us within the hour.",
+    a: "Four things. We authenticate with DKIM, SPF and DMARC and generate the records to publish. Before each send, we skip addresses that bounced or marked you as spam. We score you 0–100 from the last 7 days of real outcomes and name what is moving it. And we re-check your DNS hourly, so a record that disappears reaches you within the hour.",
   },
   {
     q: "Do I need my own domain?",
-    a: "You can start sending right away while you get set up. To send from your own address (you@yourbusiness.com), you add a few DNS records we generate for you — copy, paste into your domain provider, and we verify them for you. The dashboard walks you through it and tells you the moment everything checks out. You never click 'verify' twice: we do the waiting.",
+    a: "Start sending right away while you set up. To send from your own address (you@yourbusiness.com), paste a few DNS records we generate into your domain provider. The dashboard walks you through it and tells you the moment everything checks out. We do the waiting, so you never click verify twice.",
   },
   {
     q: "Is my data safe?",
-    a: "Mail is encrypted in transit and credentials are stored only in protected form. Two-factor sign-in, login lockout and per-person permissions protect the account. Every request is scoped to your organization and workspace, and that scoping is covered by tests written to fail if it regresses — which is more useful than an absolute promise about the future. You can export everything or delete your account at any time.",
+    a: "Mail is encrypted in transit and credentials are stored only in protected form. Two-factor sign-in, login lockout and per-person permissions protect the account. Every request is scoped to your organization and workspace, and tests fail the build if that scoping ever slips. You can export everything or delete your account at any time.",
   },
   {
     q: "What does it cost?",
-    a: "You pay for two things and nothing else: how many emails you send, and how many contacts you keep. Sends: 3,000 sends a month free, then blocks of 25,000 with rates that drop as you grow, and going over never stops your sending. Contacts: free up to 500, then the size of your list sets the price. Every feature is on every plan including the free one; extras like seats, workspaces, SSO, AI credits and dedicated IPs are bought one at a time if you want them. Yearly is 2 months free, and sandbox sends are always free.",
+    a: "Two things: how many emails you send and how many contacts you keep. Sends: 3,000 a month free, then blocks of 25,000 at rates that drop as you grow, and going over never stops your sending. Contacts: free up to 500, then your list size sets the price. Every feature is on every plan, free included. Seats, workspaces, SSO, AI credits and dedicated IPs are add-ons you buy one at a time. Yearly is 2 months free, and sandbox sends are always free.",
   },
   {
     q: "Are there webhooks?",
-    a: "Yes — point a webhook endpoint at your app and rootmail sends signed, idempotent events for the full lifecycle (delivered, opened, clicked, bounced, complained) plus inbound replies, with a per-endpoint delivery log you can inspect and replay.",
+    a: "Yes. Point a webhook endpoint at your app and rootmail sends signed, idempotent events for the full lifecycle (delivered, opened, clicked, bounced, complained) plus inbound replies, with a per-endpoint delivery log you can inspect and replay.",
   },
   {
     q: "Can I send for my clients?",
-    a: "Yes — that's what client domains are for. Each client sends from their own name and web address, with their bounces, complaints, contacts and history scored and stored separately. Clients share one provider account and one IP pool, which we draw rather than hide: what we do about it is measure each client on its own and throttle, then pause, the one going wrong. Agencies run all their clients from one account; most other senders never need this.",
+    a: "Yes, that's what client domains are for. Each client sends under their own name and domain, with their bounces, complaints, contacts and history scored and stored separately. Clients share one provider account and one IP pool, so we measure each client on its own and throttle, then pause, the one going wrong. Agencies run every client from one account.",
   },
   {
     q: "How is this different from Resend or Mailchimp?",
-    a: "Those are separate products for separate jobs, so you pay two bills, keep two contact lists, and build two sending reputations — for the same customers. rootmail puts every email your business sends in one place, which is why an unsubscribe here means everywhere. The sharper difference is what we draw: an open is a tracking pixel firing, and we render it as an inference rather than at the same weight as a delivery the provider confirmed.",
+    a: "Those are separate products for separate jobs: two bills, two contact lists and two sending reputations for the same customers. rootmail puts every email your business sends in one place, so an unsubscribe here means everywhere. And an open is drawn as what it is, a tracking pixel firing, never at the weight of a delivery the provider confirmed.",
   },
 ];
 

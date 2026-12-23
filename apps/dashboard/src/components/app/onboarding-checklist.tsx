@@ -89,14 +89,14 @@ export async function OnboardingChecklist() {
     {
       done: emailVerified,
       label: "Verify your email",
-      desc: "Confirm it's you. Sending cannot start until this is done.",
+      desc: "Sending starts once this is done.",
       href: null,
       minutes: 1,
     },
     ...(needsRecipient ? [{
       done: hasRecipient,
       label: "Confirm an inbox to test with",
-      desc: "While our SES account is in sandbox, AWS needs each recipient to confirm their inbox. This is separate from your Rootmail login.",
+      desc: "During the beta, AWS asks each recipient to confirm their inbox once.",
       href: "/testing#test-inboxes",
       minutes: 2,
       crucial: true,
@@ -116,7 +116,7 @@ export async function OnboardingChecklist() {
     {
       done: messages > 0,
       label: "Send an email and follow its record",
-      desc: "Use a confirmed test inbox. Open the message record to see what your sending provider reports, then check the inbox yourself.",
+      desc: "Send to a confirmed test inbox, then open its message record.",
       href: "/messages/new",
       minutes: 2,
     },
@@ -137,7 +137,7 @@ export async function OnboardingChecklist() {
     {
       done: templates > 0,
       label: "Design an email",
-      desc: "Start from a layout in the studio — no code needed.",
+      desc: "Start from a layout in the studio.",
       href: "/templates/new",
       minutes: 5,
     },

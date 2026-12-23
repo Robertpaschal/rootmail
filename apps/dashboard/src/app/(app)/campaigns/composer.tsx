@@ -174,7 +174,7 @@ export function CampaignComposer({
       />
 
       <div className={cn("space-y-8", scene === 0 ? "ui-content-enter" : "hidden")}>
-      <Step n={1} title="Name it" hint="internal only — recipients never see it">
+      <Step n={1} title="Name it" hint="only you see this">
         <Input id="name" name="name" placeholder="July newsletter" required className="max-w-md" />
       </Step>
 
@@ -186,8 +186,7 @@ export function CampaignComposer({
             </span>
             <p className="mt-3 text-sm font-medium">You&apos;ll need an audience first</p>
             <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
-              An audience is a named list of contacts. A campaign sends to one — so this is the one
-              thing you can&apos;t skip. It takes a minute, and you&apos;ll come back here.
+              A campaign sends to an audience, a named list of contacts. Create one and come back.
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Link href="/contacts?tab=audiences&create=1" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
@@ -219,7 +218,7 @@ export function CampaignComposer({
                           it on the card, not three screens later at the send. */}
                       <span className={cn("text-xs", l.contacts === 0 ? "text-acted" : "text-muted-foreground")}>
                         {l.contacts === 0
-                          ? "empty — nobody would receive this"
+                          ? "empty"
                           : `${l.contacts.toLocaleString()} contact${l.contacts === 1 ? "" : "s"}`}
                       </span>
                     </span>
@@ -318,9 +317,9 @@ export function CampaignComposer({
               ) : null}
             </div>
             <p className="text-xs text-muted-foreground">
-              Personalized for every recipient automatically: the template&apos;s{" "}
-              <span className="font-mono">{"{{name}}"}</span>, <span className="font-mono">{"{{first_name}}"}</span> and any
-              custom fields fill in from each contact&apos;s own record when it sends — no per-person setup.
+              The template&apos;s <span className="font-mono">{"{{name}}"}</span>,{" "}
+              <span className="font-mono">{"{{first_name}}"}</span> and custom fields fill in from each
+              contact&apos;s record when it sends.
             </p>
           </>
         )}
@@ -329,7 +328,7 @@ export function CampaignComposer({
       {/* A/B by tags — only offered once an audience with tags + a base template exist. */}
         {ready && tags && tags.length > 0 && templates.length > 1 ? (
           <div className="ui-content-enter overflow-hidden">
-            <Step n={4} title="A/B by tags" hint="optional — different message for differently-tagged contacts">
+            <Step n={4} title="A/B by tags" hint="optional">
               <p className="text-xs text-muted-foreground">
                 Contacts carrying a variant&apos;s tag get that variant instead of the base message (first match wins).
                 Compare how each lands in the campaign&apos;s analytics after sending.
@@ -409,7 +408,7 @@ export function CampaignComposer({
               ["Message", templates.find((t) => t.id === templateId)?.name ?? "—"],
               ["A/B variants", variants.filter((v) => v.tag && v.template_id).length
                 ? `${variants.filter((v) => v.tag && v.template_id).length} variant(s) by tag`
-                : "none — everyone gets the base message"],
+                : "none"],
               ["Reaches", reach !== null ? `${reach.toLocaleString()} recipient${reach === 1 ? "" : "s"}` : "—"],
             ].map(([k, v]) => (
               <div key={k} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
@@ -429,8 +428,8 @@ export function CampaignComposer({
             <span className="font-medium text-foreground">{sendsFrom}</span>
           ) : (
             <>
-              rootmail&apos;s address —{" "}
-              <Link href="/settings/sender" className="text-brass-text hover:underline">verify your own</Link> to send as you
+              rootmail&apos;s address.{" "}
+              <Link href="/settings/sender" className="text-brass-text hover:underline">Verify your own</Link> to send as you
             </>
           )}
           .
@@ -441,7 +440,7 @@ export function CampaignComposer({
             {pending ? "Creating…" : "Create campaign"}
           </Button>
           <p className="text-xs text-muted-foreground">
-            Creates a draft — you review it and press send (or schedule) on the next screen.
+            Creates a draft. You review it and send or schedule on the next screen.
             {reach !== null && ready ? ` Reaching ${reach.toLocaleString()} recipient${reach === 1 ? "" : "s"}.` : ""}
           </p>
         </div>

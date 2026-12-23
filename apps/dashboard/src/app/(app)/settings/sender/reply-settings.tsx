@@ -11,13 +11,13 @@ const OPTIONS: { id: Mode; title: string; desc: string; Icon: typeof Inbox }[] =
   {
     id: "inbox",
     title: "Bring replies into rootmail",
-    desc: "When someone replies, it lands in your Rootmail inbox as a conversation with that person — read and answer it right here. Nothing disappears into a no-reply void.",
+    desc: "Replies land in your Rootmail inbox as a conversation you can answer right here.",
     Icon: Inbox,
   },
   {
     id: "own_mailbox",
     title: "Send replies to my own mailbox",
-    desc: "Replies go straight to your own address, so you handle them in Gmail, Outlook, or wherever you read email. Your Rootmail inbox stays empty.",
+    desc: "Replies go straight to your own address, in Gmail, Outlook or wherever you read email.",
     Icon: MailCheck,
   },
 ];
@@ -87,7 +87,7 @@ export function ReplySettings({ initial }: { initial: Mode }) {
           // Was "your own domain is coming" — it shipped, and it's the row
           // directly below this one. Promising a feature that already exists
           // two inches away is worse than saying nothing.
-          <span>Takes effect on your next send. Changing it never touches conversations you already have.</span>
+          <span>Takes effect on your next send. Existing conversations stay as they are.</span>
         )}
         {error ? <span className="text-destructive">{error}</span> : null}
       </div>

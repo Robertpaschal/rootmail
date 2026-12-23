@@ -87,7 +87,7 @@ export function OwnReplyDomain({ initial }: { initial: Organization }) {
           <span className="flex-1">
             <span className="font-medium">Use your own domain for replies</span>
             <span className="block text-xs text-muted-foreground">
-              Recipients reply to <span className="font-mono">reply.yourcompany.com</span> instead of a rootmail address — fully your brand.
+              Recipients reply to <span className="font-mono">reply.yourcompany.com</span> instead of a rootmail address.
             </span>
           </span>
           <ArrowRight className="size-4 text-muted-foreground" />
@@ -126,11 +126,11 @@ export function OwnReplyDomain({ initial }: { initial: Organization }) {
           <p className="font-mono text-sm font-medium">{org.reply_domain}</p>
           {status === "active" ? (
             <p className="flex items-center gap-1.5 text-xs text-witnessed">
-              <CheckCircle2 className="size-3.5" /> Live — replies arrive on your domain and land in the inbox.
+              <CheckCircle2 className="size-3.5" /> Live. Replies arrive on your domain and land in the inbox.
             </p>
           ) : org.reply_domain_verified ? (
             <p className="flex items-center gap-1.5 text-xs text-acted">
-              <CheckCircle2 className="size-3.5" /> DNS verified — we&apos;re switching on receiving for it (usually within a business day).
+              <CheckCircle2 className="size-3.5" /> DNS verified. Receiving switches on within about a business day.
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">Add the two records below, then verify.</p>
@@ -196,7 +196,7 @@ export function OwnReplyDomain({ initial }: { initial: Organization }) {
             <Button onClick={verify} disabled={busy}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />} Verify DNS
             </Button>
-            <span className="text-xs text-muted-foreground">DNS changes can take a little while to propagate. Until it&apos;s live, replies keep coming to your rootmail inbox.</span>
+            <span className="text-xs text-muted-foreground">Until it&apos;s live, replies keep coming to your rootmail inbox.</span>
           </div>
         </>
       ) : null}

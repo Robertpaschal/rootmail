@@ -105,7 +105,7 @@ export function MessagesTable({
                       <SearchX className="size-6 text-muted-foreground" />
                       <p className="text-sm font-medium">No matching messages</p>
                       <p className="text-sm text-muted-foreground">
-                        Try a different search — or clear it to see everything fetched.
+                        Try a different search, or clear it.
                       </p>
                     </div>
                   </TableCell>
@@ -136,7 +136,7 @@ export function MessagesTable({
                         {m.test_recipient ? (
                           <Link
                             href="/testing"
-                            title="A test send — real path, safe destination"
+                            title="Test send"
                             className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[12px] font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
                           >
                             <FlaskConical className="size-2.5" /> Test

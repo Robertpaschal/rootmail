@@ -49,8 +49,7 @@ export const DEMO_RECIPIENT = "delivered@test.rootmail.dev";
 export const DEMO_SUBJECT = "Your booking is confirmed";
 
 /** The mono line every demo panel carries. Not decoration — it is the disclosure. */
-export const DEMO_DISCLOSURE =
-  "sandbox · real API · rate limited · recipients forced to the mailbox simulator";
+export const DEMO_DISCLOSURE = "sandbox · real API";
 
 /**
  * The resting state, and the fallback.
@@ -75,7 +74,6 @@ export const CACHED_SEND: DemoRun = {
     subject: DEMO_SUBJECT,
     sandbox: true,
   },
-  note: "cached example",
 };
 
 /** The replay of the same key: same id, 200 instead of 202, and the header. */
@@ -85,7 +83,6 @@ export const CACHED_REPLAY: DemoRun = {
   statusText: "OK",
   ms: 31,
   replayed: true,
-  note: "cached example",
 };
 
 /**

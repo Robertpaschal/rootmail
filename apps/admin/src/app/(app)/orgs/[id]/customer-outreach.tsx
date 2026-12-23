@@ -51,8 +51,7 @@ export function CustomerOutreachPanel({
         <div className="min-w-0">
           <h3 className="text-sm font-semibold tracking-heading">Our email to them</h3>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Sent through rootmail, like any customer&apos;s. Compose and reply in the dashboard —
-            this is the record.
+            Sent through rootmail. Compose and reply in the dashboard.
           </p>
         </div>
         {contact ? (
@@ -79,8 +78,8 @@ export function CustomerOutreachPanel({
                 We are suppressing this address ({blocking.map((s) => s.reason).join(", ")}).
               </p>
               <p className="mt-0.5 text-ink-muted">
-                Account and marketing email stops. Security email — password resets, sign-in
-                warnings — still reaches them, by design.
+                Account and marketing email stops. Security email, like password resets and sign-in
+                warnings, still reaches them.
               </p>
             </div>
           </div>
@@ -102,7 +101,7 @@ export function CustomerOutreachPanel({
           </div>
         ) : (
           <p className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-ink-muted">
-            Not in our audience yet — they appear once the customer sync has run.
+            Not in our audience yet. They appear after the next customer sync.
           </p>
         )}
 

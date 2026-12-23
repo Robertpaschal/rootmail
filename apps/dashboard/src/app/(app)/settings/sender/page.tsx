@@ -69,7 +69,7 @@ export default async function SenderSettingsPage() {
           limits apply to all of it. */}
       <SettingsSection
         title="Where your mail sends from"
-        hint="rootmail can deliver your mail, or you can keep the provider you already use and let rootmail be the layer on top."
+        hint="Send through rootmail, or keep the provider you already use."
       >
         <div className="divide-y rounded-lg border bg-card">
           <SendingAccount current={sendingProvider} />
@@ -79,7 +79,7 @@ export default async function SenderSettingsPage() {
       {/* A collection, not a setting — it gets room to be a list. */}
       <SettingsSection
         title="Your sending addresses"
-        hint="Set up an address your recipients recognise, such as hello@yourcompany.com. We email that inbox a confirmation link; once it's clicked, the address appears in the From menu when you compose."
+        hint="An address your recipients recognise, like hello@yourcompany.com. Confirm it from the link we email, and it appears in the From menu."
       >
         <div className="p-4">
           <SendersManager senders={senders} />
@@ -88,11 +88,11 @@ export default async function SenderSettingsPage() {
 
       <SettingsSection
         title="When people reply"
-        hint="Every email you send opens a conversation. These decide where the other half of it goes."
+        hint="Where replies to your email go."
       >
         <SettingsItem
           label="Where replies land"
-          description="Into your Rootmail inbox here — or straight to your own mailbox. Rootmail beta addresses always capture replies here because they are not personal mailboxes."
+          description="Your Rootmail inbox, or your own mailbox. Rootmail beta addresses always capture replies here."
           value={
             <StateBadge tone="ok">
               {org.reply_mode === "own_mailbox" ? "Your own mailbox" : "Rootmail inbox"}
@@ -104,7 +104,7 @@ export default async function SenderSettingsPage() {
 
         <SettingsItem
           label="Replies on your own domain"
-          description="By default people reply to a rootmail address. Point a subdomain of yours at us and they reply to your brand instead — still captured in the inbox above."
+          description="Point a subdomain at us so people reply to your brand instead of a rootmail address."
           value={
             domainActive ? (
               <StateBadge tone="ok">{org.reply_domain ?? "Active"}</StateBadge>

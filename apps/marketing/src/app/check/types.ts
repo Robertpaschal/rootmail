@@ -109,5 +109,5 @@ export const MECHANISM_DEFINITION: Record<Mechanism, string> = {
   spf: "Names the servers allowed to send as this domain.",
   dkim: "Publishes the key that signs the mail, so a receiver can verify it.",
   dmarc: "Tells receivers what to do when SPF and DKIM do not line up.",
-  bimi: "Shows your logo in the inbox — only once DMARC is enforcing.",
+  bimi: "Shows your logo in the inbox once DMARC is enforcing.",
 };

@@ -137,7 +137,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               <AddNoteForm leadId={lead.id} />
               {lead.notes.length === 0 ? (
                 <div className="flex items-center gap-2 border-t pt-4 text-sm text-muted-foreground">
-                  <Activity className="size-4" /> No activity logged yet — add the first note above.
+                  <Activity className="size-4" /> No activity yet.
                 </div>
               ) : (
                 <ol className="border-t pt-4">

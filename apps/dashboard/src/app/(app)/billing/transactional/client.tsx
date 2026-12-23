@@ -21,10 +21,10 @@ const money = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDi
 // to lead with "The send API" — but you can run all of this without writing a
 // line, so the API belongs in the footnote below, not at the top of the list.
 const INCLUDED = [
-  "Write it yourself or reuse a saved template — no code needed",
+  "Write it yourself or reuse a saved template",
   "Every reply comes back to your inbox",
-  "Bounces and unsubscribes handled automatically, so you never mail a dead address twice",
-  "A record of every email: sent, delivered, opened, bounced — and why",
+  "Bounces and unsubscribes handled automatically",
+  "A record of every email: sent, delivered, opened, bounced, and why",
   "A deliverability score, with the exact fix when something's off",
   "An AI assistant to build a send, run it, and explain what went wrong",
 ];
@@ -124,7 +124,7 @@ export function TransactionalBilling({
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-sm font-medium">
               {current > 0
-                ? `You're paying for ${num(current)} block${current === 1 ? "" : "s"} — ${money(currentMonthly)}/mo · ${num(usage.quota)} sends/mo`
+                ? `You're paying for ${num(current)} block${current === 1 ? "" : "s"} · ${money(currentMonthly)}/mo · ${num(usage.quota)} sends/mo`
                 : `Free allowance · ${num(usage.quota)} sends/mo`}
               {usage.daily_limit !== -1 ? (
                 <span className="font-normal text-muted-foreground">
@@ -137,7 +137,7 @@ export function TransactionalBilling({
               {usage.over_limit
                 ? current > 0
                   ? `${num(usage.overage)} over · ~$${usage.overage_cost.toFixed(2)} overage`
-                  : "Free allowance used — build your plan below"
+                  : "Free allowance used. Build your plan below."
                 : `${num(usage.remaining)} sends left this month`}
             </p>
           </div>
@@ -162,7 +162,7 @@ export function TransactionalBilling({
           {yr ? (
             <motion.p key="y" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
               className="rounded-full bg-witnessed-tint px-3 py-1 text-xs font-semibold text-witnessed">
-              2 months free — you save {money(yearlySave)}/yr
+              2 months free, you save {money(yearlySave)}/yr
             </motion.p>
           ) : (
             <motion.button key="m" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -256,7 +256,7 @@ export function TransactionalBilling({
                 </table>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                Every block bills at your bracket&apos;s rate · past your blocks, ${overagePer1000}/1,000 overage — sending never stops.
+                Every block bills at your bracket&apos;s rate · past your blocks, ${overagePer1000}/1,000 overage. Sending never stops.
               </p>
             </CardContent>
           </Card>
@@ -267,7 +267,7 @@ export function TransactionalBilling({
               <CardContent className="p-5">
                 <p className="text-sm font-semibold">Add to your sending</p>
                 <p className="mb-3 text-xs text-muted-foreground">
-                  Same checkout, one bill. What you already have carries over — pick only what you&apos;re adding.
+                  Same checkout, one bill. What you already have carries over.
                 </p>
                 <div className="space-y-2">
                   {txAddons.map((a) => {
@@ -313,7 +313,7 @@ export function TransactionalBilling({
           {/* What every transactional plan includes — the features, next to the price. */}
           <Card>
             <CardContent className="p-5">
-              <p className="text-sm font-semibold">Included at every size — even the free one</p>
+              <p className="text-sm font-semibold">Included at every size, free too</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {INCLUDED.map((f) => (
                   <div key={f} className="flex items-start gap-2 text-sm">
@@ -366,7 +366,7 @@ export function TransactionalBilling({
                 </div>
                 {current > 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    Unused time on your current plan is credited at checkout — you never pay for the same period twice.
+                    Unused time on your current plan is credited at checkout.
                   </p>
                 ) : null}
               </div>
@@ -374,7 +374,7 @@ export function TransactionalBilling({
                 <p className="mt-1 text-xs font-medium text-witnessed">Includes 2 months free</p>
               ) : (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {money(monthly * 10 + addonLines.reduce((s, l) => s + l.qty * l.a.unit_amount * 10, 0))}/yr if paid yearly — 2 months free
+                  {money(monthly * 10 + addonLines.reduce((s, l) => s + l.qty * l.a.unit_amount * 10, 0))}/yr if paid yearly, 2 months free
                 </p>
               )}
 
@@ -384,7 +384,7 @@ export function TransactionalBilling({
               </Button>
               {current > 0 ? <FreeButton /> : (
                 <p className="mt-2 text-center text-[12.5px] text-muted-foreground">
-                  Or stay on Free — {num(tx.free_sends)} sends/mo (up to {num(tx.free_daily_sends)}/day), no card.
+                  Or stay on Free: {num(tx.free_sends)} sends/mo (up to {num(tx.free_daily_sends)}/day), no card.
                 </p>
               )}
             </CardContent>
@@ -400,7 +400,7 @@ export function TransactionalBilling({
             <Megaphone className="size-4 text-muted-foreground" />
             <span>
               <span className="font-medium">Marketing is its own wing</span>
-              <span className="ml-1 text-muted-foreground">— priced by audience, never your send blocks.</span>
+              <span className="ml-1 text-muted-foreground">Priced by audience size.</span>
             </span>
           </span>
           <ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-brass-text" />
@@ -410,7 +410,7 @@ export function TransactionalBilling({
             <Users className="size-4 text-muted-foreground" />
             <span>
               <span className="font-medium">Add-ons</span>
-              <span className="ml-1 text-muted-foreground">— seats, roles, SSO &amp; more, shared across both wings.</span>
+              <span className="ml-1 text-muted-foreground">Seats, roles, SSO and more, shared across both wings.</span>
             </span>
           </span>
           <ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-brass-text" />
@@ -488,7 +488,7 @@ function SizingQuiz({
               </span>
               <div>
                 <p className="font-semibold">Size my sending</p>
-                <p className="text-xs text-muted-foreground">Tell us your volume — we&apos;ll pick the blocks.</p>
+                <p className="text-xs text-muted-foreground">Tell us your volume and we&apos;ll pick the blocks.</p>
               </div>
             </div>
             <div className="mt-4 space-y-2">
@@ -501,13 +501,13 @@ function SizingQuiz({
                 <p className="text-muted-foreground">Enter a volume to see your fit.</p>
               ) : fitsFree ? (
                 <p>
-                  <span className="font-semibold text-witnessed">The free allowance covers you</span> — {num(freeSends)} sends/mo,
-                  no card. Blocks are here whenever you outgrow it.
+                  <span className="font-semibold text-witnessed">The free allowance covers you:</span> {num(freeSends)} sends/mo,
+                  no card.
                 </p>
               ) : (
                 <p>
                   {num(e)} emails ≈ <span className="font-semibold">{suggested} block{suggested === 1 ? "" : "s"}</span>{" "}
-                  ({num(suggested * blockSize)} sends/mo) — <span className="font-semibold">{money(price)}/mo</span>.
+                  ({num(suggested * blockSize)} sends/mo), <span className="font-semibold">{money(price)}/mo</span>.
                 </p>
               )}
             </div>

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Why rootmail exists: every email your business sends — receipts and newsletters — finally in one place, simple enough for a non-technical team and deep enough for an engineer.",
+    "Why rootmail exists: every email your business sends, from receipts to newsletters, in one place. Simple enough for a non-technical team, deep enough for an engineer.",
 };
 
 /**
@@ -77,11 +77,11 @@ const beliefs = [
     fact: "suppressions · enforced at send · both wings",
   },
   {
-    claim: "A number without a window is not a number.",
+    claim: "Every number comes with its window.",
     fact: "every figure · window · method",
   },
   {
-    claim: "We never draw a solid line through something we did not observe.",
+    claim: "A line is solid only when we saw it happen.",
     fact: "opened · inferred · hollow, forever",
   },
 ];
@@ -98,8 +98,8 @@ export default function AboutPage() {
               Email is a chain of custody. Nobody was keeping the record.
             </h1>
             <p className="lead mt-6 max-w-xl text-ink-muted">
-              rootmail sends your email and can account for every piece of it — including the email
-              you send on someone else&apos;s behalf.
+              rootmail sends your email and accounts for every piece of it, including the email you
+              send on someone else&apos;s behalf.
             </p>
             <p className="mt-6 font-mono text-[12.5px] text-ink-muted" data-fact>
               one core · two wings · one record per message

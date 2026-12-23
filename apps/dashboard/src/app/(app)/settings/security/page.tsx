@@ -26,7 +26,7 @@ export default async function SecuritySettingsPage() {
       <SettingsSection title="Signing in">
         <SettingsItem
           label="Two-factor authentication"
-          description="Ask for a code from your authenticator app on top of your password. The single biggest thing you can do to protect this account."
+          description="Ask for a code from your authenticator app on top of your password."
           value={
             mfaEnabled ? <StateBadge tone="ok">On</StateBadge> : <StateBadge tone="warn">Off</StateBadge>
           }
@@ -40,7 +40,7 @@ export default async function SecuritySettingsPage() {
       <SettingsSection title="What we send you">
         <SettingsItem
           label="Product announcements"
-          description="Occasional news about what's new. Essential account and security emails are always sent — those you can't turn off, and we keep them rare."
+          description="Occasional news about what's new. Account and security emails are always sent."
           control={<EmailPrefsCard initialOptOut={announcementOptOut} />}
         />
       </SettingsSection>

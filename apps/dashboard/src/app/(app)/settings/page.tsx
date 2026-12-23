@@ -141,7 +141,7 @@ export default async function SettingsHubPage() {
     },
     {
       label: "Your workspace",
-      hint: "These have their own sections — listed here so you don't have to remember where.",
+      hint: "Shortcuts to their own sections.",
       rows: [
         {
           id: "team",
@@ -193,7 +193,7 @@ export default async function SettingsHubPage() {
     },
     {
       label: "Developers",
-      hint: "Only if you're wiring rootmail into your own product — everything else works without them.",
+      hint: "For wiring rootmail into your own product.",
       rows: [
         {
           id: "api-keys",

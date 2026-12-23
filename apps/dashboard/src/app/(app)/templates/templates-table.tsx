@@ -88,7 +88,7 @@ export function TemplatesTable({ templates }: { templates: TemplateRow[] }) {
               {rows.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
-                    Nothing on this shelf yet — create a template or switch shelves.
+                    Nothing on this shelf yet.
                   </TableCell>
                 </TableRow>
               ) : (

@@ -65,7 +65,7 @@ type StepDraft = SequenceStepDef;
 const STAGES = [
   { id: "start", label: "Who joins", hint: "Pick what puts someone into this sequence." },
   { id: "emails", label: "The emails", hint: "What you send, and how long between each." },
-  { id: "review", label: "Review", hint: "What one person will actually experience." },
+  { id: "review", label: "Review", hint: "What one person will experience." },
 ];
 
 /** Common shapes, so a blank page is never the starting point. */
@@ -147,7 +147,7 @@ export function SequenceBuilder({
                     autoFocus
                   />
                   <p className="text-xs text-muted-foreground">
-                    Only you see this — it names the sequence in your list.
+                    Only you see this.
                   </p>
                 </div>
 
@@ -156,8 +156,8 @@ export function SequenceBuilder({
                   <div className="grid gap-2 sm:grid-cols-3">
                     {(
                       [
-                        { id: "contact_tagged", icon: Tag, title: "They get a tag", blurb: "The usual choice — tag someone and the sequence starts." },
-                        { id: "contact_created", icon: UserPlus, title: "They're added", blurb: "Everyone new, the moment they land in your audience." },
+                        { id: "contact_tagged", icon: Tag, title: "They get a tag", blurb: "Tag someone and the sequence starts." },
+                        { id: "contact_created", icon: UserPlus, title: "They're added", blurb: "Everyone new to your audience." },
                         { id: "manual", icon: Zap, title: "Only when you say", blurb: "You enroll them by hand, or your code does." },
                       ] as const
                     ).map((o) => {
@@ -199,8 +199,7 @@ export function SequenceBuilder({
                           className="sm:max-w-xs"
                         />
                         <p className="text-xs text-muted-foreground">
-                          Anyone who gets this tag — by hand, by import, or from a signup form — starts
-                          the sequence.
+                          Anyone who gets this tag, by hand, import or signup form, starts the sequence.
                         </p>
                       </div>
                     </motion.div>
@@ -227,8 +226,7 @@ export function SequenceBuilder({
                     <Mail className="mx-auto size-6 text-muted-foreground" />
                     <p className="mt-2 text-sm font-medium">You need a template first</p>
                     <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
-                      A sequence sends templates, so there has to be at least one to send. Design it
-                      once and reuse it here.
+                      A sequence sends templates. Design one and reuse it here.
                     </p>
                     <Link
                       href="/templates"
@@ -363,7 +361,7 @@ export function SequenceBuilder({
                       className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
                     >
                       <Settings2 className="size-3.5" />
-                      {advanced ? "Back to the simple view" : "Advanced — branches and exact hours"}
+                      {advanced ? "Back to the simple view" : "Advanced: branches and exact hours"}
                     </button>
                     <div className="flex items-center gap-2">
                       <Button type="button" variant="ghost" onClick={() => go(0)}>
@@ -434,9 +432,8 @@ export function SequenceBuilder({
                 <div className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3">
                   <MessageSquare className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    It stops the moment they reply — nobody gets robot-messaged while they are already
-                    talking to you. Emails go from your verified address and replies come back to your
-                    inbox.
+                    It stops the moment they reply. Emails go from your verified address and replies
+                    come back to your inbox.
                   </p>
                 </div>
 
@@ -452,7 +449,7 @@ export function SequenceBuilder({
                     <span className="block text-xs text-muted-foreground">
                       {live
                         ? "New people matching the trigger start receiving it as soon as you save."
-                        : "Saved as paused — nobody is enrolled until you turn it on."}
+                        : "Saved as paused. Nobody is enrolled until you turn it on."}
                     </span>
                   </span>
                 </label>

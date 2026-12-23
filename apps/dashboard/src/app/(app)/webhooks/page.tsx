@@ -23,7 +23,7 @@ export default async function WebhooksPage() {
     <>
       <PageHeader
         title="Webhooks"
-        description="Get notified when message events happen — delivered, bounced, opened, and more."
+        description="Message events pushed to your server: delivered, bounced, opened and more."
       />
       {failed ? (
         <ConnectionErrorCard message={failed} status={errStatus} />

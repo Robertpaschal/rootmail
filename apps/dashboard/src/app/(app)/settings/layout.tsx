@@ -10,7 +10,7 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
     <>
       <PageHeader
         title="Settings"
-        description="You, how your email is sent, and everything else you can change — with what it's set to right now."
+        description="Your account, how your email is sent, and everything else you can change."
       />
       <SettingsTabs />
       {/* 3xl was sized for a single form column. The map wants room for a value

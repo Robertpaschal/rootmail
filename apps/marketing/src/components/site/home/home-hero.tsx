@@ -1,4 +1,7 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
+import { ReceiptText, CornerDownLeft, ShieldCheck, Megaphone } from "lucide-react";
+import { Aurora, ScrollFx } from "@rootmail/design";
 import { CtaButton } from "../cta-button";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -14,14 +17,18 @@ import { Ribbon } from "./ribbon";
  */
 export function HomeHero() {
   return (
-    <section className="relative isolate overflow-hidden pb-16 pt-12 sm:pt-20 md:pb-24">
-      {/* Depth: a soft dotted field and two warm lights behind everything. */}
-      <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_20%,black,transparent)]" />
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-12rem] -z-20 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.22),transparent)]" />
-      <div className="relative">
+    // Full-bleed and pulled up under the nav, so the hero's light runs to the
+    // very top of the screen and the translucent bar floats over it: one
+    // continuous top, no strip, no boxed panel, no edge.
+    <section className="relative isolate -mx-3 -mt-16 overflow-x-clip px-3 pb-16 pt-28 sm:-mx-5 sm:px-5 sm:pt-36 md:pb-24">
+      {/* Depth: light drifting by itself, and a soft dotted field. */}
+      <Aurora colors={["var(--brass)", "14 90% 64%", "170 55% 50%"]} alpha={0.26} size="80%" className="[mask-image:linear-gradient(black_55%,transparent)]" />
+      <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_50%_at_50%_25%,black,transparent)]" />
+      <ScrollFx mode="exit" className="relative">
         <FloatingTiles />
+        <PhoneTiles />
 
-      <div className="container relative py-4 text-center lg:py-10">
+      <div className="hero-lift container relative py-4 text-center lg:py-10">
         <h1 className="display-xl mx-auto max-w-[18ch] text-balance">
           Send your business&apos;s email. <em>See what happens next.</em>
         </h1>
@@ -36,7 +43,7 @@ export function HomeHero() {
           </Link>
         </div>
       </div>
-      </div>
+      </ScrollFx>
 
       <Ribbon />
 
@@ -44,5 +51,34 @@ export function HomeHero() {
         <TrySend />
       </div>
     </section>
+  );
+}
+
+/**
+ * Phones get their own four tiles, smaller and tucked into the corners around
+ * the headline, so the first screen has depth on a phone too. Each one rises
+ * at its own speed as the reader scrolls away from the top (the parent's
+ * `--p`), which is what makes the screen feel layered rather than flat.
+ */
+const PHONE_TILES = [
+  { Icon: ReceiptText, cls: "left-[3%] top-[-0.5rem] -rotate-12 bg-brass text-brass-ink", dy: "-9rem" },
+  { Icon: CornerDownLeft, cls: "right-[4%] top-[1rem] rotate-12 bg-foreground text-background", dy: "-13rem" },
+  { Icon: Megaphone, cls: "left-[6%] bottom-[2.5rem] rotate-6 bg-card text-foreground", dy: "-5rem" },
+  { Icon: ShieldCheck, cls: "right-[7%] bottom-[4.5rem] -rotate-6 bg-witnessed-tint text-witnessed", dy: "-7rem" },
+];
+
+function PhoneTiles() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 lg:hidden">
+      {PHONE_TILES.map(({ Icon, cls, dy }, i) => (
+        <div key={i} className={`sfx-drift absolute ${cls.split(" ").filter((c) => /^(left|right|top|bottom)-/.test(c)).join(" ")}`} style={{ "--dy": dy } as CSSProperties}>
+          <div
+            className={`grid size-12 place-items-center rounded-2xl opacity-90 shadow-e2 ring-1 ring-ink/5 ${cls.split(" ").filter((c) => !/^(left|right|top|bottom)-/.test(c)).join(" ")}`}
+          >
+            <Icon className="size-5" strokeWidth={1.7} />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

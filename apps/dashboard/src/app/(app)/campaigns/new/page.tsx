@@ -45,7 +45,7 @@ export default async function NewCampaignPage() {
     return (
       <>
         <PageHeader title="New campaign" backHref="/campaigns" backLabel="Campaigns" />
-        <FeatureLocked info={locked} blurb="Campaigns send a designed email to a whole audience in one go — with tag segments and A/B variants." />
+        <FeatureLocked info={locked} blurb="Send a designed email to a whole audience, with tag segments and A/B variants." />
       </>
     );
   }
@@ -63,7 +63,7 @@ export default async function NewCampaignPage() {
     <>
       <PageHeader
         title="New campaign"
-        description="Pick who it goes to and what they get. Nothing sends until you review it on the next screen."
+        description="Pick who it goes to and what they get. You review it before it sends."
         backHref="/campaigns"
         backLabel="Campaigns"
       />

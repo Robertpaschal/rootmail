@@ -26,7 +26,7 @@ export default function Error({
       <div>
         <h2 className="text-lg font-semibold">Something went wrong</h2>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          An unexpected error occurred while loading this page. Try again, or head back to the overview.
+          This page didn&apos;t load. Try again, or head back to the overview.
         </p>
       </div>
       <div className="flex gap-2">

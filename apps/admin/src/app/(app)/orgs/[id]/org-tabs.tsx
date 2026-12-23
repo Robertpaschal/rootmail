@@ -191,7 +191,7 @@ function ActivityTab({ messages }: { messages: MessageSummary[] }) {
       </CardHeader>
       <CardContent className="px-0">
         {messages.length === 0 ? (
-          <EmptyRow>No messages yet — this org hasn&apos;t sent anything.</EmptyRow>
+          <EmptyRow>No messages yet.</EmptyRow>
         ) : (
           <Table>
             <TableHeader>
@@ -322,8 +322,8 @@ function BillingTab({
                       {it.description}
                       {it.quantity && it.quantity > 1 ? ` ×${it.quantity}` : ""}
                       {it.unit_amount != null
-                        ? ` — ${formatMoney(it.unit_amount)}${it.interval ? `/${it.interval}` : ""}`
-                        : " — metered"}
+                        ? ` · ${formatMoney(it.unit_amount)}${it.interval ? `/${it.interval}` : ""}`
+                        : " · metered"}
                     </li>
                   ))}
                 </ul>
@@ -378,7 +378,7 @@ function BillingTab({
                 <GrantCreditForm orgId={org.id} />
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  No Stripe customer yet — available once the org is on a paid plan.
+                  No Stripe customer yet. Available once the org is on a paid plan.
                 </p>
               )}
             </div>
@@ -393,8 +393,8 @@ function BillingTab({
         <CardContent>
           <p className="mb-4 text-sm text-muted-foreground">
             {org.custom_plan
-              ? "This org runs on a bespoke enterprise plan — edit its economics below; changes apply immediately."
-              : "Create a bespoke enterprise plan for this customer: it puts them on the enterprise tier (all features unlocked) with the economics you set, and can convert an originating lead into a customer."}
+              ? "This org is on a bespoke enterprise plan. Changes below apply immediately."
+              : "Put this customer on the enterprise tier with the economics you set. It can also convert their lead into a customer."}
           </p>
           <CustomPlanForm
             orgId={org.id}
@@ -416,7 +416,7 @@ function SuppressionsTab({ orgId, suppressions }: { orgId: string; suppressions:
       </CardHeader>
       <CardContent className="px-0">
         {suppressions.length === 0 ? (
-          <EmptyRow>No suppressed recipients — a clean sending reputation.</EmptyRow>
+          <EmptyRow>No suppressed recipients.</EmptyRow>
         ) : (
           <Table>
             <TableHeader>

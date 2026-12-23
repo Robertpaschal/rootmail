@@ -73,7 +73,7 @@ export async function createCampaign(
           .slice(0, 4);
       }
     } catch {
-      return { error: "The A/B variants didn't parse — remove and re-add them." };
+      return { error: "The A/B variants didn't parse. Remove and re-add them." };
     }
   }
 
@@ -127,7 +127,7 @@ export async function sendCampaign(
     return { error: "That send time isn't a valid date." };
   }
   if (scheduledAt && Date.parse(scheduledAt) <= Date.now()) {
-    return { error: "Pick a time in the future — or send it now." };
+    return { error: "Pick a time in the future, or send it now." };
   }
   try {
     await api.sendCampaign(id, scheduledAt);

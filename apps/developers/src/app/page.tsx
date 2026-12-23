@@ -214,7 +214,7 @@ export default function DevelopersHome() {
                 message out at the bottom. */}
             <h2 className="display-m max-w-2xl text-balance">The same key twice <em>sends once.</em></h2>
             <p className="lead mt-4 max-w-xl text-ink-muted">
-              One key. Two requests. One message — and a response header that names the replay.
+              Two requests with one key make one message, and the response header names the replay.
             </p>
             <div className="mt-8">
               <Idempotency />
@@ -236,8 +236,8 @@ export default function DevelopersHome() {
                 One integration. <em>A branch for every customer you send for.</em>
               </h2>
               <p className="text-sm text-ink-muted lg:pb-1">
-                Their domain, their DKIM key, their reputation — hanging off the one API key you
-                already integrated.
+                Each customer gets their own domain, DKIM key and reputation, all under the API key
+                you already use.
               </p>
             </div>
             <div className="mt-10">
@@ -262,8 +262,7 @@ export default function DevelopersHome() {
               <code className="font-mono text-[12.5px] text-foreground" data-fact>
                 POST /v1/proof/verify
               </code>{" "}
-              takes a bundle and a signature, needs no key, and answers someone who does not trust
-              us.
+              checks a bundle and its signature without a key, so anyone can verify it.
             </p>
           </div>
         </section>

@@ -133,7 +133,7 @@ export function ReputationPanel({
           </CardTitle>
           <CardDescription>
             {state === "ok" && (!reading.judged || reading.staleSinceResume)
-              ? "Nothing is restricted. We haven't judged this client's mail yet — see below."
+              ? "Nothing is restricted. This client hasn't been scored yet."
               : visual.effect}
           </CardDescription>
         </div>
@@ -184,11 +184,10 @@ export function ReputationPanel({
               <div className="min-w-0">
                 <p className="text-sm font-medium">Not re-scored since the resume</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  The last reading — {formatRate(reading.bounceRate)} bounce,{" "}
+                  The last reading ({formatRate(reading.bounceRate)} bounce,{" "}
                   {formatRate(reading.complaintRate)} complaint over {reading.verdicts ?? 0} judged
-                  sends — covers the window that caused the restriction, and no longer counts
-                  against this client. The next sweep scores them on mail sent after the resume;
-                  they run every 15 minutes.
+                  sends) covers the window that caused the restriction and no longer counts. The next
+                  sweep, within 15 minutes, scores mail sent after the resume.
                 </p>
               </div>
             </div>
@@ -198,9 +197,8 @@ export function ReputationPanel({
           <div className="flex items-start gap-2 rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">
             <HelpCircle className="mt-0.5 size-4 shrink-0" />
             <span>
-              <span className="font-medium text-foreground">No score yet.</span> Every client is
-              scored on a sweep that runs every 15 minutes; this one hasn&apos;t had its first
-              reading. Nothing is restricted in the meantime.
+              <span className="font-medium text-foreground">No score yet.</span> Clients are scored
+              every 15 minutes. Nothing is restricted in the meantime.
             </span>
           </div>
         ) : !reading.judged ? (
@@ -212,14 +210,12 @@ export function ReputationPanel({
               <Gauge className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">
-                  No score yet — we start judging after {REPUTATION_MIN_VERDICTS} outcomes
+                  No score yet. Scoring starts after {REPUTATION_MIN_VERDICTS} outcomes
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {reading.verdicts ?? 0} of {REPUTATION_MIN_VERDICTS} judged sends in the last{" "}
-                  {reading.windowDays} days. A judged send is one the provider actually ruled on —
-                  delivered, bounced or complained. Below that floor nothing is warned, throttled or
-                  paused, however the early numbers look: one bounce out of three sends is 33% and
-                  means nothing.
+                  {reading.windowDays} days. A judged send is one the provider ruled on: delivered,
+                  bounced or complained. Below that, nothing is warned, throttled or paused.
                 </p>
                 <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
@@ -262,7 +258,7 @@ export function ReputationPanel({
             <Tile
               label="Judged sends"
               value={String(reading.verdicts ?? 0)}
-              hint={`Delivered, bounced or complained in the last ${reading.windowDays} days. The sample both rates are measured over.`}
+              hint={`Delivered, bounced or complained in the last ${reading.windowDays} days.`}
             />
           </div>
         )}
@@ -283,7 +279,7 @@ export function ReputationPanel({
           ) : null}
           {resumedAt ? (
             <span>
-              Resumed <LocalTime iso={resumedAt} /> — judged only on mail sent since
+              Resumed <LocalTime iso={resumedAt} />, judged only on mail sent since
             </span>
           ) : null}
         </div>

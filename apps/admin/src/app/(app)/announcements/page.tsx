@@ -24,7 +24,7 @@ export default async function AnnouncementsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Announcements"
-        description="Broadcasts to every account owner, delivered through rootmail's own pipeline. Everything sent is archived here."
+        description="Broadcasts to every account owner. Everything sent is archived here."
         actions={
           <Link
             href="/announcements/new"
@@ -45,8 +45,8 @@ export default async function AnnouncementsPage() {
         <div className="rounded-lg border">
           <EmptyState
             icon={Megaphone}
-            title="Broadcasts to account owners are archived here"
-            description="Every product or service update you send is kept with its subject, reach, sender and exact body — so a claim made to customers can be produced later."
+            title="Broadcasts to account owners"
+            description="Each one is kept with its subject, reach, sender and exact body."
             action={
               <Link href="/announcements/new" className="text-sm font-medium text-primary hover:underline">
                 Write the first announcement →

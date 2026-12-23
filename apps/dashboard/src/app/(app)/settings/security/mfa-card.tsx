@@ -24,7 +24,7 @@ export function MfaCard({ enabled }: { enabled: boolean }) {
         <div>
           <p className="text-sm font-medium">Save your recovery codes</p>
           <p className="mb-2 text-xs text-muted-foreground">
-            Each works once if you lose your authenticator. Store them somewhere safe — you won&apos;t see them again.
+            Each works once if you lose your authenticator. Store them somewhere safe. You won&apos;t see them again.
           </p>
           <ul className="grid grid-cols-2 gap-1 rounded-md border bg-muted/40 p-3 font-mono text-sm">
             {activateState.recoveryCodes.map((c) => (
@@ -111,8 +111,7 @@ export function MfaCard({ enabled }: { enabled: boolean }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        You&apos;ll need an authenticator app — Google Authenticator, 1Password, Authy or similar. Takes
-        about a minute.
+        You&apos;ll need an authenticator app like Google Authenticator, 1Password or Authy.
       </p>
       {startError ? <p className="text-sm text-destructive">{startError}</p> : null}
       <Button

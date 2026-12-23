@@ -68,7 +68,7 @@ export async function SuppressionsList({ page, q }: { page: number; q?: string }
             description={
               q
                 ? "Search matches any part of the email address."
-                : "Addresses that hard-bounce, complain, unsubscribe or are imported land here, and every send to them is skipped."
+                : "Hard bounces, complaints, unsubscribes and imports land here. Sends to them are skipped."
             }
           />
         ) : (

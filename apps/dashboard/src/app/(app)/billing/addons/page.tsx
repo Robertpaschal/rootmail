@@ -51,7 +51,7 @@ export default async function AddonsPage({
           rendered from the live catalog — let them be the list. */}
       <PageHeader
         title="Add-ons"
-        description="Room for more — extra teammates, extra workspaces, bigger audiences, AI credits and the compliance pieces. Take only what you need; each is priced one at a time and you can drop it just as easily."
+        description="Extra teammates, workspaces, audiences, AI credits and compliance tools, each priced on its own."
         backHref="/billing"
         backLabel="Plan & usage"
       />
@@ -72,7 +72,7 @@ export default async function AddonsPage({
                 </span>
               </p>
               <p className="text-xs text-muted-foreground">
-                Shared across everything you send — buying one changes only your add-ons bill, never a wing&apos;s.
+                Shared across everything you send. Billed on your add-ons bill.
               </p>
             </div>
           </div>
@@ -87,7 +87,7 @@ export default async function AddonsPage({
             <Zap className="size-4 text-muted-foreground" />
             <span>
               <span className="font-medium">Transactional</span>
-              <span className="ml-1 text-muted-foreground">— the mail your product owes someone, priced by how much you send.</span>
+              <span className="ml-1 text-muted-foreground">Receipts and alerts, priced by how much you send.</span>
             </span>
           </span>
           <ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-brass-text" />
@@ -97,7 +97,7 @@ export default async function AddonsPage({
             <Megaphone className="size-4 text-muted-foreground" />
             <span>
               <span className="font-medium">Marketing</span>
-              <span className="ml-1 text-muted-foreground">— campaigns to an audience, priced by how many contacts you keep.</span>
+              <span className="ml-1 text-muted-foreground">Campaigns, priced by how many contacts you keep.</span>
             </span>
           </span>
           <ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-brass-text" />

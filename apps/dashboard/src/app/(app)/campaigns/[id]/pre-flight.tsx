@@ -103,8 +103,7 @@ export function PreFlight({
               <CheckCircle2 className="size-4 text-brass-text" /> Check it before it goes
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Their actual copy — name, custom fields and A/B variant resolved exactly as the send will. Not
-              right for someone? Change just their version.
+              Each person&apos;s copy as they&apos;ll get it. Edit anyone&apos;s version.
               {total > recipients.length ? ` Showing ${recipients.length} of ${total.toLocaleString()}.` : ""}
             </p>
           </div>
@@ -157,7 +156,7 @@ export function PreFlight({
               <p className="text-xs text-muted-foreground">
                 {current.edited ? (
                   <>
-                    <span className="font-medium text-brass-text">Edited for them</span> — this exact copy is what
+                    <span className="font-medium text-brass-text">Edited for them.</span> This is the copy
                     they receive.
                   </>
                 ) : (
@@ -211,8 +210,8 @@ export function PreFlight({
                 />
                 <p className="text-xs text-muted-foreground">
                   Only {current.name ?? current.email} gets this. Everyone else keeps the campaign&apos;s normal
-                  copy. You can still use <span className="font-mono">{"{{variables}}"}</span> — they fill in from
-                  their contact record.
+                  copy. <span className="font-mono">{"{{variables}}"}</span> still fill in from their contact
+                  record.
                 </p>
                 {error ? <p className="text-xs text-destructive">{error}</p> : null}
                 <div className="flex items-center gap-2 border-t pt-3">

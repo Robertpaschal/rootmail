@@ -342,7 +342,7 @@ export function WorkspaceSwitcher({
               >
                 <span className="font-medium text-foreground">At workspace limit</span>
                 <span className="text-xs text-muted-foreground">
-                  Add a workspace pack — it applies instantly →
+                  Add a workspace pack →
                 </span>
               </Link>
             )}

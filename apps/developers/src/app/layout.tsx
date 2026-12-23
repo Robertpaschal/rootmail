@@ -67,12 +67,12 @@ const mono = localFont({
 
 
 const description =
-  "Stop rebuilding email inside your product. One integration gives you sending, templates, audiences, webhooks, deliverability, and signed proof — everything the dashboard does, the API does. Change email behavior without redeploying.";
+  "Stop rebuilding email inside your product. One integration gives you sending, templates, audiences, webhooks, deliverability, and signed proof. Everything the dashboard does, the API does. Change email behavior without redeploying.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://developers.rootmail.io"),
   title: {
-    default: "Rootmail for developers — outsource your email layer",
+    default: "Rootmail for developers: outsource your email layer",
     template: "%s · rootmail developers",
   },
   description,
@@ -93,7 +93,7 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: "rootmail developers",
-    title: "Rootmail for developers — outsource your email layer",
+    title: "Rootmail for developers: outsource your email layer",
     description,
   },
   twitter: { card: "summary_large_image", title: "rootmail for developers", description },

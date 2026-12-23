@@ -108,38 +108,33 @@ export function welcomeEmail(name?: string | null): EmailContent {
     subject: "Welcome to rootmail \u{1F44B}",
     text:
       `${name ? `Hi ${name},` : "Hi,"}\n\nYour email is verified and your account is ready.\n\n` +
-      `Every email your business sends — receipts and newsletters — now lives in one place. ` +
-      `One list, one reputation, one place to look.\n\n` +
+      `Receipts, alerts and newsletters now live in one place.\n\n` +
       `What's in there:\n` +
-      `  - Receipts and alerts — the mail your site sends when someone buys or resets a password\n` +
-      `  - Newsletters and campaigns — write once, send to a list you own, see who opened it\n` +
-      `  - A design studio — build the email by dragging, not by writing HTML\n` +
-      `  - Replies come back to you — answers land in a shared inbox, not a no-reply void\n` +
-      `  - An assistant that does the work — draft a template, build a sequence, explain a bounce\n\n` +
+      `  - Receipts and alerts: the mail your site sends when someone buys or resets a password\n` +
+      `  - Newsletters and campaigns: write once, send to a list you own, see who opened it\n` +
+      `  - A design studio: build the email by dragging blocks\n` +
+      `  - Replies come back to you: answers land in a shared inbox\n` +
+      `  - An assistant: draft a template, build a sequence, explain a bounce\n\n` +
       `Start here: ${dash}\n\n` +
-      `We'll walk you through the couple of things that matter first: who you're sending as, ` +
-      `and who you're sending to. Nothing to install, and no code unless you want it.\n\n` +
-      `— The rootmail team`,
+      `First up: who you're sending as, and who you're sending to.\n\n` +
+      `The rootmail team`,
     html: wrap(
       `<p>${hi}</p>` +
         `<p>Your email is verified and your account is ready.</p>` +
-        `<p>Every email your business sends — receipts and newsletters — now lives in one place. ` +
-        `One list, one reputation, one place to look.</p>` +
+        `<p>Receipts, alerts and newsletters now live in one place.</p>` +
         `<p>${button(dash, "Start setting up")}</p>` +
         // Named, not listed for their own sake: someone who signed up for
         // receipts has no idea the newsletter half exists, and vice versa —
         // and the whole pitch is that they no longer need two tools.
         `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0;font-size:13px;color:#3d3832;background:#fbf6ea;border-radius:16px;padding:6px 14px">` +
-        `<tr><td style="padding:7px 0"><span style="display:inline-block;width:7px;height:7px;border-radius:9px;background:#f2b530;margin-right:9px;vertical-align:middle"></span><strong>Receipts and alerts</strong> — the mail your site sends when someone buys, resets a password, or places an order.</td></tr>` +
-        `<tr><td style="padding:7px 0"><span style="display:inline-block;width:7px;height:7px;border-radius:9px;background:#f2b530;margin-right:9px;vertical-align:middle"></span><strong>Newsletters and campaigns</strong> — write it once, send it to a list you actually own, see who opened it.</td></tr>` +
-        `<tr><td style="padding:7px 0"><span style="display:inline-block;width:7px;height:7px;border-radius:9px;background:#f2b530;margin-right:9px;vertical-align:middle"></span><strong>A design studio</strong> — build the email by dragging, not by writing HTML.</td></tr>` +
-        `<tr><td style="padding:7px 0"><span style="display:inline-block;width:7px;height:7px;border-radius:9px;background:#f2b530;margin-right:9px;vertical-align:middle"></span><strong>Replies come back to you</strong> — answers land in a shared inbox instead of a no-reply void.</td></tr>` +
-        `<tr><td style="padding:7px 0"><span style="display:inline-block;width:7px;height:7px;border-radius:9px;background:#f2b530;margin-right:9px;vertical-align:middle"></span><strong>An assistant that does the work</strong> — ask it to draft a template, build a sequence, or explain a bounce.</td></tr>` +
+        `<tr><td style="padding:7px 0"><span style="display:inline-block;width:7px;height:7px;border-radius:9px;background:#f2b530;margin-right:9px;vertical-align:middle"></span><strong>Receipts and alerts.</strong> The mail your site sends when someone buys or resets a password.</td></tr>` +
+        `<tr><td style="padding:7px 0"><span style="display:inline-block;width:7px;height:7px;border-radius:9px;background:#f2b530;margin-right:9px;vertical-align:middle"></span><strong>Newsletters and campaigns.</strong> Write it once, send it to a list you own, see who opened it.</td></tr>` +
+        `<tr><td style="padding:7px 0"><span style="display:inline-block;width:7px;height:7px;border-radius:9px;background:#f2b530;margin-right:9px;vertical-align:middle"></span><strong>A design studio.</strong> Build the email by dragging blocks.</td></tr>` +
+        `<tr><td style="padding:7px 0"><span style="display:inline-block;width:7px;height:7px;border-radius:9px;background:#f2b530;margin-right:9px;vertical-align:middle"></span><strong>Replies come back to you.</strong> Answers land in a shared inbox.</td></tr>` +
+        `<tr><td style="padding:7px 0"><span style="display:inline-block;width:7px;height:7px;border-radius:9px;background:#f2b530;margin-right:9px;vertical-align:middle"></span><strong>An assistant.</strong> Ask it to draft a template, build a sequence or explain a bounce.</td></tr>` +
         `</table>` +
-        `<p style="${MUTED}">We'll walk you through the couple of things that ` +
-        `matter first: who you're sending as, and who you're sending to. Nothing to install, and ` +
-        `no code unless you want it.</p>` +
-        `<p style="${MUTED};margin-top:20px">— The rootmail team</p>`,
+        `<p style="${MUTED}">First up: who you're sending as, and who you're sending to.</p>` +
+        `<p style="${MUTED};margin-top:20px">The rootmail team</p>`,
       { title: "You’re set up.", accent: "Let’s send something." },
     ),
   };
@@ -179,11 +174,11 @@ export function paymentFailedEmail(name?: string | null): EmailContent {
     text:
       `${name ? `Hi ${name},` : "Hi,"}\n\nWe couldn't process your latest rootmail payment. ` +
       `Please update your payment method to keep your plan active:\n${billing}\n\n` +
-      `We'll retry automatically — if the card keeps failing, your plan may be paused.`,
+      `We'll retry automatically. If the card keeps failing, your plan may be paused.`,
     html: wrap(
       `<p>${hi}</p><p>We couldn't process your latest rootmail payment.</p>` +
         `<p>${button(billing, "Update payment method")}</p>` +
-        `<p style="${MUTED}">We'll retry automatically — if it keeps failing, your plan may be paused.</p>`,
+        `<p style="${MUTED}">We'll retry automatically. If it keeps failing, your plan may be paused.</p>`,
       { title: "Your payment", accent: "didn’t go through." },
     ),
   };
@@ -229,10 +224,10 @@ export function announcementEmail(opts: {
     : "";
   return {
     subject: opts.subject,
-    text: `${hiText}\n\n${opts.body}\n\n— The rootmail team\n\nYou're receiving this because you own a rootmail account.${unsubText}`,
+    text: `${hiText}\n\n${opts.body}\n\nThe rootmail team\n\nYou're receiving this because you own a rootmail account.${unsubText}`,
     html: wrap(
       `<p>${hi}</p>${bodyHtml}` +
-        `<p style="${MUTED};margin-top:20px">— The rootmail team</p>` +
+        `<p style="${MUTED};margin-top:20px">The rootmail team</p>` +
         `<p style="color:#8c857b;font-size:12px">You're receiving this because you own a rootmail account.</p>` +
         unsubHtml,
       { title: esc(opts.subject) },
@@ -245,12 +240,12 @@ export function passwordResetEmail(token: string, name?: string | null): EmailCo
   const hi = name ? `Hi ${name},` : "Hi,";
   return {
     subject: "Reset your password",
-    text: `${hi}\n\nReset your rootmail password:\n${link}\n\nThis link expires in 1 hour. If you didn't request this, you can ignore this email — your password won't change.`,
+    text: `${hi}\n\nReset your rootmail password:\n${link}\n\nThis link expires in 1 hour. If you didn't request this, you can ignore this email. Your password won't change.`,
     html: wrap(
       `<p>${hi}</p><p>We received a request to reset your rootmail password.</p>` +
         `<p>${button(link, "Reset password")}</p>` +
         `<p style="${MUTED}">Or paste this link:<br>${link}</p>` +
-        `<p style="${MUTED}">This link expires in 1 hour. If you didn't request this, ignore this email — your password won't change.</p>`,
+        `<p style="${MUTED}">This link expires in 1 hour. If you didn't request this, ignore this email. Your password won't change.</p>`,
       { title: "Reset your", accent: "password." },
     ),
   };
@@ -270,7 +265,7 @@ export function paymentSucceededEmail(
     text:
       `${name ? `Hi ${name},` : "Hi,"}\n\nWe've received your rootmail payment${amt}. Thank you!\n` +
       `${opts.invoiceUrl ? `\nView your invoice: ${opts.invoiceUrl}\n` : ""}` +
-      `\nManage your plan and invoices: ${billing}\n\n— The rootmail team`,
+      `\nManage your plan and invoices: ${billing}\n\nThe rootmail team`,
     html: wrap(
       `<p>${hi}</p><p>We've received your rootmail payment${esc(amt)}. Thank you!</p>` +
         (opts.invoiceUrl ? `<p>${button(opts.invoiceUrl, "View invoice")}</p>` : "") +
@@ -290,12 +285,12 @@ export function staffPasswordResetEmail(link: string, name?: string | null): Ema
     subject: "Reset your rootmail staff console password",
     text:
       `${name ? `Hi ${name},` : "Hi,"}\n\nSomeone asked to reset the password for your rootmail staff console account:\n${link}\n\n` +
-      `The link works once and expires in 30 minutes. If you didn't ask for this, ignore this email — your password won't change.`,
+      `The link works once and expires in 30 minutes. If you didn't ask for this, ignore this email. Your password won't change.`,
     html: wrap(
       `<p>${hi}</p><p>Someone asked to reset the password for your rootmail staff console account.</p>` +
         `<p>${button(link, "Reset staff password")}</p>` +
         `<p style="${MUTED}">Or paste this link:<br>${link}</p>` +
-        `<p style="${MUTED}">The link works once and expires in 30 minutes. If you didn't ask for this, ignore this email — your password won't change.</p>`,
+        `<p style="${MUTED}">The link works once and expires in 30 minutes. If you didn't ask for this, ignore this email. Your password won't change.</p>`,
       { title: "Reset your staff", accent: "password." },
     ),
   };
@@ -351,14 +346,14 @@ export function betaInviteEmail(opts: {
   const hiText = opts.name ? `Hi ${opts.name},` : "Hi,";
   const link = `${opts.signupUrl}?invite_code=${encodeURIComponent(opts.code)}`;
   return {
-    subject: `You're in — your rootmail beta code`,
+    subject: `You're in: your rootmail beta code`,
     text:
       `${hiText}\n\nYou asked for access to rootmail, and it's your turn.\n\n` +
       `Your invite code: ${opts.code}\n\n` +
       `Create your account: ${link}\n\n` +
-      `Everything is unlocked while we're in beta — every feature, no plan, no card. ` +
-      `In exchange we want to hear what's confusing, broken, or missing. Just reply to this email; ` +
-      `it reaches a person.\n\n— The rootmail team`,
+      `Every feature is unlocked during the beta, free. Sending is capped until our email provider ` +
+      `approves production access.\n\n` +
+      `Tell us what's confusing, broken or missing. Reply to this email and a person reads it.\n\nThe rootmail team`,
     html: wrap(
       `<p>${hi}</p>` +
         `<p>You asked for access to rootmail, and it's your turn.</p>` +
@@ -367,13 +362,10 @@ export function betaInviteEmail(opts: {
         `<span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:26px;font-weight:700;letter-spacing:.06em;color:#181614">${esc(opts.code)}</span>` +
         `</p>` +
         `<p>${button(link, "Create your account")}</p>` +
-        `<p style="${MUTED}">Every email your business sends — receipts and newsletters — finally in one place. Everything is unlocked while we're in beta: every feature, no plan, no card.</p>` +
-        `<p style="${MUTED}">You are not testing a finished product — you are here to help finish it. ` +
-        `rootmail is in a closed beta and rolling out slowly. Sending is capped, and the cap stays until our email ` +
-        `provider approves us for production access. That is our constraint, not rootmail's.</p>` +
-        `<p style="${MUTED}">So we want to hear what's confusing, broken, or missing. ` +
-        `Just reply to this email — it reaches a person.</p>` +
-        `<p style="${MUTED};margin-top:20px">— The rootmail team</p>`,
+        `<p style="${MUTED}">Every feature is unlocked during the beta, free. Sending is capped until our email ` +
+        `provider approves production access.</p>` +
+        `<p style="${MUTED}">Tell us what's confusing, broken or missing. Reply to this email and a person reads it.</p>` +
+        `<p style="${MUTED};margin-top:20px">The rootmail team</p>`,
       { title: "You’re in.", accent: "Here’s your code." },
     ),
   };
@@ -387,16 +379,16 @@ export function dedicatedIpReadyEmail(name?: string | null): EmailContent {
     subject: "Your dedicated IP is live",
     text:
       `${name ? `Hi ${name},` : "Hi,"}\n\nYour dedicated IP is provisioned and your mail is now sending ` +
-      `through it.\n\nAmazon warms new IPs gradually, so send volume ramps over the first couple of ` +
-      `weeks — that is normal and it protects your reputation. Keep sending as usual.\n\n` +
-      `See it here: ${link}\n\n— The rootmail team`,
+      `through it.\n\nNew IPs warm up gradually, so volume ramps over the first couple of ` +
+      `weeks. Keep sending as usual.\n\n` +
+      `See it here: ${link}\n\nThe rootmail team`,
     html: wrap(
       `<p>${hi}</p>` +
         `<p>Your dedicated IP is provisioned, and your mail is now sending through it.</p>` +
-        `<p style="${MUTED}">New IPs are warmed gradually, so volume ramps over the first ` +
-        `couple of weeks. That is deliberate — it is what stops a brand-new address looking like a spammer.</p>` +
+        `<p style="${MUTED}">New IPs warm up gradually, so volume ramps over the first ` +
+        `couple of weeks. Keep sending as usual.</p>` +
         `<p>${button(link, "View deliverability")}</p>` +
-        `<p style="${MUTED};margin-top:20px">— The rootmail team</p>`,
+        `<p style="${MUTED};margin-top:20px">The rootmail team</p>`,
       { title: "Your dedicated IP", accent: "is live." },
     ),
   };
@@ -411,15 +403,15 @@ export function replyDomainReadyEmail(domain: string, name?: string | null): Ema
     text:
       `${name ? `Hi ${name},` : "Hi,"}\n\nYour reply domain ${domain} is verified and live. From now on ` +
       `your emails reply to your own domain instead of ours, and the responses land in your rootmail ` +
-      `inbox exactly as before.\n\nNothing else to do — your next send uses it automatically.\n\n` +
-      `Your inbox: ${link}\n\n— The rootmail team`,
+      `inbox as before.\n\nYour next send uses it automatically.\n\n` +
+      `Your inbox: ${link}\n\nThe rootmail team`,
     html: wrap(
       `<p>${hi}</p>` +
         `<p>Your reply domain <strong>${esc(domain)}</strong> is verified and live. Your emails now reply to ` +
-        `your own domain instead of ours, and responses land in your rootmail inbox exactly as before.</p>` +
-        `<p style="${MUTED}">Nothing else to do — your next send uses it automatically.</p>` +
+        `your own domain instead of ours, and responses land in your rootmail inbox as before.</p>` +
+        `<p style="${MUTED}">Your next send uses it automatically.</p>` +
         `<p>${button(link, "Open your inbox")}</p>` +
-        `<p style="${MUTED};margin-top:20px">— The rootmail team</p>`,
+        `<p style="${MUTED};margin-top:20px">The rootmail team</p>`,
       { title: "Replies now come back to", accent: esc(domain) },
     ),
   };

@@ -159,7 +159,7 @@ export function StaffManager({
               </Button>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              A one-time password is generated and shown once — share it securely; they can change it after logging in.
+              A one-time password is generated and shown once. Share it securely; they can change it after signing in.
             </p>
           </CardContent>
         ) : null}

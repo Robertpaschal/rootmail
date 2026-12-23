@@ -6,7 +6,7 @@ import { getPublicChangelog } from "@/lib/changelog";
 export const metadata: Metadata = {
   title: "Changelog",
   description:
-    "What's new in rootmail — new capabilities, improvements, and fixes for senders and developers, dated and categorized.",
+    "What's new in rootmail: new capabilities, improvements and fixes for senders and developers, dated and sorted.",
 };
 
 /**

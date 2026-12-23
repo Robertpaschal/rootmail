@@ -8,7 +8,7 @@ import { WaitlistForm } from "./waitlist-form";
 
 const title = "Join the rootmail beta";
 const description =
-  "Every email your business sends — receipts and newsletters — finally in one place. rootmail is in closed beta — ask for an invite, and testers get everything unlocked.";
+  "Every email your business sends, from receipts to newsletters, in one place. rootmail is in closed beta: ask for an invite and get everything unlocked.";
 
 /**
  * The link we hand out.
@@ -57,17 +57,17 @@ export const metadata: Metadata = {
 const PROMISES = [
   {
     title: "Everything unlocked",
-    body: "Every feature on both wings. No plan, no card.",
-    fact: "all features · no paywall · for the whole round",
+    body: "Every feature on both wings, free for the whole round.",
+    fact: "all features · both wings · this round",
   },
   {
     title: "You talk to a person",
-    body: "Reply to any email we send and it reaches us, not a ticket queue.",
-    fact: "reply-to · a human · not a queue",
+    body: "Reply to any email we send and it lands with us.",
+    fact: "reply-to · a person on the other end",
   },
   {
     title: "Sending is capped",
-    body: "rootmail is in a closed beta and rolling out slowly. Our email provider keeps every new sender on starter limits until it approves production access, and ours stay until that approval comes. That is our constraint, not the product's.",
+    body: "Our email provider keeps every new sender on starter limits until it approves production access. Ours lift when that approval comes.",
     fact: "daily cap · starter limits · stay until production access is approved",
   },
 ];

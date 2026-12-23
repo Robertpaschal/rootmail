@@ -35,7 +35,7 @@ export function suggestStage(
     return { to: "engaged", reason: clicks >= 1 ? "clicked a recent email" : "opened several recent emails" };
   }
   if (stage === "at_risk" && engaged >= 1) {
-    return { to: "engaged", reason: "opened a recent email — they're back" };
+    return { to: "engaged", reason: "opened a recent email again" };
   }
   if ((stage === "engaged" || stage === "customer" || stage === "champion") && recent.length >= 3 && engaged === 0) {
     return { to: "at_risk", reason: `no opens across your last ${recent.length} emails` };
@@ -61,14 +61,14 @@ export const STAGE_META: Record<
 > = {
   subscriber: {
     label: "Subscriber",
-    hint: "Just arrived — they signed up or you added them.",
+    hint: "Just arrived. They signed up or you added them.",
     dot: "bg-ink/35",
     badge: "bg-muted text-foreground",
     column: "border-t-ink/35",
   },
   engaged: {
     label: "Engaged",
-    hint: "Opening and clicking — they're paying attention.",
+    hint: "Opening and clicking.",
     dot: "bg-ink/55",
     badge: "bg-muted text-foreground",
     column: "border-t-ink/55",
@@ -82,14 +82,14 @@ export const STAGE_META: Record<
   },
   champion: {
     label: "Champion",
-    hint: "Your best people — repeat buyers, loud fans.",
+    hint: "Repeat buyers and loud fans.",
     dot: "bg-ink",
     badge: "bg-muted text-foreground",
     column: "border-t-ink",
   },
   at_risk: {
     label: "At risk",
-    hint: "Gone quiet — worth a win-back before they slip away.",
+    hint: "Gone quiet. Worth a win-back.",
     dot: "bg-ink/15",
     badge: "border border-dashed border-rule bg-transparent text-muted-foreground",
     column: "border-t-ink/15",

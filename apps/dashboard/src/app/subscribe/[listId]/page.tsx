@@ -60,8 +60,8 @@ export default async function HostedSubscribePage({
             <h1 className="mt-1 text-2xl font-bold">{info.audience_name}</h1>
             <p className="mb-6 mt-2 text-sm text-muted-foreground">
               {info.double_opt_in
-                ? "Enter your email and confirm from your inbox — no spam, unsubscribe anytime."
-                : "Enter your email to join — no spam, unsubscribe anytime."}
+                ? "Enter your email and confirm from your inbox. Unsubscribe anytime."
+                : "Enter your email to join. Unsubscribe anytime."}
             </p>
 
             {state === "confirm_sent" ? (
@@ -75,7 +75,7 @@ export default async function HostedSubscribePage({
                 <CheckCircle2 className="mx-auto mb-3 size-10 text-witnessed" />
                 <h2 className="text-lg font-semibold">{state === "subscribed" ? "You're subscribed" : "You're on the list"}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {state === "subscribed" ? `Welcome — you'll hear from ${info.org_name} soon.` : `${info.org_name} will finish adding you shortly.`}
+                  {state === "subscribed" ? `Welcome. You'll hear from ${info.org_name} soon.` : `${info.org_name} will finish adding you shortly.`}
                 </p>
               </div>
             ) : (

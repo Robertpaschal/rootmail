@@ -56,7 +56,7 @@ export async function disableMfa(
     return { disabled: true };
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
-      return { error: "Couldn't verify — check your code or password." };
+      return { error: "Couldn't verify. Check your code or password." };
     }
     return { error: "Couldn't disable two-factor. Try again." };
   }

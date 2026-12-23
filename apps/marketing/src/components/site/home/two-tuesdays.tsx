@@ -1,9 +1,16 @@
+import type { CSSProperties } from "react";
 import { Check, HelpCircle, Sparkles } from "lucide-react";
+import { ScrollFx } from "@rootmail/design";
 
 /**
- * The same email, sent two ways, side by side: the usual setup goes quiet
- * after "sent", Rootmail keeps telling you. Wispr Flow's keyboard-versus-voice
- * comparison, translated: the difference is felt in one glance, not argued.
+ * The same email, sent two ways. The section holds still under the header
+ * and the reader's own scrolling plays Tuesday forward: the usual setup says
+ * "sent" and goes quiet (it fades back), while Rootmail's side fills in one
+ * event at a time, its line growing as it goes, and the count climbs to five.
+ * On a phone the usual way folds to one line so the whole scene fits a screen.
+ *
+ * With reduced motion (or before the script runs) it is a plain two-column
+ * comparison with everything shown.
  */
 const USUAL = [
   { at: "09:14", text: "Sent", note: "That's the last thing you'll hear." },
@@ -19,71 +26,103 @@ const OURS = [
   { at: "3 weeks later", text: "You download a sealed record of it", kind: "rootmail" },
 ] as const;
 
+/** Where each of Rootmail's five events lands along the scroll (0–1). */
+const T = [0.12, 0.27, 0.42, 0.57, 0.72];
+const v = (o: Record<string, string | number>) => o as CSSProperties;
+
 export function TwoTuesdays() {
   return (
-    <section className="cv-auto slab ground-ink relative isolate overflow-hidden rounded-[2.5rem] md:rounded-[3.5rem]">
-      <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-0 -z-10 h-[30rem] w-[40rem] rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.22),transparent)]" />
-      <div className="container py-16 md:py-28">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="display-l text-balance">
-            One email, <em>two very different Tuesdays.</em>
-          </h2>
-          <p className="lead mt-5 text-ink-muted">
-            Most email tools stop at &ldquo;sent&rdquo;. Rootmail keeps going until there is nothing left to tell you.
-          </p>
-        </div>
-
-        <div className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div className="rounded-[1.75rem] border border-dashed border-ink/25 p-6 sm:p-8">
-            <p className="text-sm font-semibold text-ink-muted">The usual way</p>
-            <p className="mt-4 flex items-baseline gap-3">
-              <span className="display-num text-7xl leading-none text-ink-muted">1</span>
-              <span className="text-ink-muted">thing you hear</span>
+    <ScrollFx
+      as="section"
+      mode="pin"
+      className="sfx-pin slab ground-ink relative isolate overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]"
+      style={v({ "--pin-h": "330vh" })}
+    >
+      <div className="sfx-stage">
+        <div aria-hidden="true" className="sfx-drift pointer-events-none absolute -left-40 top-0 -z-10 h-[30rem] w-[40rem] rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.22),transparent)]" style={v({ "--dx": "18rem", "--dy": "8rem" })} />
+        <div className="container py-12 md:py-20">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="display-l text-balance">
+              One email, <em>two very different Tuesdays.</em>
+            </h2>
+            <p className="lead mt-4 hidden text-ink-muted sm:block">
+              Most email tools stop at &ldquo;sent&rdquo;. Rootmail keeps going until there is nothing left to tell you.
             </p>
-            <ol className="mt-8 space-y-5">
-              {USUAL.map((r, i) => (
-                <li key={i} className="flex gap-4">
-                  <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-dashed border-ink/30 text-ink-muted">
-                    <HelpCircle className="size-3.5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="font-mono text-xs text-ink-muted">{r.at}</p>
-                    <p className="font-medium text-ink-muted">{r.text}</p>
-                    <p className="text-sm text-ink-muted/80">{r.note}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
           </div>
 
-          <div className="rounded-[1.75rem] bg-card p-6 text-foreground shadow-[0_0_80px_-12px_hsl(var(--brass)/0.45)] ring-1 ring-brass/40 sm:p-8">
-            <p className="text-sm font-semibold">With rootmail</p>
-            <p className="mt-4 flex items-baseline gap-3">
-              <span className="display-num text-7xl leading-none">{OURS.length}</span>
-              <span className="text-ink-muted">things you know, in plain words</span>
-            </p>
-            <ol className="mt-8 space-y-5">
-              {OURS.map((r, i) => (
-                <li key={i} className="flex gap-4">
-                  <span
-                    className={
-                      r.kind === "confirmed"
-                        ? "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-witnessed-tint text-witnessed"
-                        : "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-brass-tint text-brass-text"
-                    }
-                  >
-                    {r.kind === "confirmed" ? <Check className="size-3.5" aria-hidden="true" /> : <Sparkles className="size-3.5" aria-hidden="true" />}
+          <div className="mx-auto mt-8 grid max-w-5xl gap-3 md:mt-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-4">
+            {/* The usual way: says one thing, then fades into silence. */}
+            <div className="sfx-fade rounded-[1.75rem] border border-dashed border-ink/25 p-5 sm:p-8" style={v({ "--t": T[1], "--to": 0.4 })}>
+              <div className="flex items-center justify-between gap-4 md:block">
+                <p className="text-sm font-semibold text-ink-muted">The usual way</p>
+                <p className="flex items-baseline gap-2 md:mt-4 md:gap-3">
+                  <span className="display-num text-4xl leading-none text-ink-muted md:text-7xl">1</span>
+                  <span className="text-sm text-ink-muted md:text-base">thing you hear</span>
+                </p>
+              </div>
+              <p className="mt-2 text-sm text-ink-muted md:hidden">&ldquo;Sent.&rdquo; Then silence, until a customer tells you it never came.</p>
+              <ol className="mt-8 hidden space-y-5 md:block">
+                {USUAL.map((r, i) => (
+                  <li key={i} className="flex gap-4">
+                    <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-dashed border-ink/30 text-ink-muted">
+                      <HelpCircle className="size-3.5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="font-mono text-xs text-ink-muted">{r.at}</p>
+                      <p className="font-medium text-ink-muted">{r.text}</p>
+                      <p className="text-sm text-ink-muted/80">{r.note}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            {/* Rootmail: fills in as Tuesday plays. */}
+            <div className="rounded-[1.75rem] bg-card p-5 text-foreground shadow-[0_0_80px_-12px_hsl(var(--brass)/0.45)] ring-1 ring-brass/40 sm:p-8">
+              <div className="flex items-center justify-between gap-4 md:block">
+                <p className="text-sm font-semibold">With rootmail</p>
+                <p className="flex items-baseline gap-2 md:mt-4 md:gap-3">
+                  {/* The count climbs with the events: five stacked numerals,
+                      each shown while its event is the latest. */}
+                  <span className="display-num relative inline-grid text-4xl leading-none md:text-7xl">
+                    {OURS.map((_, i) => (
+                      <span
+                        key={i}
+                        aria-hidden={i < OURS.length - 1 || undefined}
+                        className="sfx-count col-start-1 row-start-1"
+                        style={v({ "--t": i === 0 ? 0 : T[i], "--t2": i < OURS.length - 1 ? T[i + 1] : 2 })}
+                      >
+                        {i + 1}
+                      </span>
+                    ))}
                   </span>
-                  <div>
-                    <p className="font-mono text-xs text-ink-muted">{r.at}</p>
-                    <p className="font-medium">{r.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+                  <span className="text-sm text-ink-muted md:text-base">things you know, in plain words</span>
+                </p>
+              </div>
+              <ol className="relative mt-5 space-y-3 md:mt-8 md:space-y-5">
+                <span aria-hidden="true" className="sfx-grow absolute bottom-3 left-[13px] top-3 w-0.5 rounded-full bg-brass/50" />
+                {OURS.map((r, i) => (
+                  <li key={i} className="sfx-step relative flex gap-4" style={v({ "--t": T[i] - 0.06 })}>
+                    <span
+                      className={
+                        r.kind === "confirmed"
+                          ? "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-witnessed-tint text-witnessed ring-4 ring-card"
+                          : "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-brass-tint text-brass-text ring-4 ring-card"
+                      }
+                    >
+                      {r.kind === "confirmed" ? <Check className="size-3.5" aria-hidden="true" /> : <Sparkles className="size-3.5" aria-hidden="true" />}
+                    </span>
+                    <div>
+                      <p className="font-mono text-xs text-ink-muted">{r.at}</p>
+                      <p className="text-[15px] font-medium md:text-base">{r.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
         </div>
       </div>
-    </section>
+    </ScrollFx>
   );
 }

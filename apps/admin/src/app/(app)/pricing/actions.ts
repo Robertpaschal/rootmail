@@ -40,7 +40,7 @@ export async function updateTier(_prev: PlanState, formData: FormData): Promise<
     sync = res.stripe_sync;
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) return { error: "Superadmins only." };
-    return { error: "Couldn't save — check the values." };
+    return { error: "Couldn't save. Check the values." };
   }
   revalidatePath("/pricing");
   return { ok: true, sync };
@@ -102,7 +102,7 @@ export async function updateAddon(_prev: PlanState, formData: FormData): Promise
     sync = res.stripe_sync;
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) return { error: "Superadmins only." };
-    return { error: "Couldn't save — check the values." };
+    return { error: "Couldn't save. Check the values." };
   }
   revalidatePath("/pricing");
   return { ok: true, sync };

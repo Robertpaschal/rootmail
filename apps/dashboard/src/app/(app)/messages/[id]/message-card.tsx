@@ -345,11 +345,10 @@ export function MessageCard({
           </div>
         ) : (
           <div className="border-t px-5 py-3 text-sm text-muted-foreground">
-            {message.to} isn&apos;t in your audience yet —{" "}
+            {message.to} isn&apos;t in your audience yet.{" "}
             <Link href="/contacts" className="text-brass-text hover:underline">
-              add them
-            </Link>{" "}
-            to keep their history in one place.
+              Add them
+            </Link>
           </div>
         )}
       </CardContent>

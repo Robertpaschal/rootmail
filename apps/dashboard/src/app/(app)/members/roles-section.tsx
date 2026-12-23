@@ -37,7 +37,7 @@ export async function RolesSection() {
     return (
       <FeatureLocked
         info={locked}
-        blurb="Custom roles let you grant teammates exactly the permissions they need — define your own and assign them on invite."
+        blurb="Give teammates exactly the permissions they need, and assign the role on invite."
       />
     );
   }
@@ -60,8 +60,8 @@ export async function RolesSection() {
       <Reveal className="space-y-6">
         <EmptyState
           icon={<ShieldCheck className="size-6" />}
-          title="Decide exactly what each person can reach"
-          description="Owner, admin and member cover most teams. A custom role is for the case they don&apos;t — a marketer who can write campaigns and send them but never open billing, or an analyst who can read every number and change none of them."
+          title="Roles for finer access"
+          description="Owner, admin and member cover most teams. Make a custom role for anything finer, like a marketer who can send campaigns but never open billing."
         />
         <InlineReveal triggerLabel="Create your first role" defaultOpen>
           {form}
@@ -74,8 +74,8 @@ export async function RolesSection() {
     <Reveal className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          Built-in roles (owner, admin, member) apply on every plan. Custom roles grant exactly the
-          permissions you want — assign them when you invite.
+          Built-in roles (owner, admin, member) apply on every plan. Assign custom roles when you
+          invite.
         </p>
         <InlineReveal triggerLabel="New role">{form}</InlineReveal>
       </div>

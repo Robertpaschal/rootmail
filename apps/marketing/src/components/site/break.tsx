@@ -351,10 +351,8 @@ export function ThresholdLadder() {
         ))}
       </div>
 
-      <p className="mt-6 border-t border-rule pt-4 text-xs leading-relaxed text-ink-muted">
-        Example figures for one client, counted over the last 7 days — and never on fewer than 20
-        emails the mail provider actually ruled on, so one bad afternoon on a brand-new client
-        cannot trip it.
+      <p className="mt-6 text-xs leading-relaxed text-ink-muted">
+        Counted over the last 7 days, and never on fewer than 20 emails a provider ruled on.
       </p>
     </div>
   );

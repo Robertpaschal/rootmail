@@ -192,7 +192,7 @@ function Replies() {
           </div>
         </div>
       ) : (
-        <p className="px-1 text-xs text-ink-muted">Tap the reply to open it.</p>
+        null
       )}
     </div>
   );
@@ -200,12 +200,12 @@ function Replies() {
 
 export function HandsOn() {
   return (
-    <section className="cv-auto container py-16 md:py-24">
+    <section className="cv-auto slab ground-linen ground-blush relative isolate mt-3 rounded-[2.5rem] md:rounded-[3.5rem]">
+      <div className="container py-16 md:py-24">
       <div className="mx-auto max-w-2xl text-center">
         <h2 className="display-l text-balance">
           Built around <em>how you actually send.</em>
         </h2>
-        <p className="lead mt-5 text-ink-muted">Press things. This is how it behaves.</p>
       </div>
       <div className="mx-auto mt-12 grid max-w-6xl gap-4 md:grid-cols-6">
         <Tile
@@ -239,6 +239,7 @@ export function HandsOn() {
         >
           <Replies />
         </Tile>
+      </div>
       </div>
     </section>
   );

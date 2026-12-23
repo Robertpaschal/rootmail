@@ -142,13 +142,13 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
             {campaign.scheduled_at ? (
               <span className="text-muted-foreground">for <LocalTime iso={campaign.scheduled_at} /></span>
             ) : null}
-            <span className="text-muted-foreground">— it&apos;ll send automatically.</span>
+            <span className="text-muted-foreground">and sends automatically.</span>
           </CardContent>
         </Card>
       ) : campaign.status === "draft" ? (
         <Card className="border-l-4 border-l-muted-foreground/40">
           <CardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
-            <Send className="size-4" /> Nothing has gone out yet — the panel above says what&apos;s left and who this reaches.
+            <Send className="size-4" /> Draft. Nothing has gone out yet.
           </CardContent>
         </Card>
       ) : null}
@@ -162,7 +162,7 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
           <div className="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               {live ? (
-                <><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-witnessed opacity-75" /><span className="relative inline-flex size-2 rounded-full bg-witnessed" /></span> Live — updates on its own</>
+                <><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-witnessed opacity-75" /><span className="relative inline-flex size-2 rounded-full bg-witnessed" /></span> Live</>
               ) : (
                 "Opens and clicks are reported by mailbox providers over time."
               )}

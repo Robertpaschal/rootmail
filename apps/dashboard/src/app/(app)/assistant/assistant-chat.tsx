@@ -117,7 +117,7 @@ export function AssistantChat({ initialChats, initialCredits, onSupport }: { ini
               ...t,
               content:
                 (t.content ? `${t.content}\n\n` : "") +
-                "_You stopped watching. The assistant finishes this answer either way — reopen this chat in a moment to read all of it._",
+                "_You stopped watching. The answer still finishes; reopen this chat in a moment to read it._",
             }
           : t,
       ),
@@ -316,7 +316,7 @@ export function AssistantChat({ initialChats, initialCredits, onSupport }: { ini
             <div ref={scrollRef} onScroll={(event) => { const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }} className="h-full min-w-0 flex-1 space-y-3 overflow-y-auto pr-1">
               {loadingChat ? <p role="status" className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Opening conversation…</p> : !hasConversation ? (
                 <div className="mx-auto flex max-w-3xl flex-col gap-5 py-4">
-                  <div><h2 className="text-xl font-semibold">What would you like to work on?</h2><p className="mt-2 text-base leading-relaxed text-muted-foreground">Ask a question or choose a starting point. The assistant can work with your workspace, within your plan and role.</p></div>
+                  <div><h2 className="text-xl font-semibold">What would you like to work on?</h2><p className="mt-2 text-base leading-relaxed text-muted-foreground">Ask a question or pick a starting point.</p></div>
                   <div className="grid gap-3 xl:grid-cols-2">
                     {SUGGESTION_GROUPS.map((g) => (
                       <div key={g.label} className="rounded-xl border bg-background p-3">

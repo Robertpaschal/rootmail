@@ -24,11 +24,11 @@ export async function subscribeAction(listId: string, formData: FormData): Promi
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
-      return { error: body?.error?.message ?? "Something went wrong — please try again." };
+      return { error: body?.error?.message ?? "Something went wrong. Please try again." };
     }
     const body = (await res.json()) as { state: SubscribeResult["state"] };
     return { state: body.state };
   } catch {
-    return { error: "Couldn't reach the signup service — please try again." };
+    return { error: "Couldn't reach the signup service. Please try again." };
   }
 }
