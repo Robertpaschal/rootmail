@@ -35,11 +35,11 @@ export function TwoTuesdays() {
     <ScrollFx
       as="section"
       mode="pin"
-      className="sfx-pin slab ground-ink relative isolate overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]"
+      className="sfx-pin slab ground-ink ground-dusk relative isolate overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]"
       style={v({ "--pin-h": "330vh" })}
     >
       <div className="sfx-stage">
-        <Aurora colors={["var(--brass)", "345 70% 58%", "262 70% 62%"]} alpha={0.2} size="75%" />
+        <Aurora colors={["var(--brass)", "345 70% 58%", "262 70% 62%"]} alpha={0.3} size="75%" />
         {/* The day itself, set huge in outline behind everything and sliding
             sideways as Tuesday plays. */}
         <span
@@ -62,7 +62,7 @@ export function TwoTuesdays() {
 
           <div className="mx-auto mt-8 grid max-w-5xl gap-3 md:mt-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-4">
             {/* The usual way: says one thing, then fades into silence. */}
-            <div className="sfx-fade rounded-[1.75rem] bg-foreground/[0.05] p-5 ring-1 ring-inset ring-ink/10 sm:p-8" style={v({ "--t": T[1], "--to": 0.62 })}>
+            <div className="sfx-fade rounded-[1.75rem] bg-white/[0.08] p-5 ring-1 ring-inset ring-white/10 backdrop-blur-sm sm:p-8" style={v({ "--t": T[1], "--to": 0.62 })}>
               <div className="flex items-center justify-between gap-4 md:block">
                 <p className="text-sm font-semibold text-ink-muted">The usual way</p>
                 <p className="flex items-baseline gap-2 md:mt-4 md:gap-3">
@@ -88,7 +88,7 @@ export function TwoTuesdays() {
             </div>
 
             {/* Rootmail: fills in as Tuesday plays. */}
-            <div className="tt-card rounded-[1.75rem] bg-card/80 p-5 text-foreground ring-1 ring-brass/40 backdrop-blur-md sm:p-8">
+            <div className="tt-card tile-tone rounded-[1.75rem] p-5 sm:p-8" style={v({ "--tile": "44 60% 97%" })}>
               <div className="flex items-center justify-between gap-4 md:block">
                 <p className="text-sm font-semibold">With rootmail</p>
                 <p className="flex items-baseline gap-2 md:mt-4 md:gap-3">
@@ -116,8 +116,8 @@ export function TwoTuesdays() {
                     <span
                       className={
                         r.kind === "confirmed"
-                          ? "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-brass text-brass-ink ring-4 ring-card"
-                          : "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-brass-tint text-brass-text ring-4 ring-card"
+                          ? "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-[hsl(30_30%_9%)] text-[hsl(41_90%_60%)] ring-4 ring-card"
+                          : "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-brass text-brass-ink ring-4 ring-card"
                       }
                     >
                       {r.kind === "confirmed" ? <Check className="size-3.5" aria-hidden="true" /> : <Sparkles className="size-3.5" aria-hidden="true" />}

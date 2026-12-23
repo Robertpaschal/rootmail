@@ -144,13 +144,15 @@
   /* Warm charcoal, not brown: depth is lift (lighter planes, an inset top
      highlight and a hairline), never a glow. */
   --paper: 30 6% 6.5%;
-  --paper-raised: 30 5% 10%;
-  --paper-lift: 30 5% 8.5%;
+  /* Cards step clearly off the canvas (owner, 23 Dec: "the background and
+     the foreground have the same colour and there is no life"). */
+  --paper-raised: 30 6% 13%;
+  --paper-lift: 30 5% 9.5%;
   --well: 30 6% 4.5%;
   --ink: 40 22% 94%;
   /* 7.4:1 on the canvas, 6.6:1 on a card. */
   --ink-muted: 36 6% 64%;
-  --rule: 30 5% 17%;
+  --rule: 30 5% 20%;
 
   --brass: 41 90% 58%;
   --brass-text: 42 92% 66%;
@@ -159,7 +161,7 @@
   --brass-rule: 40 46% 32%;
 
   --plum: 28 14% 4%;
-  --plum-raised: 28 10% 10%;
+  --plum-raised: 28 10% 14%;
   --lilac: 96 14% 14%;
   --lilac-rule: 96 12% 24%;
 
@@ -190,11 +192,11 @@
   --popover-foreground: var(--ink);
   --primary: var(--ink);
   --primary-foreground: 30 6% 7%;
-  --secondary: 30 5% 13%;
+  --secondary: 30 5% 16%;
   --secondary-foreground: var(--ink);
-  --muted: 30 5% 13%;
+  --muted: 30 5% 16%;
   --muted-foreground: var(--ink-muted);
-  --accent: 30 5% 15%;
+  --accent: 30 5% 18%;
   --accent-foreground: var(--ink);
   --destructive: var(--stopped);
   --destructive-foreground: 30 6% 7%;
