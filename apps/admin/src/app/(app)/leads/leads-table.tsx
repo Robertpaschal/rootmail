@@ -82,14 +82,14 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
           }}
           placeholder="Search company, name, or email…"
           aria-label="Search leads by company, name, or email"
-          className="h-9 max-w-xs"
+          className="h-11 w-full max-w-xs rounded-full bg-card px-4 shadow-e1 sm:w-72"
         />
-        <span className="ml-auto text-sm text-muted-foreground">
+        <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
           {filtered.length} {filtered.length === 1 ? "lead" : "leads"}
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-frame">
         <Table>
           <TableHeader>
             <TableRow>
@@ -106,11 +106,11 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
                 <TableCell colSpan={5} className="p-0">
                   <EmptyState
                     icon={Contact}
-                    title={leads.length === 0 ? "No leads in this view" : "No matching leads"}
+                    title={leads.length === 0 ? "Enquiries from the contact form land here" : "Nothing matches that search"}
                     description={
                       leads.length === 0
-                        ? "Enterprise and custom-plan enquiries from the contact form land here."
-                        : "Try a different search term."
+                        ? "Enterprise and custom-plan requests arrive in this view as they come in."
+                        : "Try another company, name or email."
                     }
                   />
                 </TableCell>

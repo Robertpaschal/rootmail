@@ -56,14 +56,13 @@ export default async function OverviewPage() {
         actions={
           <Link
             href="/orgs"
-            className="inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-sm font-medium transition-colors duration-interaction ease-interaction hover:bg-accent"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-foreground px-5 text-sm font-medium text-background shadow-e2 transition-transform duration-interaction ease-interaction hover:-translate-y-px motion-reduce:hover:translate-y-0"
           >
             All organizations <ArrowRight className="size-4" />
           </Link>
         }
-      />
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      >
+      <div className="rise grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <StatCard label="organizations" value={formatNumber(orgs.length)} window="all time" method={`orgs table · ${paid} paid`} icon={Building2} href="/orgs" />
         <StatCard label="est. recurring" value={formatMoney(mrr * 100)} window="this period" method="wings + add-ons" caveat="estimate from what each org holds" icon={CreditCard} href="/pricing" />
         <StatCard label="emails" value={formatNumber(usage)} window="this period" method="api+worker" icon={Mail} />
@@ -71,6 +70,7 @@ export default async function OverviewPage() {
         <StatCard label="open tickets" value={formatNumber(openTickets.length)} window="now" method="support inbox" icon={LifeBuoy} href="/support" />
         <StatCard label="untriaged leads" value={formatNumber(newLeads.length)} window="now" method="leads · status new" icon={Contact} href="/leads" />
       </div>
+      </PageHeader>
 
       {/* What a customer has paid for and not yet received.
        *
@@ -82,16 +82,19 @@ export default async function OverviewPage() {
        * customer is without opening the org, and the picture cannot flatter us,
        * because a step we have not done has no way to render as done. */}
       {owed > 0 ? (
-        <section className="rounded-lg border bg-card">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-medium tracking-heading">Bought and not yet delivered</h2>
-              <Badge variant="outline">{owed}</Badge>
+        <section className="panel overflow-hidden border-brass/25">
+          <header className="panel-head">
+            <div className="flex items-center gap-2.5">
+              <span aria-hidden className="grid size-8 place-items-center rounded-xl bg-brass text-brass-ink shadow-e1">
+                <Server className="size-4" />
+              </span>
+              <h2 className="panel-title">Bought and not yet delivered</h2>
+              <span className="rounded-full bg-brass/15 px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-brass-text">{owed}</span>
             </div>
           </header>
 
           {ipQueue.length > 0 ? (
-            <div className="border-b px-4 py-3">
+            <div className="mx-3 mb-3 rounded-2xl bg-well/60 px-4 py-3">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Server className="size-4 text-ink-muted" aria-hidden />
                 Dedicated IPs
@@ -100,19 +103,19 @@ export default async function OverviewPage() {
                 These orgs bought a dedicated IP. Assign the real SES address on the org page, then
                 switch it to active.
               </p>
-              <ul className="mt-3 divide-y">
+              <ul className="ruled-rows mt-3">
                 {ipQueue.map((q) => (
                   <li key={q.org_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 text-sm">
                     <Link href={`/orgs/${q.org_id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">
                       {q.org_name}
                     </Link>
-                    <Line stations={ipStations()} label="Purchased, then IP assigned, then active — assignment not done" />
+                    <Line stations={ipStations()} label="Purchased, then IP assigned, then active. Assignment not done" />
                     <span className="font-mono text-xs text-muted-foreground">
                       waiting since {formatDate(q.since)}
                     </span>
                     <Link
                       href={`/orgs/${q.org_id}`}
-                      className="inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-xs font-medium transition-colors duration-interaction ease-interaction hover:bg-accent"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-full bg-brass px-3.5 text-xs font-semibold text-brass-ink transition-[filter] duration-interaction ease-interaction hover:brightness-110"
                     >
                       Provision <ArrowRight className="size-3" />
                     </Link>
@@ -123,7 +126,7 @@ export default async function OverviewPage() {
           ) : null}
 
           {replyQueue.length > 0 ? (
-            <div className="px-4 py-3">
+            <div className="mx-3 mb-3 rounded-2xl bg-well/60 px-4 py-3">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Globe className="size-4 text-ink-muted" aria-hidden />
                 Reply domains
@@ -132,7 +135,7 @@ export default async function OverviewPage() {
                 These orgs want replies on their own domain. Once their DNS resolves, create the SES
                 receipt rule, then activate.
               </p>
-              <ul className="mt-3 divide-y">
+              <ul className="ruled-rows mt-3">
                 {replyQueue.map((q) => (
                   <li key={q.org_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 text-sm">
                     <Link href={`/orgs/${q.org_id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">
@@ -142,8 +145,8 @@ export default async function OverviewPage() {
                       stations={replyStations(q.dns_verified)}
                       label={
                         q.dns_verified
-                          ? "Requested, then DNS verified — receipt rule not created"
-                          : "Requested — DNS not yet resolving"
+                          ? "Requested, then DNS verified. Receipt rule not created"
+                          : "Requested. DNS not yet resolving"
                       }
                     />
                     <span className="font-mono text-xs text-muted-foreground">
@@ -151,7 +154,7 @@ export default async function OverviewPage() {
                     </span>
                     <Link
                       href={`/orgs/${q.org_id}`}
-                      className="inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-xs font-medium transition-colors duration-interaction ease-interaction hover:bg-accent"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-full bg-brass px-3.5 text-xs font-semibold text-brass-ink transition-[filter] duration-interaction ease-interaction hover:brightness-110"
                     >
                       Provision <ArrowRight className="size-3" />
                     </Link>
@@ -164,8 +167,8 @@ export default async function OverviewPage() {
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-lg border bg-card p-4">
-          <h2 className="text-sm font-medium tracking-heading">Customer mix</h2>
+        <section className="panel p-5">
+          <h2 className="panel-title">Customer mix</h2>
           <p className="mt-0.5 font-mono text-[12.5px] text-muted-foreground">
             organizations · now · what each org holds
           </p>
@@ -176,8 +179,8 @@ export default async function OverviewPage() {
               return (
                 <div key={key} className="flex items-center gap-3 text-sm">
                   <span className="w-28 shrink-0 text-muted-foreground">{label}</span>
-                  <div className="h-1.5 flex-1 overflow-hidden bg-muted">
-                    <div className="h-full bg-ink" style={{ width: `${pct}%` }} />
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-foreground/[0.07]">
+                    <div className="h-full rounded-full bg-ink/75" style={{ width: `${pct}%` }} />
                   </div>
                   <span className="w-8 shrink-0 text-right font-mono text-xs tabular-nums">{count}</span>
                 </div>
@@ -186,21 +189,21 @@ export default async function OverviewPage() {
           </div>
         </section>
 
-        <section className="rounded-lg border bg-card p-4">
+        <section className="panel p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium tracking-heading">Recent organizations</h2>
-            <Link href="/orgs" className="text-xs text-muted-foreground transition-colors duration-interaction ease-interaction hover:text-foreground">
+            <h2 className="panel-title">Recent organizations</h2>
+            <Link href="/orgs" className="panel-link">
               View all
             </Link>
           </div>
-          <ul className="mt-2 divide-y">
+          <ul className="ruled-rows mt-3">
             {recentOrgs.length === 0 ? (
-              <li className="py-3 text-sm text-muted-foreground">
-                No organizations yet.
+              <li className="rounded-2xl bg-foreground/[0.04] px-4 py-6 text-center text-sm text-muted-foreground">
+                The first customer to sign up lands here.
               </li>
             ) : (
               recentOrgs.map((o) => (
-                <li key={o.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                <li key={o.id} className="flex min-h-11 items-center justify-between gap-2 py-2 text-sm">
                   <Link href={`/orgs/${o.id}`} className="min-w-0 truncate font-medium hover:underline">
                     {o.name}
                   </Link>
@@ -218,21 +221,21 @@ export default async function OverviewPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-lg border bg-card p-4">
+        <section className="panel p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium tracking-heading">Open support</h2>
-            <Link href="/support" className="text-xs text-muted-foreground transition-colors duration-interaction ease-interaction hover:text-foreground">
+            <h2 className="panel-title">Open support</h2>
+            <Link href="/support" className="panel-link">
               Inbox
             </Link>
           </div>
-          <ul className="mt-2 divide-y">
+          <ul className="ruled-rows mt-3">
             {openTickets.length === 0 ? (
-              <li className="py-3 text-sm text-muted-foreground">
+              <li className="rounded-2xl bg-foreground/[0.04] px-4 py-6 text-center text-sm text-muted-foreground">
                 Every ticket has an answer.
               </li>
             ) : (
               openTickets.slice(0, 5).map((t) => (
-                <li key={t.id} className="py-2 text-sm">
+                <li key={t.id} className="py-2.5 text-sm">
                   <Link href={`/support/${t.id}`} className="flex items-center justify-between gap-3">
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{t.subject || t.email}</span>
@@ -250,21 +253,21 @@ export default async function OverviewPage() {
           </ul>
         </section>
 
-        <section className="rounded-lg border bg-card p-4">
+        <section className="panel p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium tracking-heading">New leads</h2>
-            <Link href="/leads" className="text-xs text-muted-foreground transition-colors duration-interaction ease-interaction hover:text-foreground">
+            <h2 className="panel-title">New leads</h2>
+            <Link href="/leads" className="panel-link">
               Pipeline
             </Link>
           </div>
-          <ul className="mt-2 divide-y">
+          <ul className="ruled-rows mt-3">
             {newLeads.length === 0 ? (
-              <li className="py-3 text-sm text-muted-foreground">
+              <li className="rounded-2xl bg-foreground/[0.04] px-4 py-6 text-center text-sm text-muted-foreground">
                 Nobody is waiting on a first reply.
               </li>
             ) : (
               newLeads.slice(0, 5).map((l) => (
-                <li key={l.id} className="py-2 text-sm">
+                <li key={l.id} className="py-2.5 text-sm">
                   <Link href={`/leads/${l.id}`} className="flex items-center justify-between gap-3">
                     <span className="min-w-0">
                       <span className="block truncate font-medium">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/app/page-header";
 import { adminApi } from "@/lib/admin-api";
 import type { AdminBlogPost, AdminChangelogEntry } from "@/lib/types";
 import { ContentTabs } from "./content-tabs";
@@ -18,17 +19,14 @@ export default async function ContentPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-xl font-semibold">Content</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Write and publish the marketing blog and changelog. Publishing updates the site
-          immediately.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Content"
+        description="Write and publish the marketing blog and changelog. Publishing updates the site at once."
+      />
 
       {error ? (
-        <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-2xl border border-destructive/30 bg-stopped-tint px-4 py-3 text-sm text-stopped">
           {error}
         </p>
       ) : null}

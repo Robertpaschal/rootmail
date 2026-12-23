@@ -36,15 +36,14 @@ export function ComposeAnnouncement({ recipientCount }: { recipientCount: number
 
   return (
     <form action={action} className="mx-auto max-w-3xl">
-      {/* Toolbar — pinned just below the app topbar (h-14). */}
-      <div className="sticky top-14 z-10 -mx-2 flex flex-wrap items-center gap-2 border-b bg-background/95 px-2 py-2.5 backdrop-blur">
+      <div className="console-top sticky top-16 z-20 -mx-3 flex flex-wrap items-center gap-2 rounded-b-2xl px-3 py-2.5 sm:-mx-2 sm:px-2">
         <Link
           href="/announcements"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-medium text-muted-foreground shadow-e1 ring-1 ring-white/[0.06] transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> Announcements
         </Link>
-        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1 rounded-full bg-foreground/[0.06] px-2.5 py-1 text-xs text-muted-foreground">
           <Users className="size-3.5" /> {recipientCount.toLocaleString()} account owner
           {recipientCount === 1 ? "" : "s"} will receive this
         </span>
@@ -54,7 +53,7 @@ export function ComposeAnnouncement({ recipientCount }: { recipientCount: number
         </div>
       </div>
 
-      <div className="pt-8">
+      <div className="panel mt-6 p-5 sm:p-8">
         <input
           name="subject"
           value={subject}
@@ -62,7 +61,7 @@ export function ComposeAnnouncement({ recipientCount }: { recipientCount: number
           required
           maxLength={200}
           placeholder="Subject line"
-          className="w-full border-0 bg-transparent text-3xl font-bold tracking-tight outline-none placeholder:text-muted-foreground"
+          className="w-full border-0 bg-transparent text-3xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground/70"
         />
         <textarea
           ref={bodyRef}
@@ -74,17 +73,18 @@ export function ComposeAnnouncement({ recipientCount }: { recipientCount: number
           }}
           required
           maxLength={10_000}
-          placeholder="Write your announcement in plain text. A greeting and footer are added for you…"
-          className="mt-4 w-full resize-none border-0 bg-transparent text-base leading-relaxed outline-none placeholder:text-muted-foreground"
+          placeholder="Write the announcement in plain text. The greeting and footer are added for you."
+          className="mt-4 w-full resize-none border-0 bg-transparent text-base leading-relaxed outline-none placeholder:text-muted-foreground/70"
         />
 
-        {/* The email, as each owner will receive it. */}
-        <div className="mt-8">
-          <p className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">
-            Preview · subject: {subject || "—"}
-          </p>
-          <AnnouncementPreview body={body} />
-        </div>
+      </div>
+
+      {/* The email, as each owner will receive it. */}
+      <div className="mt-8">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          As each owner receives it{subject ? ` · ${subject}` : ""}
+        </p>
+        <AnnouncementPreview body={body} />
       </div>
     </form>
   );
@@ -101,7 +101,7 @@ function SendButton({ recipientCount }: { recipientCount: number }) {
           e.preventDefault();
         }
       }}
-      className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90 disabled:opacity-50"
+      className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_8px_24px_-10px_hsl(var(--brass)/0.8)] transition-[filter] hover:brightness-110 disabled:opacity-50"
     >
       {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
       {pending ? "Sending…" : `Send to ${recipientCount.toLocaleString()}`}

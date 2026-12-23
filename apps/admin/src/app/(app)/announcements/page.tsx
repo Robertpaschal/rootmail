@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Megaphone, Plus, Users } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import { adminApi } from "@/lib/admin-api";
 import type { Announcement } from "@/lib/types";
 import { formatDateTime, timeAgo } from "@/lib/format";
@@ -28,7 +29,7 @@ export default async function AnnouncementsPage() {
         actions={
           <Link
             href="/announcements/new"
-            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+            className={buttonVariants({ size: "lg" })}
           >
             <Plus className="size-4" /> New announcement
           </Link>
@@ -38,35 +39,35 @@ export default async function AnnouncementsPage() {
       <SendSystemMailPreview />
 
       {error ? (
-        <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-2xl border border-destructive/30 bg-stopped-tint px-4 py-3 text-sm text-stopped">
           {error}
         </p>
       ) : sent.length === 0 ? (
-        <div className="rounded-lg border">
+        <div className="panel">
           <EmptyState
             icon={Megaphone}
             title="Broadcasts to account owners"
             description="Each one is kept with its subject, reach, sender and exact body."
             action={
-              <Link href="/announcements/new" className="text-sm font-medium text-primary hover:underline">
-                Write the first announcement →
+              <Link href="/announcements/new" className={buttonVariants({ variant: "outline" })}>
+                Write the first announcement
               </Link>
             }
           />
         </div>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="panel ruled-rows overflow-hidden">
           {sent.map((a) => (
             <li key={a.id}>
               <Link
                 href={`/announcements/${a.id}`}
-                className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/40"
+                className="flex min-h-16 items-center gap-4 px-5 py-3.5 transition-colors hover:bg-foreground/[0.035]"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{a.subject}</p>
+                  <p className="truncate text-[0.95rem] font-medium">{a.subject}</p>
                   <p className="truncate text-xs text-muted-foreground">{a.body}</p>
                 </div>
-                <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-foreground/[0.06] px-2 py-1 font-mono text-xs tabular-nums text-muted-foreground">
                   <Users className="size-3.5" /> {a.recipient_count.toLocaleString()}
                 </span>
                 <span

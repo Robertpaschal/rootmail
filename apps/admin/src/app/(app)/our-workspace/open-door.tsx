@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   BarChart3,
@@ -50,7 +49,6 @@ const DOORS: Door[] = [
   { path: "/deliverability", label: "Deliverability", hint: "Our own bounce rate", icon: ShieldCheck },
 ];
 
-const EASE = { type: "spring" as const, stiffness: 400, damping: 32 };
 
 export function OpenDoor({ compact = false }: { compact?: boolean }) {
   const [error, setError] = useState<string | null>(null);
@@ -97,28 +95,21 @@ export function OpenDoor({ compact = false }: { compact?: boolean }) {
   return (
     <div className="space-y-3">
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {DOORS.map((d, i) => {
+        {DOORS.map((d) => {
           const active = busy && going === d.path;
           return (
-            <motion.button
+            <button
               key={d.path}
               type="button"
               onClick={() => go(d.path)}
               disabled={busy}
-              // Transform only — these doors are always rendered, and a
-              // staggered fade means a staff member with frozen frames sees an
-              // empty panel where the links should be.
-              initial={{ y: 6 }}
-              animate={{ y: 0 }}
-              transition={{ ...EASE, delay: i * 0.03 }}
-              whileHover={busy ? undefined : { y: -2 }}
               className={cn(
-                "group flex items-start gap-3 rounded-lg border bg-card p-3.5 text-left transition-colors",
-                "hover:border-primary/40 hover:bg-accent/50 disabled:opacity-60",
+                "group flex min-h-16 items-start gap-3 rounded-2xl border border-white/[0.06] bg-card p-4 text-left shadow-e1 transition-[transform,box-shadow,border-color] duration-interaction ease-interaction",
+                "hover:-translate-y-0.5 hover:border-brass/30 hover:shadow-e2 disabled:opacity-60 motion-reduce:hover:translate-y-0",
                 active && "border-primary/60",
               )}
             >
-              <span className="mt-0.5 rounded-md bg-muted p-1.5 text-muted-foreground group-hover:text-foreground">
+              <span className="mt-0.5 rounded-xl bg-foreground/[0.06] p-2 text-muted-foreground group-hover:text-brass">
                 {active ? <Loader2 className="size-4 animate-spin" /> : <d.icon className="size-4" />}
               </span>
               <span className="min-w-0 flex-1">
@@ -128,12 +119,12 @@ export function OpenDoor({ compact = false }: { compact?: boolean }) {
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-muted-foreground">{d.hint}</span>
               </span>
-            </motion.button>
+            </button>
           );
         })}
       </div>
       {error ? (
-        <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-2xl border border-destructive/30 bg-stopped-tint px-4 py-3 text-sm text-stopped">
           {error}
         </p>
       ) : null}

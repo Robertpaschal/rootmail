@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,31 +22,20 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="space-y-6">
-      <div>
-        {m.organization ? (
-          <Link
-            href={`/orgs/${m.organization.id}`}
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" /> {m.organization.name}
-          </Link>
-        ) : (
-          <Link
-            href="/orgs"
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" /> Organizations
-          </Link>
-        )}
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{m.subject}</h1>
-          <StatusBadge status={m.status} />
-          <Badge variant="secondary">{m.type}</Badge>
-          {m.sandbox ? <Badge variant="muted">sandbox</Badge> : null}
-        </div>
-        <p className="mt-1 font-mono text-xs text-muted-foreground">{m.id}</p>
-      </div>
+      <PageHeader
+        back={m.organization ? { href: `/orgs/${m.organization.id}`, label: m.organization.name } : { href: "/orgs", label: "Organizations" }}
+        title={m.subject}
+        badges={
+          <>
+            <StatusBadge status={m.status} />
+            <Badge variant="secondary">{m.type}</Badge>
+            {m.sandbox ? <Badge variant="muted">sandbox</Badge> : null}
+          </>
+        }
+        meta={m.id}
+      />
 
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <Card>
         <CardHeader>
           <CardTitle>Delivery</CardTitle>
@@ -56,9 +45,9 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
           <Row label="From">
             {m.from.name ? `${m.from.name} <${m.from.email}>` : m.from.email}
           </Row>
-          <Row label="Reply-To">{m.reply_to ?? "—"}</Row>
+          <Row label="Reply-To">{m.reply_to ?? <span className="text-muted-foreground">Not set</span>}</Row>
           <Row label="Provider">
-            {m.provider ?? "—"}
+            {m.provider ?? <span className="text-muted-foreground">Not handed over yet</span>}
             {m.provider_message_id ? (
               <span className="font-mono text-xs"> · {m.provider_message_id}</span>
             ) : null}
@@ -88,12 +77,12 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
         </CardHeader>
         <CardContent>
           {m.audit.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No audit events recorded.</p>
+            <p className="rounded-2xl bg-foreground/[0.04] px-4 py-6 text-center text-sm text-muted-foreground">Every step this message takes is recorded here.</p>
           ) : (
-            <ol className="relative space-y-4 border-l pl-6">
+            <ol className="relative space-y-4 pl-6 before:absolute before:inset-y-1 before:left-[0.3rem] before:w-px before:bg-rule">
               {m.audit.map((a, i) => (
                 <li key={`${a.event}-${i}`} className="relative">
-                  <span className="absolute -left-[1.65rem] top-1.5 size-2.5 rounded-full bg-primary" />
+                  <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-brass shadow-[0_0_0_4px_hsl(var(--card))]" />
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{a.event}</span>
                     <span className="text-xs text-muted-foreground">
@@ -111,6 +100,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

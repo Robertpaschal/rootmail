@@ -58,10 +58,10 @@ export function ChangelogEditor({ entry }: { entry: AdminChangelogEntry | null }
       <button type="submit" name="status" value={status} className="hidden" tabIndex={-1} aria-hidden />
 
       {/* Toolbar — pinned just below the app topbar (h-14). */}
-      <div className="sticky top-14 z-10 -mx-2 flex flex-wrap items-center gap-2 border-b bg-background/95 px-2 py-2.5 backdrop-blur">
+      <div className="console-top sticky top-16 z-20 -mx-3 flex flex-wrap items-center gap-2 rounded-b-2xl px-3 py-2.5 sm:-mx-2 sm:px-2">
         <Link
           href="/content"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-medium text-muted-foreground shadow-e1 ring-1 ring-white/[0.06] transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> Content
         </Link>

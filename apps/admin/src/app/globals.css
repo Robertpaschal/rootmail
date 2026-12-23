@@ -160,31 +160,257 @@
 }
 .admin-content :is(input, textarea)::placeholder { color: hsl(var(--ink-muted)); opacity: 1; }
 
-/* Same shell as the customer console: a warm near-black rail with a lit top
-   corner, and a little warm light behind each page header. */
+/* ─── SHELL ─────────────────────────────────────────────────────────────
+   The same shell as the customer console: a warm near-black rail with a lit
+   top corner and a gliding pill with a brass edge for the current page. The
+   canvas stays cool (240 8% 6%) so staff always know which console they are
+   in; the rail and the head sheets are warm so it still feels like one
+   product. Light is painted gradients: no filter, no blur, nothing animated
+   while you scroll. */
 .console-nav {
+  background-color: hsl(28 10% 7.5%);
   background-image:
-    radial-gradient(18rem 12rem at 0% 0%, hsl(41 90% 58% / 0.14), transparent 70%),
-    radial-gradient(14rem 10rem at 100% 100%, hsl(96 30% 50% / 0.08), transparent 70%);
+    radial-gradient(18rem 12rem at 0% 0%, hsl(41 90% 58% / 0.16), transparent 70%),
+    radial-gradient(14rem 10rem at 100% 100%, hsl(150 40% 60% / 0.07), transparent 70%);
+  box-shadow: inset -1px 0 0 hsl(0 0% 100% / 0.05);
 }
+.nav-pill {
+  background: hsl(40 30% 96% / 0.08);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.06),
+    inset 0 0 0 1px hsl(var(--brass) / 0.28),
+    0 6px 16px -10px hsl(var(--brass) / 0.6);
+}
+nav .nav-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0.625rem auto 0.625rem 0;
+  width: 3px;
+  border-radius: 9999px;
+  background: hsl(var(--brass));
+}
+.mobile-rail .nav-pill::before { inset: auto 0.875rem 0 0.875rem; width: auto; height: 2px; }
+
+.console-top {
+  background: linear-gradient(180deg, hsl(var(--background)) 70%, hsl(var(--background) / 0.92));
+  box-shadow: 0 1px 0 hsl(0 0% 100% / 0.04), 0 10px 24px -20px hsl(0 0% 0% / 0.9);
+}
+
+/* "Internal", said once in the rail and once in the bar, in brass so it is
+   never mistaken for a customer's workspace. */
+.internal-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: hsl(var(--brass-text));
+  background: hsl(var(--brass) / 0.12);
+  box-shadow: inset 0 0 0 1px hsl(var(--brass) / 0.3);
+}
+
+/* The page canvas: a little warm light and the dotted ambience behind the
+   head sheet, fading out before the content. */
 .admin-content { position: relative; isolation: isolate; }
 .admin-content::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 20rem;
+  height: 22rem;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(36rem 13rem at 12% 0%, hsl(var(--brass) / 0.12), transparent 70%),
-    radial-gradient(28rem 11rem at 88% 4%, hsl(var(--lilac) / 0.85), transparent 70%),
-    radial-gradient(circle at 1px 1px, hsl(var(--ink) / 0.07) 1px, transparent 0) 0 0 / 22px 22px;
+    radial-gradient(36rem 13rem at 12% 0%, hsl(var(--brass) / 0.08), transparent 70%),
+    radial-gradient(28rem 11rem at 88% 4%, hsl(262 70% 70% / 0.06), transparent 70%),
+    radial-gradient(circle at 1px 1px, hsl(var(--ink) / 0.05) 1px, transparent 0) 0 0 / 22px 22px;
   -webkit-mask-image: radial-gradient(ellipse 75% 100% at 40% 0%, black 35%, transparent 80%);
   mask-image: radial-gradient(ellipse 75% 100% at 40% 0%, black 35%, transparent 80%);
 }
-.dark .admin-content::before {
-  background:
-    radial-gradient(36rem 13rem at 12% 0%, hsl(var(--brass) / 0.10), transparent 70%),
-    radial-gradient(28rem 11rem at 88% 4%, hsl(var(--lilac) / 0.5), transparent 70%),
-    radial-gradient(circle at 1px 1px, hsl(var(--ink) / 0.06) 1px, transparent 0) 0 0 / 22px 22px;
+
+/* ─── PAGE HEAD SHEETS ──────────────────────────────────────────────────
+   Every page opens on a rounded sheet in its menu group's own ground. The
+   grounds restate the surface tokens, so cards, wells, pills and rules on
+   the sheet keep standing off it. */
+.head-sheet {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 2rem;
+  padding: 1.5rem 1.25rem;
+  margin-bottom: 0.5rem;
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(60% 90% at 100% 0%, hsl(var(--sheet-glow) / var(--sheet-glow-a, 0.2)), transparent 70%),
+    radial-gradient(40% 70% at 0% 100%, hsl(var(--sheet-glow-2, var(--sheet-glow)) / 0.12), transparent 70%);
+  color: hsl(var(--foreground));
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 24px 48px -36px hsl(0 0% 0% / 0.9);
 }
+.head-sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(hsl(var(--ink) / 0.09) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(105deg, transparent 35%, #000 100%);
+  mask-image: linear-gradient(105deg, transparent 35%, #000 100%);
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .head-sheet { border-radius: 2.5rem; padding: 2.25rem 2.5rem; }
+}
+.head-sheet[data-ground="brass"] {
+  --background: 34 32% 11%; --card: 34 22% 16%; --paper-raised: 34 22% 16%; --well: 34 40% 7%; --rule: 34 18% 22%;
+  --muted: 34 20% 18%; --secondary: 34 20% 18%; --accent: 34 20% 20%; --border: var(--rule);
+  --ink-muted: 38 16% 72%; --muted-foreground: var(--ink-muted);
+  --sheet-glow: 41 90% 58%; --sheet-glow-a: 0.22; --sheet-glow-2: 150 40% 60%;
+}
+.head-sheet[data-ground="sky"] {
+  --background: 216 36% 11%; --card: 216 26% 16%; --paper-raised: 216 26% 16%; --well: 218 44% 7%; --rule: 216 20% 23%;
+  --muted: 216 22% 18%; --secondary: 216 22% 18%; --accent: 216 22% 20%; --border: var(--rule);
+  --ink-muted: 214 14% 72%; --muted-foreground: var(--ink-muted);
+  --sheet-glow: 192 70% 60%; --sheet-glow-a: 0.16; --sheet-glow-2: 262 70% 70%;
+}
+.head-sheet[data-ground="sage"] {
+  --background: 160 18% 10%; --card: 160 12% 15%; --paper-raised: 160 12% 15%; --well: 160 24% 6%; --rule: 160 10% 22%;
+  --muted: 160 10% 17%; --secondary: 160 10% 17%; --accent: 160 10% 19%; --border: var(--rule);
+  --ink-muted: 150 8% 72%; --muted-foreground: var(--ink-muted);
+  --sheet-glow: 150 40% 60%; --sheet-glow-a: 0.16; --sheet-glow-2: 41 90% 58%;
+}
+.head-sheet[data-ground="blush"] {
+  --background: 345 30% 12%; --card: 345 22% 17%; --paper-raised: 345 22% 17%; --well: 345 40% 7%; --rule: 345 16% 24%;
+  --muted: 345 18% 19%; --secondary: 345 18% 19%; --accent: 345 18% 21%; --border: var(--rule);
+  --ink-muted: 345 10% 74%; --muted-foreground: var(--ink-muted);
+  --sheet-glow: 16 80% 60%; --sheet-glow-a: 0.18; --sheet-glow-2: 41 90% 58%;
+}
+.head-sheet[data-ground="lavender"] {
+  --background: 238 34% 11%; --card: 236 24% 16%; --paper-raised: 236 24% 16%; --well: 240 40% 6%; --rule: 236 18% 23%;
+  --muted: 236 20% 18%; --secondary: 236 20% 18%; --accent: 236 20% 20%; --border: var(--rule);
+  --ink-muted: 236 12% 74%; --muted-foreground: var(--ink-muted);
+  --sheet-glow: 262 70% 66%; --sheet-glow-a: 0.18; --sheet-glow-2: 41 90% 58%;
+}
+.head-sheet[data-ground="linen"] {
+  --background: 30 6% 11%; --card: 30 6% 16%; --paper-raised: 30 6% 16%; --well: 30 6% 6%; --rule: 30 5% 21%;
+  --muted: 30 6% 18%; --secondary: 30 6% 18%; --accent: 30 6% 20%; --border: var(--rule);
+  --sheet-glow: 41 90% 58%; --sheet-glow-a: 0.12; --sheet-glow-2: 192 50% 50%;
+}
+
+/* ─── SURFACES ──────────────────────────────────────────────────────────
+   A card always stands off the canvas: a lit top edge, a faint warm rim and
+   a soft drop. Sections in a page are cards, never ruled bands. */
+.panel {
+  position: relative;
+  border-radius: 1.25rem;
+  border: 1px solid hsl(0 0% 100% / 0.06);
+  background-color: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: var(--elev-1);
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem 0.75rem;
+}
+.panel-title { font-size: 0.95rem; font-weight: 600; letter-spacing: -0.01em; }
+.panel-link {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--foreground) / 0.05);
+  transition: color 100ms, background-color 100ms;
+}
+.panel-link:hover { color: hsl(var(--foreground)); background: hsl(var(--foreground) / 0.09); }
+.ruled-rows > * + * { box-shadow: inset 0 1px 0 hsl(var(--rule) / 0.7); }
+
+/* Tables sit in a raised frame. On phones the first column stays pinned
+   while the rest scrolls sideways under it. */
+.table-frame {
+  border-radius: 1.25rem;
+  border: 1px solid hsl(0 0% 100% / 0.06);
+  background-color: hsl(var(--card));
+  box-shadow: var(--elev-1);
+  overflow-x: auto;
+}
+.admin-content table thead tr { background: hsl(var(--foreground) / 0.025); }
+.admin-content table tbody tr { border-color: hsl(var(--rule) / 0.6); }
+.admin-content table tbody tr:hover { background: hsl(var(--foreground) / 0.035); }
+@media (max-width: 767px) {
+  .admin-content table :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: hsl(var(--card));
+    box-shadow: 1px 0 0 hsl(var(--rule));
+  }
+}
+
+/* Filter rows: a row of pills that scrolls sideways on a phone. */
+.pill-row { display: flex; gap: 0.375rem; overflow-x: auto; scrollbar-width: none; }
+.pill-row::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise > * { animation: fade-rise 0.6s var(--ease-narrative) both; }
+  .rise > :nth-child(2) { animation-delay: 60ms; }
+  .rise > :nth-child(3) { animation-delay: 120ms; }
+  .rise > :nth-child(4) { animation-delay: 180ms; }
+  .rise > :nth-child(n + 5) { animation-delay: 240ms; }
+}
+@keyframes fade-rise { from { transform: translateY(8px); } to { transform: translateY(0); } }
+
+/* ─── SIGNED-OUT PAGES ──────────────────────────────────────────────────
+   Sign in and password reset open like the homepage: a warm night ground
+   with light, the form on a raised card, the wordmark the sites end on. */
+.auth-ground {
+  background-color: hsl(28 10% 6.5%);
+  background-image:
+    radial-gradient(70% 55% at 15% 0%, hsl(41 90% 58% / 0.16), transparent 70%),
+    radial-gradient(50% 45% at 100% 30%, hsl(150 40% 60% / 0.09), transparent 70%),
+    radial-gradient(60% 50% at 50% 110%, hsl(236 40% 30% / 0.35), transparent 70%);
+}
+.auth-card {
+  border-radius: 1.75rem;
+  border: 1px solid hsl(var(--brass) / 0.22);
+  background-color: hsl(30 6% 12%);
+  box-shadow: var(--elev-3);
+}
+.auth-wordmark {
+  margin: 0 -0.04em -0.2em;
+  text-align: center;
+  font-size: min(22vw, 12rem);
+  font-weight: 650;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+  user-select: none;
+  color: transparent;
+  background: linear-gradient(180deg, hsl(var(--ink) / 0.1), hsl(var(--ink) / 0.015) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Our own emails, previewed as they land: warm paper, a white sheet with a
+   brass top edge, ink text. Light inside the dark console, on purpose. */
+.email-sheet {
+  border-radius: 1.25rem;
+  border-top: 3px solid hsl(41 88% 54%);
+  background: hsl(0 0% 100%);
+  color: hsl(30 10% 9%);
+  padding: 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  box-shadow: 0 0 0 10px hsl(38 26% 95%), var(--elev-2);
+  margin: 10px;
+}
+@media (min-width: 640px) { .email-sheet { padding: 2rem 2.25rem; } }

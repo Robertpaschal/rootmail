@@ -42,10 +42,9 @@ export default async function LeadsPage({
     <div className="space-y-6">
       <PageHeader
         title="Leads"
-        description="Enterprise & custom-plan enquiries from the contact form."
-      />
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        description="Enterprise and custom-plan enquiries from the contact form."
+      >
+      <div className="rise grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="leads" value={formatNumber(total)} window="all time" method="leads table" icon={Contact} />
         <StatCard
           label="new"
@@ -58,26 +57,28 @@ export default async function LeadsPage({
         <StatCard label="in pipeline" value={formatNumber(pipeline)} window="all time" method="leads table" icon={TrendingUp} />
         <StatCard label="won" value={formatNumber(c("won"))} window="all time" method="leads table" icon={Trophy} />
       </div>
+      </PageHeader>
 
-      <div className="flex flex-wrap gap-1.5">
+      <nav aria-label="Lead status" className="pill-row -mx-3 px-3 sm:mx-0 sm:flex-wrap sm:px-0">
         {tabs.map((t) => {
           const isActive = (t.key === "all" && !active) || t.key === active;
           return (
             <Link
               key={t.key}
               href={t.href}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
-                "inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
+                "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium shadow-e1 transition-colors duration-interaction ease-interaction",
                 isActive
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                  ? "bg-foreground text-background"
+                  : "bg-card text-muted-foreground ring-1 ring-white/[0.06] hover:text-foreground",
               )}
             >
               {t.label}
               <span
                 className={cn(
-                  "rounded-full px-1.5 text-xs tabular-nums",
-                  isActive ? "bg-primary-foreground/20" : "bg-muted",
+                  "rounded-full px-1.5 font-mono text-xs tabular-nums",
+                  isActive ? "bg-background/15" : "bg-foreground/[0.07]",
                 )}
               >
                 {t.count}
@@ -85,7 +86,7 @@ export default async function LeadsPage({
             </Link>
           );
         })}
-      </div>
+      </nav>
 
       <LeadsTable leads={data} />
     </div>

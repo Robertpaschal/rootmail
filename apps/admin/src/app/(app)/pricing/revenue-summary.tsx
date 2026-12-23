@@ -61,7 +61,7 @@ export function RevenueSummary({ analytics }: { analytics: AdminAnalytics }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-lg border bg-card p-4">
+        <div className="panel p-4">
           <h3 className="text-sm font-medium tracking-heading">Revenue by stream</h3>
           <p className="mt-0.5 font-mono text-[12.5px] text-muted-foreground">
             dollars · {analytics.period} · what each org holds
@@ -93,7 +93,7 @@ export function RevenueSummary({ analytics }: { analytics: AdminAnalytics }) {
           </div>
         </div>
 
-        <div className="rounded-lg border bg-card p-4">
+        <div className="panel p-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-medium tracking-heading">Recurring revenue over time</h3>
             <span className="font-mono text-[12.5px] text-muted-foreground">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BadgePercent } from "lucide-react";
+import { PageHeader } from "@/components/app/page-header";
 import { EmptyState } from "@/components/app/empty-state";
 import { SubmitButton } from "@/components/app/submit-button";
 import { Badge } from "@/components/ui/badge";
@@ -23,12 +24,11 @@ export default async function PromotionsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Promotions</h1>
-        <p className="text-sm text-muted-foreground">
-          Coupons and promo codes customers redeem at checkout. Superadmin only.
-        </p>
-      </div>
+      <PageHeader
+        title="Promotions"
+        description="Coupons and promo codes customers redeem at checkout."
+        badges={<span className="rounded-full bg-foreground/[0.08] px-2.5 py-1 text-xs font-medium text-muted-foreground">Superadmin</span>}
+      />
 
       <Card>
         <CardHeader>
@@ -66,11 +66,11 @@ export default async function PromotionsPage() {
                 {promos.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell className="font-mono font-medium">{p.code}</TableCell>
-                    <TableCell>{p.discount || "—"}</TableCell>
+                    <TableCell>{p.discount || "None"}</TableCell>
                     <TableCell className="text-muted-foreground">
                       {p.duration === "repeating" && p.duration_in_months
                         ? `${p.duration_in_months} mo`
-                        : (p.duration ?? "—")}
+                        : (p.duration ?? "Not set")}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {p.times_redeemed}

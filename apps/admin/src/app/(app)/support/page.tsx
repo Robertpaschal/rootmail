@@ -19,11 +19,12 @@ export default async function SupportPage() {
     <div className="space-y-6">
       <PageHeader
         title="Support"
-        description={`Tickets filed from the dashboard. ${open} open. Replies are emailed to the customer.`}
+        description="Tickets filed from the dashboard. Your reply is emailed to the customer."
+        badges={<span className="rounded-full bg-brass/15 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-brass-text">{open} open</span>}
       />
 
       {error ? (
-        <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-2xl border border-destructive/30 bg-stopped-tint px-4 py-3 text-sm text-stopped">
           {error}
         </p>
       ) : (

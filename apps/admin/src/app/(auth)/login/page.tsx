@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/app/logo";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AuthShell } from "@/components/app/auth-shell";
 import { adminApi } from "@/lib/admin-api";
 import { getStaffToken } from "@/lib/session";
 import { BootstrapForm } from "../bootstrap/bootstrap-form";
@@ -31,25 +30,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     .catch(() => false);
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="flex justify-center">
-          <Logo />
-        </div>
-        <Card>
-          <CardHeader>
-            <CardTitle>{needsBootstrap ? "Create the first superadmin" : "Staff sign in"}</CardTitle>
-            <CardDescription>
-              {needsBootstrap
-                ? "No staff exist yet. Set up the first account using your deployment's bootstrap secret."
-                : reset
-                  ? "Password changed. Sign in with your new password."
-                  : "Internal access only. Activity is audited."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>{needsBootstrap ? <BootstrapForm /> : <LoginForm />}</CardContent>
-        </Card>
-      </div>
-    </main>
+    <AuthShell
+      title={needsBootstrap ? <>Create the first <em>superadmin</em></> : <>Staff <em>sign in</em></>}
+      description={
+        needsBootstrap
+          ? "No staff exist yet. Set up the first account with your deployment's bootstrap secret."
+          : reset
+            ? "Password changed. Sign in with your new password."
+            : "Internal access only. Every sign-in is audited."
+      }
+    >
+      {needsBootstrap ? <BootstrapForm /> : <LoginForm />}
+    </AuthShell>
   );
 }

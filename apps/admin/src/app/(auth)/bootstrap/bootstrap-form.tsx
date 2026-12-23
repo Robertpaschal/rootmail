@@ -27,8 +27,8 @@ export function BootstrapForm() {
         <Input id="secret" name="secret" type="password" required />
         <p className="text-xs text-muted-foreground">Your deployment&apos;s INTERNAL_API_SECRET. One-time use.</p>
       </div>
-      {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
-      <SubmitButton className="w-full" pendingLabel="Creating…">
+      {state.error ? <p role="alert" className="rounded-2xl bg-stopped-tint px-4 py-3 text-sm text-stopped">{state.error}</p> : null}
+      <SubmitButton size="lg" className="w-full" pendingLabel="Creating…">
         Create superadmin
       </SubmitButton>
     </form>

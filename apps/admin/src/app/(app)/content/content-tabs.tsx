@@ -36,7 +36,7 @@ export function ContentTabs({
               onClick={() => setTab(t.key)}
               className={cn(
                 "rounded-md px-3.5 py-1.5 font-medium transition-colors",
-                tab === t.key ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+                tab === t.key ? "nav-pill relative font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t.label}

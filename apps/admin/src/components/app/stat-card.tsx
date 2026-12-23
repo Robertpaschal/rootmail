@@ -51,7 +51,9 @@ export function StatCard({
   const inner = (
     <>
       {Icon ? (
-        <Icon className="absolute right-3 top-3 size-4 text-ink-muted/60" aria-hidden />
+        <span aria-hidden className="absolute right-4 top-4 grid size-8 place-items-center rounded-xl bg-foreground/[0.06] text-ink-muted">
+          <Icon className="size-4" />
+        </span>
       ) : null}
       {inferred ? (
         <Metric
@@ -77,8 +79,9 @@ export function StatCard({
   );
 
   const box = cn(
-    "relative min-w-0 rounded-lg border bg-card p-5",
-    href && "transition-colors duration-interaction ease-interaction hover:border-ink/40",
+    "relative min-w-0 rounded-[1.25rem] border border-white/[0.06] bg-card p-5 shadow-e1",
+    href &&
+      "transition-[transform,box-shadow,border-color] duration-interaction ease-interaction hover:-translate-y-0.5 hover:border-brass/30 hover:shadow-e2 motion-reduce:hover:translate-y-0",
     className,
   );
 

@@ -5,13 +5,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Trash2 } from "lucide-react";
 import { useFormStatus } from "react-dom";
-import { Markdown } from "@/components/app/markdown";
+import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
 import type { AdminBlogPost, CmsStatus, PostCategory } from "@/lib/types";
 import { deleteBlogPost, saveBlogPost, type CmsState } from "../actions";
 import { StatusBadge } from "../status-badge";
 import { MarkdownComposer } from "./markdown-composer";
 import { ActionNote } from "@/components/app/action-note";
+
+// The preview renderer (react-markdown + GFM) loads only when someone opens Preview.
+const Markdown = dynamic(() => import("@/components/app/markdown").then((m) => m.Markdown), {
+  loading: () => <div className="h-40 rounded-2xl bg-foreground/[0.04] motion-safe:animate-pulse" />,
+});
 
 const CATEGORIES: PostCategory[] = ["Company", "Guide", "Things we like"];
 
@@ -60,10 +65,10 @@ export function PostEditor({ post }: { post: AdminBlogPost | null }) {
       <button type="submit" name="status" value={status} className="hidden" tabIndex={-1} aria-hidden />
 
       {/* Toolbar — pinned just below the app topbar (h-14). */}
-      <div className="sticky top-14 z-10 -mx-2 flex flex-wrap items-center gap-2 border-b bg-background/95 px-2 py-2.5 backdrop-blur">
+      <div className="console-top sticky top-16 z-20 -mx-3 flex flex-wrap items-center gap-2 rounded-b-2xl px-3 py-2.5 sm:-mx-2 sm:px-2">
         <Link
           href="/content"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-medium text-muted-foreground shadow-e1 ring-1 ring-white/[0.06] transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> Content
         </Link>
@@ -74,15 +79,15 @@ export function PostEditor({ post }: { post: AdminBlogPost | null }) {
         ) : null}
 
         <div className="ml-auto flex items-center gap-2">
-          <div className="inline-flex rounded-md border p-0.5 text-xs">
+          <div className="inline-flex rounded-full bg-card p-1 text-xs shadow-e1 ring-1 ring-white/[0.06]">
             {(["write", "preview"] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
                 className={cn(
-                  "rounded px-2.5 py-1 font-medium capitalize transition-colors",
-                  tab === t ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+                  "min-h-8 rounded-full px-3.5 py-1.5 font-medium capitalize transition-colors",
+                  tab === t ? "nav-pill relative font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {t}

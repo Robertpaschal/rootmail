@@ -76,29 +76,29 @@ export function OrgsTable({ orgs }: { orgs: OrgSummary[] }) {
           onChange={(e) => onFilterChange(setQ)(e.target.value)}
           placeholder="Search name or slug…"
           aria-label="Search organizations by name or slug"
-          className="h-9 max-w-xs"
+          className="h-11 w-full max-w-xs rounded-full bg-card px-4 shadow-e1 sm:w-72"
         />
-        <div className="flex items-center gap-0.5 rounded-md border p-0.5 text-sm">
+        <div className="pill-row max-w-full rounded-full bg-card p-1 text-sm shadow-e1 ring-1 ring-white/[0.06]">
           {PLANS.map((p) => (
             <button
               key={p}
               type="button"
               onClick={() => onFilterChange(setPlan)(p)}
               className={cn(
-                "rounded px-2.5 py-1 capitalize transition-colors",
-                plan === p ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+                "min-h-9 shrink-0 rounded-full px-3.5 py-1.5 capitalize transition-colors duration-interaction ease-interaction",
+                plan === p ? "nav-pill relative font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {p}
             </button>
           ))}
         </div>
-        <span className="ml-auto text-sm text-muted-foreground">
+        <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
           {filtered.length} of {orgs.length}
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-frame">
         <Table>
           <TableHeader>
             <TableRow>
@@ -115,11 +115,11 @@ export function OrgsTable({ orgs }: { orgs: OrgSummary[] }) {
                 <TableCell colSpan={5} className="p-0">
                   <EmptyState
                     icon={Building2}
-                    title={orgs.length === 0 ? "No organizations yet" : "No matching organizations"}
+                    title={orgs.length === 0 ? "Every customer organization lands here" : "Nothing matches that search"}
                     description={
                       orgs.length === 0
-                        ? "Customer organizations appear here as soon as people sign up."
-                        : "Try a different search or clear the plan filter."
+                        ? "An organization appears the moment someone signs up."
+                        : "Try another name or clear the plan filter."
                     }
                   />
                 </TableCell>
