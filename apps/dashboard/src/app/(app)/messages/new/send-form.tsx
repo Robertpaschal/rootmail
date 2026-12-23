@@ -18,7 +18,7 @@ import {
   usedVariables,
   type PreviewPerson,
 } from "@/lib/sample-vars";
-import { ComposeEditor } from "./compose-editor";
+import { ComposeEditor } from "./compose-editor-lazy";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
