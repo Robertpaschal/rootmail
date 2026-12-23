@@ -103,6 +103,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_DASHBOARD_URL=${{ vars.NEXT_PUBLIC_DASHBOARD_URL || 'https://app.rootmail.io' }}
             NEXT_PUBLIC_BETA_CLOSED=${{ vars.NEXT_PUBLIC_BETA_CLOSED || 'true' }}
+            NEXT_PUBLIC_OPEN_TRY=${{ vars.NEXT_PUBLIC_OPEN_TRY || 'false' }}
           # Layer cache only for api/worker. The Next apps (marketing/dashboard/admin)
           # build clean every time — a cached .next can yield a corrupt React client
           # manifest ("Could not find module … in the React Client Manifest") at runtime.

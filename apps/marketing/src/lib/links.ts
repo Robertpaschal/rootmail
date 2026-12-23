@@ -18,7 +18,8 @@ const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL ?? "https://app.root
  * the moment before that answer arrives.
  */
 const BETA_CLOSED = (process.env.NEXT_PUBLIC_BETA_CLOSED ?? "true") !== "false";
-export const signupUrl = BETA_CLOSED ? "/beta" : `${DASHBOARD_URL}/signup`;
+const OPEN_TRY = process.env.NEXT_PUBLIC_OPEN_TRY === "true";
+export const signupUrl = BETA_CLOSED && !OPEN_TRY ? "/beta" : `${DASHBOARD_URL}/signup`;
 export const loginUrl = `${DASHBOARD_URL}/login`;
 /** Where a signed-in visitor goes (root redirects to their overview). */
 export const dashboardUrl = DASHBOARD_URL;

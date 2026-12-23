@@ -20,6 +20,10 @@ ENV NEXT_PUBLIC_DASHBOARD_URL=$NEXT_PUBLIC_DASHBOARD_URL
 # with OPEN_TRY=true, so a codeless signup is accepted before the buttons point at it.
 ARG NEXT_PUBLIC_BETA_CLOSED=true
 ENV NEXT_PUBLIC_BETA_CLOSED=$NEXT_PUBLIC_BETA_CLOSED
+# Open try-out (codeless signup while the beta is closed), for the first paint
+# only; the API's /v1/beta/status replaces it as soon as it answers.
+ARG NEXT_PUBLIC_OPEN_TRY=false
+ENV NEXT_PUBLIC_OPEN_TRY=$NEXT_PUBLIC_OPEN_TRY
 RUN pnpm --filter @rootmail/marketing build && mkdir -p apps/marketing/public
 
 FROM node:22-alpine AS runtime
