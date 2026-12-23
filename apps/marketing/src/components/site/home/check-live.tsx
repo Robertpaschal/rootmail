@@ -53,7 +53,7 @@ export function CheckLive() {
   const found = RECORDS.filter((r) => r.state === "found").length;
 
   return (
-    <div ref={root} aria-hidden="true" className="relative w-full rounded-[2rem] bg-card/85 p-4 shadow-e3 backdrop-blur-md sm:p-5">
+    <div ref={root} aria-hidden="true" className="relative w-full rounded-[2rem] bg-card p-4 shadow-e3 sm:p-5">
       <div className="flex items-center gap-3 rounded-full bg-well px-4 py-3 font-mono text-[15px]">
         <span className="size-2.5 shrink-0 rounded-full bg-brass motion-safe:animate-pulse" />
         <span className="min-w-0 truncate">

@@ -86,7 +86,7 @@ export function Footer() {
               <CtaButton label="Start free" size="lg" arrow className="w-full sm:w-auto" />
               <Link
                 href="/check"
-                className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-card/60 px-6 text-sm font-semibold backdrop-blur transition-colors duration-interaction hover:bg-card"
+                className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-card/60 px-6 text-sm font-semibold transition-colors duration-interaction hover:bg-card"
               >
                 Check a domain <ArrowUpRight className="size-4" aria-hidden="true" />
               </Link>
@@ -124,7 +124,7 @@ export function Footer() {
               <div className="flex flex-wrap items-center gap-3">
                 <a
                   href="mailto:hello@rootmail.io"
-                  className="press inline-flex h-11 items-center gap-2 rounded-full bg-card/60 px-4 text-sm font-medium backdrop-blur transition-colors duration-interaction hover:bg-card"
+                  className="press inline-flex h-11 items-center gap-2 rounded-full bg-card/60 px-4 text-sm font-medium transition-colors duration-interaction hover:bg-card"
                 >
                   <Mail className="size-4 text-brass-text" aria-hidden="true" /> hello@rootmail.io
                 </a>
@@ -144,7 +144,7 @@ export function Footer() {
           <a
             href="#top"
             aria-label="Back to the top"
-            className="press grid size-11 place-items-center rounded-full bg-card/60 text-foreground backdrop-blur transition-transform duration-interaction hover:-translate-y-0.5"
+            className="press grid size-11 place-items-center rounded-full bg-card/60 text-foreground transition-transform duration-interaction hover:-translate-y-0.5"
           >
             <ArrowUp className="size-4" aria-hidden="true" />
           </a>
