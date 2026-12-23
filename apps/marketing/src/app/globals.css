@@ -2347,8 +2347,11 @@
    chips pop in on their turn (every-email.tsx). Dim, never hidden: the whole
    sentence is readable before it is lit. */
 [data-live] .sfx-word {
-  opacity: clamp(0.16, calc((var(--p) - var(--t)) * 14 + 0.16), 1);
-  transition: opacity 120ms linear;
+  --s: clamp(0, calc((var(--p) - var(--t)) * 12), 1);
+  opacity: var(--s);
+  display: inline-block;
+  white-space: pre;
+  transform: translate3d(0, calc((1 - var(--s)) * 0.35em), 0);
 }
 [data-live] .sfx-pop {
   --s: clamp(0, calc((var(--p) - var(--t)) * 12), 1);
@@ -2373,3 +2376,7 @@
   transform-origin: 50% 0;
   opacity: calc(var(--s) * (1 - var(--after) * 0.4));
 }
+
+/* Decorative type drawn as a pseudo-element, so it is never read or measured
+   as text. */
+.outline-word::before { content: attr(data-word); }

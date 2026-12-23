@@ -44,11 +44,10 @@ export function TwoTuesdays() {
             sideways as Tuesday plays. */}
         <span
           aria-hidden="true"
-          className="sfx-drift pointer-events-none absolute bottom-[-0.12em] left-0 -z-10 whitespace-nowrap font-sans text-[clamp(9rem,34vw,30rem)] font-bold leading-none tracking-[-0.06em] text-transparent [-webkit-text-stroke:1.5px_hsl(var(--ink)/0.09)]"
+          className="outline-word sfx-drift pointer-events-none absolute bottom-[-0.12em] left-0 -z-10 whitespace-nowrap font-sans text-[clamp(9rem,34vw,30rem)] font-bold leading-none tracking-[-0.06em] text-transparent [-webkit-text-stroke:1.5px_hsl(var(--ink)/0.09)]"
           style={v({ "--dx": "-45vw" })}
-        >
-          Tuesday 09:14
-        </span>
+          data-word="Tuesday 09:14"
+        />
         <div aria-hidden="true" className="sfx-drift pointer-events-none absolute -left-40 top-0 -z-10 h-[30rem] w-[40rem] rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.22),transparent)]" style={v({ "--dx": "18rem", "--dy": "8rem" })} />
         <div className="container py-12 md:py-20">
           <div className="mx-auto max-w-2xl text-center">
