@@ -62,7 +62,7 @@ function Chip({ k, active, onPick }: { k: Key; active: boolean; onPick: (k: Key)
       aria-pressed={active}
       onClick={() => onPick(k)}
       className={cn(
-        "press mx-1 inline-flex translate-y-[-0.06em] items-center gap-[0.3em] rounded-[0.5em] border px-[0.35em] py-[0.05em] align-middle text-[0.86em] font-semibold leading-tight transition-colors duration-interaction",
+        "press ml-1 inline-flex translate-y-[-0.06em] items-center gap-[0.3em] rounded-[0.5em] border px-[0.35em] py-[0.05em] align-middle text-[0.86em] font-semibold leading-tight transition-colors duration-interaction",
         active ? "border-transparent bg-foreground text-background shadow-e2" : "border-ink/15 bg-card shadow-e1 hover:border-ink/30",
       )}
     >
@@ -135,14 +135,16 @@ export function EveryEmail() {
       "chip" in piece ? (
         <Chip k={piece.chip} active={k === piece.chip} onPick={pick} />
       ) : (
-        <span className="mx-1 inline-flex translate-y-[-0.06em] items-center gap-[0.3em] rounded-[0.5em] bg-brass px-[0.35em] py-[0.05em] align-middle text-[0.86em] font-semibold leading-tight text-brass-ink">
+        <span className="ml-1 inline-flex translate-y-[-0.06em] items-center gap-[0.3em] rounded-[0.5em] bg-brass px-[0.35em] py-[0.05em] align-middle text-[0.86em] font-semibold leading-tight text-brass-ink">
           <AtSign className="size-[0.85em]" aria-hidden="true" /> your own address
         </span>
       );
     return (
-      <span key={i} className="sfx-pop inline-block whitespace-nowrap" style={at(i)}>
-        {inner}
-        {piece.after}{" "}
+      <span key={i}>
+        <span className="sfx-pop inline-block whitespace-nowrap" style={at(i)}>
+          {inner}
+          {piece.after}
+        </span>{" "}
       </span>
     );
   });
