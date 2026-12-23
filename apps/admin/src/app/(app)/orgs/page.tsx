@@ -16,9 +16,8 @@ export default async function OrgsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Organizations" description="Every account on the platform." />
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <PageHeader title="Organizations" description="Every customer account on the platform.">
+      <div className="rise grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="organizations" value={formatNumber(data.length)} window="all time" method="orgs table" icon={Building2} />
         <StatCard
           label="paid"
@@ -31,6 +30,7 @@ export default async function OrgsPage() {
         <StatCard label="members" value={formatNumber(members)} window="all time" method="members table" icon={Users} />
         <StatCard label="emails sent" value={formatNumber(usage)} window="this billing period" method="usage counter" icon={Mail} />
       </div>
+      </PageHeader>
 
       <OrgsTable orgs={data} />
     </div>

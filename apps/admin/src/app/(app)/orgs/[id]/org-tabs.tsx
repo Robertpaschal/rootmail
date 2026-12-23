@@ -57,22 +57,24 @@ export function OrgTabs({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-1 border-b">
+      <div role="tablist" aria-label="Organization sections" className="pill-row w-fit max-w-full rounded-full bg-card p-1 shadow-e1 ring-1 ring-white/[0.06]">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
+            role="tab"
+            aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             className={cn(
-              "-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+              "relative flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors duration-interaction ease-interaction",
               tab === t.id
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground",
+                ? "nav-pill text-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {t.label}
             {t.badge ? (
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[12px] tabular-nums text-muted-foreground">
+              <span className="rounded-full bg-foreground/[0.07] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
                 {t.badge}
               </span>
             ) : null}
@@ -116,7 +118,7 @@ function OverviewTab({ org }: { org: OrgDetail }) {
             {org.stripe_customer_id ? (
               <span className="font-mono text-xs">{org.stripe_customer_id}</span>
             ) : (
-              <span className="text-muted-foreground">—</span>
+              <span className="text-muted-foreground">Not created yet</span>
             )}
           </Row>
           <Row label="Postal address">
@@ -254,7 +256,7 @@ function PeopleTab({ org }: { org: OrgDetail }) {
               {org.members.map((m) => (
                 <TableRow key={m.user_id}>
                   <TableCell className="font-medium">{m.email}</TableCell>
-                  <TableCell className="text-muted-foreground">{m.name ?? "—"}</TableCell>
+                  <TableCell className="text-muted-foreground">{m.name ?? "No name"}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">{m.role}</Badge>
                   </TableCell>
@@ -356,7 +358,7 @@ function BillingTab({
                         </TableCell>
                         <TableCell>
                           <Badge variant={v.status === "paid" ? "witnessed" : "muted"}>
-                            {v.status ?? "—"}
+                            {v.status ?? "unknown"}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
@@ -372,7 +374,7 @@ function BillingTab({
               </div>
             ) : null}
 
-            <div className="border-t pt-4">
+            <div className="rounded-2xl bg-well/60 p-4">
               <div className="mb-2 text-sm font-medium">Grant account credit</div>
               {billing.stripe_customer_id ? (
                 <GrantCreditForm orgId={org.id} />
@@ -468,5 +470,5 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function EmptyRow({ children }: { children: React.ReactNode }) {
-  return <p className="px-6 py-2 text-sm text-muted-foreground">{children}</p>;
+  return <p className="mx-5 mb-5 rounded-2xl bg-foreground/[0.04] px-4 py-6 text-center text-sm text-muted-foreground sm:mx-6">{children}</p>;
 }

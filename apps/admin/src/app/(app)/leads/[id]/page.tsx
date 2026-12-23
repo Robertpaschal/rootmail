@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Activity, ArrowLeft, Mail, MessageSquare } from "lucide-react";
+import { Activity, Mail, MessageSquare } from "lucide-react";
+import { PageHeader } from "@/components/app/page-header";
 import { adminApi, ApiError } from "@/lib/admin-api";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,8 +39,8 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
         </a>
       ),
     },
-    { label: "Phone", value: lead.phone ?? "—" },
-    { label: "Company", value: lead.company ?? "—" },
+    { label: "Phone", value: lead.phone ?? "Not given" },
+    { label: "Company", value: lead.company ?? "Not given" },
     {
       label: "Website",
       value: lead.website ? (
@@ -52,7 +53,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           {lead.website}
         </a>
       ) : (
-        "—"
+        "Not given"
       ),
     },
     { label: "Source", value: lead.source },
@@ -60,35 +61,30 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/leads"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" /> Leads
-      </Link>
-
-      {/* Contact hero */}
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-primary/10 text-lg font-semibold text-primary">
-          {display.charAt(0).toUpperCase()}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{display}</h1>
-            <Badge variant={leadStatusVariant(lead.status)}>{LEAD_STATUS_LABEL[lead.status]}</Badge>
-          </div>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+      <PageHeader
+        back={{ href: "/leads", label: "Leads" }}
+        lead={
+          <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brass text-xl font-semibold text-brass-ink shadow-e2">
+            {display.charAt(0).toUpperCase()}
+          </span>
+        }
+        title={display}
+        badges={<Badge variant={leadStatusVariant(lead.status)}>{LEAD_STATUS_LABEL[lead.status]}</Badge>}
+        description={
+          <>
             {lead.company ? `${lead.name} · ` : ""}
             {lead.email} · created {timeAgo(lead.created_at)}
-          </p>
-        </div>
-        <a
-          href={`mailto:${lead.email}`}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors hover:bg-accent"
-        >
-          <Mail className="size-4" /> Email
-        </a>
-      </div>
+          </>
+        }
+        actions={
+          <a
+            href={`mailto:${lead.email}`}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-foreground px-5 text-sm font-medium text-background shadow-e2 transition-transform duration-interaction ease-interaction hover:-translate-y-px motion-reduce:hover:translate-y-0"
+          >
+            <Mail className="size-4" /> Email {lead.name.split(" ")[0]}
+          </a>
+        }
+      />
 
       {/* Pipeline — the headline CRM control */}
       <Card>
@@ -121,7 +117,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                 </div>
               ))}
               {lead.message ? (
-                <div className="border-t pt-3">
+                <div className="rounded-2xl bg-well/60 p-4">
                   <div className="mb-1 text-muted-foreground">Message</div>
                   <p className="whitespace-pre-wrap">{lead.message}</p>
                 </div>
@@ -136,11 +132,11 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
             <CardContent className="space-y-5">
               <AddNoteForm leadId={lead.id} />
               {lead.notes.length === 0 ? (
-                <div className="flex items-center gap-2 border-t pt-4 text-sm text-muted-foreground">
-                  <Activity className="size-4" /> No activity yet.
+                <div className="flex items-center gap-2 rounded-2xl bg-foreground/[0.04] px-4 py-5 text-sm text-muted-foreground">
+                  <Activity className="size-4" /> Notes, calls and stage changes collect here.
                 </div>
               ) : (
-                <ol className="border-t pt-4">
+                <ol className="pt-1">
                   {lead.notes.map((n, i) => {
                     const last = i === lead.notes.length - 1;
                     const system = n.kind === "system";
@@ -157,7 +153,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                             "z-10 mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border",
                             system
                               ? "border-border bg-muted text-muted-foreground"
-                              : "border-primary/20 bg-primary/10 text-primary",
+                              : "border-brass/30 bg-brass/15 text-brass-text",
                           )}
                         >
                           {system ? (
@@ -202,7 +198,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                   <form action={assignLead}>
                     <input type="hidden" name="id" value={lead.id} />
                     <input type="hidden" name="owner_staff_id" value="" />
-                    <SubmitButton variant="outline" size="sm" pendingLabel="…">
+                    <SubmitButton variant="outline" size="sm" pendingLabel="Releasing…">
                       Release
                     </SubmitButton>
                   </form>
@@ -210,7 +206,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                   <form action={assignLead}>
                     <input type="hidden" name="id" value={lead.id} />
                     <input type="hidden" name="owner_staff_id" value={staff.id} />
-                    <SubmitButton variant="outline" size="sm" pendingLabel="…">
+                    <SubmitButton size="sm" pendingLabel="Claiming…">
                       {lead.owner_email ? "Take over" : "Claim"}
                     </SubmitButton>
                   </form>
@@ -239,7 +235,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Meta</CardTitle>
+              <CardTitle className="text-base">Record</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <div className="flex justify-between gap-4">
@@ -264,9 +260,9 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
 
 function Signal({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
-      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className={cn("mt-1 text-sm", value ? "font-medium" : "text-muted-foreground")}>
+    <div className="panel p-5">
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
+      <div className={cn("mt-1.5", value ? "text-lg font-semibold tracking-heading" : "text-sm text-muted-foreground")}>
         {value || "Not provided"}
       </div>
     </div>

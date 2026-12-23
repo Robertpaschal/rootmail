@@ -128,15 +128,16 @@ export function StaffManager({
         </CardHeader>
 
         {adding && canManage ? (
-          <CardContent className="border-b pb-5">
+          <CardContent className="pb-5">
+            <div className="rounded-2xl bg-well/60 p-4">
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="s-email">Email</Label>
-                <Input id="s-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-60" placeholder="person@rootmail.io" />
+                <Input id="s-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full sm:w-60" placeholder="person@rootmail.io" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="s-name">Name</Label>
-                <Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} className="w-44" placeholder="Optional" />
+                <Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} className="w-full sm:w-44" placeholder="Optional" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="s-role">Role</Label>
@@ -144,7 +145,7 @@ export function StaffManager({
                   id="s-role"
                   value={role}
                   onChange={(e) => setRole(e.target.value as StaffRole)}
-                  className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+                  className="h-11 rounded-xl border border-input bg-well px-3 text-sm"
                 >
                   {ROLES.map((r) => (
                     <option key={r} value={r}>
@@ -157,6 +158,7 @@ export function StaffManager({
                 {pending ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />}
                 Create
               </Button>
+            </div>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
               A one-time password is generated and shown once. Share it securely; they can change it after signing in.
@@ -181,7 +183,7 @@ export function StaffManager({
                   <TableRow key={s.id} className={cn(!s.active && "opacity-60")}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brass/15 text-xs font-semibold text-brass-text">
                           {initials(s)}
                         </span>
                         <span className="min-w-0">
@@ -201,7 +203,7 @@ export function StaffManager({
                           value={s.role}
                           onChange={(e) => act(() => setStaffRoleAction(s.id, e.target.value as StaffRole))}
                           disabled={pending}
-                          className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+                          className="h-10 rounded-xl border border-input bg-well px-2.5 text-sm"
                         >
                           {ROLES.map((r) => (
                             <option key={r} value={r}>

@@ -34,10 +34,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     // here would loop, since the login page can't reach the API either).
     if (err instanceof ConnectionError) {
       return (
-        <main className="flex min-h-screen items-center justify-center p-6">
-          <div className="flex max-w-md flex-col items-center gap-3 text-center">
-            <AlertTriangle className="size-8 text-destructive" />
-            <h1 className="text-lg font-semibold">Can&apos;t reach the API</h1>
+        <main className="auth-ground flex min-h-screen items-center justify-center p-6">
+          <div className="panel flex max-w-md flex-col items-center gap-3 p-8 text-center">
+            <span className="grid size-12 place-items-center rounded-2xl bg-stopped-tint text-stopped">
+              <AlertTriangle className="size-5" aria-hidden />
+            </span>
+            <h1 className="text-xl font-semibold">The console can&apos;t reach the API</h1>
             <p className="text-sm text-muted-foreground">{err.message}</p>
           </div>
         </main>
@@ -52,18 +54,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <a href="#main-content" className="skip-link">Skip to content</a>
       {/* Fixed, full-height sidebar — stays put while the page scrolls; the nav
           scrolls internally if it ever overflows. */}
-      <aside className="console-nav fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r bg-card text-foreground md:flex">
-        <div className="flex h-14 items-center border-b px-5">
+      <aside className="console-nav fixed inset-y-0 left-0 z-40 hidden w-64 flex-col text-foreground md:flex">
+        <div className="flex h-16 items-center px-5">
           <Logo />
         </div>
-        <div className="flex-1 overflow-y-auto px-3 py-4">
+        <div className="flex-1 overflow-y-auto px-3 pb-6 pt-2">
           <Nav />
         </div>
+        <p className="px-5 pb-5 text-xs leading-relaxed text-muted-foreground/80">
+          Staff only. Every customer on these pages is real.
+        </p>
       </aside>
-      <div className="flex min-h-screen min-w-0 flex-col md:pl-60">
+      <div className="flex min-h-screen min-w-0 flex-col md:pl-64">
         <Topbar staff={staff} />
         <MobileNav />
-        <main id="main-content" tabIndex={-1} className="admin-content min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main id="main-content" tabIndex={-1} className="admin-content min-w-0 flex-1 px-3 pb-16 pt-3 sm:px-6 sm:pt-4 lg:px-8">{children}</main>
       </div>
     </div>
   );

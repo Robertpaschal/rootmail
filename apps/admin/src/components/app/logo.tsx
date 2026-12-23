@@ -1,6 +1,5 @@
-/** Staff console. Same mark as the customer product (see the marketing app for
- *  why it is filled, and what was rejected), plus the "admin" suffix — staff
- *  should never be a glance away from knowing which console they are in. */
+/** Staff console. Same mark as the customer product, plus an "Internal" tag:
+ *  staff should never be a glance away from knowing which console they are in. */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
@@ -9,15 +8,14 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo() {
+export function Logo({ tag = true }: { tag?: boolean }) {
   return (
-    <div className="flex items-center gap-2">
-      <div className="grid size-7 place-items-center rounded-lg bg-brass text-brass-ink">
-        <LogoMark className="size-[17px]" />
+    <div className="flex items-center gap-2.5">
+      <div className="grid size-8 place-items-center rounded-[0.7rem] bg-brass text-brass-ink shadow-[0_6px_18px_-8px_hsl(var(--brass)/0.9)]">
+        <LogoMark className="size-[18px]" />
       </div>
-      <span className="font-semibold tracking-tight">
-        rootmail <span className="font-normal text-muted-foreground">admin</span>
-      </span>
+      <span className="text-[1.0625rem] font-semibold tracking-tight">rootmail</span>
+      {tag ? <span className="internal-tag">Internal</span> : null}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Inbox, Mail, Network, Square } from "lucide-react";
+import { Inbox, Mail, Network, Square } from "lucide-react";
+import { PageHeader } from "@/components/app/page-header";
 import { adminApi, ApiError } from "@/lib/admin-api";
 import { StatCard } from "@/components/app/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -35,40 +35,35 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/orgs"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" /> Organizations
-        </Link>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{org.name}</h1>
-          <Badge variant={org.plan === "free" ? "muted" : "default"} className="capitalize">
-            {org.plan}
-          </Badge>
-          <Badge variant="outline">{org.plan_status}</Badge>
+      <PageHeader
+        back={{ href: "/orgs", label: "Organizations" }}
+        title={org.name}
+        badges={
+          <>
+            <Badge variant={org.plan === "free" ? "muted" : "default"} className="capitalize">
+              {org.plan}
+            </Badge>
+            <Badge variant="outline">{org.plan_status}</Badge>
+          </>
+        }
+        meta={<>{org.id} · {org.slug}</>}
+      >
+        <div className="rise grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="emails sent" value={formatNumber(org.usage_this_period)} window="this billing period" method="usage counter" icon={Mail} />
+          <StatCard label="messages" value={formatNumber(org.total_messages)} window="all time" method="messages table" icon={Inbox} />
+          <StatCard label="workspaces" value={formatNumber(org.workspaces.length)} window="all time" method="orgs table" icon={Square} />
+          <StatCard label="client domains" value={formatNumber(org.sub_tenants)} window="all time" method="sub_tenants table" icon={Network} />
         </div>
-        <p className="mt-1 font-mono text-xs text-muted-foreground">
-          {org.id} · {org.slug}
-        </p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="emails sent" value={formatNumber(org.usage_this_period)} window="this billing period" method="usage counter" icon={Mail} />
-        <StatCard label="messages" value={formatNumber(org.total_messages)} window="all time" method="messages table" icon={Inbox} />
-        <StatCard label="workspaces" value={formatNumber(org.workspaces.length)} window="all time" method="orgs table" icon={Square} />
-        <StatCard label="client domains" value={formatNumber(org.sub_tenants)} window="all time" method="sub_tenants table" icon={Network} />
-      </div>
+      </PageHeader>
 
       {/* Per-wing billing topology — what they're on and which sub bills each piece. */}
       {org.billing ? (
-        <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="panel p-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Wing billing · {org.billing.interval}ly
           </p>
-          <div className="mt-2 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            <div>
+          <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            <div className="rounded-2xl bg-well/60 p-4">
               <p className="font-medium">
                 Transactional:{" "}
                 {org.billing.transactional_blocks > 0
@@ -76,11 +71,11 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
                   : (org.billing.transactional_tier ?? "free allowance")}
               </p>
               <p className="font-mono text-[12.5px] text-muted-foreground">
-                sub: {org.billing.subscriptions.transactional ?? "—"}
+                sub: {org.billing.subscriptions.transactional ?? "none"}
                 {org.billing.subscriptions.overage ? ` · overage: ${org.billing.subscriptions.overage}` : ""}
               </p>
             </div>
-            <div>
+            <div className="rounded-2xl bg-well/60 p-4">
               <p className="font-medium">
                 Marketing:{" "}
                 {org.billing.marketing_contacts > 0
@@ -88,10 +83,10 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
                   : (org.billing.marketing_tier ?? "free")}
               </p>
               <p className="font-mono text-[12.5px] text-muted-foreground">
-                sub: {org.billing.subscriptions.marketing ?? "—"}
+                sub: {org.billing.subscriptions.marketing ?? "none"}
               </p>
             </div>
-            <div>
+            <div className="rounded-2xl bg-well/60 p-4">
               <p className="font-medium">
                 Add-ons:{" "}
                 {org.billing.addons.length === 0
@@ -99,7 +94,7 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
                   : org.billing.addons.map((a) => `${a.addon_id} ×${a.quantity}`).join(" · ")}
               </p>
               <p className="font-mono text-[12.5px] text-muted-foreground">
-                sub: {org.billing.subscriptions.addons ?? "—"}
+                sub: {org.billing.subscriptions.addons ?? "none"}
                 {org.billing.subscriptions.legacy ? ` · legacy: ${org.billing.subscriptions.legacy}` : ""}
               </p>
             </div>

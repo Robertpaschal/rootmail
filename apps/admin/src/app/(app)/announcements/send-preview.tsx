@@ -7,12 +7,12 @@ import { type PreviewState, sendSystemMailPreview } from "./actions";
 export function SendSystemMailPreview() {
   const [state, action, pending] = useActionState<PreviewState, FormData>(sendSystemMailPreview, {});
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">
-      <span className="text-muted-foreground">Send a preview to your own address:</span>
-      <button name="kind" value="announcement" disabled={pending} className="rounded-md border px-2.5 py-1 hover:bg-muted/40 disabled:opacity-50">
+    <form action={action} className="panel flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
+      <span className="mr-1 text-muted-foreground">Send yourself a preview</span>
+      <button name="kind" value="announcement" disabled={pending} className="min-h-10 rounded-full bg-foreground/[0.06] px-4 font-medium ring-1 ring-white/[0.06] transition-colors hover:bg-foreground/[0.1] disabled:opacity-50">
         Announcement
       </button>
-      <button name="kind" value="win_back" disabled={pending} className="rounded-md border px-2.5 py-1 hover:bg-muted/40 disabled:opacity-50">
+      <button name="kind" value="win_back" disabled={pending} className="min-h-10 rounded-full bg-foreground/[0.06] px-4 font-medium ring-1 ring-white/[0.06] transition-colors hover:bg-foreground/[0.1] disabled:opacity-50">
         Win-back
       </button>
       {state.ok ? (

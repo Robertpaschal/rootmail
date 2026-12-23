@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { adminApi } from "@/lib/admin-api";
@@ -22,15 +23,13 @@ export default async function PricingPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Pricing</h1>
-        <p className="text-sm text-muted-foreground">
-          Wings, add-ons, sales and custom plans, editable inline. Changes apply immediately and
-          the billed Stripe price syncs on save. Superadmin only.
-        </p>
-      </div>
-
-      {analytics ? <RevenueSummary analytics={analytics} /> : null}
+      <PageHeader
+        title="Pricing"
+        description="Wings, add-ons, sales and custom plans, edited in place. A change applies at once and the Stripe price syncs on save."
+        badges={<span className="rounded-full bg-foreground/[0.08] px-2.5 py-1 text-xs font-medium text-muted-foreground">Superadmin</span>}
+      >
+        {analytics ? <RevenueSummary analytics={analytics} /> : null}
+      </PageHeader>
 
       {/* Stripe / billing status */}
       {billing ? (
@@ -52,8 +51,8 @@ export default async function PricingPage() {
             <span className="text-muted-foreground">
               Metered overage (send blocks): {billing.overage_metered ? "live" : "not synced"}
             </span>
-            <Link href="/promotions" className="ml-auto font-medium hover:underline">
-              Promotions &amp; coupons →
+            <Link href="/promotions" className="panel-link ml-auto">
+              Promotions and coupons
             </Link>
           </CardContent>
         </Card>
@@ -66,8 +65,8 @@ export default async function PricingPage() {
         </CardHeader>
         <CardContent>
           {tiers.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No pricing tiers in the database. Run the pricing seed, then{" "}
+            <p className="rounded-2xl bg-foreground/[0.04] px-4 py-6 text-sm text-muted-foreground">
+              The database holds no pricing tiers. Run the pricing seed, then{" "}
               <code className="rounded bg-muted px-1 py-0.5">sync-wing-prices</code>.
             </p>
           ) : (

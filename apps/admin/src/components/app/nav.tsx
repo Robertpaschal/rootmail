@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   AtSign,
   BarChart3,
@@ -75,15 +74,44 @@ function useIsActive() {
     exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * The current-page pill glides from the row you left to the row you opened.
+ * Clicking a row records where the pill was; the new pill starts there and
+ * slides home (transform only, Web Animations, no library). Reduced motion:
+ * it simply appears.
+ */
+const pillFrom = new Map<string, DOMRect>();
+function rememberPill(id: string) {
+  const el = document.querySelector<HTMLElement>(`[data-pill="${id}"]`);
+  if (el) pillFrom.set(id, el.getBoundingClientRect());
+}
+function GlidePill({ id, axis = "y" }: { id: string; axis?: "x" | "y" }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const from = pillFrom.get(id);
+    pillFrom.delete(id);
+    if (!el || !from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = el.getBoundingClientRect();
+    const d = axis === "y" ? from.top - to.top : from.left - to.left;
+    if (Math.abs(d) < 1 || Math.abs(d) > 800) return;
+    const scale = axis === "y" ? `scaleY(${from.height / to.height})` : `scaleX(${from.width / to.width})`;
+    el.animate(
+      [{ transform: `translate${axis.toUpperCase()}(${d}px) ${scale}`, transformOrigin: "0 0" }, { transform: "none", transformOrigin: "0 0" }],
+      { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+  }, [id, axis]);
+  return <span ref={ref} aria-hidden="true" data-pill={id} className="nav-pill pointer-events-none absolute inset-0 rounded-xl" />;
+}
+
 export function Nav() {
   const isActive = useIsActive();
-  const reducedMotion = useReducedMotion();
   return (
     <nav aria-label="Staff navigation" className="space-y-5">
       {groups.map((g, gi) => (
-        <div key={g.label ?? gi} className="space-y-1">
+        <div key={g.label ?? gi} className="space-y-0.5">
           {g.label ? (
-            <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="px-3 pb-1.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground/80">
               {g.label}
             </p>
           ) : null}
@@ -93,24 +121,18 @@ export function Nav() {
               <Link
                 key={it.href}
                 href={it.href}
+                onClick={() => rememberPill("rail")}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+                  "relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-interaction ease-interaction",
                   active
                     ? "text-foreground"
                     : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
                 )}
               >
-                {/* The highlight GLIDES to the section you open (shared layoutId). */}
-                {active ? (
-                  <motion.span
-                    layoutId={reducedMotion ? undefined : "admin-nav-active"}
-                    className="absolute inset-0 rounded-xl bg-foreground/[0.08] shadow-[inset_0_1px_0_hsl(0_0%_100%/0.05)] before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brass"
-                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                  />
-                ) : null}
+                {active ? <GlidePill id="rail" /> : null}
                 <span className="relative z-10 flex items-center gap-3">
-                  <it.icon className="size-4 shrink-0" /> {it.label}
+                  <it.icon className={cn("size-4 shrink-0", active && "text-brass")} /> {it.label}
                 </span>
               </Link>
             );
@@ -121,6 +143,7 @@ export function Nav() {
   );
 }
 
+/** Phones and small tablets: every page as a row of pills that scrolls sideways, the current one centred. */
 export function MobileNav() {
   const isActive = useIsActive();
   const pathname = usePathname();
@@ -131,22 +154,31 @@ export function MobileNav() {
     if (nav && active) nav.scrollLeft = active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.clientWidth) / 2;
   }, [pathname]);
   return (
-    <nav ref={rail} aria-label="Staff navigation" className="relative flex min-w-0 gap-1 overflow-x-auto border-b bg-card px-3 py-2 md:hidden">
-      {allItems.map((it) => (
-        <Link
-          key={it.href}
-          href={it.href}
-          aria-current={isActive(it.href, it.exact) ? "page" : undefined}
-          className={cn(
-            "flex min-h-11 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors",
-            isActive(it.href, it.exact)
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <it.icon className="size-4" /> {it.label}
-        </Link>
-      ))}
+    <nav
+      ref={rail}
+      aria-label="Staff navigation"
+      className="mobile-rail pill-row console-nav relative min-w-0 px-3 py-2 md:hidden"
+    >
+      {allItems.map((it) => {
+        const active = isActive(it.href, it.exact);
+        return (
+          <Link
+            key={it.href}
+            href={it.href}
+            onClick={() => rememberPill("strip")}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "relative flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium transition-colors duration-interaction ease-interaction",
+              active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {active ? <GlidePill id="strip" axis="x" /> : null}
+            <span className="relative z-10 flex items-center gap-2">
+              <it.icon className={cn("size-4", active && "text-brass")} /> {it.label}
+            </span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

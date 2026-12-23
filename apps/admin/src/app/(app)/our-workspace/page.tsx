@@ -52,15 +52,9 @@ export default async function OurWorkspacePage() {
         title="Our workspace"
         description="Our own customer email runs in a regular rootmail workspace, managed in the dashboard."
         actions={<OpenDoor compact />}
-      />
-
-      {error ? (
-        <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
-        </p>
-      ) : s ? (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      >
+        {s ? (
+          <div className="rise grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               icon={Users}
               label="customers reachable"
@@ -103,13 +97,22 @@ export default async function OurWorkspacePage() {
               threshold={s.open_threads > 0 ? "open threads" : "nothing unanswered"}
             />
           </div>
+        ) : null}
+      </PageHeader>
+
+      {error ? (
+        <p role="alert" className="rounded-2xl border border-destructive/30 bg-stopped-tint px-4 py-3 text-sm text-stopped">
+          {error}
+        </p>
+      ) : s ? (
+        <>
 
           {/* We hold customers to CAN-SPAM. The address is left empty rather
               than invented, so this is the nudge that gets a real one in. */}
           {!s.postal_address ? (
-            <div className="flex items-start gap-2 rounded-lg border border-acted/40 bg-acted-tint p-3">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-acted" />
-              <p className="text-sm text-acted">
+            <div className="flex items-start gap-3 rounded-2xl border border-brass/30 bg-brass-tint p-4">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brass-text" />
+              <p className="text-sm text-foreground">
                 <span className="font-medium">Our marketing footers have no postal address.</span>{" "}
                 CAN-SPAM requires one on commercial email, the same rule we enforce for every
                 customer. Add rootmail&apos;s real address in the dashboard under Settings →
@@ -120,7 +123,7 @@ export default async function OurWorkspacePage() {
 
           {/* The bounce rate that matters is our own. Say it where staff look. */}
           {badRate >= 2 ? (
-            <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
+            <div className="flex items-start gap-3 rounded-2xl border border-destructive/30 bg-stopped-tint p-4">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
               <p className="text-sm text-destructive">
                 <span className="font-medium">Our own bounce and complaint rate is {badRate.toFixed(1)}%.</span>{" "}
@@ -131,7 +134,7 @@ export default async function OurWorkspacePage() {
 
           <section className="space-y-3">
             <div>
-              <h2 className="text-sm font-semibold">Do it in the product</h2>
+              <h2 className="panel-title">Do it in the product</h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Opens the dashboard signed in as rootmail.
               </p>
@@ -139,21 +142,21 @@ export default async function OurWorkspacePage() {
             <OpenDoor />
           </section>
 
-          <section className="rounded-lg border">
-            <header className="flex items-center justify-between border-b px-4 py-3">
-              <h2 className="text-sm font-semibold">Last sent</h2>
+          <section className="panel overflow-hidden">
+            <header className="panel-head">
+              <h2 className="panel-title">Last sent</h2>
               <span className="text-xs text-muted-foreground">
                 {s.suppressed.toLocaleString()} address{s.suppressed === 1 ? "" : "es"} suppressed
               </span>
             </header>
             {s.recent.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                We haven&apos;t emailed a customer from this workspace yet.
+              <p className="mx-4 mb-4 rounded-2xl bg-foreground/[0.04] px-4 py-8 text-center text-sm text-muted-foreground">
+                Our first email to a customer from this workspace lands here.
               </p>
             ) : (
-              <ul className="divide-y">
+              <ul className="ruled-rows">
                 {s.recent.map((m) => (
-                  <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
+                  <li key={m.id} className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
                     {m.status === "suppressed" ? (
                       <ShieldOff className="size-3.5 shrink-0 text-acted" />
                     ) : (

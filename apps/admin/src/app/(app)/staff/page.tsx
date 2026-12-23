@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { History } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageHeader } from "@/components/app/page-header";
 import { EmptyState } from "@/components/app/empty-state";
 import { adminApi } from "@/lib/admin-api";
 import type { StaffAuditEntry } from "@/lib/types";
@@ -19,15 +20,15 @@ export default async function StaffPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Staff</h1>
-        <p className="text-sm text-muted-foreground">
-          Your internal team.{" "}
-          {canManage
-            ? "Create accounts, assign roles, deactivate, and reset passwords."
-            : "Read-only. Ask a superadmin to make changes."}
-        </p>
-      </div>
+      <PageHeader
+        title="Staff"
+        description={
+          canManage
+            ? "The team with access to this console. Add people, set roles, deactivate and reset passwords."
+            : "The team with access to this console. A superadmin makes changes here."
+        }
+        badges={canManage ? null : <span className="rounded-full bg-foreground/[0.08] px-2.5 py-1 text-xs font-medium text-muted-foreground">Read only</span>}
+      />
 
       <StaffManager staff={staffList.data} canManage={canManage} currentId={me.staff.id} />
 
@@ -56,9 +57,9 @@ export default async function StaffPage() {
                 {audit.data.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell className="font-mono text-xs">{e.action}</TableCell>
-                    <TableCell className="text-muted-foreground">{e.actor_email ?? "—"}</TableCell>
+                    <TableCell className="text-muted-foreground">{e.actor_email ?? "system"}</TableCell>
                     <TableCell className="text-muted-foreground">
-                      {typeof e.metadata?.email === "string" ? e.metadata.email : (e.target_id ?? "—")}
+                      {typeof e.metadata?.email === "string" ? e.metadata.email : (e.target_id ?? "none")}
                     </TableCell>
                     <TableCell className="text-right text-xs text-muted-foreground">
                       {new Date(e.created_at).toLocaleString()}

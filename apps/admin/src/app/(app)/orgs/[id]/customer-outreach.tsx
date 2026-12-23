@@ -46,7 +46,7 @@ export function CustomerOutreachPanel({
   const blocking = suppressions.filter((s) => s.reason !== "unsubscribe");
 
   return (
-    <section className="rounded-lg border bg-card shadow-e1">
+    <section className="panel shadow-e1">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold tracking-heading">Our email to them</h3>

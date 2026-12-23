@@ -21,8 +21,8 @@ export function ForgotForm() {
         <Label htmlFor="email">Staff email</Label>
         <Input id="email" name="email" type="email" autoComplete="username" required autoFocus />
       </div>
-      {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
-      <SubmitButton className="w-full" pendingLabel="Sending…">
+      {state.error ? <p role="alert" className="rounded-2xl bg-stopped-tint px-4 py-3 text-sm text-stopped">{state.error}</p> : null}
+      <SubmitButton size="lg" className="w-full" pendingLabel="Sending…">
         Email me a reset link
       </SubmitButton>
     </form>

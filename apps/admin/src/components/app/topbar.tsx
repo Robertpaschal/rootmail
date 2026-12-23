@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/actions";
 import { SubmitButton } from "@/components/app/submit-button";
-import { Badge } from "@/components/ui/badge";
+import { Logo } from "@/components/app/logo";
 import type { StaffUser } from "@/lib/types";
 
 const SECTION: Record<string, string> = {
@@ -33,24 +33,27 @@ export function Topbar({ staff }: { staff: StaffUser }) {
   const section = SECTION[pathname.split("/")[1] ?? ""] ?? "Console";
 
   return (
-    <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b bg-card px-4 sm:px-6">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
-        <span className="text-muted-foreground">Internal admin</span>
-        <span aria-hidden="true" className="text-muted-foreground">/</span>
-        <span className="break-words font-medium">{section}</span>
+    <header className="console-top sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="md:hidden">
+        <Logo />
       </div>
-      <div className="flex items-center gap-3">
-        <div className="hidden items-center gap-2 rounded-full border bg-background py-1 pl-1 pr-3 sm:flex">
-          <span className="grid size-6 place-items-center rounded-full bg-primary/10 text-[12px] font-semibold text-foreground">
+      <div className="hidden min-w-0 items-center gap-x-2 text-sm md:flex">
+        <span className="text-muted-foreground">Staff console</span>
+        <span aria-hidden="true" className="text-muted-foreground/60">/</span>
+        <span className="truncate font-medium">{section}</span>
+      </div>
+      <div className="flex items-center gap-2 sm:gap-3">
+        <div className="hidden items-center gap-2 rounded-full bg-card py-1 pl-1 pr-3 shadow-e1 ring-1 ring-white/[0.06] sm:flex">
+          <span className="grid size-7 place-items-center rounded-full bg-brass/15 text-[12px] font-semibold text-brass-text">
             {initials(staff)}
           </span>
-          <span className="text-xs font-medium">{staff.name ?? staff.email}</span>
-          <Badge variant="muted" className="text-[12px]">
+          <span className="max-w-[14rem] truncate text-xs font-medium">{staff.name ?? staff.email}</span>
+          <span className="rounded-full bg-foreground/[0.07] px-2 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">
             {staff.role}
-          </Badge>
+          </span>
         </div>
         <form action={logout}>
-          <SubmitButton variant="outline" size="sm" pendingLabel="Signing out…">
+          <SubmitButton variant="outline" size="sm" pendingLabel="Signing out…" className="min-h-11 sm:min-h-9">
             Sign out
           </SubmitButton>
         </form>

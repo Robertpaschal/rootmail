@@ -90,9 +90,9 @@ export function SupportTable({ tickets }: { tickets: SupportTicketListItem[] }) 
           }}
           placeholder="Search sender, org, or message…"
           aria-label="Search support by sender, organization, or message"
-          className="h-9 max-w-xs"
+          className="h-11 w-full max-w-xs rounded-full bg-card px-4 shadow-e1 sm:w-72"
         />
-        <div className="flex items-center gap-0.5 rounded-md border p-0.5 text-sm">
+        <div className="pill-row max-w-full rounded-full bg-card p-1 text-sm shadow-e1 ring-1 ring-white/[0.06]">
           {STATUSES.map((s) => (
             <button
               key={s}
@@ -102,20 +102,20 @@ export function SupportTable({ tickets }: { tickets: SupportTicketListItem[] }) 
                 setStatus(s);
               }}
               className={cn(
-                "rounded px-2.5 py-1 capitalize transition-colors",
-                status === s ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+                "min-h-9 shrink-0 rounded-full px-3.5 py-1.5 capitalize transition-colors duration-interaction ease-interaction",
+                status === s ? "nav-pill relative font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {s}
             </button>
           ))}
         </div>
-        <span className="ml-auto text-sm text-muted-foreground">
+        <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
           {filtered.length} {filtered.length === 1 ? "ticket" : "tickets"}
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-frame">
         <Table>
           <TableHeader>
             <TableRow>
@@ -132,11 +132,11 @@ export function SupportTable({ tickets }: { tickets: SupportTicketListItem[] }) 
                 <TableCell colSpan={5} className="p-0">
                   <EmptyState
                     icon={LifeBuoy}
-                    title={tickets.length === 0 ? "No support tickets" : "No matching tickets"}
+                    title={tickets.length === 0 ? "Questions from customers land here" : "Nothing matches that search"}
                     description={
                       tickets.length === 0
-                        ? "Tickets customers file from the dashboard land here."
-                        : "Try a different search or status filter."
+                        ? "A ticket filed from the dashboard arrives in this inbox, and your reply is emailed back."
+                        : "Try another sender or clear the status filter."
                     }
                   />
                 </TableCell>
@@ -150,12 +150,12 @@ export function SupportTable({ tickets }: { tickets: SupportTicketListItem[] }) 
                     </Link>
                     <span className="text-xs text-muted-foreground">{t.email}</span>
                   </TableCell>
-                  <TableCell className="align-top text-muted-foreground">{t.organization_name ?? "—"}</TableCell>
+                  <TableCell className="align-top text-muted-foreground">{t.organization_name ?? "None"}</TableCell>
                   <TableCell className="max-w-sm align-top">
                     <Link href={`/support/${t.id}`} className="block truncate text-muted-foreground hover:underline">
                       {t.last_message
                         ? `${t.last_message.author === "staff" ? "You: " : ""}${t.last_message.body}`
-                        : t.subject ?? "—"}
+                        : t.subject ?? "No message yet"}
                     </Link>
                   </TableCell>
                   <TableCell className="align-top">

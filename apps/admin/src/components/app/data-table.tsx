@@ -70,14 +70,14 @@ export function Pager({
   return (
     <nav aria-label="Table pagination" className="flex flex-wrap items-center justify-between gap-3 text-sm">
       <span aria-live="polite" className="text-muted-foreground">
-        {start + 1}–{Math.min(start + pageSize, total)} of {total}
+        {start + 1} to {Math.min(start + pageSize, total)} of {total}
       </span>
       <div className="flex items-center gap-2">
         <button
           type="button"
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
-          className="min-h-10 rounded-md border px-3 py-2 font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 rounded-full bg-card px-4 py-2 font-medium shadow-e1 ring-1 ring-white/[0.07] transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           Previous
         </button>
@@ -88,7 +88,7 @@ export function Pager({
           type="button"
           disabled={page >= pageCount}
           onClick={() => onPage(page + 1)}
-          className="min-h-10 rounded-md border px-3 py-2 font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 rounded-full bg-card px-4 py-2 font-medium shadow-e1 ring-1 ring-white/[0.07] transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           Next
         </button>

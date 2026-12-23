@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Building2, CreditCard, Gauge, Mail, Sparkles, TrendingUp } from "lucide-react";
+import { PageHeader } from "@/components/app/page-header";
 import { StatCard } from "@/components/app/stat-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { adminApi } from "@/lib/admin-api";
@@ -68,14 +69,12 @@ export default async function AnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-medium tracking-heading">Analytics</h1>
-        <p className="font-mono text-xs text-muted-foreground">
-          every organization · period {a.period}
-        </p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <PageHeader
+        title="Analytics"
+        meta={<>every organization · period {a.period}</>}
+        description="Revenue, volume and what happened to the mail across the whole platform."
+      >
+      <div className="rise grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard label="recurring revenue" value={`$${formatNumber(a.revenue.mrr_estimate)}`} window="this period" method="wing + add-on subscriptions" caveat="estimate" icon={CreditCard} />
         <StatCard label="paid orgs" value={formatNumber(a.orgs.paid)} window="now" method="orgs table" icon={Building2} />
         <StatCard label="emails" value={formatNumber(a.volume.emails_this_period)} window="this period" method="api+worker" icon={Mail} />
@@ -90,6 +89,7 @@ export default async function AnalyticsPage() {
           icon={Gauge}
         />
       </div>
+      </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
@@ -121,15 +121,15 @@ export default async function AnalyticsPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {statusEntries.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No mail sent this period.
+              <p className="rounded-2xl bg-foreground/[0.04] px-4 py-6 text-center text-sm text-muted-foreground">
+                The first send of this period lands here.
               </p>
             ) : (
               statusEntries.map(([s, n]) => (
                 <BarRow key={s} label={s} value={n} max={statusMax} claim={STATUS_CLAIM[s] ?? "unknown"} />
               ))
             )}
-            <div className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 font-mono text-[12.5px]">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-2xl bg-well px-3 py-2.5 font-mono text-[12.5px]">
               <span className="text-witnessed">delivered {a.deliverability.delivered_rate}%</span>
               <span className="text-stopped">bounced {a.deliverability.bounce_rate}% · SES suspends at 5%</span>
               <span className="text-acted">complaints {a.deliverability.complaint_rate}% · SES suspends at 0.5%</span>
@@ -186,8 +186,8 @@ function BarRow({
           {value.toLocaleString()}
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden bg-secondary">
-        <div className={cn("h-full", claim ? BAR[claim] : "bg-ink")} style={{ width: `${pct}%` }} />
+      <div className="h-2 w-full overflow-hidden rounded-full bg-foreground/[0.07]">
+        <div className={cn("h-full rounded-full", claim ? BAR[claim] : "bg-ink/75")} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

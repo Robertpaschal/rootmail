@@ -302,7 +302,7 @@ export function MarkdownComposer({
 
       {menu && matches.length > 0 ? (
         <div
-          className="absolute z-20 w-64 overflow-hidden rounded-lg border bg-card shadow-lg"
+          className="absolute z-20 w-64 overflow-hidden panel shadow-lg"
           style={{ top: menu.top, left: Math.min(menu.left, 400) }}
         >
           {matches.map((b, i) => (

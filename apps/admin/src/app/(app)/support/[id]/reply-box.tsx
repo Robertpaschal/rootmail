@@ -9,17 +9,17 @@ import { ActionNote } from "@/components/app/action-note";
 export function ReplyBox({ id, status }: { id: string; status: SupportTicketStatus }) {
   const [state, action] = useActionState<ReplyState, FormData>(replyTicket, {});
   return (
-    <div className="space-y-3 rounded-lg border p-4">
+    <div className="panel mx-auto max-w-3xl space-y-3 p-4 sm:p-5">
       <form action={action} className="space-y-2">
         <input type="hidden" name="id" value={id} />
         <textarea
           name="body"
           rows={4}
           required
-          placeholder="Reply to the customer. They get it by email and can reply…"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
+          placeholder="Write your reply. It is emailed to the customer, and they can answer it."
+          className="w-full rounded-2xl border bg-well px-4 py-3 text-base outline-none focus:ring-2 focus:ring-ring"
         />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <SubmitButton pendingLabel="Sending…">Send reply</SubmitButton>
           {state.error ? <span className="text-sm text-destructive">{state.error}</span> : null}
           {state.ok ? (
@@ -27,10 +27,10 @@ export function ReplyBox({ id, status }: { id: string; status: SupportTicketStat
           ) : null}
         </div>
       </form>
-      <form action={setTicketStatus} className="flex justify-end border-t pt-3">
+      <form action={setTicketStatus} className="flex justify-end">
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="status" value={status === "open" ? "closed" : "open"} />
-        <SubmitButton variant="outline" pendingLabel="…">
+        <SubmitButton variant="outline" pendingLabel="Saving…">
           {status === "open" ? "Close ticket" : "Reopen ticket"}
         </SubmitButton>
       </form>

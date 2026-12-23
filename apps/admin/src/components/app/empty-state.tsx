@@ -2,16 +2,12 @@ import type { ComponentType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A screen with nothing on it yet.
+ * What a list says before it has anything in it.
  *
- * Two rules from `docs/design/00-PHILOSOPHY.md` §4 decide how this looks. The
- * first is about words: a headline that names the absence of a thing ("No staff
- * yet") carries no information, so the `title` here says what the thing DOES
- * and the `description` says what will fill it. The second is about the icon:
- * it used to sit in a 2xl rounded chip, which is the one shape in this console
- * that is neither a record's 4px corner nor a station node's circle. It is now
- * a plain mark in muted ink above a hairline, so an empty table reads as a
- * ruled record with no rows rather than as an illustration.
+ * The shape of what will arrive (three ghost rows, the first one dotted for
+ * "nothing recorded yet") with the page's own icon on a brass tile, then a
+ * claim about what the place does and the one step that fills it. The title
+ * never names the absence of a thing: "No staff yet" is not a sentence.
  */
 export function EmptyState({
   icon: Icon,
@@ -28,16 +24,34 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center gap-3 px-6 py-12 text-center", className)}>
-      {Icon ? <Icon className="size-5 text-ink-muted" aria-hidden /> : null}
-      <div className="space-y-1">
-        <p className="text-[0.95rem] font-medium tracking-heading">{title}</p>
-        {description ? (
-          <p className="mx-auto max-w-prose text-base leading-relaxed text-muted-foreground">{description}</p>
+    <div className={cn("flex flex-col items-center px-6 py-12 text-center", className)}>
+      <div aria-hidden="true" className="relative mb-6 h-24 w-64 max-w-full">
+        {[
+          { top: "0rem", rot: "-3deg", o: 0.45 },
+          { top: "1.9rem", rot: "1.5deg", o: 0.7 },
+          { top: "3.8rem", rot: "-0.5deg", o: 1 },
+        ].map((row, i) => (
+          <div
+            key={i}
+            className="absolute inset-x-0 flex items-center gap-3 rounded-2xl border border-dashed border-foreground/15 bg-background/70 px-3 py-2 shadow-e1"
+            style={{ top: row.top, transform: `rotate(${row.rot})`, opacity: row.o }}
+          >
+            <span className="size-2.5 shrink-0 rounded-full border border-dashed border-foreground/35" />
+            <span className="h-2 flex-1 rounded-full bg-foreground/10" />
+            <span className="h-2 w-8 rounded-full bg-foreground/10" />
+          </div>
+        ))}
+        {Icon ? (
+          <span className="absolute -right-3 -top-4 grid size-12 rotate-6 place-items-center rounded-2xl bg-brass text-brass-ink shadow-e2">
+            <Icon className="size-5" />
+          </span>
         ) : null}
       </div>
-      <span aria-hidden className="block h-px w-10 bg-rule" />
-      {action ? <div className="pt-1">{action}</div> : null}
+      <p className="text-lg font-semibold tracking-heading">{title}</p>
+      {description ? (
+        <p className="mx-auto mt-1.5 max-w-md text-base leading-relaxed text-muted-foreground">{description}</p>
+      ) : null}
+      {action ? <div className="pt-5">{action}</div> : null}
     </div>
   );
 }

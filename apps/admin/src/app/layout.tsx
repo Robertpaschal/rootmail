@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 // Self-hosted (src/fonts, SIL OFL 1.1) so builds never fetch from Google.
 import localFont from "next/font/local";
 import "../fonts/fonts.css";
 import "./globals.css";
-import { Toaster } from "@/components/ui/sonner";
 
 // §14: Geist carries headlines, UI and every figure; Instrument Serif italic is
 // only an accent inside headlines; Geist Mono marks ids, timestamps and recorded values.
@@ -68,19 +67,26 @@ const mono = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "rootmail admin",
-    template: "%s · rootmail admin",
+    default: "Staff console · rootmail internal",
+    template: "%s · rootmail internal",
   },
-  description: "Internal staff console for rootmail.",
-  robots: { index: false, follow: false },
+  description: "The rootmail staff console. Internal, staff only.",
+  applicationName: "rootmail internal",
+  robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
+  referrer: "same-origin",
+  formatDetection: { telephone: false, email: false, address: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0e0e10",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`dark ${display.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <body className="min-h-screen bg-background font-sans antialiased">
         {children}
-        <Toaster />
       </body>
     </html>
   );

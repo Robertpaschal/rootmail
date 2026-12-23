@@ -19,8 +19,8 @@ export function ResetForm({ token }: { token: string }) {
         <Label htmlFor="confirm">Confirm new password</Label>
         <Input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={10} maxLength={200} required />
       </div>
-      {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
-      <SubmitButton className="w-full" pendingLabel="Saving…">
+      {state.error ? <p role="alert" className="rounded-2xl bg-stopped-tint px-4 py-3 text-sm text-stopped">{state.error}</p> : null}
+      <SubmitButton size="lg" className="w-full" pendingLabel="Saving…">
         Save new password
       </SubmitButton>
     </form>

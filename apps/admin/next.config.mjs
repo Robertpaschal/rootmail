@@ -8,6 +8,13 @@ const nextConfig = {
   poweredByHeader: false,
   // @rootmail/design ships raw TS (tokens, preset, the line) — Next must transpile it.
   transpilePackages: ["@rootmail/design"],
+  // Staff pages are never indexed, whatever the page itself says.
+  async headers() {
+    return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] }];
+  },
+  experimental: {
+    optimizePackageImports: ["@rootmail/design"],
+  },
 };
 
 export default nextConfig;
