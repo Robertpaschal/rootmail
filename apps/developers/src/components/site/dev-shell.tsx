@@ -1,10 +1,11 @@
+import { BetaTag } from "./beta-notice";
 import Link from "next/link";
 import { AuthLinks } from "./auth-links";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
 import { NavIsland } from "./nav-island";
 import { ThemeToggle } from "./theme-toggle";
-import { Wordmark } from "@rootmail/design";
+import { Aurora, Wordmark } from "@rootmail/design";
 
 const MAIN_SITE = "https://rootmail.io";
 
@@ -68,12 +69,15 @@ export function DevNavbar() {
     <header className="sticky top-[var(--beta-notice-h,0px)] z-40 w-full">
       <div className="px-3 py-1.5 sm:px-5">
         <NavIsland className="flex h-[3.25rem] items-center justify-between gap-3 pl-3 pr-2 sm:pl-4 sm:pr-3">
+        <div className="flex shrink-0 items-center gap-2">
         <Link href="/" aria-label="rootmail developers" className="flex shrink-0 items-center gap-2">
           <Logo />
           <span className="hidden font-mono text-[12.5px] text-ink-muted sm:inline" data-fact>
             developers
           </span>
         </Link>
+        <BetaTag />
+        </div>
         {/* `sm:flex`, not `lg:flex`. Two links fit next to the mark and the
             buttons at 640px; the old five did not, which is why they used to
             vanish entirely on every phone and tablet.
@@ -134,39 +138,35 @@ const FOOTER_LINKS = [
  */
 export function DevFooter() {
   return (
-    <footer className="relative overflow-hidden border-t border-rule bg-paper">
-      <div className="container relative z-10 flex flex-col gap-6 py-12 sm:flex-row sm:items-end sm:justify-between">
-        {/* The `closed beta · <year>` mono line that used to sit under this
-            sentence is gone — owner's request, 2026-08-31, the same deletion
-            they asked for on the marketing footer. The beta is still stated at
-            the top of every page by `<BetaNotice>`; saying it again in the
-            sign-off was the site apologising for itself on the way out.
-            Nothing else in this footer changes: the owner likes it as it is. */}
-        <p className="text-[13px] text-ink-muted">
-          One call to send. Everything after it, on your webhook.
-        </p>
-
-        <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {FOOTER_LINKS.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className="inline-flex min-h-11 items-center text-[13px] text-ink-muted underline-offset-4 transition-colors duration-interaction ease-interaction hover:text-foreground hover:underline"
+    <div className="px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
+      {/* The same last sheet as rootmail.io: night blue with light moving
+          through it, no rules, and the wordmark rising out of the bottom. */}
+      <footer className="ground-ink ground-dusk relative isolate overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]">
+        <Aurora colors={["var(--brass)", "262 70% 62%", "174 60% 46%"]} alpha={0.42} size="70%" />
+        <div className="container relative flex flex-col gap-8 pb-4 pt-14 md:flex-row md:items-end md:justify-between md:pt-20">
+          <p className="display-m max-w-[18ch] text-balance">
+            One call to send. <em>Everything after it, on your webhook.</em>
+          </p>
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5">
+            {FOOTER_LINKS.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="inline-flex min-h-11 items-center text-[15px] font-semibold transition-colors duration-interaction ease-interaction hover:text-brass-text"
+              >
+                {l.label}
+              </Link>
+            ))}
+            <a
+              href="mailto:hello@rootmail.io"
+              className="col-span-2 inline-flex min-h-11 items-center text-[15px] font-semibold text-brass-text"
             >
-              {l.label}
-            </Link>
-          ))}
-          <a
-            href="mailto:hello@rootmail.io"
-            className="inline-flex min-h-11 items-center text-[13px] text-brass-text underline-offset-4 transition-colors duration-interaction ease-interaction hover:underline"
-          >
-            hello@rootmail.io
-          </a>
-        </nav>
-      </div>
-
-      <span className="sr-only">rootmail</span>
-      <Wordmark />
-    </footer>
+              hello@rootmail.io
+            </a>
+          </nav>
+        </div>
+        <Wordmark />
+      </footer>
+    </div>
   );
 }

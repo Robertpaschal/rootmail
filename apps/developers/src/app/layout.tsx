@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "../fonts/fonts.css";
 import "./globals.css";
-import { BetaNotice } from "@/components/site/beta-notice";
 
 // §14: Geist carries headlines, UI and every figure; Instrument Serif italic is
 // only an accent inside headlines; Geist Mono marks ids, timestamps and recorded values.
@@ -121,7 +120,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           on the marketing site. */}
       <body className="min-h-screen font-sans antialiased">
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <BetaNotice />
         {children}
       </body>
     </html>
