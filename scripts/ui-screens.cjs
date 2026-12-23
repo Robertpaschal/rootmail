@@ -344,6 +344,61 @@ async function shoot() {
     }
   }
 
+  // DASHBOARD TOUR. A signed-in walk through the product with motion on, on a
+  // phone (light) and a desktop (dark): Home scrolled top to bottom, then
+  // Messages, Audience, Analytics, Campaigns and Settings, a pause on each.
+  // It is the recording the owner watches to judge the dashboard as a whole.
+  if (groups.app.base && tokensForBar.length && (!only.length || only.includes("app"))) {
+    const dir = path.join(OUT, "app", "tour");
+    fs.mkdirSync(dir, { recursive: true });
+    await new Promise((r) => setTimeout(r, 61_000));
+    const stops = ["/messages", "/contacts", "/analytics", "/campaigns", "/settings"];
+    for (const v of [
+      { name: "phone", width: 390, height: 844, mobile: true, theme: "light" },
+      { name: "desktop", width: 1440, height: 900, mobile: false, theme: "dark" },
+    ]) {
+      const context = await browser.newContext({
+        viewport: { width: v.width, height: v.height }, deviceScaleFactor: 1, isMobile: v.mobile, hasTouch: v.mobile,
+        colorScheme: v.theme, reducedMotion: "no-preference", recordVideo: { dir, size: { width: v.width, height: v.height } },
+      });
+      await context.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, v.theme);
+      const u = new URL(groups.app.base);
+      await context.addCookies([
+        { name: "rm_session", value: tokensForBar[tokensForBar.length - 1], domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" },
+      ]);
+      const page = await context.newPage();
+      try {
+        await page.goto(groups.app.base + "/overview", { waitUntil: "load", timeout: 45_000 });
+        await page.waitForTimeout(2000);
+        const total = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+        for (let y = 0; y < total; y += v.mobile ? 18 : 28) {
+          await page.evaluate((yy) => window.scrollTo({ top: yy, behavior: "instant" }), y);
+          await page.waitForTimeout(24);
+        }
+        await page.waitForTimeout(800);
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        for (const stop of stops) {
+          await page.goto(groups.app.base + stop, { waitUntil: "load", timeout: 45_000 });
+          await page.waitForTimeout(1800);
+          const h = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+          for (let y = 0; y < Math.min(h, v.height * 1.2); y += v.mobile ? 18 : 28) {
+            await page.evaluate((yy) => window.scrollTo({ top: yy, behavior: "instant" }), y);
+            await page.waitForTimeout(24);
+          }
+          await page.waitForTimeout(700);
+        }
+        count++;
+      } catch (err) {
+        failures.push(`app/tour ${v.name}: ${err.message.split("\n")[0]}`);
+      }
+      const video = page.video();
+      await context.close();
+      if (video) {
+        try { fs.renameSync(await video.path(), path.join(dir, `${v.name}-${v.theme}.webm`)); } catch {}
+      }
+    }
+  }
+
   // rootmail's own mail, rendered to files by apps/api/scripts/render-system-mail.ts.
   // Light only: mail clients choose their own dark treatment.
   if (process.env.EMAIL_DIR && fs.existsSync(process.env.EMAIL_DIR) && (!only.length || only.includes("emails"))) {
