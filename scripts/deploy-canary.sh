@@ -436,6 +436,12 @@ if ! worker_check; then
   die "Worker check failed. The api stays on $TAG. To roll it back: $API_ROLLBACK"
 fi
 
+# Who holds the beta seats, as the public count sees it. Read-only, never fails
+# the release; addresses are printed as their domain only.
+log "Beta seats after this release:"
+dc "$TAG" run --rm --no-deps -T api pnpm --filter @rootmail/api exec tsx src/cli/beta-seats.ts 2>/dev/null >&2 \
+  || log "beta seat readout unavailable (release unaffected)"
+
 if [[ "$HAVE_KEY" != 1 ]]; then
   skipped_banner "worker"
   cat <<DONE
