@@ -128,7 +128,7 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
 
           {empty && !creating ? (
             <div className="p-6">
-              <EmptyState
+              <EmptyState scene="code"
                 icon={<KeyRound className="size-6" />}
                 title="Send from your own product"
                 description="Keys let the REST API, the @rootmail/node SDK and the CLI send as this workspace. Sending from the dashboard needs no key."

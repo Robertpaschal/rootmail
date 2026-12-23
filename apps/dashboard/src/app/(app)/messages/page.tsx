@@ -115,7 +115,7 @@ export default async function MessagesPage({
            suggesting you fake it teaches you not to trust what you see here.
            Filtered-to-empty is a different situation from never-sent, and it
            needs a way back rather than a call to action. */
-        <EmptyState
+        <EmptyState scene="letters"
           icon={<Mail className="size-6" />}
           title={active === "all" ? "Your sent mail" : `Nothing is ${active} right now`}
           description={

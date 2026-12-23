@@ -511,7 +511,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                   </CardContent>
                 </Card>
               ) : (
-                <EmptyState
+                <EmptyState scene="people"
                   icon={<Search className="size-6" />}
                   title="Nobody matches"
                   description="Try a different search, another status, or clear the tag filter."

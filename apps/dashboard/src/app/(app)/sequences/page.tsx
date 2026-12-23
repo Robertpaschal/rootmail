@@ -53,7 +53,7 @@ export default async function SequencesPage() {
       {failed ? (
         <ConnectionErrorCard message={failed} status={errStatus} />
       ) : rows && rows.length === 0 ? (
-        <EmptyState
+        <EmptyState scene="flow"
           icon={<Workflow className="size-6" />}
           title="Emails that send themselves over days"
           description="Set the steps once. Each new subscriber gets them on schedule until they reply."

@@ -141,7 +141,7 @@ export default async function AnalyticsPage({
         </div>
 
         {noData ? (
-          <EmptyState
+          <EmptyState scene="chart"
             title="Delivery, opens and clicks"
             description={`Nothing sent from ${scope === "all" ? "this workspace" : `the ${scope} wing`} in the last ${a.window_days} days. Delivery, opens and clicks show here as they come in.`}
           />
