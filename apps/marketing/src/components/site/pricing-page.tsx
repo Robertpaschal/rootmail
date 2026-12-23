@@ -371,15 +371,17 @@ export function PricingAddons({ pricing }: { pricing: PublicPricing }) {
                 {team.map((a) => {
                   const Icon = ADDON_ICONS[a.id] ?? Plus;
                   return (
-                    <li key={a.id} className="flex items-center gap-4 rounded-2xl px-4 py-3.5 transition-colors duration-interaction hover:bg-muted/60">
+                    <li key={a.id} className="flex items-start gap-4 rounded-2xl px-4 py-3.5 transition-colors duration-interaction hover:bg-muted/60">
                       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brass-tint text-brass-text">
                         <Icon className="size-[1.125rem]" aria-hidden />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block font-medium">{a.name}</span>
-                        <span className="block text-sm leading-snug text-ink-muted">{firstSentence(a.description)}</span>
+                        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                          <span className="font-medium">{a.name}</span>
+                          <Price a={a} />
+                        </span>
+                        <span className="mt-0.5 block text-sm leading-snug text-ink-muted">{firstSentence(a.description)}</span>
                       </span>
-                      <Price a={a} />
                     </li>
                   );
                 })}
@@ -429,6 +431,13 @@ export function PricingEdges() {
         <div className="lg:hidden">
           <FaqAccordion faqs={faqs} />
         </div>
+        <p className="mt-10 text-center text-[1.0625rem] text-ink-muted">
+          Sending millions a month?{" "}
+          <Link href="/contact?topic=sales" className="font-medium text-foreground underline decoration-brass underline-offset-4">
+            Talk to us about committed volume
+          </Link>
+          .
+        </p>
       </div>
     </section>
   );

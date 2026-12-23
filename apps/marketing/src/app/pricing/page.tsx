@@ -5,7 +5,6 @@ import {
   PricingAddons,
   PricingFloor,
   PricingClaim,
-  PricingClose,
   PricingEdges,
   PricingIncluded,
   PricingMeters,
@@ -44,7 +43,6 @@ export default async function PricingPage() {
         <PricingIncluded />
         <PricingAddons pricing={pricing} />
         <PricingEdges />
-        <PricingClose />
       </main>
       <Footer />
     </>
