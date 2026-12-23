@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/careers" },
   title: "Careers",
   description:
     "rootmail is an early-stage team rebuilding email infrastructure from the ground up. If you push boundaries, we'd love to hear from you.",

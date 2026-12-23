@@ -4,6 +4,7 @@ import { Footer } from "@/components/site/footer";
 import { getPublicChangelog } from "@/lib/changelog";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/changelog" },
   title: "Changelog",
   description:
     "What's new in rootmail: new capabilities, improvements and fixes for senders and developers, dated and sorted.",

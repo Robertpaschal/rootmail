@@ -11,6 +11,35 @@ import { Faq } from "@/components/site/faq";
 import { Cta } from "@/components/site/cta";
 import { Footer } from "@/components/site/footer";
 
+export const metadata = { alternates: { canonical: "/" } };
+
+/** Who we are and what the product is, for search engines. Only facts that
+ *  are true today: the free allowance and the site's own addresses. */
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rootmail.io/#org",
+      name: "rootmail",
+      url: "https://rootmail.io",
+      logo: "https://rootmail.io/apple-icon.png",
+      email: "hello@rootmail.io",
+    },
+    { "@type": "WebSite", name: "rootmail", url: "https://rootmail.io", publisher: { "@id": "https://rootmail.io/#org" } },
+    {
+      "@type": "SoftwareApplication",
+      name: "rootmail",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      url: "https://rootmail.io",
+      description: "Send your business's email and know what happened to every one: transactional and marketing email, one record per message.",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free: 3,000 emails a month and 500 contacts" },
+      publisher: { "@id": "https://rootmail.io/#org" },
+    },
+  ],
+};
+
 /**
  * THE HOMEPAGE, rebuilt around trying the product (§14, owner, 22 Dec 2026):
  * "the users' interactivity and experience leads the appreciation and idea of
@@ -37,6 +66,7 @@ import { Footer } from "@/components/site/footer";
 export default function HomePage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Navbar />
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
         {/* The hero is plain markup so it is always the first paint. Every

@@ -25,7 +25,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const article = await getPublicArticle(slug);
   if (!article) return { title: "Not found" };
-  return { title: article.title, description: article.description };
+  return {
+    title: article.title,
+    description: article.description,
+    alternates: { canonical: `/blog/${encodeURIComponent(slug)}` },
+    openGraph: { type: "article", title: article.title, description: article.description, url: `/blog/${encodeURIComponent(slug)}` },
+  };
 }
 
 function formatDate(iso: string) {
