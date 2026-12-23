@@ -147,11 +147,11 @@ export default async function TestingPage() {
           <section className="space-y-3">
             <h2 className="text-sm font-semibold">What happened</h2>
             {runs.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-8 text-center">
+              <div className="rounded-2xl border border-dashed bg-well/50 p-8 text-center">
                 <CircleDashed className="mx-auto size-6 text-muted-foreground" />
-                <p className="mt-2 text-sm font-medium">No test sends yet</p>
+                <p className="mt-2 text-sm font-medium">Each test send shows its expected and actual outcome</p>
                 <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-                  Run a scenario above to see its expected and actual outcome.
+                  Run a scenario above to start.
                 </p>
               </div>
             ) : (
@@ -253,7 +253,7 @@ export default async function TestingPage() {
                   <span className="text-xs text-muted-foreground">Rendered here, sent nowhere</span>
                 </div>
                 {sandboxMail.length === 0 ? (
-                  <div className="rounded-lg border border-dashed p-8 text-center">
+                  <div className="rounded-2xl border border-dashed bg-well/50 p-8 text-center">
                     <Inbox className="mx-auto size-6 text-muted-foreground" />
                     <p className="mt-2 text-sm font-medium">Nothing rehearsed yet</p>
                     <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">

@@ -215,7 +215,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                   </motion.div>
                 ))}
                 {records.length === 0 ? (
-                  <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                  <p className="rounded-2xl border border-dashed bg-well/50 p-4 text-sm text-muted-foreground">
                     No records came back for this domain. Open it from the list and try verifying there.
                   </p>
                 ) : null}

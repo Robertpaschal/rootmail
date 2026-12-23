@@ -182,7 +182,7 @@ export default async function ListDetailPage({
       {empty ? (
         /* From empty to scale: the three ways to fill an audience */
         <Reveal className="space-y-6" delay={0.05}>
-          <div className="rounded-lg border border-dashed p-8 text-center">
+          <div className="rounded-2xl border border-dashed bg-well/50 p-8 text-center">
             <span className="mx-auto grid size-12 place-items-center rounded-xl bg-brass-tint text-brass-text">
               <Users className="size-6" />
             </span>

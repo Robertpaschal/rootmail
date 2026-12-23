@@ -147,9 +147,9 @@ export function SequenceWorkbench({
           </div>
 
           {stops.length === 0 ? (
-            <div className="rounded-lg border border-dashed p-6 text-center">
+            <div className="rounded-2xl border border-dashed bg-well/50 p-6 text-center">
               <Mail className="mx-auto size-5 text-muted-foreground" />
-              <p className="mt-2 text-sm font-medium">No emails in this sequence yet</p>
+              <p className="mt-2 text-sm font-medium">The emails in this sequence go here, in order</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Add one to start sending.
               </p>
@@ -278,7 +278,7 @@ export function SequenceWorkbench({
                 </span>
                 <div
                   className={cn(
-                    "rounded-lg border border-dashed p-3 text-xs transition-colors",
+                    "rounded-2xl border border-dashed bg-well/50 p-3 text-xs transition-colors",
                     selected === "done" && "border-primary/50 border-solid bg-primary/5",
                   )}
                 >

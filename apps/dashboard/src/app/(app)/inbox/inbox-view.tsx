@@ -468,12 +468,13 @@ export function InboxView({
 
   if (threads.length === 0) {
     return (
-      <div className="grid min-h-[50vh] place-items-center rounded-lg border border-dashed">
+      <div className="relative isolate grid min-h-[50vh] place-items-center overflow-hidden rounded-[2rem] bg-card shadow-e1">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(50%_60%_at_50%_0%,hsl(var(--brass)/0.14),transparent_70%)]" />
         <div className="max-w-md space-y-3 p-8 text-center">
           <span className="mx-auto grid size-12 place-items-center rounded-xl bg-brass-tint text-brass-text">
             <Inbox className="size-6" />
           </span>
-          <h2 className="text-lg font-semibold">No conversations yet</h2>
+          <h2 className="text-xl font-semibold tracking-tight">Every reply lands here as a conversation</h2>
           <p className="text-sm text-muted-foreground">
             Replies show up here, one thread per contact and subject. Reply capture lives under{" "}
             <a href="/settings/sender" className="font-medium text-brass-text hover:underline">

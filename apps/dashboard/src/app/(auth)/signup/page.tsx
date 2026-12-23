@@ -36,7 +36,7 @@ export default async function SignupPage({
     <AuthShell>
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">
+            <CardTitle className="text-[1.75rem] leading-tight tracking-[-0.03em]">
               {adding ? "Create another account" : "Create your account"}
             </CardTitle>
             <CardDescription>

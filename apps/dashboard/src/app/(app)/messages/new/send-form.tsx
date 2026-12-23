@@ -343,7 +343,7 @@ export function SendForm({
                     </Select>
                   </>
                 ) : (
-                  <span className="text-xs text-muted-foreground">No templates yet</span>
+                  <span className="text-xs text-muted-foreground">Templates you save appear here</span>
                 )}
                 <Link
                   href="/templates/new"

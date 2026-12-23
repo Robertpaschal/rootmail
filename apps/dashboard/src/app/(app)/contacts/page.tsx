@@ -301,7 +301,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
               ) : (
               <>
               {/* The empty CRM sells its own doors: grow, bring, or add. */}
-              <div className="rounded-lg border border-dashed p-8 text-center">
+              <div className="rounded-2xl border border-dashed bg-well/50 p-8 text-center">
                 <span className="mx-auto grid size-12 place-items-center rounded-xl bg-brass-tint text-brass-text">
                   <Users className="size-6" />
                 </span>

@@ -319,7 +319,7 @@ export default async function BillingPage({
         <CardContent>
           {invoices.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No invoices yet.
+              Each invoice and receipt appears here the day it is issued.
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -422,7 +422,7 @@ export default async function BillingPage({
         </p>
       </div>
 
-      <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 rounded-2xl border border-dashed bg-well/50 p-3 text-sm text-muted-foreground">
         <Tag className="size-4 shrink-0 text-brass-text" />
         <span>Have a promo code? Enter it at checkout and it applies to your first invoice.</span>
       </div>

@@ -239,7 +239,7 @@ function EndpointCard({ endpoint }: { endpoint: WebhookEndpoint }) {
                 ))}
               </ul>
             ) : (
-              <p className="px-3 py-4 text-center text-xs text-muted-foreground">No deliveries yet.</p>
+              <p className="px-3 py-4 text-center text-xs text-muted-foreground">Each delivery to this endpoint is listed here with its response.</p>
             )}
           </div>
         ) : null}

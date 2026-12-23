@@ -272,7 +272,7 @@ export function CampaignComposer({
               <div className="flex items-center gap-3">
                 <span className="grid size-9 place-items-center rounded-xl bg-brass-tint text-brass-text"><FileText className="size-4" /></span>
                 <div>
-                  <p className="text-sm font-medium">No templates yet</p>
+                  <p className="text-sm font-medium">Templates you save appear here</p>
                   <p className="text-xs text-muted-foreground">Design the email once in the studio, then send it to any audience.</p>
                 </div>
               </div>

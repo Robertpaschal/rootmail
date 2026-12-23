@@ -30,11 +30,11 @@ export function EmptyState({
     <div className="relative isolate overflow-hidden rounded-3xl border border-border/70 bg-card p-6 shadow-e1 sm:p-8">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 -z-10 size-72 rounded-full bg-brass/10 blur-3xl"
+        className="pointer-events-none absolute -right-24 -top-24 -z-10 size-96 rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.16),transparent)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 right-24 -z-10 size-64 rounded-full bg-lilac blur-3xl"
+        className="pointer-events-none absolute -bottom-28 right-24 -z-10 size-80 rounded-full bg-[radial-gradient(closest-side,hsl(var(--lilac)),transparent)]"
       />
       <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0">

@@ -508,7 +508,7 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
         </div>
       </nav>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45" />
         <Dialog.Content className="ui-panel-enter glass-sheet fixed inset-x-2 bottom-2 z-50 flex max-h-[85dvh] flex-col rounded-[2rem] pb-[env(safe-area-inset-bottom)]">
           <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20" aria-hidden="true" />
           <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-3">

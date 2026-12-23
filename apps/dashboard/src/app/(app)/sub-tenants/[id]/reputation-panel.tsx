@@ -178,7 +178,7 @@ export function ReputationPanel({
           /* Resumed, not yet re-scored. The stored numbers are the ones that
              caused the pause — showing them here beside "sending normally" was
              the panel contradicting itself in two adjacent sentences. */
-          <div className="rounded-lg border border-dashed p-4">
+          <div className="rounded-2xl border border-dashed bg-well/50 p-4">
             <div className="flex items-start gap-2">
               <Gauge className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0">
@@ -205,7 +205,7 @@ export function ReputationPanel({
           /* Swept, but under the floor. This is the state a brand-new client sits
              in for its first afternoon, and it is the one most likely to be
              misread — hence the explicit "we are not scoring you yet". */
-          <div className="rounded-lg border border-dashed p-4">
+          <div className="rounded-2xl border border-dashed bg-well/50 p-4">
             <div className="flex items-start gap-2">
               <Gauge className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
