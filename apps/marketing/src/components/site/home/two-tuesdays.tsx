@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Check, HelpCircle, Sparkles } from "lucide-react";
-import { ScrollFx } from "@rootmail/design";
+import { Aurora, ScrollFx } from "@rootmail/design";
 
 /**
  * The same email, sent two ways. The section holds still under the header
@@ -39,6 +39,16 @@ export function TwoTuesdays() {
       style={v({ "--pin-h": "330vh" })}
     >
       <div className="sfx-stage">
+        <Aurora colors={["var(--brass)", "345 70% 58%", "262 70% 62%"]} alpha={0.2} size="75%" />
+        {/* The day itself, set huge in outline behind everything and sliding
+            sideways as Tuesday plays. */}
+        <span
+          aria-hidden="true"
+          className="sfx-drift pointer-events-none absolute bottom-[-0.12em] left-0 -z-10 whitespace-nowrap font-sans text-[clamp(9rem,34vw,30rem)] font-bold leading-none tracking-[-0.06em] text-transparent [-webkit-text-stroke:1.5px_hsl(var(--ink)/0.09)]"
+          style={v({ "--dx": "-45vw" })}
+        >
+          Tuesday 09:14
+        </span>
         <div aria-hidden="true" className="sfx-drift pointer-events-none absolute -left-40 top-0 -z-10 h-[30rem] w-[40rem] rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.22),transparent)]" style={v({ "--dx": "18rem", "--dy": "8rem" })} />
         <div className="container py-12 md:py-20">
           <div className="mx-auto max-w-2xl text-center">
@@ -78,7 +88,7 @@ export function TwoTuesdays() {
             </div>
 
             {/* Rootmail: fills in as Tuesday plays. */}
-            <div className="rounded-[1.75rem] bg-card p-5 text-foreground shadow-[0_0_80px_-12px_hsl(var(--brass)/0.45)] ring-1 ring-brass/40 sm:p-8">
+            <div className="tt-card rounded-[1.75rem] bg-card/80 p-5 text-foreground ring-1 ring-brass/40 backdrop-blur-md sm:p-8">
               <div className="flex items-center justify-between gap-4 md:block">
                 <p className="text-sm font-semibold">With rootmail</p>
                 <p className="flex items-baseline gap-2 md:mt-4 md:gap-3">
@@ -102,7 +112,7 @@ export function TwoTuesdays() {
               <ol className="relative mt-5 space-y-3 md:mt-8 md:space-y-5">
                 <span aria-hidden="true" className="sfx-grow absolute bottom-3 left-[13px] top-3 w-0.5 rounded-full bg-brass/50" />
                 {OURS.map((r, i) => (
-                  <li key={i} className="sfx-step relative flex gap-4" style={v({ "--t": T[i] - 0.06 })}>
+                  <li key={i} className="sfx-step tt-step relative flex gap-4" style={v({ "--t": T[i] - 0.06, "--t2": i < OURS.length - 1 ? T[i + 1] - 0.06 : 2 })}>
                     <span
                       className={
                         r.kind === "confirmed"
