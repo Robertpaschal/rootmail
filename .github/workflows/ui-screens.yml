@@ -1,0 +1,216 @@
+name: UI screens
+
+# Screenshots of every public page and the main signed-in screens at phone
+# (390), tablet (820) and desktop (1440), in light and dark, plus a mobile
+# Lighthouse run on the pages people land on first. It runs the real stack with
+# mock mail, so nothing leaves the runner. The result is a downloadable
+# artifact; it never blocks a merge, it shows what a change looks like.
+#
+# Pull requests that touch a web app or the design package run it
+# automatically; any branch can run it by hand.
+
+on:
+  pull_request:
+    paths:
+      - "apps/marketing/**"
+      - "apps/dashboard/**"
+      - "apps/developers/**"
+      - "apps/admin/**"
+      - "packages/design/**"
+      - "packages/docs/**"
+      - "apps/api/src/lib/emails.ts"
+      - "apps/api/scripts/render-system-mail.ts"
+      - "scripts/ui-screens.cjs"
+      - ".github/workflows/ui-screens.yml"
+  workflow_dispatch:
+
+permissions:
+  # write: the screenshots are also pushed to a throwaway orphan branch,
+  # `screens/<branch>`, one commit force-pushed each run, so they can be
+  # fetched with git where artifact storage is not reachable.
+  contents: write
+
+concurrency:
+  group: ui-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: rootmail
+          POSTGRES_PASSWORD: rootmail
+          POSTGRES_DB: rootmail
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rootmail"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: valkey/valkey:7.2-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://rootmail:rootmail@localhost:5432/rootmail
+      REDIS_URL: redis://localhost:6379
+      MAIL_PROVIDER: mock
+      DNS_VERIFY_MODE: mock
+      OPEN_TRY: "true"
+      # With OPEN_TRY, the closed beta needs no code to sign up: the state
+      # production opens into. The API and the beta strip then agree.
+      BETA_INVITE_REQUIRED: "true"
+      MAILDIR: ${{ github.workspace }}/.maildir
+      ROOTMAIL_API_URL: http://localhost:4000
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_PUBLIC_DASHBOARD_URL: http://localhost:3002
+      NEXT_PUBLIC_MARKETING_URL: http://localhost:3001
+      # Mirrors production (images.yml), so first paint and layout shift match.
+      NEXT_PUBLIC_BETA_CLOSED: "true"
+      DASHBOARD_URL: http://localhost:3002
+      ROOTMAIL_DASHBOARD_URL: http://localhost:3002
+      # Only for this throwaway stack: lets the run create its first staff
+      # account so the admin console can be pictured too.
+      INTERNAL_API_SECRET: ui-screens-only-secret
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.1.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migrate and seed
+        run: |
+          pnpm db:migrate
+          pnpm db:seed > /dev/null
+      - name: Build the web apps
+        run: pnpm exec turbo run build --filter=@rootmail/marketing --filter=@rootmail/dashboard --filter=@rootmail/developers --filter=@rootmail/admin
+      - name: Start the stack
+        run: |
+          pnpm --filter @rootmail/api exec tsx src/index.ts > /tmp/api.log 2>&1 &
+          pnpm --filter @rootmail/worker exec tsx src/index.ts > /tmp/worker.log 2>&1 &
+          (cd apps/marketing && PORT=3001 pnpm exec next start > /tmp/marketing.log 2>&1 &)
+          (cd apps/dashboard && PORT=3002 pnpm exec next start > /tmp/dashboard.log 2>&1 &)
+          (cd apps/developers && PORT=3003 pnpm exec next start > /tmp/developers.log 2>&1 &)
+          (cd apps/admin && PORT=3004 pnpm exec next start > /tmp/admin.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:4000/health >/dev/null && break; sleep 2; done
+          for p in 3001 3002 3003 3004; do for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:$p/ && break; sleep 2; done; done
+      - name: Sign up a fresh account
+        id: account
+        run: |
+          EMAIL="screens-${GITHUB_RUN_ID}@example.test"
+          RES=$(curl -sf -X POST http://localhost:4000/v1/auth/signup -H 'content-type: application/json' \
+            -d "{\"email\":\"$EMAIL\",\"password\":\"screens correct horse\",\"organization_name\":\"Harbour Clinic\",\"name\":\"Ada Okafor\"}")
+          TOKEN=$(printf '%s' "$RES" | jq -r .session_token)
+          test -n "$TOKEN" && test "$TOKEN" != null
+          # Mock mail delivers nothing to click, so mark the address verified
+          # directly; the screens then show the signed-in product, not the gate.
+          PGPASSWORD=rootmail psql -h localhost -U rootmail -d rootmail -c "update users set email_verified_at = now() where email = '$EMAIL'"
+          # This account has finished onboarding, so the signed-in screens show
+          # the product. A second, fresh account is kept for the onboarding pages.
+          PGPASSWORD=rootmail psql -h localhost -U rootmail -d rootmail -c "update organizations set onboarding_completed_at = now() where name = 'Harbour Clinic'"
+          FRESH="fresh-${GITHUB_RUN_ID}@example.test"
+          FT=$(curl -sf -X POST http://localhost:4000/v1/auth/signup -H 'content-type: application/json' \
+            -d "{\"email\":\"$FRESH\",\"password\":\"screens correct horse\",\"organization_name\":\"Northgate Studio\",\"name\":\"Sam Reyes\"}" | jq -r .session_token)
+          PGPASSWORD=rootmail psql -h localhost -U rootmail -d rootmail -c "update users set email_verified_at = now() where email = '$FRESH'"
+          echo "::add-mask::$FT"
+          echo "fresh=$FT" >> "$GITHUB_OUTPUT"
+          echo "::add-mask::$TOKEN"
+          # The API rate-limits per credential (300 a minute), and one signed-in
+          # page makes a dozen calls, so each theme/size pass gets its own
+          # session rather than sharing one bucket.
+          TOKENS="$TOKEN"
+          for i in 1 2 3 4 5; do
+            T=$(curl -sf -X POST http://localhost:4000/v1/auth/login -H 'content-type: application/json' \
+              -d "{\"email\":\"$EMAIL\",\"password\":\"screens correct horse\"}" | jq -r .session_token)
+            echo "::add-mask::$T"
+            TOKENS="$TOKENS,$T"
+          done
+          echo "token=$TOKENS" >> "$GITHUB_OUTPUT"
+          # A staff account for the admin console screens.
+          curl -sf -X POST http://localhost:4000/v1/admin/auth/bootstrap -H 'content-type: application/json' \
+            -d '{"email":"screens-staff@example.test","name":"Screens Staff","password":"screens correct horse staff","secret":"ui-screens-only-secret"}' >/dev/null || true
+          ST=$(curl -sf -X POST http://localhost:4000/v1/admin/auth/login -H 'content-type: application/json' \
+            -d '{"email":"screens-staff@example.test","password":"screens correct horse staff"}' | jq -r .session_token)
+          echo "::add-mask::$ST"
+          echo "staff=$ST" >> "$GITHUB_OUTPUT"
+      - name: Install Playwright
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 lighthouse@12 >/dev/null
+          npx playwright install --with-deps chromium
+      - name: Screenshots
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          MARKETING_URL: http://localhost:3001
+          DASHBOARD_URL: http://localhost:3002
+          DEVELOPERS_URL: http://localhost:3003
+          ADMIN_URL: http://localhost:3004
+          STAFF_TOKEN: ${{ steps.account.outputs.staff }}
+          SESSION_TOKENS: ${{ steps.account.outputs.token }}
+          FRESH_TOKEN: ${{ steps.account.outputs.fresh }}
+          OUT: ui-screens
+          EMAIL_DIR: /tmp/system-mail
+        run: |
+          pnpm --filter @rootmail/api exec tsx scripts/render-system-mail.ts /tmp/system-mail
+          node scripts/ui-screens.cjs
+          # A small GIF of the phone tab bar, for chat apps that won't play webm.
+          if [ -f ui-screens/app/phone-tab-bar/tab-bar.webm ] && command -v ffmpeg >/dev/null; then
+            ffmpeg -loglevel error -y -i ui-screens/app/phone-tab-bar/tab-bar.webm -vf "fps=15,scale=390:-1:flags=lanczos" ui-screens/app/phone-tab-bar/tab-bar.gif || true
+          fi
+      - name: Lighthouse (mobile)
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          CHROME=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          mkdir -p ui-screens/lighthouse
+          for target in "marketing-home http://localhost:3001/" "marketing-pricing http://localhost:3001/pricing" "dashboard-login http://localhost:3002/login" "developers-home http://localhost:3003/"; do
+            set -- $target
+            /tmp/pw/node_modules/.bin/lighthouse "$2" --chrome-path="$CHROME" --chrome-flags="--headless=new --no-sandbox" \
+              --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="ui-screens/lighthouse/$1.json" --quiet || true
+          done
+          node -e '
+            const fs=require("fs");const d="ui-screens/lighthouse";const rows=[];
+            for (const f of fs.readdirSync(d).filter(f=>f.endsWith(".json"))) {
+              const r=JSON.parse(fs.readFileSync(d+"/"+f));const c=r.categories;const a=r.audits;
+              rows.push(`${f.replace(".json","")}: perf ${Math.round(c.performance.score*100)} a11y ${Math.round(c.accessibility.score*100)} bp ${Math.round(c["best-practices"].score*100)} seo ${Math.round(c.seo.score*100)} | LCP ${a["largest-contentful-paint"].displayValue} CLS ${a["cumulative-layout-shift"].displayValue} TBT ${a["total-blocking-time"].displayValue}`);
+            }
+            fs.writeFileSync(d+"/summary.txt",rows.join("\n")+"\n");console.log(rows.join("\n"));'
+      - name: Summary
+        if: always()
+        run: |
+          { echo '### UI screens'; echo '```'; cat ui-screens/report.txt 2>/dev/null; cat ui-screens/lighthouse/summary.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screens
+          path: ui-screens
+          retention-days: 14
+      - name: Publish to the screens branch
+        if: always()
+        env:
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          test -d ui-screens || exit 0
+          BR="screens/${HEAD_REF//\//-}"
+          cp -r ui-screens /tmp/out
+          cd /tmp/out
+          git init -q -b "$BR"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "UI screens for ${HEAD_REF} at ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "$BR:$BR"
+          echo "Screens: branch $BR" >> "$GITHUB_STEP_SUMMARY"
+      - name: Service logs (on failure)
+        if: failure()
+        run: tail -n 60 /tmp/api.log /tmp/marketing.log /tmp/dashboard.log /tmp/developers.log /tmp/admin.log 2>/dev/null || true
