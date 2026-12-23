@@ -207,8 +207,8 @@ export default async function OverviewPage() {
               three periods and one undefined word. A number without a window is
               not a number. */}
           <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground md:text-[1.0625rem]">
-            <Fact>{fmt(analytics?.funnel.sent ?? messages.length)}</Fact> messages left{" "}
-            {workspace?.name ?? "your workspace"} in the last <Fact>30 days</Fact>.{" "}
+            {workspace?.name ?? "Your workspace"} sent{" "}
+            <Fact>{fmt(analytics?.funnel.sent ?? messages.length)}</Fact> messages in the last <Fact>30 days</Fact>.{" "}
             {problems > 0 ? (
               <>
                 <Fact className="text-stopped">{fmt(problems)}</Fact> of them need you.

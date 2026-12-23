@@ -72,7 +72,7 @@ export default async function LoginPage({
             ) : null}
             <OAuthButtons add={adding} />
             <LoginForm add={adding} />
-            <div className="mt-4 border-t pt-4 text-center">
+            <div className="mt-5 text-center">
               <Link
                 href={adding ? "/sso?add=1" : "/sso"}
                 className="text-sm font-medium text-muted-foreground hover:text-foreground"
