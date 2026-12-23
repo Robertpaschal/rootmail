@@ -705,7 +705,7 @@
   --sheet-glow: 150 40% 60%; --sheet-glow-a: 0.16; --sheet-glow-2: 41 90% 58%;
 }
 .head-sheet[data-ground="linen"] {
-  --background: 38 26% 92%; --card: 0 0% 100%; --paper-raised: 0 0% 100%; --well: 38 22% 88%; --rule: 36 14% 84%;
+  --background: 40 44% 92%; --card: 0 0% 100%; --paper-raised: 0 0% 100%; --well: 40 30% 87%; --rule: 38 20% 83%;
   --muted: 38 20% 88%; --secondary: 38 20% 88%; --accent: 38 20% 86%;
   --sheet-glow: 44 96% 72%; --sheet-glow-a: 0.28; --sheet-glow-2: 192 70% 82%;
 }
