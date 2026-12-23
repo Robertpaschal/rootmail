@@ -44,7 +44,7 @@ export function TwoTuesdays() {
             sideways as Tuesday plays. */}
         <span
           aria-hidden="true"
-          className="outline-word sfx-drift pointer-events-none absolute bottom-[-0.12em] left-0 -z-10 whitespace-nowrap font-sans text-[clamp(9rem,34vw,30rem)] font-bold leading-none tracking-[-0.06em] text-transparent [-webkit-text-stroke:1.5px_hsl(var(--ink)/0.09)]"
+          className="outline-word sfx-drift pointer-events-none absolute bottom-[-0.12em] left-0 -z-10 whitespace-nowrap font-sans text-[clamp(6rem,22vw,18rem)] font-bold leading-none tracking-[-0.06em] text-transparent [-webkit-text-stroke:1.5px_hsl(var(--ink)/0.09)]"
           style={v({ "--dx": "-45vw" })}
           data-word="Tuesday 09:14"
         />
@@ -61,7 +61,7 @@ export function TwoTuesdays() {
 
           <div className="mx-auto mt-8 grid max-w-5xl gap-3 md:mt-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-4">
             {/* The usual way: says one thing, then fades into silence. */}
-            <div className="sfx-fade rounded-[1.75rem] bg-white/[0.08] p-5 ring-1 ring-inset ring-white/10 backdrop-blur-sm sm:p-8" style={v({ "--t": T[1], "--to": 0.62 })}>
+            <div className="sfx-fade rounded-[1.75rem] bg-white/[0.1] p-5 ring-1 ring-inset ring-white/10 sm:p-8" style={v({ "--t": T[1], "--to": 0.62 })}>
               <div className="flex items-center justify-between gap-4 md:block">
                 <p className="text-sm font-semibold text-ink-muted">The usual way</p>
                 <p className="flex items-baseline gap-2 md:mt-4 md:gap-3">

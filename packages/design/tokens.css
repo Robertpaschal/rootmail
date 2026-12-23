@@ -491,11 +491,11 @@ time,
     aspect-ratio: 1;
     border-radius: 9999px;
     background: radial-gradient(closest-side, hsl(var(--c) / var(--a, 0.5)), transparent);
-    will-change: transform;
   }
-  .aurora > i:nth-child(1) { left: -15%; top: -25%; animation: aurora-a 19s ease-in-out infinite alternate; }
-  .aurora > i:nth-child(2) { right: -20%; top: 10%; animation: aurora-b 23s ease-in-out infinite alternate; }
-  .aurora > i:nth-child(3) { left: 20%; bottom: -35%; animation: aurora-c 29s ease-in-out infinite alternate; }
+  .aurora > i:nth-child(1) { left: -15%; top: -25%; animation: aurora-a 19s ease-in-out infinite alternate paused; }
+  .aurora > i:nth-child(2) { right: -20%; top: 10%; animation: aurora-b 23s ease-in-out infinite alternate paused; }
+  .aurora > i:nth-child(3) { left: 20%; bottom: -35%; animation: aurora-c 29s ease-in-out infinite alternate paused; }
+  .aurora[data-on] > i { animation-play-state: running; }
   @media (prefers-reduced-motion: reduce) {
     .aurora > i { animation: none; }
   }
