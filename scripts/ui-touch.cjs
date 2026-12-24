@@ -19,7 +19,7 @@
  */
 const fs = require("node:fs");
 const path = require("node:path");
-const { webkit } = require("playwright");
+const { webkit, chromium } = require("playwright");
 
 const OUT = path.join(process.env.OUT || "ui-screens", "touch");
 const BASE = process.env.DASHBOARD_URL;
@@ -91,25 +91,22 @@ function audit() {
   return out;
 }
 
-/** A finger drag made of real touch events, which WebKit's Playwright lacks. */
+/**
+ * A finger drag. WebKit's Playwright build can't create Touch objects, so the
+ * filmed gesture session runs in Chromium's mobile emulation, where the
+ * DevTools protocol sends real touches (and pointer events) to the page.
+ */
 async function touchDrag(page, from, to, ms = 360) {
-  await page.evaluate(async ({ from, to, ms }) => {
-    const target = document.elementFromPoint(from.x, from.y);
-    if (!target) return;
-    const mk = (x, y) => new Touch({ identifier: 7, target, clientX: x, clientY: y, pageX: x + scrollX, pageY: y + scrollY, radiusX: 11, radiusY: 11, force: 0.5 });
-    const fire = (type, x, y) => {
-      const t = mk(x, y);
-      target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, composed: true, touches: type === "touchend" ? [] : [t], targetTouches: type === "touchend" ? [] : [t], changedTouches: [t] }));
-      target.dispatchEvent(new PointerEvent(type === "touchstart" ? "pointerdown" : type === "touchend" ? "pointerup" : "pointermove", { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: x, clientY: y, buttons: type === "touchend" ? 0 : 1, pressure: type === "touchend" ? 0 : 0.5 }));
-    };
-    fire("touchstart", from.x, from.y);
-    const steps = Math.max(8, Math.round(ms / 16));
-    for (let i = 1; i <= steps; i++) {
-      await new Promise((r) => requestAnimationFrame(r));
-      fire("touchmove", from.x + ((to.x - from.x) * i) / steps, from.y + ((to.y - from.y) * i) / steps);
-    }
-    fire("touchend", to.x, to.y);
-  }, { from, to, ms });
+  const cdp = await page.context().newCDPSession(page);
+  const pt = (x, y) => [{ x: Math.round(x), y: Math.round(y), radiusX: 11, radiusY: 11, force: 0.5, id: 7 }];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(from.x, from.y) });
+  const steps = Math.max(8, Math.round(ms / 16));
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(from.x + ((to.x - from.x) * i) / steps, from.y + ((to.y - from.y) * i) / steps) });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
 }
 
 async function main() {
@@ -119,6 +116,7 @@ async function main() {
   }
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await webkit.launch();
+  const chromiumBrowser = await chromium.launch();
   const report = { engine: `WebKit ${browser.version()}`, viewport: PHONE, routes: {}, flows: [] };
 
   for (const theme of ["light", "dark"]) {
@@ -127,7 +125,6 @@ async function main() {
       viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme,
       reducedMotion: "no-preference",
       userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1",
-      recordVideo: record ? { dir: OUT, size: PHONE } : undefined,
     });
     await context.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
     const u = new URL(BASE);
@@ -149,10 +146,27 @@ async function main() {
       }
     }
 
+    // The filmed touch session runs in Chromium (see touchDrag); the audit above
+    // ran in WebKit.
+    const gContext = await chromiumBrowser.newContext({
+      viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme,
+      reducedMotion: "no-preference", recordVideo: record ? { dir: OUT, size: PHONE } : undefined,
+    });
+    await gContext.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
+    await gContext.addCookies([
+      { name: "rm_session", value: TOKENS[theme === "light" ? 0 : TOKENS.length - 1], domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" },
+      { name: "rm_signed_in", value: "1", domain: u.hostname, path: "/", sameSite: "Lax" },
+    ]);
+    const auditPage = page;
+    {
+    const page = await gContext.newPage();
     // The filmed touch session: tab bar, lens drag, scroll collapse, sheets.
     const flow = async (name, fn) => {
       try { await fn(); report.flows.push(`${theme} ok: ${name}`); }
-      catch (err) { report.flows.push(`${theme} FAIL: ${name}: ${err.message.split("\n")[0]}`); }
+      catch (err) {
+        report.flows.push(`${theme} FAIL: ${name}: ${err.message.split("\n")[0]}`);
+        try { await page.keyboard.press("Escape"); await page.waitForTimeout(300); } catch {}
+      }
     };
     await page.goto(BASE + "/overview", { waitUntil: "load", timeout: 45_000 });
     await page.waitForTimeout(1200);
@@ -169,6 +183,8 @@ async function main() {
       await page.waitForTimeout(900);
     });
     await flow("scroll down folds the bar, up brings it back", async () => {
+      await page.goto(BASE + "/overview", { waitUntil: "load", timeout: 45_000 });
+      await page.waitForTimeout(900);
       for (let y = 0; y < 1400; y += 40) { await page.evaluate((yy) => scrollTo(0, yy), y); await page.waitForTimeout(16); }
       await page.waitForTimeout(500);
       const folded = await page.locator(".glass-bar-wrap[data-collapsed]").count();
@@ -220,10 +236,14 @@ async function main() {
     });
 
     const video = page.video();
-    await context.close();
+    await gContext.close();
     if (video) { try { fs.renameSync(await video.path(), path.join(OUT, `touch-${theme}.webm`)); } catch {} }
+    }
+    await auditPage.close();
+    await context.close();
   }
   await browser.close();
+  await chromiumBrowser.close();
 
   fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
   const lines = [report.engine];

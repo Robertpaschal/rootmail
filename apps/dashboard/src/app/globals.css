@@ -877,3 +877,15 @@
    colour on hover. No dividers between rows, only air. */
 .checklist-tray { background: hsl(38 22% 95%); box-shadow: inset 0 0 0 1px hsl(var(--rule)); }
 .dark .checklist-tray { background: hsl(30 6% 17%); box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.06); }
+
+/* Touch targets: on touch screens every control is at least 44 points tall,
+   the size iOS asks for, and standalone links get the same height so a thumb
+   never misses. Links inside running text keep their line. */
+@media (pointer: coarse) {
+  .dashboard-content :is(button, [role="button"], [role="tab"], select, summary, a[class*="rounded"]),
+  .dashboard-content :is(a.flex, a.inline-flex, a.block, a[class*=" flex"], a[class*=" inline-flex"]) {
+    min-height: 44px;
+  }
+  .dashboard-content :is(a.inline-flex, a[class*=" inline-flex"], button.inline-flex) { align-items: center; }
+  .topbar-brand a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+}

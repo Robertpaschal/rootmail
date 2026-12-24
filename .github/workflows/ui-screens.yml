@@ -175,7 +175,7 @@ jobs:
           SESSION_TOKENS: ${{ steps.account.outputs.token }}
           OUT: ui-screens
         run: |
-          mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
+          mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit chromium >/dev/null)
           sleep 61
           node scripts/ui-touch.cjs
           if command -v ffmpeg >/dev/null; then
