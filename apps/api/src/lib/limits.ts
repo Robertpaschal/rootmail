@@ -123,7 +123,7 @@ export function noRoomToSend(
       default:
         return limitReached(
           limit,
-          `Free sends up to ${n(allowed)} emails a day, and you've sent ${n(usedToday)}. It resets at midnight UTC. Paid has no daily limit.`,
+          `Free sends up to ${n(allowed)} emails a day, and you've sent ${n(usedToday)}. It resets at midnight UTC. Paid starts at 5,000 a day for each block, and has no daily limit after ${PAID.newAccountDays} days.`,
           at,
         );
     }

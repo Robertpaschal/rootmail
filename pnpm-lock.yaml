@@ -339,6 +339,9 @@ importers:
 
   apps/marketing:
     dependencies:
+      '@rootmail/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@rootmail/design':
         specifier: workspace:*
         version: link:../../packages/design

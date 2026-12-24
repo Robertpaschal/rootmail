@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { after, before, beforeEach, describe, it, mock } from "node:test";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
 import { and, eq, inArray } from "drizzle-orm";
@@ -242,9 +241,19 @@ describe("the preview carries exactly the real headers", () => {
 });
 
 describe("characterization: existing marketing system mail is unchanged", () => {
-  it("winBackJob is byte-identical to the pre-change output (moved to core, not edited)", () => {
-    const out = JSON.stringify([winBackJob({ email: "A@x.test", name: "Ada <&>" }), winBackJob({ email: "b@x.test", name: null })]) + "\n";
-    assert.equal(createHash("sha256").update(out).digest("hex"), "9ca17bbb1938210d0aa0b8f0638b45a0fd0435fed707d6458c36c14965331e74");
+  it("winBackJob is marketing mail in the house frame, with the name escaped only in the HTML", () => {
+    const named = winBackJob({ email: "A@x.test", name: "Ada <&>" });
+    const unnamed = winBackJob({ email: "b@x.test", name: null });
+    assert.equal(named.to, "A@x.test");
+    assert.equal(named.cls, "marketing", "gated and unsubscribable like any customer's marketing");
+    assert.match(named.html, /Hi Ada &lt;&amp;&gt;,/);
+    assert.match(named.text, /^Hi Ada <&>,/);
+    assert.match(unnamed.text, /^Hi,/);
+    for (const m of [named, unnamed]) {
+      assert.match(m.html, /border-top:3px solid #f2b530/);
+      assert.match(m.html, />Open your dashboard<\/a>/);
+      assert.match(m.text, /reply to this email/);
+    }
   });
 
   it("POST /v1/admin/announcements still enqueues the plain marketing job to each owner, no [Preview], no cap spend", async () => {

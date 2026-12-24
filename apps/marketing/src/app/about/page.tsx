@@ -61,7 +61,7 @@ const layers = [
     n: "02",
     name: "Converse",
     body: "The reply comes back to a thread instead of a mailbox nobody reads.",
-    fact: "threads · one inbox · both wings",
+    fact: "threads · one inbox · every kind of email",
   },
   {
     n: "03",
@@ -76,7 +76,7 @@ const layers = [
 const beliefs = [
   {
     claim: "An unsubscribe means everywhere.",
-    fact: "suppressions · enforced at send · both wings",
+    fact: "suppressions · enforced at send · every kind of email",
   },
   {
     claim: "Every number comes with its window.",
@@ -104,7 +104,7 @@ export default function AboutPage() {
               send on someone else&apos;s behalf.
             </p>
             <p className="mt-6 font-mono text-[12.5px] text-ink-muted" data-fact>
-              one core · two wings · one record per message
+              one account · every kind of email · one record per message
             </p>
           </Reveal>
         </section>
