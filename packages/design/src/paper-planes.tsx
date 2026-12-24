@@ -55,7 +55,7 @@ function drawPlane(ctx: CanvasRenderingContext2D, p: Plane, bob = 0) {
   // A loop squashes the plane as it rolls, which reads as a barrel roll.
   if (p.mode === "loop") ctx.scale(1, Math.cos(p.spin * TAU) * 0.85 + 0.15 * Math.sign(Math.cos(p.spin * TAU) || 1));
   ctx.lineJoin = "round";
-  ctx.lineWidth = Math.max(1.2, s * 0.07);
+  ctx.lineWidth = Math.max(1.6, s * 0.075);
   ctx.strokeStyle = INK;
   // Far wing (the fold underneath), then the near wing on top.
   ctx.beginPath();
@@ -81,6 +81,25 @@ function drawPlane(ctx: CanvasRenderingContext2D, p: Plane, bob = 0) {
   ctx.lineTo(-s * 0.28, s * 0.02);
   ctx.lineWidth = Math.max(0.8, s * 0.04);
   ctx.stroke();
+  ctx.restore();
+}
+
+// Two short speed lines behind a plane that is looping or just thrown, the
+// way a cartoon draws speed.
+function drawSpeed(ctx: CanvasRenderingContext2D, p: Plane) {
+  if (p.mode !== "loop" && p.v < 2) return;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.a);
+  ctx.strokeStyle = "rgba(251,246,236,0.7)";
+  ctx.lineCap = "round";
+  ctx.lineWidth = Math.max(1.2, p.s * 0.05);
+  for (const [dy, len] of [[-0.28, 0.7], [0.3, 0.5]] as const) {
+    ctx.beginPath();
+    ctx.moveTo(-p.s * 0.7, p.s * dy);
+    ctx.lineTo(-p.s * (0.7 + len), p.s * dy);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -140,7 +159,7 @@ export function PaperPlanes() {
 
     const make = (x?: number, y?: number, a?: number): Plane => {
       const small = W < 640;
-      const s = (small ? 20 : 24) + Math.random() * (small ? 12 : 18);
+      const s = (small ? 26 : 32) + Math.random() * (small ? 12 : 18);
       return {
         x: x ?? Math.random() * W,
         y: y ?? Math.random() * H * 0.6,
@@ -167,7 +186,7 @@ export function PaperPlanes() {
       canvas.style.width = `${W}px`;
       canvas.style.height = `${H}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const want = W < 640 ? 6 : W < 1024 ? 8 : 11;
+      const want = W < 640 ? 5 : W < 1024 ? 7 : 9;
       const first = planes.length === 0;
       while (planes.length < want) planes.push(make());
       planes = planes.slice(0, want + 4);
@@ -176,8 +195,8 @@ export function PaperPlanes() {
         planes[0].letter = 7;
         planes[0].mode = "approach";
         planes[0].tone = 1;
-        planes[0].x = W * 0.55;
-        planes[0].y = H * 0.35;
+        planes[0].x = W * 0.62;
+        planes[0].y = H * 0.5;
         planes[0].a = 0.2;
       }
       (canvas as HTMLCanvasElement & { planes?: Plane[] }).planes = planes;
@@ -214,14 +233,14 @@ export function PaperPlanes() {
           const wob = Math.sin(t * 0.7 + p.seed) * 0.012 + Math.sin(t * 1.9 + p.seed * 1.7) * 0.006;
           p.a += wob * k;
           // Keep a little lift so they don't sink into the links.
-          if (p.y > H * 0.7) p.a = angleTo(p.a, -Math.PI / 2, 0.01 * k);
+          if (p.y > H * 0.62) p.a = angleTo(p.a, -Math.PI / 2, 0.02 * k);
           // Swerve round the pointer.
           const dx = p.x - pointer.x;
           const dy = p.y - pointer.y;
           const d2 = dx * dx + dy * dy;
           if (d2 < 120 * 120) p.a = angleTo(p.a, Math.atan2(dy, dx), 0.08 * k);
           // Now and then, go and land on a letter.
-          if (p.t > 240 && Math.random() < 0.004 * k && planes.filter((q) => q.mode !== "fly").length < 3) {
+          if (p.t > 180 && Math.random() < 0.006 * k && planes.filter((q) => q.mode !== "fly").length < 3) {
             const taken = new Set(planes.map((q) => q.letter));
             const free = [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => !taken.has(i));
             if (free.length) {
@@ -312,7 +331,10 @@ export function PaperPlanes() {
       ctx.clearRect(0, 0, W, H);
       for (const p of planes) drawTrail(ctx, p);
       const t = performance.now() / 1000;
-      for (const p of planes) drawPlane(ctx, p, p.mode === "rest" ? Math.sin(t * 3 + p.seed) * 0.8 : 0);
+      for (const p of planes) {
+        drawSpeed(ctx, p);
+        drawPlane(ctx, p, p.mode === "rest" ? Math.sin(t * 3 + p.seed) * 0.8 : 0);
+      }
     };
 
     const loop = (now: number) => {
