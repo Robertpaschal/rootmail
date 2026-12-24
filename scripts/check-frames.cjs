@@ -133,7 +133,8 @@ function strayLines(buf, dsf) {
   for (let y = 0; y < height; y++) rows.push(rowInfo(y));
   const found = [];
   const gap = Math.round(4 * dsf);
-  for (let y = gap; y < height - gap; y++) {
+  // The header island lives in the top 76pt; its own edge is not a divider.
+  for (let y = Math.max(gap, Math.round(76 * dsf)); y < height - gap; y++) {
     const r = rows[y];
     if (r.share < 0.85) continue;
     const up = rows[y - gap];

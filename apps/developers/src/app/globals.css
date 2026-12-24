@@ -1111,3 +1111,8 @@ html body .ground-ink .text-stopped { color: hsl(2 82% 70%); }
   .doors::-webkit-scrollbar { display: none; }
   .doors > .door-card { flex: 0 0 78%; scroll-snap-align: start; }
 }
+
+/* The light scenes are pastel tiles, bright in both themes like the
+   homepage's hands-on tiles, so the dark page has light to breathe. */
+.door-card.tile-tone { background-color: hsl(var(--tile)); }
+.door-card.tile-tone .door-icon { background: hsl(0 0% 100% / 0.7); color: hsl(var(--ink)); }
