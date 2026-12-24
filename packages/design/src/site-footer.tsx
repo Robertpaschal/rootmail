@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import { Aurora } from "./aurora";
+import { PaperPlanes } from "./paper-planes";
 import { ScrollFx } from "./scroll-fx";
 import { Wordmark } from "./wordmark";
 
@@ -7,7 +8,8 @@ import { Wordmark } from "./wordmark";
  * The last sheet every Rootmail site ends on, shared so the sites can't drift:
  * a night-blue ground with light moving through it, a close (headline, the
  * free allowance, two actions), a small map of the site, the wordmark, and a
- * quiet bottom row under it. That bottom row is what keeps the wordmark off
+ * quiet bottom row under it, with paper planes flying through the sheet and
+ * landing on the letters (paper-planes.tsx). That bottom row is what keeps the wordmark off
  * the sheet's rounded corners. Only the words and links differ per site.
  *
  * Each width gets its own layout: a phone stacks big thumb-sized links, a
@@ -77,8 +79,9 @@ export function SiteFooter({
     <div className="px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
       <footer className="cv-auto ground-ink ground-dusk relative isolate overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]">
         <Aurora colors={["var(--brass)", "262 70% 62%", "205 75% 55%"]} alpha={0.42} size="70%" />
+        <PaperPlanes />
 
-        <div className="container relative grid gap-14 pb-6 pt-16 md:pt-24 lg:grid-cols-12 lg:gap-10">
+        <div className="container relative z-[2] grid gap-14 pb-6 pt-16 md:pt-24 lg:grid-cols-12 lg:gap-10">
           <ScrollFx mode="enter" className="flex flex-col items-center text-center lg:col-span-5 lg:items-start lg:text-left">
             <h2 className="sfx-step display-l max-w-[14ch] text-balance" style={{ ["--t" as string]: 0.1 }}>
               {title}
@@ -142,7 +145,7 @@ export function SiteFooter({
 
         <Wordmark />
 
-        <div className="container relative flex items-center justify-between gap-3 pb-5 text-[13px] text-ink-muted">
+        <div className="container relative z-[2] flex items-center justify-between gap-3 pb-5 text-[13px] text-ink-muted">
           <p className="flex items-center gap-2">
             {logo}
             <span>© {new Date().getFullYear()}</span>

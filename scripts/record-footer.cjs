@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+/*
+ * Film the shared footer's paper planes on a phone (WebKit, touch) and on a
+ * desktop: scroll down to the footer, let planes fly and land, then tap the
+ * empty sheet to throw planes, tap a plane to send it looping, and (desktop)
+ * sweep the pointer through them. Also saves the reduced-motion still.
+ * FOOTER_PAGES="marketing:/pricing,developers:/". Run by ui-screens.yml.
+ */
+const fs = require("fs");
+const path = require("path");
+const { webkit } = require("playwright");
+
+const BASES = { marketing: process.env.MARKETING_URL, developers: process.env.DEVELOPERS_URL };
+const PAGES = (process.env.FOOTER_PAGES || "marketing:/pricing,developers:/").split(",").map((p) => p.split(":"));
+const OUT = path.join(process.env.OUT || "ui-screens", "footer");
+fs.mkdirSync(OUT, { recursive: true });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function film(site, route, kind, theme) {
+  const phone = kind === "phone";
+  const size = phone ? { width: 402, height: 800 } : { width: 1440, height: 900 };
+  const browser = await webkit.launch();
+  const ctx = await browser.newContext({
+    viewport: size,
+    deviceScaleFactor: phone ? 2 : 1,
+    isMobile: phone,
+    hasTouch: phone,
+    colorScheme: theme,
+    recordVideo: { dir: OUT, size },
+  });
+  const page = await ctx.newPage();
+  await page.goto(BASES[site] + route, { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts && document.fonts.ready);
+  // Glide down to the footer.
+  const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  const start = Math.max(0, total - 2400);
+  await page.evaluate((y) => scrollTo(0, y), start);
+  for (let y = start; y <= total; y += 40) {
+    await page.evaluate((v) => scrollTo(0, v), y);
+    await wait(16);
+  }
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await wait(7000);
+  const sheet = await page.evaluate(() => {
+    const r = document.querySelector("footer").getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  });
+  const tap = async (x, y) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  // Throw three planes from empty parts of the sheet.
+  const spots = [
+    [sheet.x + sheet.w * 0.08, Math.max(sheet.y + 40, 60)],
+    [sheet.x + sheet.w * 0.92, Math.max(sheet.y + 90, 110)],
+    [sheet.x + sheet.w * 0.5, Math.max(sheet.y + 20, 30)],
+  ];
+  for (const [x, y] of spots) {
+    await tap(x, y);
+    await wait(900);
+  }
+  await wait(2500);
+  // Tap a plane that is in view.
+  for (let i = 0; i < 3; i++) {
+    const hit = await page.evaluate(() => {
+      const c = document.querySelector("footer canvas");
+      const r = c.getBoundingClientRect();
+      const ps = (c.planes || []).filter((p) => r.top + p.y > 40 && r.top + p.y < innerHeight - 20 && p.x > 20 && p.x < r.width - 20);
+      const p = ps.find((q) => q.mode === "rest") || ps[0];
+      return p ? { x: r.left + p.x, y: r.top + p.y } : null;
+    });
+    if (hit) await tap(hit.x, hit.y);
+    await wait(1600);
+  }
+  if (!phone) {
+    for (let i = 0; i <= 60; i++) {
+      await page.mouse.move(sheet.x + (sheet.w * i) / 60, sheet.y + sheet.h * 0.35 + Math.sin(i / 6) * 120);
+      await wait(40);
+    }
+  }
+  await wait(6000);
+  await page.screenshot({ path: path.join(OUT, `${site}-${kind}-${theme}.png`) });
+  const video = page.video();
+  await ctx.close();
+  const name = path.join(OUT, `${site}${route.replace(/\//g, "_")}-${kind}-${theme}.webm`);
+  if (video) fs.renameSync(await video.path(), name);
+  // The still picture under reduced motion.
+  const ctx2 = await browser.newContext({ viewport: size, deviceScaleFactor: phone ? 2 : 1, colorScheme: theme, reducedMotion: "reduce" });
+  const p2 = await ctx2.newPage();
+  await p2.goto(BASES[site] + route, { waitUntil: "networkidle" });
+  await p2.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await wait(1500);
+  await p2.screenshot({ path: path.join(OUT, `${site}-${kind}-${theme}-reduced.png`) });
+  await browser.close();
+}
+
+(async () => {
+  for (const [site, route] of PAGES) {
+    for (const kind of ["phone", "desktop"]) {
+      for (const theme of ["dark", "light"]) {
+        try {
+          await film(site, route, kind, theme);
+        } catch (e) {
+          console.log(`${site}${route} ${kind} ${theme}: ${e.message}`);
+        }
+      }
+    }
+  }
+})();

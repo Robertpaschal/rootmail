@@ -76,12 +76,6 @@ export function Wordmark() {
             {ch}
           </span>
         ))}
-        <span className="footer-mark-stamp absolute right-[0.02em] top-[-0.04em] grid size-[0.24em] rotate-12 place-items-center rounded-[0.06em] bg-brass text-brass-ink shadow-e3 motion-safe:animate-float">
-          <svg viewBox="0 0 24 24" className="size-[55%]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
-            <path d="m3.5 6.5 8.5 6 8.5-6" />
-          </svg>
-        </span>
       </span>
     </div>
   );
