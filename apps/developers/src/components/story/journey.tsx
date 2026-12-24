@@ -1,94 +1,244 @@
+"use client";
+
 import type { CSSProperties } from "react";
-import { ScrollFx } from "@rootmail/design";
+import { useEffect, useRef } from "react";
 
 /**
  * Scenes 2 to 4: out, in, read, answered. One email's line, played by the
- * reader's scrolling. The envelope travels from accepted to replied; each node
- * fills as it passes, solid where a provider confirmed it and hollow where we
- * only guessed (opened), as the line law says. Beside it, the reader's own
- * server takes each webhook as it would arrive. One caption at a time says
- * what just happened, in plain words.
+ * reader's scrolling, built to the standard of heypascal.me's scenes:
  *
- * Without motion (or before the script runs) every node, event and the reply
- * are shown at once: the finished line.
+ * - The heading scrolls normally. Only the composition under it (the line,
+ *   the caption and the reader's server) pins, and only when it fits the
+ *   SMALL viewport height (100svh, measured with a probe, so Safari's toolbar
+ *   showing or hiding never resizes the scene mid-scroll). If it doesn't fit,
+ *   the scene is a plain finished picture instead of a cropped one.
+ * - Scroll maps to five beats. Each beat holds still for most of its stretch
+ *   and moves to the next in a short eased window, so at almost every point
+ *   of the scroll the frame is complete: every row of the server is always
+ *   there, drawn dashed until its webhook arrives, per the line law.
+ * - Reduced motion, no script or a short screen: the finished line, every
+ *   event confirmed and every caption shown as a list.
  */
 const STOPS = [
-  { at: 0.04, name: "Accepted", state: "witnessed", event: null, beat: "Rootmail took it, checked it and queued it." },
-  { at: 0.26, name: "Sent", state: "witnessed", event: "message.sent", beat: "The provider accepted it for delivery." },
-  { at: 0.48, name: "Delivered", state: "witnessed", event: "message.delivered", beat: "Ada's mail server took it in." },
-  { at: 0.68, name: "Opened", state: "inferred", event: "message.opened", beat: "A tracking pixel loaded. A good guess, not proof." },
-  { at: 0.88, name: "Replied", state: "witnessed", event: "message.received", beat: "Ada wrote back. The reply is in the thread." },
+  { name: "Accepted", state: "witnessed", event: null, beat: "Rootmail took it, checked it and queued it." },
+  { name: "Sent", state: "witnessed", event: "message.sent", beat: "The provider accepted it for delivery." },
+  { name: "Delivered", state: "witnessed", event: "message.delivered", beat: "Ada's mail server took it in." },
+  { name: "Opened", state: "inferred", event: "message.opened", beat: "A tracking pixel loaded. A good guess, not proof." },
+  { name: "Replied", state: "witnessed", event: "message.received", beat: "Ada wrote back. The reply is in the thread." },
 ] as const;
+const LAST = STOPS.length - 1;
+
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const smooth = (v: number) => {
+  const x = clamp(v);
+  return x * x * (3 - 2 * x);
+};
 
 export function Journey() {
-  return (
-    <section className="slab ground-ink lit-edge relative isolate overflow-clip" aria-labelledby="journey-title">
-      <ScrollFx mode="pin" className="sfx-pin journey" style={{ "--pin-h": "340vh" } as CSSProperties}>
-        <div className="sfx-stage">
-          <div className="container grid gap-8 py-12 md:py-16 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:gap-12">
-            <div>
-              <p className="font-mono text-[12.5px] uppercase tracking-[0.14em] text-brass-text" data-fact>After the call</p>
-              <h2 id="journey-title" className="display-l mt-3 max-w-[16ch] text-balance">
-                Then it tells you <em>every step.</em>
-              </h2>
+  const section = useRef<HTMLElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    const sec = section.current;
+    const tr = track.current;
+    const pn = panel.current;
+    if (!sec || !tr || !pn) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const probe = document.createElement("div");
+    probe.style.cssText =
+      "position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none;contain:strict";
+    document.body.append(probe);
+
+    let pinned = false;
+    let top = 0;
+    let panelH = 0;
+    let near = false;
+    let frame = 0;
+    let lastPos = -1;
+
+    const paint = (pos: number) => {
+      if (pos === lastPos) return;
+      lastPos = pos;
+      sec.style.setProperty("--beat-pos", pos.toFixed(4));
+      sec.dataset.beat = String(Math.round(pos));
+    };
+
+    const update = () => {
+      frame = 0;
+      if (!pinned) return;
+      const r = tr.getBoundingClientRect();
+      const surplus = r.height - panelH;
+      const progress = surplus > 0 ? clamp((top - r.top) / surplus) : 0;
+      const t = progress * LAST;
+      let pos = 0;
+      for (let k = 0; k < LAST; k++) pos += smooth((t - k - 0.3) / 0.4);
+      paint(pos);
+    };
+    const schedule = () => {
+      if (!frame && near) frame = requestAnimationFrame(update);
+    };
+
+    const configure = () => {
+      sec.removeAttribute("data-pinned");
+      tr.style.height = "";
+      const vh = probe.getBoundingClientRect().height || window.innerHeight;
+      top = parseFloat(getComputedStyle(sec).getPropertyValue("--journey-top")) || 88;
+      if (reduced.matches) {
+        pinned = false;
+        sec.dataset.linear = "";
+        paint(LAST);
+        return;
+      }
+      delete sec.dataset.linear;
+      sec.dataset.pinned = "";
+      panelH = pn.getBoundingClientRect().height;
+      pinned = panelH + top + 16 <= vh;
+      if (pinned) {
+        tr.style.height = `${panelH + Math.max(1000, vh * 1.6)}px`;
+        lastPos = -1;
+        update();
+      } else {
+        sec.removeAttribute("data-pinned");
+        sec.dataset.linear = "";
+        paint(LAST);
+      }
+    };
+
+    const io = new IntersectionObserver(
+      ([e]) => {
+        near = e.isIntersecting;
+        schedule();
+      },
+      { rootMargin: "200px 0px" },
+    );
+    io.observe(sec);
+    let resizeTimer = 0;
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      // Width changes reflow the panel; height alone (Safari's toolbar) doesn't,
+      // because the scene is sized from the small viewport.
+      resizeTimer = window.setTimeout(configure, 150);
+    };
+    let lastW = window.innerWidth;
+    const onWinResize = () => {
+      if (window.innerWidth !== lastW) {
+        lastW = window.innerWidth;
+        onResize();
+      }
+    };
+    configure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", onWinResize);
+    window.addEventListener("orientationchange", onResize);
+    reduced.addEventListener("change", configure);
+    document.fonts?.ready.then(configure).catch(() => undefined);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", onWinResize);
+      window.removeEventListener("orientationchange", onResize);
+      reduced.removeEventListener("change", configure);
+      probe.remove();
+    };
+  }, []);
+
+  return (
+    <section
+      ref={section}
+      className="slab ground-ink journey relative isolate"
+      aria-labelledby="journey-title"
+      data-linear=""
+      style={{ "--beat-pos": LAST } as CSSProperties}
+    >
+      <div className="container pt-14 md:pt-20">
+        <p className="font-mono text-[12.5px] uppercase tracking-[0.14em] text-brass-text" data-fact>
+          After the call
+        </p>
+        <h2 id="journey-title" className="display-l mt-3 max-w-[16ch] text-balance">
+          Then it tells you <em>every step.</em>
+        </h2>
+      </div>
+
+      <div ref={track} className="journey-track-scroll">
+        <div ref={panel} className="journey-panel container">
+          <div className="journey-stage">
+            <div>
               {/* The line. */}
-              <div className="journey-track mt-10" aria-hidden="true">
+              <div className="journey-line" aria-hidden="true">
                 <span className="journey-base" />
                 <span className="journey-fill" />
-                {STOPS.map((s) => (
+                {STOPS.map((s, i) => (
                   <span
                     key={s.name}
                     className="journey-stop"
                     data-state={s.state}
-                    style={{ "--t": s.at, "--x": `${s.at * 100}%` } as CSSProperties}
+                    style={{ "--i": i, "--x": `${(i / LAST) * 100}%` } as CSSProperties}
                   >
                     <span className="journey-node" />
                     <span className="journey-name">{s.name}</span>
                   </span>
                 ))}
                 <span className="journey-dot">
-                  <svg viewBox="0 0 24 24"><path d="M3 6.5h18v11H3z" fill="currentColor" /><path d="m3.5 7 8.5 6.5L20.5 7" fill="none" stroke="hsl(var(--ink))" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+                  <svg viewBox="0 0 24 24">
+                    <path d="M3 6.5h18v11H3z" fill="currentColor" />
+                    <path d="m3.5 7 8.5 6.5L20.5 7" fill="none" stroke="hsl(var(--ink))" strokeWidth="1.4" strokeLinejoin="round" />
+                  </svg>
                 </span>
               </div>
 
-              {/* One caption at a time; without motion they read as a list. */}
-              <ol className="journey-beats mt-14">
+              {/* One caption at a time while pinned; a list otherwise. */}
+              <ol className="journey-beats">
                 {STOPS.map((s, i) => (
-                  <li
-                    key={s.name}
-                    className="journey-beat"
-                    style={{ "--t": s.at, "--t2": STOPS[i + 1]?.at ?? 2 } as CSSProperties}
-                  >
+                  <li key={s.name} className="journey-beat" style={{ "--i": i } as CSSProperties}>
                     <span className="journey-beat-name">{s.name}.</span> {s.beat}
                   </li>
                 ))}
               </ol>
             </div>
 
-            {/* The reader's server, taking each webhook. */}
+            {/* The reader's server. Every row is always there: dashed until its
+                webhook arrives, then confirmed (or "a guess" for opens). */}
             <div className="journey-server">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <p className="text-sm font-semibold">Your server</p>
-                <p className="font-mono text-[12px] text-ink-muted" data-fact>POST /hooks/rootmail</p>
+                <p className="font-mono text-[12px] text-ink-muted" data-fact>
+                  POST /hooks/rootmail
+                </p>
               </div>
-              <ul className="mt-4 space-y-2">
-                {STOPS.filter((s) => s.event).map((s) => (
-                  <li key={s.event} className="journey-event sfx-step" data-state={s.state} style={{ "--t": s.at, "--k": 14 } as CSSProperties}>
-                    <span className="journey-event-dot" aria-hidden="true" />
-                    <code className="font-mono text-[13px]" data-fact>{s.event}</code>
-                    <span className="ml-auto text-[12.5px] text-ink-muted">{s.state === "inferred" ? "a guess" : "confirmed"}</span>
-                  </li>
-                ))}
+              <ul className="mt-3 space-y-1.5">
+                {STOPS.map((s, i) =>
+                  s.event ? (
+                    <li key={s.event} className="journey-event" data-state={s.state} style={{ "--i": i } as CSSProperties}>
+                      <span className="journey-event-dot" aria-hidden="true" />
+                      <code className="font-mono text-[13px]" data-fact>
+                        {s.event}
+                      </code>
+                      <span className="journey-event-tag ml-auto text-[12px]">
+                        <span className="journey-when-done">{s.state === "inferred" ? "a guess" : "confirmed"}</span>
+                        <span className="journey-when-wait" aria-hidden="true">
+                          waiting
+                        </span>
+                      </span>
+                    </li>
+                  ) : null,
+                )}
               </ul>
-              <div className="journey-reply sfx-step" style={{ "--t": 0.9, "--k": 12 } as CSSProperties}>
-                <p className="text-[12.5px] text-ink-muted">Ada · reply</p>
-                <p className="mt-1 text-[15px] leading-snug">Thanks, I&apos;m in. Where do I find the settings?</p>
+              <div className="journey-reply" style={{ "--i": LAST } as CSSProperties}>
+                <div className="journey-when-done">
+                  <p className="text-[12px] text-ink-muted">Ada · reply</p>
+                  <p className="mt-0.5 text-[14.5px] leading-snug">Thanks, I&apos;m in. Where do I find the settings?</p>
+                </div>
+                <p className="journey-when-wait self-center text-[13px] text-ink-muted" aria-hidden="true">
+                  No reply yet
+                </p>
               </div>
             </div>
           </div>
         </div>
-      </ScrollFx>
+      </div>
+      <div className="pb-14 md:pb-20" />
     </section>
   );
 }
