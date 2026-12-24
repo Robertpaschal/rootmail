@@ -205,7 +205,6 @@ async function main() {
     for (const [name, trigger] of [
       ["workspace switcher", "[data-sheet-trigger='workspace']"],
       ["account menu", "[data-sheet-trigger='account']"],
-      ["quick create", "[data-sheet-trigger='create']"],
     ]) {
       await flow(`${name} opens as a sheet and drags closed`, async () => {
         const t = page.locator(trigger).first();

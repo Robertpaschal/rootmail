@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Phone sheets that move like iOS sheets: grab anywhere near the top, or
@@ -28,8 +28,26 @@ export function useSheetDrag<T extends HTMLElement = HTMLDivElement>({
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
+  // A sheet in a portal (the More sheet) can mount a frame or two after
+  // `open` flips, so wait for the element before wiring it up.
+  const [mounted, setMounted] = useState<T | null>(null);
   useEffect(() => {
-    const sheet = sheetRef.current;
+    if (!open) {
+      setMounted(null);
+      return;
+    }
+    let tries = 0;
+    let raf = 0;
+    const look = () => {
+      if (sheetRef.current) setMounted(sheetRef.current);
+      else if (tries++ < 30) raf = requestAnimationFrame(look);
+    };
+    look();
+    return () => cancelAnimationFrame(raf);
+  }, [open]);
+
+  useEffect(() => {
+    const sheet = mounted;
     if (!open || !sheet) return;
     if (!window.matchMedia("(max-width: 767px)").matches) return;
     // The tab bar steps aside while a sheet is up, as it does under iOS sheets.
@@ -139,7 +157,7 @@ export function useSheetDrag<T extends HTMLElement = HTMLDivElement>({
       sheet.style.transform = "";
       sheet.style.transition = "";
     };
-  }, [open, backdrop]);
+  }, [open, mounted, backdrop]);
 
   return sheetRef;
 }
