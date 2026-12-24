@@ -47,12 +47,21 @@ async function film(site, route, kind, theme) {
     return { x: r.left, y: r.top, w: r.width, h: r.height };
   });
   const tap = async (x, y) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
-  // Throw three planes from empty parts of the sheet.
-  const spots = [
-    [sheet.x + sheet.w * 0.08, Math.max(sheet.y + 40, 60)],
-    [sheet.x + sheet.w * 0.92, Math.max(sheet.y + 90, 110)],
-    [sheet.x + sheet.w * 0.5, Math.max(sheet.y + 20, 30)],
-  ];
+  // Throw three planes from empty parts of the sheet: points in view that
+  // land on the footer itself, never on a link, a button or the page's bar.
+  const spots = await page.evaluate(() => {
+    const out = [];
+    const W = innerWidth, H = innerHeight;
+    for (let y = 120; y < H - 80 && out.length < 6; y += 37) {
+      for (let x = 20; x < W - 20 && out.length < 6; x += 53) {
+        const el = document.elementFromPoint(x, y);
+        if (!el || !el.closest("footer") || el.closest("a,button,input,label,nav")) continue;
+        if (out.some(([px, py]) => Math.hypot(px - x, py - y) < 120)) continue;
+        out.push([x, y]);
+      }
+    }
+    return out.slice(0, 3);
+  });
   for (const [x, y] of spots) {
     await tap(x, y);
     await wait(900);
@@ -63,7 +72,11 @@ async function film(site, route, kind, theme) {
     const hit = await page.evaluate(() => {
       const c = document.querySelector("canvas[data-planes]");
       const r = c.getBoundingClientRect();
-      const ps = (c.planes || []).filter((p) => r.top + p.y > 40 && r.top + p.y < innerHeight - 20 && p.x > 20 && p.x < r.width - 20);
+      const free = (p) => {
+        const el = document.elementFromPoint(r.left + p.x, r.top + p.y);
+        return el && el.closest("footer") && !el.closest("a,button,input,label,nav");
+      };
+      const ps = (c.planes || []).filter((p) => r.top + p.y > 120 && r.top + p.y < innerHeight - 90 && p.x > 20 && p.x < r.width - 20 && free(p));
       const p = ps.find((q) => q.mode === "rest") || ps[0];
       return p ? { x: r.left + p.x, y: r.top + p.y } : null;
     });
@@ -72,7 +85,8 @@ async function film(site, route, kind, theme) {
   }
   if (!phone) {
     for (let i = 0; i <= 60; i++) {
-      await page.mouse.move(sheet.x + (sheet.w * i) / 60, sheet.y + sheet.h * 0.35 + Math.sin(i / 6) * 120);
+      const vh = page.viewportSize().height;
+      await page.mouse.move(sheet.x + (sheet.w * i) / 60, Math.min(vh - 120, Math.max(160, vh * 0.45 + Math.sin(i / 6) * 120)));
       await wait(40);
     }
   }

@@ -140,7 +140,7 @@ export function PaperPlanes() {
 
     const make = (x?: number, y?: number, a?: number): Plane => {
       const small = W < 640;
-      const s = (small ? 16 : 20) + Math.random() * (small ? 12 : 18);
+      const s = (small ? 20 : 24) + Math.random() * (small ? 12 : 18);
       return {
         x: x ?? Math.random() * W,
         y: y ?? Math.random() * H * 0.6,
