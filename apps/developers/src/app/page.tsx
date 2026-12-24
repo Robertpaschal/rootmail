@@ -96,7 +96,6 @@ export const metadata: Metadata = {
  * file follows.**
  */
 const FREE_SENDS_A_MONTH = "3,000";
-const FREE_SENDS_A_DAY = "500";
 
 const surface = [
   { name: "Send", verb: "POST", path: "/v1/messages", note: "idempotent, templated, sandboxed", doc: "messages" },
@@ -420,7 +419,7 @@ export default function DevelopersHome() {
             <span className="display-m mt-3 font-sans font-medium">sends a month, free</span>
           </h2>
           <p className="mt-4 max-w-[48ch] text-balance text-[15px] text-ink-muted">
-            {FREE_SENDS_A_DAY} a day, no card.{" "}
+            On the free plan, no card. During the beta a new account sends up to 3 a day to confirmed inboxes.{" "}
             <Link
               href="/docs/sandbox"
               className="whitespace-nowrap text-brass-text underline decoration-brass-text/40 underline-offset-4 transition-colors duration-interaction ease-interaction hover:decoration-brass-text"

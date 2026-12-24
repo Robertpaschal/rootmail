@@ -1,9 +1,6 @@
 import { BetaTag } from "./beta-notice";
 import Link from "next/link";
-import { AuthLinks } from "./auth-links";
 import { Logo } from "./logo";
-import { NavLinks } from "./nav-links";
-import { NavIsland } from "./nav-island";
 import { ThemeToggle } from "./theme-toggle";
 import { Aurora, Wordmark } from "@rootmail/design";
 
@@ -33,70 +30,8 @@ const MAIN_SITE = "https://rootmail.io";
  * the two buttons on the right are where that lands; brass on fourteen nav and
  * footer links would spend the whole accent on furniture.
  */
-/**
- * TWO LINKS, BECAUSE A FIRST-TIME DEVELOPER IS DECIDING TWO THINGS.
- *
- * This was five: `The ledger`, `Routes`, `Docs`, `Pricing`, `Changelog`. Two of
- * them (`The ledger`, `Routes`) were in-page anchors — a table of contents for a
- * page that is 5,300px long and already reads in order, so they competed with
- * the two buttons on the right for a click that had nothing to do with either.
- * `Changelog` is a returning-reader's link and it moved to the footer, which is
- * where a returning reader looks.
- *
- * What survives is what somebody who has never been here is actually choosing
- * between: read it (`Docs`) or price it (`Pricing`) — and then the one thing we
- * want pressed. The anchors still exist and still resolve; the sections did not
- * move and nothing was deleted from the page. This is the same restraint the
- * marketing nav is being cut to (Pricing · Developers · Sign in · CTA).
- */
-const links = [
-  // `prefix` because /docs is really /docs/<slug> — see `nav-links.tsx`.
-  { href: "/docs", label: "Docs", prefix: true },
-  { href: `${MAIN_SITE}/pricing`, label: "Pricing" },
-] as const;
+export { DevNavbar } from "./dev-navbar";
 
-export function DevNavbar() {
-  return (
-    /* THE ISLAND — the same move as the marketing nav, for the same measured
-       reason: this site's `<main>` is also a stack of inset rounded slabs and
-       this header was also full-bleed and square, so it was the one element
-       here not built out of the page's own material. Nothing about WHAT is in
-       the nav changes. See `.nav-island` in `globals.css`.
-
-       No `--beta-notice-h` offset and no 4rem constant on this site: nothing
-       here pins a scroll rig to the header height, so the island simply floats
-       at the top with air around it. */
-    <header className="sticky top-[var(--beta-notice-h,0px)] z-40 w-full">
-      <div className="px-3 py-1.5 sm:px-5">
-        <NavIsland className="flex h-[3.25rem] items-center justify-between gap-3 pl-3 pr-2 sm:pl-4 sm:pr-3">
-        <div className="flex shrink-0 items-center gap-2">
-        <Link href="/" aria-label="rootmail developers" className="flex shrink-0 items-center gap-2">
-          <Logo />
-          <span className="hidden font-mono text-[12.5px] text-ink-muted sm:inline" data-fact>
-            developers
-          </span>
-        </Link>
-        <BetaTag />
-        </div>
-        {/* `sm:flex`, not `lg:flex`. Two links fit next to the mark and the
-            buttons at 640px; the old five did not, which is why they used to
-            vanish entirely on every phone and tablet.
-
-            In a recess, like the marketing nav: one lift per object, and what
-            is inside the well takes you somewhere while what is outside it
-            does something. A client island because marking the current page
-            needs `usePathname()`. */}
-        <NavLinks links={links} />
-        <div className="flex items-center gap-1.5">
-          <ThemeToggle />
-          <AuthLinks />
-        </div>
-        </NavIsland>
-        <div className="mt-1.5 sm:hidden"><NavLinks links={links} mobile /></div>
-      </div>
-    </header>
-  );
-}
 
 /**
  * The few things a reader still needs from a sign-off. The main site is first

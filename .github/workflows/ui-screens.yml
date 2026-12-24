@@ -167,6 +167,14 @@ jobs:
           if [ -f ui-screens/app/phone-tab-bar/tab-bar.webm ] && command -v ffmpeg >/dev/null; then
             ffmpeg -loglevel error -y -i ui-screens/app/phone-tab-bar/tab-bar.webm -vf "fps=15,scale=390:-1:flags=lanczos" ui-screens/app/phone-tab-bar/tab-bar.gif || true
           fi
+      - name: Header fits a phone (WebKit)
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          MARKETING_URL: http://localhost:3001
+          DEVELOPERS_URL: http://localhost:3003
+        run: |
+          (cd /tmp/pw && npx playwright install --with-deps webkit >/dev/null)
+          node scripts/check-header-fit.cjs
       - name: Lighthouse (mobile)
         env:
           NODE_PATH: /tmp/pw/node_modules
