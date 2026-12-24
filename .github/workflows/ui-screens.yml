@@ -214,8 +214,8 @@ jobs:
           NODE_PATH: /tmp/pwk/node_modules
           MARKETING_URL: http://localhost:3001
           DEVELOPERS_URL: http://localhost:3003
-          FRAME_PAGES: "developers:/"
-          COMPARE_PAGES: "marketing:/"
+          FRAME_PAGES: "developers:/,marketing:/pricing"
+          COMPARE_PAGES: "marketing:/,marketing:/about"
           OUT: ui-screens
         run: |
           mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest pngjs >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
