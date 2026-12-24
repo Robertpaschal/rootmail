@@ -29,13 +29,13 @@ async function film(site, route, kind, theme) {
     recordVideo: { dir: OUT, size },
   });
   const page = await ctx.newPage();
-  await page.goto(BASES[site] + route, { waitUntil: "networkidle" });
+  await page.goto(BASES[site] + route, { waitUntil: "load", timeout: 45000 });
   await page.evaluate(() => document.fonts && document.fonts.ready);
   // Glide down to the footer.
   const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-  const start = Math.max(0, total - 2400);
+  const start = Math.max(0, total - 1200);
   await page.evaluate((y) => scrollTo(0, y), start);
-  for (let y = start; y <= total; y += 40) {
+  for (let y = start; y <= total; y += 60) {
     await page.evaluate((v) => scrollTo(0, v), y);
     await wait(16);
   }
@@ -84,7 +84,7 @@ async function film(site, route, kind, theme) {
   // The still picture under reduced motion.
   const ctx2 = await browser.newContext({ viewport: size, deviceScaleFactor: phone ? 2 : 1, colorScheme: theme, reducedMotion: "reduce" });
   const p2 = await ctx2.newPage();
-  await p2.goto(BASES[site] + route, { waitUntil: "networkidle" });
+  await p2.goto(BASES[site] + route, { waitUntil: "load", timeout: 45000 });
   await p2.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await wait(1500);
   await p2.screenshot({ path: path.join(OUT, `${site}-${kind}-${theme}-reduced.png`) });
@@ -92,15 +92,16 @@ async function film(site, route, kind, theme) {
 }
 
 (async () => {
+  const takes = (process.env.FOOTER_TAKES || "phone:dark,desktop:dark").split(",").map((t) => t.split(":"));
   for (const [site, route] of PAGES) {
-    for (const kind of ["phone", "desktop"]) {
-      for (const theme of ["dark", "light"]) {
-        try {
-          await film(site, route, kind, theme);
-        } catch (e) {
-          console.log(`${site}${route} ${kind} ${theme}: ${e.message}`);
-        }
+    for (const [kind, theme] of takes) {
+      const t0 = Date.now();
+      try {
+        await film(site, route, kind, theme);
+      } catch (e) {
+        console.log(`${site}${route} ${kind} ${theme}: ${e.message}`);
       }
+      console.log(`${site}${route} ${kind} ${theme}: ${Math.round((Date.now() - t0) / 1000)}s`);
     }
   }
 })();
