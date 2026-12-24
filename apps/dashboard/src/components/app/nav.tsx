@@ -426,6 +426,11 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
   // "More" stands for every page that isn't one of the tabs.
   const moreActive = !activeTab;
   const small = collapsed && !forcedOpen && !open;
+  // Lets the help button step down beside the folded bar (globals.css).
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-tabs-small", small);
+    return () => document.documentElement.removeAttribute("data-tabs-small");
+  }, [small]);
   const lens = useTabLens({
     disabled: small,
     activeKey: open ? "more" : activeTab?.href ?? "more",

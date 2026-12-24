@@ -131,6 +131,17 @@ async function shoot() {
             const res = await page.goto(cfg.base + route, { waitUntil: "load", timeout: 45_000 });
             await page.evaluate(() => document.fonts && document.fonts.ready);
             await page.waitForTimeout(600);
+            // Six shots per page share a few sessions, so the API's rate limit
+            // can answer instead of the page. Wait it out and load again, so
+            // the shot shows the screen and not "This didn't load".
+            for (let tries = 0; tries < 4; tries++) {
+              const limited = await page.evaluate(() => /Rate limit exceeded/i.test(document.body.innerText));
+              if (!limited) break;
+              await page.waitForTimeout(8000);
+              await page.goto(cfg.base + route, { waitUntil: "load", timeout: 45_000 });
+              await page.evaluate(() => document.fonts && document.fonts.ready);
+              await page.waitForTimeout(600);
+            }
             const h = await page.evaluate(() => document.documentElement.scrollHeight);
             await page.screenshot({
               path: file,

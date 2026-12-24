@@ -678,6 +678,29 @@
   .phone-sheet { animation: phone-sheet-up 380ms cubic-bezier(.32, .72, 0, 1) both; }
   .glass-search { transition: width 420ms cubic-bezier(.32, .72, 0, 1), height 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction); }
 }
+/* The narrowest phones (320 to 374 wide): the five tabs and search still fit
+   in one row with nothing cut off at either edge. */
+@media (max-width: 374px) {
+  .glass-bar-wrap { padding-inline: 0.5rem; }
+  .glass-bar { padding: 0.25rem; }
+  .glass-tab { min-width: 2.75rem; height: 3.25rem; padding-inline: 0.125rem; }
+  .glass-label { font-size: 0.625rem; }
+  .glass-search { width: 3.25rem; height: 3.25rem; }
+}
+/* Help & chat floats above the tabs while they are open; once the tabs fold
+   away (scrolling down), it steps down into the bottom row on the left, so it
+   sits beside the bar instead of over the page. */
+@media (max-width: 767px) {
+  html[data-tabs-small] .ui-help-trigger {
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    right: auto;
+    left: 0.75rem;
+    width: 3.5rem; height: 3.5rem;
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .ui-help-trigger { transition: bottom 420ms cubic-bezier(.32, .72, 0, 1), left 420ms cubic-bezier(.32, .72, 0, 1), width 420ms cubic-bezier(.32, .72, 0, 1), height 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction); }
+}
 @keyframes phone-sheet-up { from { translate: 0 110%; } }
 @keyframes sheet-dim-in { from { opacity: 0; } }
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
