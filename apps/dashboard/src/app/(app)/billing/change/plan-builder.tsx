@@ -184,13 +184,12 @@ export function PlanBuilder({
           </ul>
         </Card>
         {plan.paid ? (
-          <p className="px-2 text-sm text-muted-foreground">
-            Want to stop?{" "}
+          <div className="flex flex-wrap items-center justify-between gap-x-6 px-2 text-sm text-muted-foreground">
+            <p>Want to stop? You keep what you&apos;ve paid for.</p>
             <button type="button" className="font-medium text-foreground underline underline-offset-4" onClick={() => { setOrder({ blocks: 0, people: 0, interval: have.interval, extras: {} }); setReviewing(true); }}>
               Move to Free
             </button>
-            . You keep what you&apos;ve paid for until it ends.
-          </p>
+          </div>
         ) : null}
       </div>
 

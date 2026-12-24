@@ -265,7 +265,7 @@ export function WorkspaceSwitcher({
                       disabled={pending}
                       onClick={() => onSwitch(w.id)}
                       className={cn(
-                        "flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-foreground transition-colors hover:bg-accent disabled:opacity-60",
+                        "flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-foreground max-md:min-h-12 max-md:rounded-xl max-md:px-3 transition-colors hover:bg-accent disabled:opacity-60",
                         w.id === active.id && "bg-accent/60",
                       )}
                     >
@@ -285,7 +285,7 @@ export function WorkspaceSwitcher({
                       onClick={() => startRename(w)}
                       title="Rename"
                       aria-label={`Rename ${w.name}`}
-                      className="shrink-0 rounded p-1.5 text-muted-foreground opacity-0 transition hover:bg-accent hover:text-foreground focus:opacity-100 group-hover:opacity-100"
+                      className="grid shrink-0 place-items-center rounded p-1.5 text-muted-foreground opacity-0 transition max-md:size-11 max-md:rounded-xl [@media(hover:none)]:opacity-100 hover:bg-accent hover:text-foreground focus:opacity-100 group-hover:opacity-100"
                     >
                       <Pencil className="size-3.5" />
                     </button>
@@ -296,7 +296,7 @@ export function WorkspaceSwitcher({
                         onClick={() => onDelete(w)}
                         title="Delete"
                         aria-label={`Delete ${w.name}`}
-                        className="shrink-0 rounded p-1.5 text-muted-foreground opacity-0 transition hover:bg-destructive/10 hover:text-destructive focus:opacity-100 group-hover:opacity-100"
+                        className="grid shrink-0 place-items-center rounded p-1.5 text-muted-foreground opacity-0 transition max-md:size-11 max-md:rounded-xl [@media(hover:none)]:opacity-100 hover:bg-destructive/10 hover:text-destructive focus:opacity-100 group-hover:opacity-100"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -368,7 +368,7 @@ export function WorkspaceSwitcher({
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-foreground transition-colors hover:bg-accent"
+                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-foreground max-md:min-h-12 max-md:rounded-xl max-md:px-3 transition-colors hover:bg-accent"
               >
                 <Plus className="size-4 text-muted-foreground" /> Create workspace
               </button>
