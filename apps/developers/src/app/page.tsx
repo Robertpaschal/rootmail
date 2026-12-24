@@ -432,7 +432,7 @@ export default function DevelopersHome() {
           {/* `text-left` because the band is centred and a command is not a
               sentence — it is a string you are about to retype, and a centred
               one reads as decoration. The BOX is centred; its contents are not. */}
-          <CopyLine command="npm i @rootmail/node" className="mt-10 text-left" />
+          <CopyLine command="POST https://api.rootmail.io/v1/messages" className="mt-10 text-left" />
 
           <CtaButton label="Get an API key" size="lg" arrow className="mt-6" />
           <Link
