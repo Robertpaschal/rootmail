@@ -153,7 +153,7 @@ function HowToRead() {
             <h3 className="text-[12.5px] uppercase tracking-heading text-ink-muted">
               The four states, and what each one is a claim about
             </h3>
-            <dl className="ruled mt-4 border-y border-rule">
+            <dl className="ruled mt-4">
               {(
                 [
                   [

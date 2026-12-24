@@ -144,7 +144,7 @@ export default async function BetaPage() {
               <WaitlistForm />
 
               <div>
-                <p className="border-b border-rule pb-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted" data-fact>
+                <p className=" pb-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted" data-fact>
                   what being a tester means
                 </p>
                 <div className="ruled">
@@ -167,7 +167,7 @@ export default async function BetaPage() {
 
         {/* ── B3 · one ruled row ─────────────────────────────────────────── */}
         <section className="container py-12 md:py-16">
-          <p className="border-y border-rule py-6 text-[0.9375rem] text-ink-muted">
+          <p className=" py-6 text-[0.9375rem] text-ink-muted">
             {/* With open try-out on, the code is no longer the door: say so
                 here, where someone who came to ask for one is already looking. */}
             {beta.openTry
@@ -183,7 +183,7 @@ export default async function BetaPage() {
           </p>
           {/* For someone who joined earlier and whose Amazon link has since
               lapsed. Without this the only way in left was OAuth sign-in. */}
-          <div id="resend-confirmation" className="scroll-mt-24 border-b border-rule py-6">
+          <div id="resend-confirmation" className="scroll-mt-24 py-6">
             <p className="text-[0.9375rem] text-ink-muted">
               Joined the waitlist but never got Amazon&apos;s confirmation email, or the link
               expired? Each link works for 24 hours. Ask for a new one here.

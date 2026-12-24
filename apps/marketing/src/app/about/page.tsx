@@ -117,7 +117,7 @@ export default function AboutPage() {
               </h2>
             </Reveal>
 
-            <Reveal inView delay={0.05} className="ruled mt-10 border-y border-rule">
+            <Reveal inView delay={0.05} className="ruled mt-10">
               {stack.map((s) => (
                 <div
                   key={s.tool}
@@ -196,7 +196,7 @@ export default function AboutPage() {
                     studio · campaigns · inbox · no code
                   </p>
                 </div>
-                <div className="border-t border-rule pt-8 md:border-l md:border-t-0 md:pl-10 md:pt-0">
+                <div className=" pt-8 md:pl-10 md:pt-0">
                   <h3 className="display-s text-balance">
                     For developers who would rather not become email operators
                   </h3>
@@ -216,7 +216,7 @@ export default function AboutPage() {
         {/* ── A5 · three full-width statements ────────────────────────────── */}
         <section className="slab settle">
           <div className="container py-14 md:py-20">
-            <div className="ruled border-y border-rule">
+            <div className="ruled">
               {beliefs.map((b, i) => (
                 <Reveal key={b.claim} inView delay={0.04 * i}>
                   <div className="py-8">

@@ -310,9 +310,17 @@
   /* A ruled row. Records are flat: separation is a hairline and a ground
      shift, never elevation. 62 bordered cards is what a page builds when it
      has not decided which three things matter. */
-  .ruled > * + * {
-    border-top: 1px solid hsl(var(--rule));
+  /* Rows alternate a soft ground instead of a hairline between them: the
+     owner's rule is no divider lines, and a list still has to scan. */
+  .ruled > *:nth-child(odd) {
+    background-color: hsl(var(--foreground) / 0.035);
   }
+  .ruled > :not(tr) {
+    border-radius: 0.875rem;
+    padding-inline: 0.875rem;
+  }
+  .ruled > tr > :first-child { border-top-left-radius: 0.75rem; border-bottom-left-radius: 0.75rem; padding-left: 0.875rem; }
+  .ruled > tr > :last-child { border-top-right-radius: 0.75rem; border-bottom-right-radius: 0.75rem; padding-right: 0.875rem; }
 }
 
 /* ---- THREE SIDES, ONE RECORD — `the-line.tsx` ------------------------

@@ -110,7 +110,7 @@ export default async function ContactPage({
           {/* Switch intent without leaving the page — real links, no script. */}
           <nav
             aria-label="What are you writing about"
-            className="mb-10 flex flex-wrap gap-x-6 gap-y-2 border-b border-rule pb-3 font-mono text-[12.5px] uppercase tracking-wide"
+            className="mb-10 flex flex-wrap gap-x-6 gap-y-2 pb-3 font-mono text-[12.5px] uppercase tracking-wide"
           >
             {(Object.keys(TOPICS) as TopicKey[]).map((k) => (
               <a
@@ -140,7 +140,7 @@ export default async function ContactPage({
               {key === "enterprise" ? (
                 <div className="mt-8">
                   <p
-                    className="border-b border-rule pb-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted"
+                    className=" pb-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted"
                     data-fact
                   >
                     everything in Scale, plus
@@ -155,7 +155,7 @@ export default async function ContactPage({
                 </div>
               ) : null}
 
-              <p className="mt-8 border-t border-rule pt-5 text-sm text-ink-muted">
+              <p className="mt-8 pt-5 text-sm text-ink-muted">
                 Just want to start sending? Every tier is self-serve.{" "}
                 <a href="/pricing" className="font-medium text-brass-text underline underline-offset-4">
                   See pricing
