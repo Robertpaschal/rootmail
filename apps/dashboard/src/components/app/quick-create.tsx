@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { FileText, KeyRound, Megaphone, Plus, Send, Upload, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SheetBackdrop, useSheetDrag } from "./phone-sheet";
 
 // The actions people reach for most, one click from anywhere — no hunting
 // through sections. Complements ⌘K (search) with a mouse-first path.
@@ -18,6 +19,8 @@ const ACTIONS = [
 
 export function QuickCreate() {
   const [open, setOpen] = useState(false);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useSheetDrag({ open, onClose: () => setOpen(false), backdrop: backdropRef });
   const ref = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -45,6 +48,7 @@ export function QuickCreate() {
     <div ref={ref} className="static shrink-0 sm:relative">
       <Button
         ref={triggerRef}
+        data-sheet-trigger="create"
         size="sm"
         variant="outline"
         onClick={() => setOpen((o) => !o)}
@@ -57,7 +61,10 @@ export function QuickCreate() {
         <span className="hidden xl:inline">New</span>
       </Button>
         {open ? (
-          <div
+          <>
+            <SheetBackdrop onClose={() => setOpen(false)} backdropRef={backdropRef} />
+            <div
+              ref={sheetRef}
             className="phone-sheet ui-menu-enter absolute left-4 right-4 top-full z-50 mt-2 w-auto overflow-hidden rounded-lg border bg-popover p-1.5 shadow-lg sm:left-0 sm:right-auto sm:w-64"
             role="menu"
           >
@@ -80,6 +87,7 @@ export function QuickCreate() {
               </div>
             ))}
           </div>
+          </>
         ) : null}
     </div>
   );

@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   BookOpen,
@@ -35,6 +35,8 @@ import { Logo } from "./logo";
 import { openCommandMenu } from "./command-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { useSidebar } from "./sidebar-shell";
+import { useSheetDrag } from "./phone-sheet";
+import { useTabLens } from "./tab-lens";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -398,7 +400,10 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
   const pathname = usePathname();
   const groups = buildGroups({ sandbox, workspaceName, inboxCount });
   const [open, setOpen] = useState(false);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useSheetDrag({ open, onClose: () => setOpen(false), backdrop: overlayRef });
   const collapsed = useScrollCollapse(pathname);
+  const router = useRouter();
   const [forcedOpen, setForcedOpen] = useState(false);
   const previousPath = useRef(pathname);
 
@@ -421,6 +426,14 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
   // "More" stands for every page that isn't one of the tabs.
   const moreActive = !activeTab;
   const small = collapsed && !forcedOpen && !open;
+  const lens = useTabLens({
+    disabled: small,
+    activeKey: open ? "more" : activeTab?.href ?? "more",
+    onPick: (key) => {
+      if (key === "more") setOpen(true);
+      else if (key !== pathname) router.push(key);
+    },
+  });
   const expand = (e: React.MouseEvent) => {
     e.preventDefault();
     setForcedOpen(true);
@@ -434,12 +447,13 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
         className="glass-bar-wrap pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
       >
         <div className="pointer-events-auto flex items-end gap-2">
-        <ul className="glass-bar flex items-center gap-0.5 p-1.5">
+        <ul ref={lens.barRef} className="glass-bar flex items-center gap-0.5 p-1.5">
+          <li aria-hidden="true" className="glass-lens" ref={lens.lensRef} />
           {tabs.map((t) => {
             const active = activeTab?.href === t.href;
             const hidden = small && !active;
             return (
-              <li key={t.href} className="glass-item" data-hidden={hidden ? "" : undefined} aria-hidden={hidden || undefined}>
+              <li key={t.href} className="glass-item" data-lens-key={t.href} data-hidden={hidden ? "" : undefined} aria-hidden={hidden || undefined}>
                 <Link
                   href={t.href}
                   tabIndex={hidden ? -1 : undefined}
@@ -471,7 +485,7 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
               </li>
             );
           })}
-          <li className="glass-item" data-hidden={small && !moreActive ? "" : undefined} aria-hidden={(small && !moreActive) || undefined}>
+          <li className="glass-item" data-lens-key="more" data-hidden={small && !moreActive ? "" : undefined} aria-hidden={(small && !moreActive) || undefined}>
             {small && moreActive ? (
               <button type="button" onClick={expand} aria-label="More. Show all tabs" aria-current="page" className="glass-tab flex h-14 min-w-[3.5rem] flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[0.6875rem] font-medium text-foreground">
                 <Ellipsis aria-hidden="true" className="size-[1.375rem]" />
@@ -508,8 +522,8 @@ export function MobileNav({ workspaceName = null, sandbox = false, inboxCount = 
         </div>
       </nav>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45" />
-        <Dialog.Content className="ui-panel-enter glass-sheet fixed inset-x-2 bottom-2 z-50 flex max-h-[85dvh] flex-col rounded-[2rem] pb-[env(safe-area-inset-bottom)]">
+        <Dialog.Overlay ref={overlayRef} className="fixed inset-0 z-50 bg-black/45" />
+        <Dialog.Content ref={sheetRef} className="ui-panel-enter glass-sheet fixed inset-x-2 bottom-2 z-50 flex max-h-[85dvh] flex-col rounded-[2rem] pb-[env(safe-area-inset-bottom)]">
           <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20" aria-hidden="true" />
           <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-3">
             <Dialog.Title className="text-lg font-semibold">Everything</Dialog.Title>

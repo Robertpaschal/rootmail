@@ -84,28 +84,14 @@ export const errors: DocPage = {
 }`,
       "error.json",
     ),
-    p(
-      "The SDK throws a single ",
-      c("RootMailError"),
-      " with ",
-      c(".status"),
-      ", ",
-      c(".type"),
-      ", and ",
-      c(".details"),
-      " so you can branch on the machine-readable ",
-      c("type"),
-      " rather than parsing messages.",
-    ),
+    p("Branch on the machine-readable ", c("type"), " rather than parsing the message:"),
     code(
       "ts",
-      `import { RootMailError } from "@rootmail/node";
-
-try {
-  await mail.sequences.create({ /* … */ });
-} catch (e) {
-  if (e instanceof RootMailError && e.type === "feature_locked") {
-    // send them to e.details.upgrade_url
+      `const res = await fetch("https://api.rootmail.io/v1/sequences", { method: "POST", headers, body });
+if (!res.ok) {
+  const { error } = await res.json();
+  if (error.type === "feature_locked") {
+    // send them to error.details.upgrade_url
   }
 }`,
       "handle-error.ts",
