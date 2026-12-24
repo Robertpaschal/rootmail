@@ -22,6 +22,7 @@ on:
       - "apps/api/scripts/render-system-mail.ts"
       - "scripts/ui-screens.cjs"
       - "scripts/check-frames.cjs"
+      - "scripts/share-preview.cjs"
       - ".github/workflows/ui-screens.yml"
   workflow_dispatch:
 
@@ -208,6 +209,15 @@ jobs:
         run: |
           mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
           node scripts/check-header-fit.cjs
+      - name: Share cards, live beside new
+        continue-on-error: true
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          MARKETING_URL: http://localhost:3001
+          DEVELOPERS_URL: http://localhost:3003
+          DASHBOARD_URL: http://localhost:3002
+          OUT: ui-screens
+        run: node scripts/share-preview.cjs
       - name: Every frame on a phone (WebKit)
         continue-on-error: true
         env:

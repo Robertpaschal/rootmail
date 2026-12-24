@@ -1,14 +1,12 @@
-import { OG_SIZE, ogCard } from "@/lib/og";
+import { ImageResponse } from "next/og";
+import { SHARE_SIZE, devHomeCard, shareFonts } from "@rootmail/design/share";
 
-export const size = OG_SIZE;
+// The share card for this page, drawn by the one card system in
+// packages/design/src/share/cards.tsx (real fonts, the page's own picture).
+export const size = SHARE_SIZE;
 export const contentType = "image/png";
-export const alt = "rootmail for developers: one call to send, one honest word back";
+export const alt = 'rootmail for developers: one request in, every step back';
 
 export default function Image() {
-  return ogCard({
-    kicker: "Email API, SDK and CLI",
-    title: "One call to send. One honest word back.",
-    line: "Sending, templates, audiences, webhooks and signed proof behind one key.",
-    code: "/v1/messages  →  202 queued",
-  });
+  return new ImageResponse(devHomeCard(), { ...SHARE_SIZE, fonts: shareFonts() });
 }
