@@ -10,6 +10,7 @@ import {
   hashPassword,
   newId,
   openTryEnabled,
+  ownRouteSandboxed,
   sendSystemEmail,
   sha256Hex,
   signMfaChallenge,
@@ -204,7 +205,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     // never awaited — it must not fail or slow the signup. The verification
     // email below is still sent: if it is refused, system-mail records that,
     // and /v1/auth/me tells the dashboard to explain instead of waiting.
-    if (platformRecipientsRestricted()) {
+    // Also while only CUSTOMER mail on our route is sandboxed (our own mail on
+    // another provider): the confirmation is what lets their own-route test
+    // sends reach their own inbox.
+    if (platformRecipientsRestricted() || ownRouteSandboxed()) {
       void ensureTesterIdentity(email)
         .then((r) => {
           if (!r.ok) req.log.error({ email, reason: r.reason }, "tester verification failed at signup");
@@ -329,7 +333,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     // new account's first send to its own address (what onboarding asks for)
     // is refused until they find the in-app "send me the confirmation email".
     // Best-effort and never awaited.
-    if (created && platformRecipientsRestricted()) {
+    if (created && (platformRecipientsRestricted() || ownRouteSandboxed())) {
       void ensureTesterIdentity(email)
         .then((r) => {
           if (!r.ok) req.log.error({ email, reason: r.reason }, "tester verification failed at oauth signup");

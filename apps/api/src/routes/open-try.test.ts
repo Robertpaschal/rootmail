@@ -13,7 +13,7 @@ import { buildServer } from "../server";
 const stamp = Date.now();
 const addr = (k: string) => `otry-${k}-${stamp}@example.test`;
 const made: string[] = [];
-const saved = { BETA_INVITE_REQUIRED: env.BETA_INVITE_REQUIRED, OPEN_TRY: env.OPEN_TRY, MAIL_PROVIDER: env.MAIL_PROVIDER, SES_SANDBOX_MODE: env.SES_SANDBOX_MODE };
+const saved = { BETA_INVITE_REQUIRED: env.BETA_INVITE_REQUIRED, OPEN_TRY: env.OPEN_TRY, MAIL_PROVIDER: env.MAIL_PROVIDER, SES_SANDBOX_MODE: env.SES_SANDBOX_MODE, PLATFORM_MAIL_PROVIDER: env.PLATFORM_MAIL_PROVIDER };
 let app: Awaited<ReturnType<typeof buildServer>>;
 
 async function signup(email: string, extra: Record<string, unknown> = {}) {
@@ -91,6 +91,23 @@ describe("open try-out signup", () => {
     const res = await app.inject({ method: "GET", url: "/v1/beta/status" });
     assert.equal(res.json().open_try, true);
     assert.equal(res.json().closed, true);
+  });
+
+  it("says on /v1/beta/status which of our mail is held by the sandbox", async () => {
+    env.MAIL_PROVIDER = "ses";
+    env.SES_SANDBOX_MODE = undefined;
+    env.PLATFORM_MAIL_PROVIDER = undefined;
+    let body = (await app.inject({ method: "GET", url: "/v1/beta/status" })).json();
+    assert.equal(body.platform_mail_sandboxed, true);
+    assert.equal(body.own_route_sandboxed, true);
+
+    // Our own mail on Mailgun: verification emails reach anyone, while
+    // customer mail on our SES route is still held.
+    env.PLATFORM_MAIL_PROVIDER = "mailgun";
+    body = (await app.inject({ method: "GET", url: "/v1/beta/status" })).json();
+    assert.equal(body.platform_mail_sandboxed, false);
+    assert.equal(body.own_route_sandboxed, true);
+    env.PLATFORM_MAIL_PROVIDER = undefined;
   });
 
   it("caps own-route sending only while our route is sandboxed", async () => {

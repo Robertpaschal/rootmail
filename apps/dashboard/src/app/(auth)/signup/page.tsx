@@ -31,7 +31,7 @@ export default async function SignupPage({
 }) {
   const { invite_code: inviteCode, error, add } = await searchParams;
   const adding = add === "1";
-  const { inviteRequired } = await signupGate();
+  const { inviteRequired, amazonEmail } = await signupGate();
   return (
     <AuthShell>
         <Card>
@@ -60,16 +60,27 @@ export default async function SignupPage({
                 it, we cannot send them anything at all. Placed after the form:
                 it explains what happens next rather than interrupting the
                 thing they came here to do. */}
-            <div className="mt-5 rounded-lg border border-primary/25 bg-primary/5 p-3">
-              <p className="text-sm font-medium">Expect one email from Amazon</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                While rootmail is in beta, our email provider asks every new account to confirm its
-                address once, including Google and GitHub signups. It comes from{" "}
-                <span className="font-medium text-foreground">Amazon Web Services</span>, subject
-                &ldquo;Email Address Verification Request&rdquo;. Click the link inside and
-                everything from us arrives normally.
-              </p>
-            </div>
+            {amazonEmail === "required" ? (
+              <div className="mt-5 rounded-lg border border-primary/25 bg-primary/5 p-3">
+                <p className="text-sm font-medium">Expect one email from Amazon</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  While rootmail is in beta, our email provider asks every new account to confirm its
+                  address once, including Google and GitHub signups. It comes from{" "}
+                  <span className="font-medium text-foreground">Amazon Web Services</span>, subject
+                  &ldquo;Email Address Verification Request&rdquo;. Click the link inside and
+                  everything from us arrives normally.
+                </p>
+              </div>
+            ) : amazonEmail === "optional" ? (
+              <div className="mt-5 rounded-lg border border-primary/25 bg-primary/5 p-3">
+                <p className="text-sm font-medium">You&apos;ll also get one email from Amazon</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  It comes from <span className="font-medium text-foreground">Amazon Web Services</span>,
+                  subject &ldquo;Email Address Verification Request&rdquo;. Click its link to send test
+                  emails to your own inbox during the beta.
+                </p>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
         <p className="mt-4 text-center text-sm text-muted-foreground">

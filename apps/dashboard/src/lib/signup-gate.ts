@@ -12,20 +12,43 @@ import { API_URL } from "./rootmail";
  * When the answer cannot be read, keep the closed-beta copy: telling someone a
  * code is optional when the API will refuse them is the worse mistake.
  */
-export type SignupGate = { inviteRequired: boolean };
+/**
+ * `amazonEmail` says what the "expect an email from Amazon" note should say:
+ *  - "required": none of our mail, the verification email included, reaches
+ *    the account until it clicks Amazon's confirmation (our own mail is on our
+ *    sandboxed SES account);
+ *  - "optional": our mail arrives normally, and Amazon's confirmation only
+ *    unlocks real test sends to their own inbox (customer route sandboxed);
+ *  - null: no Amazon email is coming.
+ * Unreadable or older API: "required", the copy that was always shown.
+ */
+export type SignupGate = { inviteRequired: boolean; amazonEmail: "required" | "optional" | null };
 
-export function signupGateFrom(status: { closed?: unknown; open_try?: unknown } | null): SignupGate {
-  if (!status) return { inviteRequired: true };
+type BetaStatus = {
+  closed?: unknown;
+  open_try?: unknown;
+  platform_mail_sandboxed?: unknown;
+  own_route_sandboxed?: unknown;
+};
+
+export function signupGateFrom(status: BetaStatus | null): SignupGate {
+  if (!status) return { inviteRequired: true, amazonEmail: "required" };
   const closed = status.closed !== false; // missing or odd value -> treat as closed
   const openTry = status.open_try === true;
-  return { inviteRequired: closed && !openTry };
+  const amazonEmail =
+    status.platform_mail_sandboxed === false
+      ? status.own_route_sandboxed === false
+        ? null
+        : "optional"
+      : "required";
+  return { inviteRequired: closed && !openTry, amazonEmail };
 }
 
 export async function signupGate(): Promise<SignupGate> {
   try {
     const res = await fetch(`${API_URL}/v1/beta/status`, { cache: "no-store" });
     if (!res.ok) return signupGateFrom(null);
-    return signupGateFrom((await res.json()) as { closed?: unknown; open_try?: unknown });
+    return signupGateFrom((await res.json()) as BetaStatus);
   } catch {
     return signupGateFrom(null);
   }

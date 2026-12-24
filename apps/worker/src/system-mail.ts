@@ -18,7 +18,7 @@ import {
 } from "@rootmail/db";
 import { addSesNoTrack, platformConfigurationSet } from "./platform-mail";
 import { systemMailUnsubHeaders } from "./system-mail-headers";
-import { getProviderFor } from "./providers";
+import { getPlatformProvider } from "./providers";
 
 /**
  * Platform mail — the email rootmail sends its own customers.
@@ -157,10 +157,13 @@ export async function processSystemMail(job: SystemMailJob): Promise<void> {
     replyTo = job.replyTo ?? null;
   }
 
-  const platformSet = platformConfigurationSet();
+  const provider = getPlatformProvider(to);
+  // The configuration set and `ses:no-track` are SES's own controls. Another
+  // provider would print the attribute into the HTML, so they apply only on SES.
+  const platformSet = provider.name === "ses" ? platformConfigurationSet() : null;
   const headers = systemMailUnsubHeaders(cls, workspaceId, to);
   try {
-    await getProviderFor(false).send({
+    await provider.send({
       messageId: message.id,
       from: { email: from, name: "rootmail" },
       to,

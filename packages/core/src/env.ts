@@ -143,6 +143,13 @@ const EnvSchema = z.object({
   // sends from the Sandbox workspace are bounded separately (50/day).
   OPEN_TRY_DAILY_SEND_CAP: z.coerce.number().int().min(0).default(3),
   MAIL_PROVIDER: z.enum(["mock", "ses", "mailgun", "sendgrid"]).default("mock"),
+  // Where rootmail's OWN mail leaves from (verification, password resets,
+  // receipts, staff invites). Unset = MAIL_PROVIDER, exactly as before. Set to
+  // "mailgun" (with MAILGUN_API_KEY, and MAILGUN_DOMAIN = the From domain) to
+  // send it from our own Mailgun account while customer mail stays on
+  // MAIL_PROVIDER. This is what lets a stranger receive their verification
+  // email while our SES account is held in Amazon's sandbox.
+  PLATFORM_MAIL_PROVIDER: z.enum(["ses", "mailgun"]).optional(),
   MAILDIR: z.string().default(".maildir"),
   // SES configuration set attached to every send — REQUIRED for delivery/open/click
   // events to be published to SNS (→ /v1/webhooks/ses). Without it, messages that

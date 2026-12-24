@@ -1,5 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { env, RECIPIENT_UNCONFIRMED } from "@rootmail/core";
+import { platformMailSandboxed, RECIPIENT_UNCONFIRMED } from "@rootmail/core";
 import { db, ensureInternalAccount, messages } from "@rootmail/db";
 
 /**
@@ -10,7 +10,7 @@ import { db, ensureInternalAccount, messages } from "@rootmail/db";
  * link) is refused by the provider until they have clicked its confirmation.
  */
 export function platformRecipientsRestricted(): boolean {
-  return env.MAIL_PROVIDER === "ses" && env.SES_SANDBOX_MODE !== "false";
+  return platformMailSandboxed();
 }
 
 /**

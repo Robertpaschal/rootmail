@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { admitSubscriber, contacts, db } from "@rootmail/db";
-import { AppError, Errors, openTryEnabled } from "@rootmail/core";
+import { AppError, Errors, openTryEnabled, ownRouteSandboxed, platformMailSandboxed } from "@rootmail/core";
 import { betaInviteRequired } from "../lib/beta";
 import { resendClientIp, resendTesterConfirmation, takeResendSlot, track } from "../lib/beta-resend";
 import { autoAdmitRemaining, betaWaitlistAudience } from "../lib/beta-waitlist";
@@ -211,6 +211,12 @@ export async function betaWaitlistRoutes(app: FastifyInstance): Promise<void> {
       // true. The marketing site uses it to send "Start free" straight to
       // signup instead of the invite form.
       open_try: openTryEnabled(),
+      // Whether a new account must confirm with Amazon before ANY of our mail
+      // (its verification email included) can reach it, and whether it must do
+      // so only to send real test mail to itself. The signup page words its
+      // "expect an email from Amazon" note from these two.
+      platform_mail_sandboxed: platformMailSandboxed(),
+      own_route_sandboxed: ownRouteSandboxed(),
       seats_total: seats.limit,
       seats_left: seats.left,
       // The distinction that matters to a visitor: can I get in NOW, or am I

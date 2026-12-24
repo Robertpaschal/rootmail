@@ -148,6 +148,33 @@ Off by default. With `BYO_PROVIDER_ENABLED` unset nothing changes for any org.
   org is held to 500 transactional + 500 marketing sends/day (API admission). Turning either flag off
   fails that org's SMTP mail loudly; it never moves onto our SES. No new env and no inbound infra.
 
+## Rootmail's own mail on another provider
+
+`PLATFORM_MAIL_PROVIDER` (api + worker) moves only rootmail's OWN mail (verification,
+password resets, receipts, staff invites) off `MAIL_PROVIDER`. Unset, nothing changes.
+
+Why it exists: while our SES account is in Amazon's sandbox, SES delivers only to
+addresses that confirmed with Amazon, so a stranger's verification email is refused
+until they click Amazon's own email. With `PLATFORM_MAIL_PROVIDER=mailgun` that mail
+goes out through our Mailgun account instead and reaches anyone. Customer mail on our
+route stays on SES and stays sandboxed (3 a day to confirmed inboxes on open try-out).
+
+| Env (api + worker) | Value |
+|---|---|
+| `PLATFORM_MAIL_PROVIDER` | `mailgun` |
+| `MAILGUN_API_KEY` | a sending key from our own Mailgun account |
+| `MAILGUN_DOMAIN` | the From domain of our own mail (`ROOTMAIL_DOMAIN`, so `no-reply@` sends) |
+| `MAILGUN_REGION` | `us` unless the account is EU-hosted |
+
+- The domain must be verified in Mailgun first (its SPF include and DKIM TXT records on
+  that domain). They sit alongside the SES records; nothing on the SES side changes.
+- Amazon's mailbox simulator addresses and our reserved test recipients still go
+  through SES, so the release canary's stranger check proves the same path as before.
+- The SES configuration set and `ses:no-track` apply only to SES sends.
+- `/v1/beta/status` reports `platform_mail_sandboxed` and `own_route_sandboxed`; the
+  signup page words its "email from Amazon" note from them.
+- Rollback: unset `PLATFORM_MAIL_PROVIDER` and restart api + worker.
+
 ## Webhooks (post-deploy)
 - Stripe: point a webhook at `…/v1/webhooks/stripe`, set `STRIPE_WEBHOOK_SECRET`.
 - SES feedback + inbound: SNS subscriptions → `…/v1/webhooks/ses` (raw delivery off).
