@@ -19,7 +19,7 @@ const CODE: { t: string; c?: string }[][] = [
   [{ t: "  " }, { t: '"https://api.rootmail.io/v1/messages"', c: "s" }, { t: "," }],
   [{ t: "  {" }],
   [{ t: "    method: " }, { t: '"POST"', c: "s" }, { t: "," }],
-  [{ t: "    headers, " }, { t: "// your key, as a Bearer token", c: "c" }],
+  [{ t: "    headers, " }, { t: "// your API key", c: "c" }],
   [{ t: "    body: " }, { t: "JSON", c: "v" }, { t: "." }, { t: "stringify", c: "f" }, { t: "({" }],
   [{ t: "      to: " }, { t: '"ada@example.com"', c: "s" }, { t: "," }],
   [{ t: "      subject: " }, { t: '"Welcome aboard"', c: "s" }, { t: "," }],
