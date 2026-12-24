@@ -3,15 +3,15 @@ import { withShare } from "@/lib/share-meta";
 import { Navbar } from "@/components/site/navbar";
 import { Footer } from "@/components/site/footer";
 import { cn } from "@/lib/utils";
+import { fmt, MODEL } from "@/lib/plan-model";
 import { ContactForm } from "./contact-form";
 
-const ENTERPRISE_PERKS = [
-  "committed-use volume · deepest overage discounts",
-  "SSO / SAML · SCIM provisioning",
-  "EU data residency · signed DPA",
-  "dedicated IPs · managed warming",
-  "AI credits · unlimited",
-  "a named contact · an uptime SLA",
+const AGREED_PLANS = [
+  `past ${fmt(MODEL.bigger.emails)} emails a month`,
+  `past ${fmt(MODEL.bigger.people)} people`,
+  `past ${fmt(MODEL.bigger.clients)} clients`,
+  "paying by invoice, on 30-day terms",
+  "a signed data processing agreement",
 ];
 
 // Each entry point lands on the right intent. `source` tags the lead so the team can
@@ -32,15 +32,15 @@ const TOPICS = {
     title: "Find the right plan.",
     blurb:
       "Planning a migration or scaling up? Tell us the use case and the volume, and we'll find your plan.",
-    fact: "routes to · sales · overage · sub-tenancy · seats",
+    fact: "routes to · sales · emails · people · clients",
     cta: "Talk to sales",
     source: "contact_sales",
     full: true,
   },
   enterprise: {
     label: "Enterprise",
-    title: "A custom enterprise plan.",
-    blurb: "Tell us your requirements and we'll scope it with you.",
+    title: "Bigger than our price list?",
+    blurb: "Tell us your size and what you need, and we'll agree a price with you.",
     fact: "routes to · sales · scoped, then quoted",
     cta: "Contact sales",
     source: "contact_enterprise",
@@ -144,10 +144,10 @@ export default async function ContactPage({
                     className="border-b border-rule pb-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted"
                     data-fact
                   >
-                    everything in Scale, plus
+                    worth a conversation
                   </p>
                   <ul className="ruled font-mono text-[12.5px] text-ink-muted">
-                    {ENTERPRISE_PERKS.map((f) => (
+                    {AGREED_PLANS.map((f) => (
                       <li key={f} className="py-2.5" data-fact>
                         {f}
                       </li>
@@ -157,7 +157,7 @@ export default async function ContactPage({
               ) : null}
 
               <p className="mt-8 border-t border-rule pt-5 text-sm text-ink-muted">
-                Just want to start sending? Every tier is self-serve.{" "}
+                Just want to start sending? Both plans are self-serve.{" "}
                 <a href="/pricing" className="font-medium text-brass-text underline underline-offset-4">
                   See pricing
                 </a>
