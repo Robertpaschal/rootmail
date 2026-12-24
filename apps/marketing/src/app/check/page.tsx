@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { withShare } from "@/lib/share-meta";
 import Link from "next/link";
 import { Line, type Station } from "@rootmail/design";
 import { Navbar } from "@/components/site/navbar";
@@ -37,7 +38,7 @@ import { LIMITS } from "./rate-limit";
  * inconsistency.
  */
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare({
   title: "Check a domain",
   description:
     "Type your domain. We read what public DNS actually says about your SPF, DKIM, DMARC and BIMI, show you the records verbatim, and tell you the second we looked. A DMARC record at p=none is published and doing nothing — every other checker draws that as a green tick, and we draw it as what it is. We do not send anything and we do not store your domain.",
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
   // somebody's domain, because that would make us a public directory of other
   // people's DNS posture. So `/check` is the only URL, and it is the one indexed.
   alternates: { canonical: "/check" },
-};
+}, "/check");
 
 /**
  * The worked example, drawn at rest, with no lookup and no script.

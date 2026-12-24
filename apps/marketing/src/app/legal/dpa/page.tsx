@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { withShare } from "@/lib/share-meta";
 import { DocPage } from "@/components/site/doc-page";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare({
   alternates: { canonical: "/legal/dpa" },
   title: "Data Processing Addendum",
   description: "How rootmail processes personal data on your behalf as a processor.",
-};
+}, "/legal/dpa");
 
 export default function DpaPage() {
   return (

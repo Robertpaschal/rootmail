@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { withShare } from "@/lib/share-meta";
 import Link from "next/link";
 import { Footer } from "@/components/site/footer";
 import { Navbar } from "@/components/site/navbar";
@@ -6,12 +7,12 @@ import { Reveal } from "@/components/site/motion";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare({
   alternates: { canonical: "/careers" },
   title: "Careers",
   description:
     "rootmail is an early-stage team rebuilding email infrastructure from the ground up. If you push boundaries, we'd love to hear from you.",
-};
+}, "/careers");
 
 /**
  * `/careers` — four questions, four shapes.

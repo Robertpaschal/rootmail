@@ -43,6 +43,7 @@ export const C = {
   brassInk: "#20140A",
   witnessed: "#5FBF86",
   witnessedDeep: "#1E7A4E",
+  inferred: "#D9932C",
   dusk: "#121430",
   teal: "#0F3036",
   sky: "#E4EEFA",
@@ -112,7 +113,9 @@ function Frame({ tone, site, children, pad = 64 }: { tone: Tone; site?: string; 
 function Headline({ lead, accent, size = 70, color, width = 640 }: { lead: string; accent: string; size?: number; color?: string; width?: number }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", width, color }}>
-      <div style={{ display: "flex", fontSize: size, fontWeight: 600, letterSpacing: -size * 0.035, lineHeight: 1.02 }}>{lead}</div>
+      {lead.split("\n").map((line) => (
+        <div key={line} style={{ display: "flex", fontSize: size, fontWeight: 600, letterSpacing: -size * 0.035, lineHeight: 1.02 }}>{line}</div>
+      ))}
       <div style={{ display: "flex", fontFamily: "Serif", fontStyle: "italic", fontSize: size * 1.06, letterSpacing: -size * 0.01, lineHeight: 1.05, marginTop: 4 }}>{accent}</div>
     </div>
   );
@@ -252,22 +255,115 @@ export function betaCard({ seatsLeft, seats }: { seatsLeft?: number; seats?: num
 }
 
 /* ─── any other page: its own title on its section's ground ───────────── */
-export function pageCard({ kicker, lead, accent, tone = "linen", site, domain }: { kicker: string; lead: string; accent?: string; tone?: Tone; site?: string; domain?: string }) {
+export function pageCard({ kicker, lead, accent, tone = "linen", site, domain, figure, width }: { kicker: string; lead: string; accent?: string; tone?: Tone; site?: string; domain?: string; figure?: ReactNode; width?: number }) {
   const g = GROUND[tone];
+  const w = width ?? (figure ? 640 : 1000);
   return (
     <Frame tone={tone} site={site}>
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>
-        <div style={{ display: "flex", fontFamily: "Geist Mono", fontSize: 24, color: g.muted, marginBottom: 22 }}>{kicker}</div>
-        {accent ? (
-          <Headline lead={lead} accent={accent} size={76} width={1000} />
-        ) : (
-          <div style={{ display: "flex", fontSize: 84, fontWeight: 600, letterSpacing: -3, lineHeight: 1.02, maxWidth: 1000 }}>{lead}</div>
-        )}
+      <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
+          <div style={{ display: "flex", fontFamily: "Geist Mono", fontSize: 24, color: g.muted, marginBottom: 22 }}>{kicker}</div>
+          {accent ? (
+            <Headline lead={lead} accent={accent} size={figure ? 58 : 76} width={w} />
+          ) : (
+            <div style={{ display: "flex", fontSize: figure ? 68 : 84, fontWeight: 600, letterSpacing: -3, lineHeight: 1.02, maxWidth: w }}>{lead}</div>
+          )}
+        </div>
+        {figure ?? null}
       </div>
       {domain ? <Domain text={domain} color={g.muted} /> : null}
     </Frame>
   );
 }
+
+/* Small pictures for the page cards: each page shows the thing it is about. */
+const Paper = ({ children, w = 400, rotate = 0, dark = false }: { children: ReactNode; w?: number; rotate?: number; dark?: boolean }) => (
+  <div
+    style={{
+      display: "flex",
+      flexDirection: "column",
+      width: w,
+      padding: "24px 26px",
+      gap: 14,
+      borderRadius: 28,
+      background: dark ? "#1E1A16" : "#FFFDF9",
+      color: dark ? C.nightInk : C.ink,
+      boxShadow: dark ? "0 40px 80px -30px rgba(0,0,0,0.8)" : "0 34px 70px -30px rgba(60,40,20,0.45)",
+      transform: rotate ? `rotate(${rotate}deg)` : undefined,
+    }}
+  >
+    {children}
+  </div>
+);
+const Dot = ({ c }: { c: string }) => <div style={{ display: "flex", width: 14, height: 14, borderRadius: 14, background: c }} />;
+const Row = ({ left, right, c, mono = true }: { left: string; right: string; c?: string; mono?: boolean }) => (
+  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 12, fontFamily: mono ? "Geist Mono" : "Geist", fontSize: 21 }}>
+      {c ? <Dot c={c} /> : null}
+      {left}
+    </div>
+    <div style={{ display: "flex", fontSize: 19, opacity: 0.7 }}>{right}</div>
+  </div>
+);
+
+/** About: the record nobody kept, kept. */
+export const custodyFigure = () => (
+  <Paper dark w={380} rotate={2}>
+    <div style={{ display: "flex", fontFamily: "Geist Mono", fontSize: 17, color: C.nightMuted }}>msg_7kq2v9xw3h</div>
+    <Row left="sent" right="09:41:02" c={C.witnessed} />
+    <Row left="delivered" right="09:41:04" c={C.witnessed} />
+    <Row left="opened" right="a guess" c={C.inferred} />
+    <Row left="replied" right="10:12:47" c={C.witnessed} />
+    <div style={{ display: "flex", alignSelf: "flex-end", padding: "6px 14px", borderRadius: 999, border: `2px solid ${C.brass}`, color: C.brass, fontSize: 17, fontWeight: 600 }}>Sealed</div>
+  </Paper>
+);
+
+/** Check: what public DNS says, including the record that does nothing. */
+export const dnsFigure = () => (
+  <Paper w={390} rotate={-2}>
+    <div style={{ display: "flex", fontFamily: "Geist Mono", fontSize: 18, color: C.muted }}>yourdomain.com</div>
+    <Row left="SPF" right="found" c={C.witnessedDeep} />
+    <Row left="DKIM" right="found" c={C.witnessedDeep} />
+    <Row left="DMARC" right="p=none, doing nothing" c={C.inferred} />
+    <Row left="BIMI" right="not set" c="#CFC6BA" />
+  </Paper>
+);
+
+/** Changelog: dated entries, newest first. */
+export const datedFigure = (items: { date: string; text: string }[]) => (
+  <Paper w={400} rotate={2}>
+    {items.slice(0, 3).map((it, i) => (
+      <div key={i} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ display: "flex", fontFamily: "Geist Mono", fontSize: 16, color: C.muted }}>{it.date}</div>
+        <div style={{ display: "flex", fontSize: 22, fontWeight: 600, lineHeight: 1.15 }}>{it.text}</div>
+      </div>
+    ))}
+  </Paper>
+);
+
+/** A short stack of chips: contact topics, legal documents. */
+export const chipsFigure = (chips: string[], active = 0) => (
+  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 14, width: 380 }}>
+    {chips.map((c, i) => (
+      <div
+        key={c}
+        style={{
+          display: "flex",
+          padding: "14px 26px",
+          borderRadius: 999,
+          fontSize: 26,
+          fontWeight: 600,
+          background: i === active ? C.ink : "#FFFDF9",
+          color: i === active ? "#FFFDF9" : C.ink,
+          boxShadow: "0 20px 40px -22px rgba(60,40,20,0.5)",
+          marginRight: i % 2 ? 0 : 36,
+        }}
+      >
+        {c}
+      </div>
+    ))}
+  </div>
+);
 
 /* ─── developers.rootmail.io ──────────────────────────────────────────── */
 export function devHomeCard() {

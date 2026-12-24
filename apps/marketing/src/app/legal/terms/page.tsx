@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { withShare } from "@/lib/share-meta";
 import { DocPage } from "@/components/site/doc-page";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare({
   alternates: { canonical: "/legal/terms" },
   title: "Terms of Service",
   description: "The terms that govern your access to and use of rootmail.",
-};
+}, "/legal/terms");
 
 export default function TermsPage() {
   return (
