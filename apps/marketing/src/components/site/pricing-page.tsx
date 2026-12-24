@@ -86,7 +86,7 @@ const included: { what: string; plan: string; where: string }[] = [
   { what: "An append-only audit trail", plan: "included", where: "audit_entries · never updated" },
   { what: "A signed proof bundle", plan: "included", where: "ed25519 · pins a content hash" },
   { what: "Replies, threaded, both wings", plan: "included", where: "threads · one inbox" },
-  { what: "The API, the SDK, the CLI", plan: "included", where: "same routes as the dashboard" },
+  { what: "The full REST API", plan: "included", where: "same routes as the dashboard" },
 ];
 
 /* ─── P6 ────────────────────────────────────────────────────────────────────
