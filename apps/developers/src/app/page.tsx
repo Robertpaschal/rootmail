@@ -96,7 +96,6 @@ export const metadata: Metadata = {
  * file follows.**
  */
 const FREE_SENDS_A_MONTH = "3,000";
-const FREE_SENDS_A_DAY = "500";
 
 const surface = [
   { name: "Send", verb: "POST", path: "/v1/messages", note: "idempotent, templated, sandboxed", doc: "messages" },
@@ -420,7 +419,7 @@ export default function DevelopersHome() {
             <span className="display-m mt-3 font-sans font-medium">sends a month, free</span>
           </h2>
           <p className="mt-4 max-w-[48ch] text-balance text-[15px] text-ink-muted">
-            {FREE_SENDS_A_DAY} a day, no card.{" "}
+            On the free plan, no card. During the beta a new account sends up to 3 a day to confirmed inboxes.{" "}
             <Link
               href="/docs/sandbox"
               className="whitespace-nowrap text-brass-text underline decoration-brass-text/40 underline-offset-4 transition-colors duration-interaction ease-interaction hover:decoration-brass-text"
@@ -433,7 +432,7 @@ export default function DevelopersHome() {
           {/* `text-left` because the band is centred and a command is not a
               sentence — it is a string you are about to retype, and a centred
               one reads as decoration. The BOX is centred; its contents are not. */}
-          <CopyLine command="npm i @rootmail/node" className="mt-10 text-left" />
+          <CopyLine command="POST https://api.rootmail.io/v1/messages" className="mt-10 text-left" />
 
           <CtaButton label="Get an API key" size="lg" arrow className="mt-6" />
           <Link

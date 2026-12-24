@@ -897,3 +897,23 @@ html body .ground-ink .text-stopped { color: hsl(2 82% 70%); }
   --sheet-glow: 262 70% 66%; --sheet-glow-a: 0.18; --sheet-glow-2: 41 90% 58%;
 }
 
+
+/* The phone menu: a full-screen glass sheet behind the bar (dev-navbar.tsx),
+   the same sheet the marketing site opens. */
+@media (max-width: 767px) {
+  .menu-sheet {
+    background: hsl(var(--background) / 0.82);
+    backdrop-filter: blur(28px) saturate(1.6);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6);
+    animation: dev-sheet-in 380ms var(--ease-narrative, cubic-bezier(.32,.72,0,1)) both;
+  }
+  .menu-sheet [data-i] {
+    animation: dev-menu-item 520ms var(--ease-narrative, cubic-bezier(.32,.72,0,1)) both;
+    animation-delay: calc(var(--i) * 45ms + 60ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu-sheet, .menu-sheet [data-i] { animation: none; }
+  }
+}
+@keyframes dev-sheet-in { from { opacity: 0; clip-path: inset(0 0 100% 0 round 0 0 2rem 2rem); } to { opacity: 1; clip-path: inset(0 0 0 0 round 0); } }
+@keyframes dev-menu-item { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }

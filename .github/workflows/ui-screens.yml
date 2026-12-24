@@ -185,6 +185,14 @@ jobs:
               rows.push(`${f.replace(".json","")}: perf ${Math.round(c.performance.score*100)} a11y ${Math.round(c.accessibility.score*100)} bp ${Math.round(c["best-practices"].score*100)} seo ${Math.round(c.seo.score*100)} | LCP ${a["largest-contentful-paint"].displayValue} CLS ${a["cumulative-layout-shift"].displayValue} TBT ${a["total-blocking-time"].displayValue}`);
             }
             fs.writeFileSync(d+"/summary.txt",rows.join("\n")+"\n");console.log(rows.join("\n"));'
+      - name: Header fits a phone (WebKit)
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: http://localhost:3001
+          DEVELOPERS_URL: http://localhost:3003
+        run: |
+          mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
+          node scripts/check-header-fit.cjs
       - name: Summary
         if: always()
         run: |

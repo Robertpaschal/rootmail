@@ -3,12 +3,12 @@ import { a, b, c, callout, code, DocPage, endpoint, h, list, p, params } from ".
 export const quickstart: DocPage = {
   slug: "quickstart",
   title: "Quickstart",
-  summary: "From zero to your first send in three steps. SDK, CLI, or raw HTTP.",
+  summary: "From zero to your first send in two steps, over HTTPS from any language.",
   blocks: [
     p(
       "rootmail is one email platform with four front doors: the ",
       a("web dashboard", "https://app.rootmail.io"),
-      ", the typed Node SDK, the CLI, and the REST API. Everything the dashboard does is available in code, and everything you build in code stays editable in the dashboard. This guide sends your first email in three steps.",
+      " and the REST API. Everything the dashboard does is available in code, and everything you build in code stays editable in the dashboard. This guide sends your first email in two steps.",
     ),
     h("1. Get an API key"),
     p(
@@ -21,24 +21,8 @@ export const quickstart: DocPage = {
       " keys run in the sandbox (never delivered, never billed). A key's secret is shown once, so store it somewhere safe.",
     ),
     callout("tip", "Keep keys server-side. Never ship a live key in a browser bundle or mobile app."),
-    h("2. Install the SDK"),
-    p("The official Node SDK is the fastest path. Any HTTP client works too. See the REST tab below."),
-    code("bash", "pnpm add @rootmail/node", "terminal"),
-    h("3. Send your first email"),
-    code(
-      "ts",
-      `import { RootMail } from "@rootmail/node";
-
-const mail = new RootMail({ apiKey: process.env.ROOTMAIL_API_KEY! });
-
-await mail.messages.create({
-  to: "ada@example.com",
-  subject: "Welcome aboard",
-  html: "<h1>You're in 🎉</h1><p>Thanks for signing up.</p>",
-});`,
-      "send.ts",
-    ),
-    p("The same call over raw HTTP:"),
+    h("2. Send your first email"),
+    p("One HTTPS request. Any language or HTTP client works; here it is from the terminal:"),
     code(
       "bash",
       `curl https://api.rootmail.io/v1/messages \\
@@ -47,18 +31,29 @@ await mail.messages.create({
   -d '{
     "to": "ada@example.com",
     "subject": "Welcome aboard",
-    "html": "<h1>You'\\''re in 🎉</h1>"
+    "html": "<h1>You'\\''re in</h1>"
   }'`,
       "terminal",
     ),
-    p("Or from the terminal with the CLI:"),
+    p("And from Node, with the built-in ", c("fetch"), ":"),
     code(
-      "bash",
-      `npm i -g @rootmail/cli
-export ROOTMAIL_API_KEY=rm_live_…
-rootmail send --to ada@example.com --subject "Welcome aboard" --html "<h1>You're in</h1>"`,
-      "terminal",
+      "ts",
+      `const res = await fetch("https://api.rootmail.io/v1/messages", {
+  method: "POST",
+  headers: {
+    Authorization: \`Bearer \${process.env.ROOTMAIL_API_KEY}\`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    to: "ada@example.com",
+    subject: "Welcome aboard",
+    html: "<h1>You're in</h1><p>Thanks for signing up.</p>",
+  }),
+});
+const message = await res.json(); // 202, with the message id`,
+      "send.ts",
     ),
+    callout("note", "The Node SDK and the CLI aren't on npm yet, so ", c("npm install @rootmail/node"), " won't find them. Use the HTTP API as above until they are."),
     h("What next"),
     list([
       [a("Authentication", "authentication"), ": keys, environments, and scoping."],

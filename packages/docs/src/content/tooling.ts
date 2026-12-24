@@ -3,10 +3,10 @@ import { a, b, c, callout, code, DocPage, h, list, p, params } from "../types";
 export const sdk: DocPage = {
   slug: "sdk",
   title: "Node SDK",
-  summary: "@rootmail/node. The whole API, fully typed, one import.",
+  summary: "@rootmail/node, the typed Node client. Not on npm yet.",
   blocks: [
     p("The official Node client wraps every endpoint with end-to-end TypeScript types, maps snake_case JSON to camelCase, normalizes errors into one ", c("RootMailError"), ", and adds sub-tenant scoping."),
-    code("bash", "pnpm add @rootmail/node", "terminal"),
+    callout("note", "The Node SDK isn't published to npm yet, so installing it won't work today. Until it is, call the API over HTTPS: see the ", a("Quickstart", "quickstart"), ". This page shows how the client will work."),
     code(
       "ts",
       `import { RootMail } from "@rootmail/node";
@@ -44,9 +44,9 @@ await scoped.messages.create({ to, subject, html }); // sends as that client`, "
 export const cli: DocPage = {
   slug: "cli",
   title: "CLI",
-  summary: "@rootmail/cli. Drive the same API from your shell or CI.",
+  summary: "@rootmail/cli, for your shell and CI. Not on npm yet.",
   blocks: [
-    code("bash", "npm i -g @rootmail/cli\nexport ROOTMAIL_API_KEY=rm_live_…", "terminal"),
+    callout("note", "The CLI isn't published to npm yet, so installing it won't work today. Until it is, use ", c("curl"), " against the API: see the ", a("Quickstart", "quickstart"), ". This page shows how the CLI will work."),
     p("Common commands:"),
     code(
       "bash",
