@@ -167,6 +167,20 @@ jobs:
           if [ -f ui-screens/app/phone-tab-bar/tab-bar.webm ] && command -v ffmpeg >/dev/null; then
             ffmpeg -loglevel error -y -i ui-screens/app/phone-tab-bar/tab-bar.webm -vf "fps=15,scale=390:-1:flags=lanczos" ui-screens/app/phone-tab-bar/tab-bar.gif || true
           fi
+      - name: Touch audit (WebKit, iPhone size)
+        continue-on-error: true
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          DASHBOARD_URL: http://localhost:3002
+          SESSION_TOKENS: ${{ steps.account.outputs.token }}
+          OUT: ui-screens
+        run: |
+          cd /tmp/pw && npx playwright install --with-deps webkit >/dev/null && cd "$GITHUB_WORKSPACE"
+          sleep 61
+          node scripts/ui-touch.cjs
+          if command -v ffmpeg >/dev/null; then
+            for f in ui-screens/touch/*.webm; do [ -f "$f" ] && ffmpeg -loglevel error -y -i "$f" -c:v libx264 -pix_fmt yuv420p -movflags +faststart "${f%.webm}.mp4" || true; done
+          fi
       - name: Lighthouse (mobile)
         env:
           NODE_PATH: /tmp/pw/node_modules
@@ -188,7 +202,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          { echo '### UI screens'; echo '```'; cat ui-screens/report.txt 2>/dev/null; cat ui-screens/lighthouse/summary.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### UI screens'; echo '```'; cat ui-screens/report.txt 2>/dev/null; cat ui-screens/touch/report.txt 2>/dev/null; cat ui-screens/lighthouse/summary.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
