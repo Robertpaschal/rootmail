@@ -171,7 +171,7 @@ export const EXTRAS: Record<ExtraId, Extra> = {
   assistant_pack: {
     id: "assistant_pack",
     name: "100 more assistant questions",
-    description: "100 more questions for the assistant each month.",
+    description: "Ask it to write, look things up and explain your numbers.",
     cents: 1_500,
     unit: "pack",
     max: null,

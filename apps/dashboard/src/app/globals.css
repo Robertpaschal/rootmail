@@ -889,3 +889,44 @@
   .dashboard-content :is(a.inline-flex, a[class*=" inline-flex"], button.inline-flex) { align-items: center; }
   .topbar-brand a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 }
+
+/* The bill is a slip of paper, torn off at the bottom. */
+.receipt-paper {
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+}
+
+/* Plan sliders: a thick track that fills with brass, a thumb made for a finger. */
+.plan-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2.75rem;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+  --track: linear-gradient(to right, hsl(var(--brass)) calc(1rem + (100% - 2rem) * var(--at)), hsl(var(--ink) / 0.1) 0);
+}
+.plan-range::-webkit-slider-runnable-track { height: 0.75rem; border-radius: 99px; background: var(--track); }
+.plan-range::-moz-range-track { height: 0.75rem; border-radius: 99px; background: var(--track); }
+.plan-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -0.625rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 1px 2px hsl(30 10% 9% / 0.2), 0 4px 12px hsl(30 10% 9% / 0.2);
+}
+.plan-range::-moz-range-thumb { width: 2rem; height: 2rem; border: 0; border-radius: 99px; background: #fff; box-shadow: 0 1px 2px hsl(30 10% 9% / 0.2), 0 4px 12px hsl(30 10% 9% / 0.2); }
+.plan-range:focus-visible { outline: none !important; box-shadow: none !important; }
+.plan-range:focus-visible::-webkit-slider-thumb { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
+.plan-range:focus-visible::-moz-range-thumb { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
+
+/* The running total on a phone, floating over the tab bar. */
+.plan-bar {
+  bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  right: 5rem; /* the assistant button sits here */
+  background: hsl(var(--card) / 0.96);
+  box-shadow: 0 0 0 1px hsl(var(--ink) / 0.06), 0 8px 30px hsl(30 10% 9% / 0.18);
+}
+@media (min-width: 768px) { .plan-bar { bottom: 1.25rem; left: auto; right: 5rem; width: 24rem; } }

@@ -343,13 +343,13 @@ export function WorkspaceSwitcher({
               </button>
             ) : (
               <Link
-                href="/billing/addons?focus=workspace_pack"
+                href="/billing/change"
                 onClick={reset}
                 className="flex flex-col gap-0.5 rounded-md px-2 py-2 text-sm transition-colors hover:bg-accent"
               >
-                <span className="font-medium text-foreground">At workspace limit</span>
+                <span className="font-medium text-foreground">Free has one live workspace</span>
                 <span className="text-xs text-muted-foreground">
-                  Add a workspace pack →
+                  Paid takes as many as you need
                 </span>
               </Link>
             )}

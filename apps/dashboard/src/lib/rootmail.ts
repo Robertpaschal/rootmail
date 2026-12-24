@@ -76,10 +76,10 @@ import type {
   VerifyResult,
   WebhookDelivery,
   WebhookEndpoint,
-  CheckoutPayload,
-  EmbeddedCheckoutResponse,
   Invoice,
-  WingCheckoutResult,
+  PlanChange,
+  PlanOrder,
+  PlanPreview,
   Workspace,
   WorkspacesResult,
   SendingProvider,
@@ -250,7 +250,7 @@ export const api = {
     rmFetch<SubTenant>("/v1/sub-tenants", { method: "POST", body }),
   verifySubTenant: (id: string) =>
     rmFetch<VerifyResult>(`/v1/sub-tenants/${id}/verify`, { method: "POST" }),
-  updateSubTenant: (id: string, body: { name?: string; external_id?: string | null }) =>
+  updateSubTenant: (id: string, body: { name?: string; external_id?: string | null; active_on_plan?: boolean }) =>
     rmFetch<SubTenant>(`/v1/sub-tenants/${id}`, { method: "PATCH", body }),
   deleteSubTenant: (id: string) =>
     rmFetch<{ deleted: boolean }>(`/v1/sub-tenants/${id}`, { method: "DELETE" }),
@@ -408,32 +408,15 @@ export const api = {
   generateScimToken: () => rmFetch<ScimTokenResult>("/v1/sso/scim/token", { method: "POST" }),
   disableScim: () => rmFetch<ScimTokenResult>("/v1/sso/scim/token", { method: "DELETE" }),
 
-  setAddon: (addon_id: string, quantity: number) =>
-    rmFetch<Billing>("/v1/billing/addons", { method: "POST", body: { addon_id, quantity } }),
-  // Choose a per-wing tier. Paid + Stripe → hosted Checkout URL (webhook applies it);
-  // Free or local mode → assigned directly; custom → contact sales. `blocks` is the
-  // transactional block quantity (25k sends each).
-  wingCheckout: (
-    wing: string,
-    tier_id: string,
-    interval: "month" | "year" = "month",
-    opts: { blocks?: number; contacts?: number } = {},
-  ) =>
-    rmFetch<WingCheckoutResult>("/v1/billing/wing/checkout", {
-      method: "POST",
-      body: {
-        wing,
-        tier_id,
-        interval,
-        ...(opts.blocks ? { blocks: opts.blocks } : {}),
-        ...(opts.contacts ? { contacts: opts.contacts } : {}),
-      },
-    }),
+  previewPlan: (order: PlanOrder) => rmFetch<PlanPreview>("/v1/billing/preview", { method: "POST", body: order }),
+  // More starts today, less waits for the end of the period. An empty order cancels.
+  changePlan: (order: PlanOrder, keep?: { clients: string[]; members: string[] }) =>
+    rmFetch<PlanChange>("/v1/billing/change", { method: "POST", body: { order, keep } }),
+  keepPlan: () => rmFetch<Billing>("/v1/billing/keep", { method: "POST" }),
+  setSpendingLimit: (cents: number | null) =>
+    rmFetch<Billing>("/v1/billing/spending-limit", { method: "PUT", body: { cents } }),
+  cardPage: () => rmFetch<{ object: "card_page"; url: string }>("/v1/billing/card", { method: "POST" }),
   getInvoices: () => rmFetch<{ object: "list"; data: Invoice[] }>("/v1/billing/invoices"),
-  // In-app (embedded) checkout for a wing tier or an add-on set — returns a
-  // client_secret to mount Stripe Checkout inline, or mode:"assigned" (free/local).
-  embeddedCheckout: (payload: CheckoutPayload) =>
-    rmFetch<EmbeddedCheckoutResponse>("/v1/billing/checkout/embedded", { method: "POST", body: payload }),
 
   listSequences: () => rmFetch<ListResponse<Sequence>>("/v1/sequences"),
   getSequence: (id: string) => rmFetch<Sequence>(`/v1/sequences/${id}`),
@@ -543,6 +526,8 @@ export const api = {
   deleteCampaign: (id: string) =>
     rmFetch<{ deleted: boolean }>(`/v1/campaigns/${id}`, { method: "DELETE" }),
 
+  updateMember: (id: string, body: { active_on_plan?: boolean }) =>
+    rmFetch<{ object: "membership"; id: string }>(`/v1/members/${id}`, { method: "PATCH", body }),
   getMembers: () => rmFetch<MembersResult>("/v1/members"),
   invite: (email: string, role = "member", customRoleId?: string) =>
     rmFetch<{ id: string; email: string; accept_url: string }>("/v1/invitations", {

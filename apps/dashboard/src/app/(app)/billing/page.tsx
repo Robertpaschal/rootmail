@@ -1,445 +1,377 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Check,
-  Download,
-  ExternalLink,
-  Megaphone,
-  Package,
-  Receipt,
-  Sparkles,
-  Tag,
-  Zap,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, Building2, CreditCard, Download, Sparkles, Users } from "lucide-react";
+import { emailCents, EMAILS_PER_BLOCK, formatUsd, FREE_LIMITS, PAID } from "@rootmail/core/pricing";
+import { BetaQuotaNote } from "@/components/app/beta-preview-note";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
 import { LocalTime } from "@/components/app/local-time";
-import { InfoHint } from "@/components/app/info-hint";
-import { BetaQuotaNote } from "@/components/app/beta-preview-note";
 import { PageHeader } from "@/components/app/page-header";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Billing, Invoice } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { BillingTabs } from "./billing-tabs";
-import { ComparePlans } from "./compare-plans";
+import { KeepPlanButton } from "./keep-plan-button";
+import { Crowd, EmailBlocks, Level } from "./plan-pictures";
+import { Receipt } from "./receipt";
+import { SpendingLimit } from "./spending-limit";
 
-const num = (n: number) => n.toLocaleString();
-const money = (n: number) => `$${n.toFixed(2)}`;
+const num = (n: number) => n.toLocaleString("en-US");
 
-function Meter({ pct, tone }: { pct: number; tone: string }) {
-  return (
-    <div className="h-2.5 w-full overflow-hidden rounded-full bg-secondary">
-      <div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
-    </div>
-  );
-}
-
-export default async function BillingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ tab?: string; wing?: string }>;
-}) {
-  const { tab, wing } = await searchParams;
-  const initialTab = tab === "plans" ? "plans" : "usage";
-  const initialSegment =
-    wing === "marketing" || wing === "addons" || wing === "transactional" ? wing : undefined;
-
-  let billing: Billing | null = null;
-  let invoices: Invoice[] = [];
-  let isBeta = false;
-  try {
-    isBeta = Boolean((await api.me()).beta);
-  } catch {
-    // The note is an explanation, not a control. If we can't tell, say nothing
-    // rather than break the page a tester came here to read.
-  }
-  let failed: string | null = null;
-  let errStatus: number | undefined;
+export default async function BillingPage() {
+  let billing: Billing;
   try {
     billing = await api.getBilling();
-    invoices = await api.getInvoices().then((r) => r.data).catch(() => []);
   } catch (err) {
-    if (err instanceof ConnectionError || err instanceof ApiError) {
-      failed = err.message;
-      errStatus = err instanceof ApiError ? err.status : undefined;
-    } else {
-      failed = "An unexpected error occurred.";
-    }
-  }
-
-  if (failed || !billing) {
+    const known = err instanceof ConnectionError || err instanceof ApiError;
     return (
       <>
         <PageHeader title="Plan & usage" />
-        <ConnectionErrorCard message={failed ?? "No billing data."} status={errStatus} />
+        <ConnectionErrorCard
+          message={known ? err.message : "Something went wrong on our side."}
+          status={err instanceof ApiError ? err.status : undefined}
+        />
       </>
     );
   }
-
-  const { usage, summary, wings } = billing;
-  const txBlocks = wings?.transactional.blocks ?? 0;
-  const addonQty: Record<string, number> = {};
-  for (const a of summary.add_ons) addonQty[a.id] = a.quantity;
-  // Standalone add-ons = the full catalog (any add-on is buyable without a wing).
-  const allAddons = billing.addons_catalog;
-
-  const txPct = Math.round((usage.used / Math.max(1, usage.quota)) * 100);
-  // An older API may not send the daily fields yet — hide that meter, don't crash.
-  const txDaily = usage.daily_limit ?? -1;
-  const txDailyPct = txDaily > 0 ? Math.round(((usage.used_today ?? 0) / txDaily) * 100) : 0;
-  const mkPct = usage.marketing_allowance > 0 ? Math.round((usage.marketing_sent / usage.marketing_allowance) * 100) : 0;
-  const mkDailyPct =
-    usage.marketing_daily_limit > 0
-      ? Math.round((usage.marketing_sent_today / usage.marketing_daily_limit) * 100)
-      : 0;
-  const aiPct = usage.ai_credits > 0 ? Math.round((usage.ai_used / usage.ai_credits) * 100) : 0;
-
-  // ---- The financial dashboard (tab 1) — everything the user is billed, explicit.
-  const usageSlot = (
-    <div className="space-y-6">
-      {/* Headline: this month's estimated bill. */}
-      <Card className="border-primary/30">
-        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Estimated this month
-            </p>
-            <p className="mt-1 text-3xl font-bold tracking-tight">
-              {summary.custom ? "Custom" : money(summary.total)}
-              {!summary.custom ? <span className="text-base font-normal text-muted-foreground">/mo</span> : null}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {billing.billing_mode === "local" ? "Local billing. No card is charged." : "Each wing and your add-ons bill separately."}
-            </p>
-          </div>
-          <Link href="/billing?tab=plans" className={cn(buttonVariants({ variant: "outline" }))}>
-            Change plan <ArrowRight className="ml-1 size-4" />
-          </Link>
-        </CardContent>
-      </Card>
-
-      {/* The two wing meters + AI credits — every metered thing, side by side.
-          Each carries its own definition behind an (i), so the meaning is one
-          hover away from the number it explains. */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="flex-row items-center gap-2 space-y-0 pb-3">
-            <Zap className="size-4 text-muted-foreground" />
-            <CardTitle className="text-sm">Transactional</CardTitle>
-            <InfoHint label="What counts as a transactional send">
-              <span className="font-medium text-foreground">Transactional sends</span> are one-to-one emails a
-              person can&apos;t unsubscribe from: receipts, password resets, alerts and your replies in a
-              conversation, from the API, SDK, CLI or the dashboard. Metered against your monthly send
-              blocks, with a daily cap.
-            </InfoHint>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex items-baseline justify-between text-sm">
-              <span className="font-medium">{num(usage.used)} / {num(usage.quota)}</span>
-              <span className="text-xs text-muted-foreground">sends this month</span>
-            </div>
-            <Meter pct={txPct} tone={usage.over_limit ? "bg-destructive" : txPct > 80 ? "bg-acted" : "bg-primary"} />
-            {txDaily > 0 ? (
-              <>
-                <div className="flex items-baseline justify-between text-xs text-muted-foreground">
-                  <span>Today</span>
-                  <span>
-                    {num(usage.used_today ?? 0)} / {num(txDaily)} daily cap
-                  </span>
-                </div>
-                <Meter
-                  pct={txDailyPct}
-                  tone={
-                    (usage.used_today ?? 0) >= txDaily
-                      ? "bg-destructive"
-                      : txDailyPct > 80
-                        ? "bg-acted"
-                        : "bg-primary/60"
-                  }
-                />
-              </>
-            ) : null}
-            <p className="text-xs text-muted-foreground">
-              {txBlocks > 0 ? `${num(txBlocks)} block${txBlocks === 1 ? "" : "s"}` : "Free allowance"}
-              {usage.over_limit && txBlocks > 0 ? ` · ${num(usage.overage)} over (~${money(usage.overage_cost)})` : ""}
-            </p>
-            <Link href="/billing/transactional" className="inline-flex items-center text-xs font-medium text-brass-text hover:underline">
-              Manage <ArrowRight className="ml-0.5 size-3" />
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex-row items-center gap-2 space-y-0 pb-3">
-            <Megaphone className="size-4 text-muted-foreground" />
-            <CardTitle className="text-sm">Marketing</CardTitle>
-            <InfoHint label="What counts as a marketing send">
-              <span className="font-medium text-foreground">Marketing sends</span> are bulk mail to an audience,
-              like campaigns, sequences and promos, always with an unsubscribe. They draw on their own monthly
-              allowance <span className="font-medium text-foreground">and</span> a daily cap, both scaled by
-              your contact size. Replies in a one-on-one conversation count as transactional.
-            </InfoHint>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {/* The MARKETING SEND meters lead — monthly allowance, then the daily
-                cap. Contacts are the pricing base, stated underneath. */}
-            <div className="flex items-baseline justify-between text-sm">
-              <span className="font-medium">
-                {num(usage.marketing_sent)} / {num(usage.marketing_allowance)}
-              </span>
-              <span className="text-xs text-muted-foreground">sends this month</span>
-            </div>
-            <Meter
-              pct={mkPct}
-              tone={
-                usage.marketing_allowance > 0 && usage.marketing_sent >= usage.marketing_allowance
-                  ? "bg-destructive"
-                  : mkPct > 80
-                    ? "bg-acted"
-                    : "bg-primary"
-              }
-            />
-            <div className="flex items-baseline justify-between text-xs text-muted-foreground">
-              <span>Today</span>
-              <span>
-                {num(usage.marketing_sent_today)} / {num(usage.marketing_daily_limit)} daily cap
-              </span>
-            </div>
-            <Meter
-              pct={mkDailyPct}
-              tone={
-                usage.marketing_daily_limit > 0 && usage.marketing_sent_today >= usage.marketing_daily_limit
-                  ? "bg-destructive"
-                  : mkDailyPct > 80
-                    ? "bg-acted"
-                    : "bg-primary/60"
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              Priced by audience size: {num(usage.contacts_used)}
-              {usage.contacts_limit === -1 ? "" : ` of ${num(usage.contacts_limit)}`} contacts. Both caps grow
-              with it.
-            </p>
-            <Link href="/billing/marketing" className="inline-flex items-center text-xs font-medium text-brass-text hover:underline">
-              Manage <ArrowRight className="ml-0.5 size-3" />
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex-row items-center gap-2 space-y-0 pb-3">
-            <Sparkles className="size-4 text-muted-foreground" />
-            <CardTitle className="text-sm">AI credits</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex items-baseline justify-between text-sm">
-              <span className="font-medium">
-                {num(usage.ai_used)} / {usage.ai_credits === -1 ? "∞" : num(usage.ai_credits)}
-              </span>
-              <span className="text-xs text-muted-foreground">this month</span>
-            </div>
-            <Meter pct={usage.ai_credits === -1 ? 4 : aiPct} tone={aiPct > 80 ? "bg-acted" : "bg-primary"} />
-            <p className="text-xs text-muted-foreground">Shared across both wings. Top up with AI credit packs.</p>
-            <Link href="/billing/addons?focus=ai_credit_pack" className="inline-flex items-center text-xs font-medium text-brass-text hover:underline">
-              Add credits <ArrowRight className="ml-0.5 size-3" />
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Your add-ons — what you already have, with volumes. */}
-      <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Package className="size-4 text-muted-foreground" /> Your add-ons
-          </CardTitle>
-          <Link href="/billing/addons" className="inline-flex items-center text-sm font-medium text-brass-text hover:underline">
-            Manage <ArrowRight className="ml-0.5 size-3.5" />
-          </Link>
-        </CardHeader>
-        <CardContent>
-          {summary.add_ons.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No add-ons yet. Seats, roles, SSO, proof exports, AI credits and more live on the{" "}
-              <Link href="/billing/addons" className="font-medium text-brass-text hover:underline">
-                Add-ons page
-              </Link>
-              .
-            </p>
-          ) : (
-            <ul className="divide-y text-sm">
-              {summary.add_ons.map((a) => (
-                <li key={a.id} className="flex items-center justify-between py-2">
-                  <span className="text-muted-foreground">
-                    {a.name}
-                    {a.quantity > 1 ? <span className="ml-1 font-medium text-foreground">×{a.quantity}</span> : null}
-                  </span>
-                  <span className="font-medium tabular-nums">{money(a.amount)}/mo</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Itemized bill — exactly what makes up the total. */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">What you&apos;re billed</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {summary.custom ? (
-            <p className="text-sm text-muted-foreground">Custom pricing. Contact sales for your invoice.</p>
-          ) : (
-            <>
-              <ul className="divide-y text-sm">
-                {summary.lines.map((l, i) => (
-                  <li key={i} className="flex items-center justify-between py-2">
-                    <span className="text-muted-foreground">{l.label}</span>
-                    <span className="font-medium tabular-nums">{money(l.amount)}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-2 flex items-center justify-between border-t pt-3">
-                <span className="font-semibold">Estimated total / mo</span>
-                <span className="text-lg font-bold tabular-nums">{money(summary.total)}</span>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Past invoices — downloadable. The financial-record part. */}
-      <Card>
-        <CardHeader className="flex-row items-center gap-2 space-y-0">
-          <Receipt className="size-4 text-muted-foreground" />
-          <CardTitle className="text-base">Invoices & receipts</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {invoices.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Each invoice and receipt appears here the day it is issued.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th className="pb-2 font-medium">Date</th>
-                    <th className="pb-2 font-medium">Invoice</th>
-                    <th className="pb-2 text-right font-medium">Amount</th>
-                    <th className="pb-2 text-right font-medium">Status</th>
-                    <th className="pb-2 text-right font-medium">Download</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {invoices.map((inv) => (
-                    <tr key={inv.id}>
-                      <td className="py-2 text-muted-foreground">
-                        <LocalTime iso={new Date(inv.created * 1000).toISOString()} mode="date" />
-                      </td>
-                      <td className="py-2 font-medium">{inv.number ?? inv.id.slice(0, 12)}</td>
-                      <td className="py-2 text-right tabular-nums">{money(inv.amount_paid || inv.amount_due)}</td>
-                      <td className="py-2 text-right">
-                        <span
-                          className={cn(
-                            "rounded-full px-2 py-0.5 text-[12.5px] font-medium",
-                            inv.status === "paid"
-                              ? "bg-witnessed-tint text-witnessed"
-                              : inv.status === "open"
-                                ? "bg-acted/15 text-acted"
-                                : "bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {inv.status ?? "—"}
-                        </span>
-                      </td>
-                      <td className="py-2 text-right">
-                        <span className="inline-flex items-center justify-end gap-2">
-                          {inv.invoice_pdf ? (
-                            <a href={inv.invoice_pdf} className="inline-flex items-center text-brass-text hover:underline" title="Download PDF">
-                              <Download className="size-4" />
-                            </a>
-                          ) : null}
-                          {inv.hosted_invoice_url ? (
-                            <a href={inv.hosted_invoice_url} target="_blank" rel="noreferrer" className="inline-flex items-center text-muted-foreground hover:text-foreground" title="View invoice">
-                              <ExternalLink className="size-4" />
-                            </a>
-                          ) : null}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-
-  // ---- Compare plans (tab 2) — centered pill + add-ons everywhere.
-  const plansSlot = (
-    <div className="space-y-10">
-      <ComparePlans
-        addonCatalog={allAddons}
-        addonQty={addonQty}
-        initialSegment={initialSegment}
-        wings={billing.wings ?? null}
-      />
-
-      {/* What every account can DO — in the order a person cares about it.
-          This block used to open with "Full REST API & Node SDK", which reads
-          as though the product is a library you integrate. It isn't: you can
-          run the whole thing without writing a line. The API is real and it's
-          free on every plan — it just isn't the headline, so it sits at the
-          foot, pointed at the docs, for the people who want it. */}
-      <div className="rounded-lg border bg-card p-4">
-        <p className="text-xs font-semibold">On every plan, free ones included</p>
-        <ul className="mt-2 grid gap-1.5 text-xs text-muted-foreground sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            "Write and send without touching code",
-            "Design emails visually and save them as templates",
-            "Every reply lands in your inbox",
-            "See what happened to each email, and why",
-            "Rehearse a real send before it goes out",
-            "An AI assistant that builds, sends and explains",
-          ].map((f) => (
-            <li key={f} className="flex items-start gap-2">
-              <Check className="mt-0.5 size-3.5 shrink-0 text-brass-text" />
-              {f}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
-          The REST API, official SDKs, webhooks and a free test sandbox are on every plan too.{" "}
-          <Link href="/docs" className="font-medium text-brass-text hover:underline">
-            Read the developer docs
-          </Link>
-          .
-        </p>
-      </div>
-
-      <div className="flex items-center justify-center gap-2 rounded-2xl border border-dashed bg-well/50 p-3 text-sm text-muted-foreground">
-        <Tag className="size-4 shrink-0 text-brass-text" />
-        <span>Have a promo code? Enter it at checkout and it applies to your first invoice.</span>
-      </div>
-    </div>
-  );
+  const { plan, limits, usage, bill } = billing;
+  const invoices = billing.has_card ? await api.getInvoices().then((r) => r.data).catch(() => []) : [];
+  const agreed = plan.standing === "custom";
 
   return (
     <>
-      {/* A tester reading allowances and prices that do not govern them either
-          reports a bug that isn't one, or hits the daily cap and concludes the
-          product is broken. Say which numbers are real before they scroll. */}
-      {isBeta ? <BetaQuotaNote dailyCap={12} /> : null}
+      {plan.standing === "beta" ? <BetaQuotaNote /> : null}
       <PageHeader
         title="Plan & usage"
-        description="What you use, what you pay, and every invoice."
+        description={describe(billing)}
+        actions={
+          <Link href={agreed ? "/contact" : "/billing/change"} className={cn(buttonVariants(), "w-full sm:w-auto")}>
+            {agreed ? "Talk to us" : plan.paid ? "Change plan" : plan.standing === "beta" ? "See plans" : "Get more"}
+          </Link>
+        }
       />
-      <BillingTabs initialTab={initialTab} usage={usageSlot} plans={plansSlot} />
+      <Notices plan={plan} />
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
+        <div className="space-y-5 lg:order-1 order-2">
+          <EmailsCard billing={billing} />
+          <PeopleCard billing={billing} />
+          <div className="grid gap-5 sm:grid-cols-3">
+            <SmallMeter
+              icon={<Building2 className="size-4" />}
+              name="Clients"
+              used={usage.clients}
+              limit={plan.paid ? null : limits.clients}
+              note={plan.paid ? `${PAID.clientsIncluded} included, then $1 each` : "Each with its own domain"}
+              href="/sub-tenants"
+            />
+            <SmallMeter
+              icon={<Users className="size-4" />}
+              name="Team"
+              used={usage.members}
+              limit={plan.paid ? null : limits.members}
+              note={plan.paid ? "Add as many as you need" : "People who can sign in"}
+              href="/members"
+            />
+            <SmallMeter
+              icon={<Sparkles className="size-4" />}
+              name="Assistant"
+              used={usage.assistant_questions}
+              limit={limits.assistant_questions}
+              note="Questions this month"
+              href="/assistant"
+            />
+          </div>
+          {invoices.length ? <Invoices rows={invoices} /> : null}
+        </div>
+
+        <div className="space-y-5 lg:order-2 order-1">
+          <Receipt
+            title={
+              plan.pending ? (
+                <>
+                  Your plan until <LocalTime iso={plan.pending.starts_at} mode="date" />
+                </>
+              ) : plan.renews_at && bill.cents > 0 ? (
+                <>
+                  Next bill, <LocalTime iso={plan.renews_at} mode="date" />
+                </>
+              ) : (
+                "Your bill"
+              )
+            }
+            lines={bill.lines}
+            cents={bill.cents}
+            interval={bill.interval}
+            empty={agreed ? "The price we agreed with you is on your invoices." : "Free for as long as you like. No card needed."}
+          >
+            {usage.extra_emails > 0 ? (
+              <p className="rounded-xl bg-acted-tint px-3 py-2 text-sm">
+                Plus {formatUsd(usage.extra_cents)} so far for {num(usage.extra_emails)} extra emails.
+              </p>
+            ) : null}
+            {billing.has_card ? (
+              <a href="/billing/card" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-4 w-full")}>
+                <CreditCard className="mr-2 size-4" /> Change card
+              </a>
+            ) : null}
+          </Receipt>
+          {plan.standing === "free" ? <NextStep /> : null}
+          {plan.blocks > 0 ? (
+            <Card id="spending-limit" className="scroll-mt-24 p-5 sm:p-6">
+              <h2 className="font-semibold tracking-tight">Extra emails</h2>
+              <p className="mb-4 mt-1 text-sm text-muted-foreground">Mail keeps going when a month runs over, up to a limit you set.</p>
+              <SpendingLimit
+                cents={billing.spending_limit.cents}
+                defaultCents={billing.spending_limit.default_cents}
+                isDefault={billing.spending_limit.is_default}
+              />
+            </Card>
+          ) : null}
+        </div>
+      </div>
     </>
+  );
+}
+
+/** What the smallest paid plan changes, beside what Free gives. */
+function NextStep() {
+  const rows = [
+    ["Emails a month", num(FREE_LIMITS.emails), num(EMAILS_PER_BLOCK)],
+    ["Emails a day", num(FREE_LIMITS.emailsPerDay ?? 0), num(PAID.newAccountEmailsPerDayPerBlock)],
+    ["Clients", num(FREE_LIMITS.clients), num(PAID.clientsIncluded)],
+    ["Team", num(FREE_LIMITS.members), "Everyone"],
+  ];
+  return (
+    <Card className="p-5 sm:p-6">
+      <h2 className="text-lg font-semibold tracking-tight">Paid starts at {formatUsd(emailCents(1))} a month</h2>
+      <ul className="mt-4 space-y-1.5">
+        {rows.map(([name, free, paid]) => (
+          <li key={name} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 text-sm">
+            <span className="text-muted-foreground">{name}</span>
+            <span className="tabular-nums text-muted-foreground">{free}</span>
+            <ArrowRight className="size-3.5 text-muted-foreground" aria-label="becomes" />
+            <span className="min-w-[5.25rem] rounded-full bg-brass-tint px-2.5 py-1 text-center font-medium tabular-nums">{paid}</span>
+          </li>
+        ))}
+      </ul>
+      <Link href={`/billing/change?emails=${EMAILS_PER_BLOCK}`} className={cn(buttonVariants({ variant: "outline" }), "mt-5 w-full")}>
+        Size your plan
+      </Link>
+    </Card>
+  );
+}
+
+function describe({ plan, limits }: Billing): string {
+  switch (plan.standing) {
+    case "internal":
+      return "Rootmail's own account. Everything is counted and nothing is limited.";
+    case "beta":
+      return "You're testing Rootmail, so every feature is open and nothing is billed.";
+    case "custom":
+      return "You're on a price we agreed with you.";
+    case "late":
+      return "You're on Free limits until your payment goes through.";
+    case "paid":
+      return plan.route === "own" ? "You're on Paid, sending through your own email account." : "You're on Paid.";
+    default:
+      return `You're on Free, with ${num(limits.emails ?? 0)} emails a month.`;
+  }
+}
+
+function Notices({ plan }: { plan: Billing["plan"] }) {
+  if (plan.late) {
+    return (
+      <div role="status" className="mb-5 flex flex-col gap-4 rounded-3xl bg-stopped-tint p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div>
+          <p className="font-semibold">Your last payment didn&apos;t go through.</p>
+          <p className="mt-1 text-sm">
+            {plan.standing === "late" ? (
+              "Your account is on Free limits. Paying brings your plan back at once."
+            ) : (
+              <>
+                Everything keeps working until <LocalTime iso={plan.late.free_limits_at} mode="date" />. We&apos;ll keep trying your card.
+              </>
+            )}
+          </p>
+        </div>
+        <a href="/billing/card" className={cn(buttonVariants(), "shrink-0")}>
+          Update card
+        </a>
+      </div>
+    );
+  }
+  if (plan.pending) {
+    const free = plan.pending.blocks === 0 && plan.pending.people === 0;
+    return (
+      <div role="status" className="mb-5 flex flex-col gap-4 rounded-3xl bg-brass-tint p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div>
+          <p className="font-semibold">
+            {free ? "Moving to Free" : "Your plan changes"} on <LocalTime iso={plan.pending.starts_at} mode="date" />
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {free
+              ? "You keep what you've paid for until then, and nothing you've made is deleted."
+              : `To ${orderInWords(plan.pending)}. You keep what you've paid for until then.`}
+          </p>
+        </div>
+        <KeepPlanButton />
+      </div>
+    );
+  }
+  return null;
+}
+
+function orderInWords(o: { blocks: number; people: number; interval: "month" | "year" }): string {
+  const parts = [
+    o.blocks > 0 ? `${num(o.blocks * EMAILS_PER_BLOCK)} emails` : null,
+    o.people > 0 ? `${num(o.people)} people` : null,
+  ].filter(Boolean);
+  return `${parts.join(" and ")}, paid by the ${o.interval}`;
+}
+
+function Figure({ used, limit, unit }: { used: number; limit: number | null; unit: string }) {
+  return (
+    <p className="text-3xl font-semibold tracking-[-0.03em] tabular-nums sm:text-4xl">
+      {num(used)}
+      <span className="ml-2 text-base font-normal tracking-normal text-muted-foreground">
+        {limit === null ? unit : `of ${num(limit)} ${unit}`}
+      </span>
+    </p>
+  );
+}
+
+/** Today's room, and why there is a daily limit at all. */
+function Today({ used, limit, reason }: { used: number; limit: number | null; reason: Billing["limits"]["daily_reason"] }) {
+  if (limit === null) return null;
+  const why = {
+    free: `Paid starts at ${num(PAID.newAccountEmailsPerDayPerBlock)} a day, with no daily limit after ${PAID.newAccountDays} days.`,
+    beta: "It lifts when you connect your own Amazon SES or Mailgun account.",
+    open_try: "It lifts when you connect your own Amazon SES or Mailgun account.",
+    new_account: `It lifts after your first ${PAID.newAccountDays} days.`,
+    own_smtp: "Amazon SES and Mailgun accounts don't have one.",
+    own_disconnected: "Your own email provider is disconnected. Reconnect it to lift this.",
+  }[reason ?? "free"];
+  return (
+    <p className="mt-4 text-sm text-muted-foreground">
+      <span className="font-medium text-foreground">
+        {num(used)} of {num(limit)} today.
+      </span>{" "}
+      {why}
+    </p>
+  );
+}
+
+function EmailsCard({ billing: { plan, limits, usage } }: { billing: Billing }) {
+  return (
+    <Card className="p-5 sm:p-7">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="font-semibold tracking-tight">Emails</h2>
+        <p className="text-sm text-muted-foreground">
+          Resets <LocalTime iso={usage.resets_at} mode="date" />
+        </p>
+      </div>
+      <div className="mt-4">
+        <Figure used={usage.emails} limit={limits.emails} unit="this month" />
+      </div>
+      {plan.blocks > 0 ? (
+        <>
+          <EmailBlocks blocks={plan.blocks} used={usage.emails} className="mt-5" />
+          <p className="mt-3 text-sm text-muted-foreground">Each block holds {num(EMAILS_PER_BLOCK)} emails.</p>
+        </>
+      ) : limits.emails !== null ? (
+        <Level used={usage.emails} limit={limits.emails} className="mt-5 h-3" />
+      ) : null}
+      <Today used={usage.emails_today} limit={limits.emails_per_day} reason={limits.daily_reason} />
+    </Card>
+  );
+}
+
+function PeopleCard({ billing: { limits, usage } }: { billing: Billing }) {
+  const over = limits.people !== null && usage.people > limits.people;
+  return (
+    <Card className="p-5 sm:p-7">
+      <h2 className="font-semibold tracking-tight">People you can send marketing to</h2>
+      <div className="mt-4">
+        <Figure used={usage.people} limit={limits.people} unit={usage.people === 1 && limits.people === null ? "person" : "people"} />
+      </div>
+      {limits.people !== null ? <Crowd share={usage.people / limits.people} className="mt-5" /> : null}
+      {over ? (
+        <p className="mt-4 rounded-xl bg-acted-tint px-3 py-2 text-sm">
+          Everyone is saved. New campaigns wait until your plan covers them all.
+        </p>
+      ) : null}
+      <div className="mt-6 flex items-baseline justify-between gap-4 text-sm">
+        <span className="font-medium">Marketing emails</span>
+        <span className="tabular-nums text-muted-foreground">
+          {num(usage.marketing_emails)}
+          {limits.marketing_emails === null ? "" : ` of ${num(limits.marketing_emails)}`} this month
+        </span>
+      </div>
+      {limits.marketing_emails !== null ? <Level used={usage.marketing_emails} limit={limits.marketing_emails} className="mt-2" /> : null}
+    </Card>
+  );
+}
+
+function SmallMeter({
+  icon,
+  name,
+  used,
+  limit,
+  note,
+  href,
+}: {
+  icon: ReactNode;
+  name: string;
+  used: number;
+  limit: number | null;
+  note: string;
+  href: string;
+}) {
+  return (
+    <Link href={href} className="group rounded-2xl bg-card p-5 shadow-e1 transition-shadow hover:shadow-e2">
+      <span className="flex items-center justify-between text-sm font-medium">
+        <span className="flex items-center gap-2">
+          <span className="text-brass-text">{icon}</span> {name}
+        </span>
+        <ArrowUpRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+      </span>
+      <span className="mt-3 block text-2xl font-semibold tracking-tight tabular-nums">
+        {num(used)}
+        {limit === null ? null : <span className="text-base font-normal text-muted-foreground"> of {num(limit)}</span>}
+      </span>
+      {limit === null ? null : <Level used={used} limit={limit} className="mt-3 h-1.5" />}
+      <span className="mt-3 block text-sm text-muted-foreground">{note}</span>
+    </Link>
+  );
+}
+
+function Invoices({ rows }: { rows: Invoice[] }) {
+  return (
+    <Card className="p-3 sm:p-4">
+      <h2 className="px-2 pb-3 pt-2 font-semibold tracking-tight">Invoices</h2>
+      <ul>
+        {rows.map((i) => (
+          <li key={i.id} className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-sm odd:bg-ink/[0.035]">
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">
+                <LocalTime iso={i.created_at} mode="date" />
+              </span>
+              <span className="block truncate text-muted-foreground">{i.status === "open" ? "Waiting to be paid" : i.number}</span>
+            </span>
+            <span className="font-medium tabular-nums">{formatUsd(i.cents)}</span>
+            {i.pdf_url ?? i.url ? (
+              <a
+                href={i.pdf_url ?? i.url ?? ""}
+                className="grid size-10 place-items-center rounded-full text-muted-foreground hover:bg-ink/5 hover:text-foreground"
+                aria-label={`Download invoice ${i.number ?? ""}`}
+              >
+                <Download className="size-4" />
+              </a>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
