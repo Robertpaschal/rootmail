@@ -2,7 +2,6 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Network, Webhook } from "lucide-react";
 import { ScrollFx } from "@rootmail/design";
-import { CopyLine } from "@/components/site/copy-line";
 import { CtaButton } from "@/components/site/cta-button";
 import { RetrySafe } from "./retry-safe";
 
@@ -95,12 +94,12 @@ export function Sealed() {
 /** Where to read next: three doors, not a route table. */
 export function NextDoors() {
   const doors = [
-    { href: "/docs/quickstart", title: "Quickstart", body: "A key and your first send, in three steps.", icon: BookOpen },
+    { href: "/docs/quickstart", title: "Quickstart", body: "A key and your first send, in two steps.", icon: BookOpen },
     { href: "/docs/webhooks", title: "Webhooks", body: "Every event above, signed and replayable.", icon: Webhook },
     { href: "/docs/client-domains", title: "Client domains", body: "Add a client and verify their domain.", icon: Network },
   ];
   return (
-    <nav aria-label="Read next" className="container grid gap-3 py-6 sm:grid-cols-3">
+    <nav aria-label="Read next" className="doors container grid gap-3 py-6 sm:grid-cols-3">
       {doors.map((d) => (
         <Link key={d.href} href={d.href} className="door-card group">
           <span className="door-icon"><d.icon className="size-4" aria-hidden="true" /></span>
@@ -121,8 +120,7 @@ export function Start() {
         <h2 id="start-title" className="display-l max-w-[16ch] text-balance">
           Your first email is <em>one request away.</em>
         </h2>
-        <CopyLine command="POST https://api.rootmail.io/v1/messages" className="mt-8 text-left" />
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-8 flex flex-wrap items-center gap-3">
           <CtaButton label="Get an API key" size="lg" arrow />
           <Link href="/docs" className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-ink-muted hover:text-foreground">
             Read the docs

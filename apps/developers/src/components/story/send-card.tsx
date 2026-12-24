@@ -15,11 +15,18 @@ import { cn } from "@/lib/utils";
  * the finished state.
  */
 const CODE: { t: string; c?: string }[][] = [
-  [{ t: "await ", c: "k" }, { t: "fetch", c: "f" }, { t: "(" }, { t: '"https://api.rootmail.io/v1/messages"', c: "s" }, { t: ", {" }],
-  [{ t: "  method: " }, { t: '"POST"', c: "s" }, { t: "," }],
-  [{ t: "  headers: { Authorization: " }, { t: "`Bearer ${key}`", c: "s" }, { t: ", " }, { t: '"Content-Type"', c: "s" }, { t: ": " }, { t: '"application/json"', c: "s" }, { t: " }," }],
-  [{ t: "  body: " }, { t: "JSON", c: "v" }, { t: "." }, { t: "stringify", c: "f" }, { t: "({ to: " }, { t: '"ada@example.com"', c: "s" }, { t: ", subject, html }),"  }],
-  [{ t: "});" }],
+  [{ t: "await ", c: "k" }, { t: "fetch", c: "f" }, { t: "(" }],
+  [{ t: "  " }, { t: '"https://api.rootmail.io/v1/messages"', c: "s" }, { t: "," }],
+  [{ t: "  {" }],
+  [{ t: "    method: " }, { t: '"POST"', c: "s" }, { t: "," }],
+  [{ t: "    headers, " }, { t: "// your key, as a Bearer token", c: "c" }],
+  [{ t: "    body: " }, { t: "JSON", c: "v" }, { t: "." }, { t: "stringify", c: "f" }, { t: "({" }],
+  [{ t: "      to: " }, { t: '"ada@example.com"', c: "s" }, { t: "," }],
+  [{ t: "      subject: " }, { t: '"Welcome aboard"', c: "s" }, { t: "," }],
+  [{ t: "      html," }],
+  [{ t: "    })," }],
+  [{ t: "  }," }],
+  [{ t: ");" }],
 ];
 
 type Phase = "idle" | "running" | "done";
