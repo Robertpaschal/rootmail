@@ -52,11 +52,11 @@ export default async function BillingPage() {
       />
       <Notices plan={plan} />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
         <div className="space-y-5 lg:order-1 order-2">
           <EmailsCard billing={billing} />
           <PeopleCard billing={billing} />
-          <div className="grid gap-5 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-3 sm:gap-5">
             <SmallMeter
               icon={<Building2 className="size-4" />}
               name="Clients"
@@ -234,7 +234,7 @@ function Figure({ used, limit, unit }: { used: number; limit: number | null; uni
   return (
     <p className="text-3xl font-semibold tracking-[-0.03em] tabular-nums sm:text-4xl">
       {num(used)}
-      <span className="ml-2 text-base font-normal tracking-normal text-muted-foreground">
+      <span className="block text-base font-normal leading-snug tracking-normal text-muted-foreground sm:ml-2 sm:inline">
         {limit === null ? unit : `of ${num(limit)} ${unit}`}
       </span>
     </p>
@@ -291,7 +291,7 @@ function PeopleCard({ billing: { limits, usage } }: { billing: Billing }) {
   const over = limits.people !== null && usage.people > limits.people;
   return (
     <Card className="p-5 sm:p-7">
-      <h2 className="font-semibold tracking-tight">People you can send marketing to</h2>
+      <h2 className="font-semibold tracking-tight">People you market to</h2>
       <div className="mt-4">
         <Figure used={usage.people} limit={limits.people} unit={usage.people === 1 && limits.people === null ? "person" : "people"} />
       </div>
@@ -301,11 +301,12 @@ function PeopleCard({ billing: { limits, usage } }: { billing: Billing }) {
           Everyone is saved. New campaigns wait until your plan covers them all.
         </p>
       ) : null}
-      <div className="mt-6 flex items-baseline justify-between gap-4 text-sm">
-        <span className="font-medium">Marketing emails</span>
+      <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
+        <span className="whitespace-nowrap font-medium">Marketing emails</span>
         <span className="tabular-nums text-muted-foreground">
           {num(usage.marketing_emails)}
-          {limits.marketing_emails === null ? "" : ` of ${num(limits.marketing_emails)}`} this month
+          {limits.marketing_emails === null ? "" : ` of ${num(limits.marketing_emails)}`}
+          <span className="hidden sm:inline"> this month</span>
         </span>
       </div>
       {limits.marketing_emails !== null ? <Level used={usage.marketing_emails} limit={limits.marketing_emails} className="mt-2" /> : null}
@@ -329,19 +330,19 @@ function SmallMeter({
   href: string;
 }) {
   return (
-    <Link href={href} className="group rounded-2xl bg-card p-5 shadow-e1 transition-shadow hover:shadow-e2">
+    <Link href={href} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-2xl bg-card p-4 shadow-e1 transition-shadow hover:shadow-e2 sm:block sm:p-5">
       <span className="flex items-center justify-between text-sm font-medium">
         <span className="flex items-center gap-2">
           <span className="text-brass-text">{icon}</span> {name}
         </span>
-        <ArrowUpRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+        <ArrowUpRight className="hidden size-4 text-muted-foreground opacity-0 sm:block transition-opacity group-hover:opacity-100" />
       </span>
-      <span className="mt-3 block text-2xl font-semibold tracking-tight tabular-nums">
+      <span className="block text-xl font-semibold tracking-tight tabular-nums sm:mt-3 sm:text-2xl">
         {num(used)}
         {limit === null ? null : <span className="text-base font-normal text-muted-foreground"> of {num(limit)}</span>}
       </span>
-      {limit === null ? null : <Level used={used} limit={limit} className="mt-3 h-1.5" />}
-      <span className="mt-3 block text-sm text-muted-foreground">{note}</span>
+      {limit === null ? null : <Level used={used} limit={limit} className="col-span-2 mt-3 h-1.5" />}
+      <span className="col-span-2 mt-1.5 block text-sm sm:mt-3 text-muted-foreground">{note}</span>
     </Link>
   );
 }

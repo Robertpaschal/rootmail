@@ -1,9 +1,10 @@
 "use client";
 
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Minus, Plus } from "lucide-react";
 import {
+  ASSISTANT_PACK_QUESTIONS,
   billLines,
   CLIENTS_CEILING_CENTS,
   clientCents,
@@ -105,7 +106,7 @@ export function PlanBuilder({
   );
 
   return (
-    <div className="grid gap-5 pb-24 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 lg:pb-0">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 pb-24 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 lg:pb-0">
       <div className="space-y-5">
         <Amount
           title="Emails"
@@ -114,7 +115,7 @@ export function PlanBuilder({
           unit="a month"
           cents={emailCents(order.blocks, route)}
           freeNote={`Free, up to ${num(FREE_LIMITS.emailsPerDay ?? 0)} a day`}
-          paidNote={`Each square is ${num(EMAILS_PER_BLOCK)} emails. ${settled ? "No daily limit." : `Up to ${num(order.blocks * PAID.newAccountEmailsPerDayPerBlock)} a day for your first ${PAID.newAccountDays} days, then no daily limit.`} Past your plan, ${formatUsd(EXTRA_EMAIL_CENTS_PER_1000)} for each 1,000, up to a limit you set.`}
+          paidNote={`Each square is ${num(EMAILS_PER_BLOCK)} emails, at the price for its place. ${settled ? "No daily limit." : `Up to ${num(order.blocks * PAID.newAccountEmailsPerDayPerBlock)} a day for your first ${PAID.newAccountDays} days, then no daily limit.`} Past your plan, ${formatUsd(EXTRA_EMAIL_CENTS_PER_1000)} for each 1,000, up to a limit you set.`}
           stops={BLOCK_STOPS}
           at={order.blocks}
           step={1}
@@ -130,13 +131,13 @@ export function PlanBuilder({
           unit="people"
           cents={peopleCents(order.people, route)}
           freeNote={`Free, with ${num(FREE_LIMITS.marketingEmails)} marketing emails a month`}
-          paidNote={`${num(order.people * PAID.marketingEmailsPerPerson)} marketing emails a month, ${PAID.marketingEmailsPerPerson} for each person.`}
+          paidNote={`Prices are for each 1,000 people. ${num(order.people * PAID.marketingEmailsPerPerson)} marketing emails a month, ${PAID.marketingEmailsPerPerson} for each person.`}
           stops={PEOPLE_STOPS}
           at={order.people}
           step={PEOPLE_UNIT}
           max={SELF_SERVE_MAX.people}
           onChange={(people) => set({ people })}
-          picture={<Rates steps={PEOPLE_STEPS[route]} units={order.people / PEOPLE_UNIT} name={(n) => `${num(n * PEOPLE_UNIT)}`} per="people" />}
+          picture={<PeopleRates people={order.people} route={route} />}
           stepName="1,000 people"
         />
 
@@ -160,11 +161,12 @@ export function PlanBuilder({
           <h2 className="font-semibold tracking-tight">Extras</h2>
           <ul className="mt-4 space-y-2">
             {extras.map((id) => (
-              <li key={id} className="flex items-center gap-4 rounded-2xl bg-ink/[0.035] p-4">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{EXTRAS[id].name}</p>
-                  <p className="mt-0.5 text-sm text-muted-foreground">{EXTRAS[id].description}</p>
-                  <p className="mt-1.5 text-sm font-medium tabular-nums">{formatUsd(EXTRAS[id].cents)} a month</p>
+              <li key={id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 rounded-2xl bg-ink/[0.035] p-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{id === "assistant_pack" ? "Assistant questions" : EXTRAS[id].name}</p>
+                  <p className="mt-0.5 text-sm tabular-nums">
+                    {formatUsd(EXTRAS[id].cents)} {id === "assistant_pack" ? `for ${ASSISTANT_PACK_QUESTIONS} more` : "a month"}
+                  </p>
                 </div>
                 {EXTRAS[id].max === 1 ? (
                   <Switch on={(order.extras[id] ?? 0) > 0} onChange={(on) => setExtra(id, on ? 1 : 0)} label={EXTRAS[id].name} />
@@ -176,6 +178,7 @@ export function PlanBuilder({
                     label={EXTRAS[id].name}
                   />
                 )}
+                <p className="col-span-2 text-sm text-muted-foreground">{EXTRAS[id].description}</p>
               </li>
             ))}
           </ul>
@@ -268,9 +271,9 @@ function Amount({
         </div>
         <p className="shrink-0 text-lg font-semibold tabular-nums">{cents === 0 ? "Free" : formatUsd(cents)}</p>
       </div>
-      <div className="mt-5 flex items-end justify-between gap-3">
-        <p className="text-4xl font-semibold leading-none tracking-[-0.035em] tabular-nums sm:text-5xl">
-          {num(value)} <span className="mt-1.5 block text-base font-normal tracking-normal text-muted-foreground sm:mt-0 sm:inline">{unit}</span>
+      <div className="mt-5 flex items-center justify-between gap-3 sm:items-end">
+        <p className="text-[clamp(1.75rem,9.2vw,2.25rem)] font-semibold leading-none tracking-[-0.035em] tabular-nums sm:text-5xl">
+          {num(value)} <span className="mt-1 block text-base font-normal leading-snug tracking-normal text-muted-foreground sm:mt-0 sm:inline sm:leading-none">{unit}</span>
         </p>
         <div className="flex gap-1.5">
           <RoundButton label={`${stepName} fewer`} disabled={at === 0} onClick={() => onChange(Math.max(0, at - step))}>
@@ -309,54 +312,69 @@ function Amount({
 }
 
 /**
- * Every block an account can buy, in its price group. Blocks light up as they are
- * added, so it is plain that the cheaper rate is for the later blocks and the
- * first ones keep their price.
+ * Every block an account can buy, as one field of equal squares that fills as
+ * blocks are added. The first 4 and the next 16 make one row and the last 60 make
+ * three, so the price groups fall on the grid by themselves.
  */
 function BlockShelf({ blocks, route }: { blocks: number; route: Billing["plan"]["route"] }) {
   const steps = EMAIL_STEPS[route];
+  const max = steps[steps.length - 1].upTo;
   return (
-    <div className="mt-6 grid grid-cols-[4fr_8fr_10fr] gap-2 sm:grid-cols-[5fr_10fr_16fr] sm:gap-3">
-      {steps.map((s, i) => {
-        const from = i === 0 ? 0 : steps[i - 1].upTo;
-        const reached = blocks > from;
-        return (
-          <div key={s.upTo} className={cn("rounded-2xl p-2.5 transition-colors sm:p-3", reached ? "bg-brass-tint" : "bg-ink/[0.035]")}>
-            <div aria-hidden="true" className={cn("grid gap-1", i === 0 ? "grid-cols-2" : i === 1 ? "grid-cols-4 sm:grid-cols-8" : "grid-cols-10 sm:grid-cols-[repeat(15,minmax(0,1fr))]")}>
-              {Array.from({ length: s.upTo - from }, (_, b) => (
-                <span key={b} className={cn("aspect-square rounded-[22%] transition-colors duration-200", from + b < blocks ? "bg-brass" : "bg-ink/10")} />
-              ))}
-            </div>
-            <p className={cn("mt-2.5 text-[13px] leading-tight", reached ? "font-medium" : "text-muted-foreground")}>
-              {formatUsd(s.cents)} each
-            </p>
-          </div>
-        );
-      })}
+    <div className="mt-6">
+      <div aria-hidden="true" className="grid grid-cols-[repeat(4,minmax(0,1fr))_0.35rem_repeat(16,minmax(0,1fr))] gap-[3px] sm:gap-1.5">
+        {Array.from({ length: max }, (_, b) => (
+          <Fragment key={b}>
+            {b % 20 === 4 ? <span /> : null}
+            <span className={cn("aspect-square rounded-[24%] transition-colors duration-200", b < blocks ? "bg-brass" : "bg-ink/10", b >= 20 && b < 40 && "mt-1.5 sm:mt-2")} />
+          </Fragment>
+        ))}
+      </div>
+      <PriceSteps
+        rows={steps.map((s, i) => {
+          const from = i === 0 ? 0 : steps[i - 1].upTo;
+          return { key: s.upTo, price: formatUsd(s.cents), range: `${i === 0 ? "First" : "Next"} ${s.upTo - from}`, reached: blocks > from };
+        })}
+      />
     </div>
   );
 }
 
 /** The same idea for people: the rates, and how far into each the plan reaches. */
-function Rates({ steps, units, name, per }: { steps: readonly { upTo: number; cents: number }[]; units: number; name: (n: number) => string; per: string }) {
+function PeopleRates({ people, route }: { people: number; route: Billing["plan"]["route"] }) {
+  const steps = PEOPLE_STEPS[route];
+  const units = people / PEOPLE_UNIT;
   return (
-    <div className="mt-6 grid gap-2" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
-      {steps.map((s, i) => {
+    <PriceSteps
+      rows={steps.map((s, i) => {
         const from = i === 0 ? 0 : steps[i - 1].upTo;
-        const fill = Math.max(0, Math.min(1, (units - from) / (s.upTo - from)));
-        return (
-          <div key={s.upTo} className={cn("rounded-2xl p-3 transition-colors", fill > 0 ? "bg-brass-tint" : "bg-ink/[0.035]")}>
-            <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-ink/10">
-              <span className="block h-full rounded-full bg-brass transition-[width] duration-300" style={{ width: `${fill * 100}%` }} />
-            </span>
-            <p className={cn("mt-2.5 text-[13px] leading-tight", fill > 0 ? "font-medium" : "text-muted-foreground")}>
-              {formatUsd(s.cents)} per 1,000<span className="hidden sm:inline"> {per}</span>
-            </p>
-            <p className="mt-0.5 text-[13px] leading-tight text-muted-foreground">to {name(s.upTo)}</p>
-          </div>
-        );
+        return {
+          key: s.upTo,
+          price: formatUsd(s.cents),
+          range: `To ${num(s.upTo * PEOPLE_UNIT)}`,
+          reached: units > from,
+          fill: Math.max(0, Math.min(1, (units - from) / (s.upTo - from))),
+        };
       })}
-    </div>
+    />
+  );
+}
+
+/** Prices side by side in equal columns, so none is squeezed at any width. */
+function PriceSteps({ rows }: { rows: { key: number; price: string; range: string; reached: boolean; fill?: number }[] }) {
+  return (
+    <dl className="mt-5 grid gap-3" style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }}>
+      {rows.map((r) => (
+        <div key={r.key}>
+          {r.fill === undefined ? null : (
+            <span aria-hidden="true" className="mb-3 block h-2 overflow-hidden rounded-full bg-ink/10">
+              <span className="block h-full rounded-full bg-brass transition-[width] duration-300" style={{ width: `${r.fill * 100}%` }} />
+            </span>
+          )}
+          <dt className={cn("text-base font-semibold tabular-nums tracking-tight transition-colors", !r.reached && "text-muted-foreground")}>{r.price}</dt>
+          <dd className="mt-0.5 whitespace-nowrap text-[13px] tabular-nums text-muted-foreground">{r.range}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -443,9 +461,11 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (on: boolean) 
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={cn("relative h-8 w-14 shrink-0 rounded-full transition-colors duration-200", on ? "bg-brass" : "bg-ink/15")}
+      className="grid h-11 w-14 shrink-0 place-items-center"
     >
-      <span className={cn("absolute left-1 top-1 size-6 rounded-full bg-white shadow-e1 transition-transform duration-200", on && "translate-x-6")} />
+      <span className={cn("relative block h-8 w-14 rounded-full transition-colors duration-200", on ? "bg-brass" : "bg-ink/15")}>
+        <span className={cn("absolute left-1 top-1 size-6 rounded-full bg-white shadow-e1 transition-transform duration-200", on && "translate-x-6")} />
+      </span>
     </button>
   );
 }

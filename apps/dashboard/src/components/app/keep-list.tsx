@@ -19,7 +19,7 @@ export function KeepList({ title, note, choices, kept, max, onChange, className 
   const [all, setAll] = useState(choices.length <= FEW + 2);
   const shown = all ? choices : first.slice(0, FEW);
   return (
-    <fieldset className={className}>
+    <fieldset className={cn("min-w-0", className)}>
       <legend className="text-sm font-semibold">{title}</legend>
       <p className="mt-1 text-sm text-muted-foreground">{note}</p>
       <ul className="mt-3 space-y-1">

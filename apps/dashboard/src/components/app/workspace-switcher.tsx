@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronsUpDown, FlaskConical, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, ChevronsUpDown, FlaskConical, Network, Pencil, Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SheetBackdrop, useSheetDrag } from "./phone-sheet";
 import type { Workspace, WorkspaceLimit } from "@/lib/types";
@@ -20,10 +20,15 @@ export function WorkspaceSwitcher({
   workspaces,
   activeId,
   limit,
+  viewingClient,
+  hasClients = false,
 }: {
   workspaces: Workspace[];
   activeId: string | null;
   limit: WorkspaceLimit | null;
+  /** The client whose view this is. On a phone the one selector shows it. */
+  viewingClient?: string | null;
+  hasClients?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -44,7 +49,8 @@ export function WorkspaceSwitcher({
   const listed = workspaces.filter((w) => w.environment === "live" || w.id === active?.id);
   const firstLive = workspaces.find((w) => w.environment === "live") ?? null;
   const canCreate = limit?.can_create ?? false;
-  const unlimited = (limit?.capacity ?? -1) === -1;
+  // A paid account has more room than it will use, so only a small limit is worth showing.
+  const unlimited = (limit?.capacity ?? -1) === -1 || (limit?.capacity ?? 0) > 5;
 
   // Close on outside click / Escape.
   useEffect(() => {
@@ -163,7 +169,15 @@ export function WorkspaceSwitcher({
         title={inSandbox ? "You're in the sandbox" : "Switch workspace"}
       >
         {inSandbox ? <FlaskConical className="size-3.5 shrink-0 text-acted" /> : null}
-        <span className="truncate">{active.name}</span>
+        {viewingClient ? (
+          <>
+            <Network className="size-3.5 shrink-0 text-brass-text md:hidden" />
+            <span className="truncate md:hidden">{viewingClient}</span>
+            <span className="truncate max-md:hidden">{active.name}</span>
+          </>
+        ) : (
+          <span className="truncate">{active.name}</span>
+        )}
         {inSandbox ? (
           <span className="rounded bg-acted/20 px-1 py-0.5 text-[12px] font-medium text-acted">
             sandbox
@@ -293,7 +307,24 @@ export function WorkspaceSwitcher({
             ))}
           </ul>
 
-          <div className="border-t p-1">
+          {hasClients ? (
+            <div className="p-1 md:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  document.querySelector<HTMLButtonElement>('[data-sheet-trigger="client"]')?.click();
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-ink/[0.035] px-3 text-left text-sm font-medium"
+              >
+                <Network className="size-4 shrink-0 text-brass-text" />
+                <span className="min-w-0 flex-1 truncate">{viewingClient ? `Viewing ${viewingClient}` : "View as a client"}</span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+              </button>
+            </div>
+          ) : null}
+
+          <div className="p-1">
             {creating ? (
               <div className="space-y-2 p-2">
                 <input

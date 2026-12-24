@@ -286,8 +286,9 @@ export function billLines(o: PlanOrder): BillLine[] {
     if (n === 0) continue;
     lines.push({
       id,
-      label: EXTRAS[id].name,
-      detail: EXTRAS[id].max === 1 ? "On" : `${n} ${EXTRAS[id].unit}${n === 1 ? "" : EXTRAS[id].unit === "address" ? "es" : "s"}`,
+      label: id === "assistant_pack" ? "Assistant questions" : EXTRAS[id].name,
+      detail:
+        id === "assistant_pack" ? `${(n * ASSISTANT_PACK_QUESTIONS).toLocaleString("en-US")} more` : EXTRAS[id].max === 1 ? "On" : `${n} address${n === 1 ? "" : "es"}`,
       cents: n * EXTRAS[id].cents,
     });
   }

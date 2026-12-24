@@ -186,7 +186,7 @@ export function Review({
                       : "Change plan"}
               </Button>
               {!free ? (
-                <p className="mt-3 text-center text-sm text-muted-foreground">
+                <p className="mt-3 text-balance text-center text-sm text-muted-foreground">
                   {paidBefore ? "Charged to the card on your account." : "Cancel any time. Your first payment can be refunded for 14 days."}
                 </p>
               ) : null}

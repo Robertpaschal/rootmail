@@ -496,6 +496,9 @@
   .glass-bar, .dark .glass-bar { background: hsl(var(--card)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px hsl(var(--border)), 0 8px 24px -10px hsl(0 0% 0% / 0.3); }
   .glass-bar::after { display: none; }
 }
+/* The narrowest phones: five tabs and Search still fit between the edges. */
+@media (max-width: 389px) { .glass-bar .glass-tab { min-width: 3.2rem; padding-inline: 0.25rem; } }
+@media (max-width: 359px) { .glass-bar-wrap { padding-inline: 0.5rem; } .glass-bar .glass-tab { min-width: 2.7rem; padding-inline: 0; } }
 .glass-tab { -webkit-tap-highlight-color: transparent; position: relative; z-index: 1; }
 .glass-tab > :first-child { transition: scale 220ms var(--spring-soft); }
 .glass-item[data-lens-over] .glass-tab { color: hsl(var(--foreground)); }
@@ -611,19 +614,16 @@
   .dark .topbar-island::before { background: linear-gradient(180deg, hsl(0 0% 100% / 0.1) 0%, transparent 50%), hsl(30 6% 12% / 0.66); }
   .topbar-brand { padding-inline: 4px; }
   .topbar-actions { grid-column: 2; grid-row: 1; justify-content: center; }
-  .topbar-context { flex: 0 1 auto; justify-content: center; }
+  .topbar-context { flex: 0 1 auto; flex-wrap: nowrap; justify-content: center; gap: 0; }
   .topbar-context > div { flex: 0 1 auto; }
-  /* Two selectors share one row: the client one is an icon, filled while you are viewing a client. */
-  .topbar-context { flex-wrap: nowrap; }
-  .topbar-context .topbar-client { width: 2.75rem; padding: 0; justify-content: center; }
-  .topbar-context .topbar-client > :not(:first-child) { display: none; }
-  .topbar-context .topbar-client[data-active] { background: hsl(var(--brass)); color: hsl(var(--brass-ink)); }
+  /* One selector in the row. The client list opens from its sheet, where there is room for it. */
+  .topbar-context .topbar-client { display: none; }
   .topbar-utilities { gap: 4px; }
   .topbar-utilities .topbar-control, .topbar-context .topbar-control { border-color: transparent; background: hsl(var(--foreground) / 0.05); }
   .topbar-title {
     position: absolute; inset: 0 6.75rem 0 3.5rem; display: flex; align-items: center; justify-content: center;
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em;
+    font-size: clamp(0.9375rem, 4.4vw, 1.0625rem); font-weight: 600; letter-spacing: -0.01em;
     opacity: 0; translate: 0 8px; pointer-events: none;
   }
   .dashboard-topbar[data-condensed] .topbar-title { opacity: 1; translate: 0 0; }

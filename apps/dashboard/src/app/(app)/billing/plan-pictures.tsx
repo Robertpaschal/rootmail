@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils";
 /** One cell for each block, filled in order. Extra emails sit on top, hatched. */
 export function EmailBlocks({ blocks, used, className }: { blocks: number; used: number; className?: string }) {
   const extra = Math.ceil(Math.max(0, used - blocks * EMAILS_PER_BLOCK) / EMAILS_PER_BLOCK);
-  const small = blocks + extra > 24;
+  // Past a dozen they become one even field, twenty to a row, as on Choose your plan.
+  const small = blocks + extra > 12;
   return (
-    <div aria-hidden="true" className={cn("flex flex-wrap", small ? "gap-1" : "gap-1.5", className)}>
+    <div aria-hidden="true" className={cn(small ? "grid grid-cols-[repeat(20,minmax(0,1fr))] gap-[3px] sm:gap-1.5" : "flex gap-1.5", className)}>
       {Array.from({ length: blocks + extra }, (_, i) => {
         const over = i >= blocks;
         const fill = Math.max(0, Math.min(1, (used - i * EMAILS_PER_BLOCK) / EMAILS_PER_BLOCK));
@@ -21,7 +22,7 @@ export function EmailBlocks({ blocks, used, className }: { blocks: number; used:
             key={i}
             className={cn(
               "relative overflow-hidden bg-well",
-              small ? "size-5 rounded-[0.4rem] sm:size-6" : "h-14 min-w-9 max-w-20 flex-1 rounded-xl",
+              small ? "aspect-square rounded-[24%]" : "h-14 min-w-0 max-w-20 flex-1 rounded-xl",
               over && "bg-acted-tint",
             )}
           >

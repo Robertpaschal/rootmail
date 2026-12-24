@@ -46,7 +46,7 @@ export function SpendingLimit({ cents, defaultCents, isDefault }: { cents: numbe
             aria-checked={choice === o.id}
             onClick={() => setChoice(o.id)}
             className={cn(
-              "min-h-10 rounded-full px-2 text-sm font-medium transition-colors",
+              "min-h-10 whitespace-nowrap rounded-full px-1 text-[13px] font-medium transition-colors min-[360px]:text-sm",
               choice === o.id ? "bg-card text-foreground shadow-e1" : "text-muted-foreground hover:text-foreground",
             )}
           >
