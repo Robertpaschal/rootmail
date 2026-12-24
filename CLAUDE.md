@@ -49,8 +49,7 @@ incompatible with native OTP. At that earlier checkpoint, actual two-device sync
 and an independent customer installation remained unverified.
 See `docs/sprout-pilot-validation-2026-10-25.md` for exact scope and evidence.
 SES sandbox limits remain; no unrestricted sending or public auth rollout is
-claimed. The application host, managed database and managed queue sizes are
-unchanged; the pilot uses existing host capacity.
+claimed.
 
 ## Previous production checkpoint (October 16, 2026)
 
@@ -62,8 +61,9 @@ and captured reply passed on the predecessor; two live canary deliveries and
 the worker-canary reply passed on this release. The temporary QA key is revoked
 and verified rejected (401). See `docs/beta-readiness-2026-10-15.md` for evidence.
 
-The consolidated ARM host, managed PostgreSQL and Valkey `noeviction` remain
-unchanged. Old hosts/disks/spare IPs were retired after encrypted snapshots.
+Everything runs on one ARM host (`t4g.small`): the six apps, Caddy and the queue
+store (Valkey, `noeviction`, `docker-compose.queue.yml`). Only PostgreSQL is
+managed (RDS). Never prune volumes on the host: the queue lives in one.
 See `docs/deploy-runbook.md` for immutable versions and host-local overlays.
 Ready for a small controlled beta within SES sandbox limits, not unrestricted
 sending, high availability, full-feature acceptance, peak load or restore proof.

@@ -1,0 +1,53 @@
+# The BullMQ queue store (Valkey) on the production app host.
+#
+# Its own Compose project, so a release of any app service never touches it:
+#   sudo docker compose -f docker-compose.queue.yml up -d
+#
+# Reached only as `queue:6379` on the private `rootmail-queue` network, which the
+# api and worker join through the host overlay (docker-compose.host.yml). No
+# port is published. The release canary joins it too, through the same overlay.
+#
+# `.env.queue.prod` (host only, root-owned 0600, never committed) holds
+# VALKEY_PASSWORD, the same password as in REDIS_URL.
+#
+# noeviction is required: BullMQ jobs are data, not cache. AOF with everysec
+# keeps the queue across restarts and loses at most about one second of writes.
+name: rootmail-queue
+
+services:
+  queue:
+    image: valkey/valkey:7.2-alpine@sha256:7dbb7a46179bc0761ec69e549b1d389074e1d110234c68d8e4bbee120e0e9b8a
+    restart: unless-stopped
+    env_file: [.env.queue.prod]
+    # The password is written to a config file inside the container, so it never
+    # shows in the host's process list.
+    command:
+      - sh
+      - -c
+      - |
+        umask 077
+        printf 'requirepass %s\n' "$$VALKEY_PASSWORD" > /tmp/auth.conf
+        exec valkey-server /tmp/auth.conf --appendonly yes --appendfsync everysec \
+          --maxmemory 128mb --maxmemory-policy noeviction --dir /data
+    user: valkey
+    volumes: ["data:/data"]
+    networks: [queue]
+    mem_limit: 256m
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$VALKEY_PASSWORD valkey-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  data:
+    name: rootmail_queue_data
+
+networks:
+  queue:
+    name: rootmail-queue
+    internal: true
