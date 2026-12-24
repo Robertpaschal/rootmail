@@ -324,7 +324,7 @@ function BlockShelf({ blocks, route }: { blocks: number; route: Billing["plan"][
         {Array.from({ length: max }, (_, b) => (
           <Fragment key={b}>
             {b % 20 === 4 ? <span /> : null}
-            <span className={cn("aspect-square rounded-[24%] transition-colors duration-200", b < blocks ? "bg-brass" : "bg-ink/10", b >= 20 && b < 40 && "mt-1.5 sm:mt-2")} />
+            <span className={cn("aspect-square rounded-[24%] transition-colors duration-interaction", b < blocks ? "bg-brass" : "bg-ink/10", b >= 20 && b < 40 && "mt-1.5 sm:mt-2")} />
           </Fragment>
         ))}
       </div>
@@ -366,7 +366,7 @@ function PriceSteps({ rows }: { rows: { key: number; price: string; range: strin
         <div key={r.key}>
           {r.fill === undefined ? null : (
             <span aria-hidden="true" className="mb-3 block h-2 overflow-hidden rounded-full bg-ink/10">
-              <span className="block h-full rounded-full bg-brass transition-[width] duration-300" style={{ width: `${r.fill * 100}%` }} />
+              <span className="block h-full rounded-full bg-brass transition-[width] duration-interaction" style={{ width: `${r.fill * 100}%` }} />
             </span>
           )}
           <dt className={cn("text-base font-semibold tabular-nums tracking-tight transition-colors", !r.reached && "text-muted-foreground")}>{r.price}</dt>
@@ -462,8 +462,8 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (on: boolean) 
       onClick={() => onChange(!on)}
       className="grid h-11 w-14 shrink-0 place-items-center"
     >
-      <span className={cn("relative block h-8 w-14 rounded-full transition-colors duration-200", on ? "bg-brass" : "bg-ink/15")}>
-        <span className={cn("absolute left-1 top-1 size-6 rounded-full bg-white shadow-e1 transition-transform duration-200", on && "translate-x-6")} />
+      <span className={cn("relative block h-8 w-14 rounded-full transition-colors duration-interaction", on ? "bg-brass" : "bg-ink/15")}>
+        <span className={cn("absolute left-1 top-1 size-6 rounded-full bg-white shadow-e1 transition-transform duration-interaction", on && "translate-x-6")} />
       </span>
     </button>
   );

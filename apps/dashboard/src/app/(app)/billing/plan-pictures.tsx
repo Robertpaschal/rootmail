@@ -47,7 +47,7 @@ export function Crowd({ share, className }: { share: number; className?: string 
   return (
     <div aria-hidden="true" className={cn("relative h-8 w-full bg-ink/15", className)} style={mask}>
       <span
-        className="absolute inset-y-0 left-0 bg-brass transition-[width] duration-500"
+        className="absolute inset-y-0 left-0 bg-brass transition-[width] duration-narrative"
         style={{ width: `${share > 0 ? Math.max(5, Math.min(100, share * 100)) : 0}%` }}
       />
     </div>
