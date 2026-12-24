@@ -1,0 +1,89 @@
+name: Restore check (read-only)
+
+# Proves a backup restore worked. Someone restores an RDS backup into a
+# temporary instance named rootmail-restore-test-YYYYMMDD (console or CLI),
+# then runs this. On the production host it counts rows in the main tables of
+# both the live database and the restored copy, read-only, using the host's
+# own DATABASE_URL with only the hostname swapped. Nothing is written to
+# either database and no secret is printed. Delete the temporary instance
+# afterwards (docs/deploy-runbook.md and Notion 16. Incidents and runbooks).
+
+on:
+  workflow_dispatch:
+    inputs:
+      restored:
+        description: "Restored instance identifier, e.g. rootmail-restore-test-20261223"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-host
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RESTORED: ${{ inputs.restored }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      INSTANCE_ID: ${{ vars.DEPLOY_INSTANCE_ID }}
+      DEPLOY_ROOT: ${{ vars.DEPLOY_ROOT || '/home/ubuntu/rootmail' }}
+      ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+    steps:
+      - name: Check inputs
+        run: |
+          set -euo pipefail
+          [[ "$RESTORED" =~ ^rootmail-restore-test-[0-9]{8}$ ]] || { echo "::error::restored must look like rootmail-restore-test-YYYYMMDD"; exit 1; }
+          [[ "$INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ && "$DEPLOY_ROOT" =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "::error::deploy variables missing"; exit 1; }
+
+      - name: Build the host command
+        run: |
+          set -euo pipefail
+          cat > check.sh <<SCRIPT
+          set -eu
+          cd '$DEPLOY_ROOT'
+          U=\$(grep -h '^DATABASE_URL=' .env.api.prod .env.prod 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"'')
+          [ -n "\$U" ] || { echo "no DATABASE_URL on the host"; exit 1; }
+          R=\$(printf '%s' "\$U" | sed 's#@rootmail-prod\.#@$RESTORED.#')
+          [ "\$R" != "\$U" ] || { echo "could not point at the restored copy"; exit 1; }
+          Q="select 'tables', count(*) from information_schema.tables where table_schema='public' union all select 'migrations', count(*) from drizzle.__drizzle_migrations union all select 'organizations', count(*) from organizations union all select 'users', count(*) from users union all select 'workspaces', count(*) from workspaces union all select 'messages', count(*) from messages union all select 'contacts', count(*) from contacts union all select 'templates', count(*) from templates union all select 'audit_entries', count(*) from audit_entries union all select 'api_keys', count(*) from api_keys union all select 'leads', count(*) from leads"
+          for n in live restored; do
+            if [ "\$n" = live ]; then X="\$U"; else X="\$R"; fi
+            echo "== \$n"
+            sudo docker run --rm --network host postgres:17-alpine psql "\$X" -v ON_ERROR_STOP=1 -At -F ' ' -c "SET default_transaction_read_only = on" -c "\$Q" 2>&1 | grep -v '^SET\$' | sed -E 's#postgres(ql)?://[^ ]*#[hidden]#g'
+          done
+          SCRIPT
+          jq -n --rawfile cmd check.sh '{commands: [$cmd], executionTimeout: ["600"]}' > params.json
+          echo "Host command (no secrets in it):"; cat check.sh
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: rootmail-restore-check-${{ github.run_id }}
+
+      - name: Count rows on the live database and the restored copy
+        run: |
+          set -euo pipefail
+          id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
+            --comment "rootmail restore check $RESTORED run ${GITHUB_RUN_ID}" \
+            --parameters file://params.json --timeout-seconds 600 --query Command.CommandId --output text)
+          status=Pending
+          for _ in $(seq 1 60); do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in Pending|InProgress|Delayed) continue ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text | tee result.txt
+          echo "Final status: $status"
+          { echo '## Restore check'; echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          [[ "$status" == Success ]]
