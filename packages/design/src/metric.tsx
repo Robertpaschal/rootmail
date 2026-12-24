@@ -51,6 +51,29 @@ const SIZE = {
   lg: "text-5xl",
 } as const;
 
+const METHOD_WORDS: Record<string, string> = {
+  "api+worker": "counted as we send",
+  "provider feedback": "from provider feedback",
+  "provider confirmation": "from provider confirmation",
+  "tracking pixel": "from a tracking pixel",
+  "link redirect": "from link redirects",
+};
+
+/** "30d" reads "Last 30 days"; anything else is shown as written, capitalised. */
+function readWindow(w: string): string {
+  const m = /^(\d+)\s*([dhm])$/.exec(w.trim());
+  if (m) {
+    const n = Number(m[1]);
+    const unit = m[2] === "d" ? "day" : m[2] === "h" ? "hour" : "minute";
+    return `Last ${n} ${unit}${n === 1 ? "" : "s"}`;
+  }
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+
+function readMethod(method: string): string {
+  return METHOD_WORDS[method] ?? `from ${method}`;
+}
+
 export function Metric(props: MetricProps) {
   const { value, label, window, method, threshold, className, size = "md" } = props;
   const inferred = props.inferred === true;
@@ -73,16 +96,14 @@ export function Metric(props: MetricProps) {
       <span className="text-sm font-medium leading-snug text-foreground">
         {label}{inferred ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">· inferred</span> : null}
       </span>
-      <span className="font-mono text-xs leading-relaxed text-muted-foreground">
-        {window}
-        {" · "}
-        {method}
-        {threshold ? <> {" · "}{threshold}</> : null}
-        {caveat ? (
-          <>
-            <span className="mt-1 block font-sans text-xs leading-relaxed">{caveat}</span>
-          </>
-        ) : null}
+      {threshold ? (
+        <span className="text-xs font-medium leading-snug text-foreground/80">{threshold}</span>
+      ) : null}
+      {/* Window and method stay on every figure (the sourcing rule), but as a
+          sentence, not a log line: "Last 30 days, from provider feedback". */}
+      <span className="text-xs leading-relaxed text-muted-foreground">
+        {readWindow(window)}, {readMethod(method)}
+        {caveat ? <span className="block">{caveat}</span> : null}
       </span>
     </div>
   );

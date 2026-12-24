@@ -429,7 +429,7 @@
 .glass-bar {
   position: relative;
   border-radius: 9999px;
-  background: hsl(var(--card) / 0.8);
+  background: hsl(var(--card) / 0.93);
   -webkit-backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
   backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
   border: 1px solid hsl(0 0% 100% / 0.55);
@@ -449,7 +449,7 @@
     radial-gradient(60% 90% at 50% 120%, hsl(var(--brass) / 0.14), transparent 70%);
 }
 .dark .glass-bar {
-  background: hsl(30 6% 12% / 0.88);
+  background: hsl(30 6% 12% / 0.94);
   border-color: hsl(0 0% 100% / 0.14);
   box-shadow:
     inset 0 1px 0 hsl(0 0% 100% / 0.18),
@@ -488,11 +488,13 @@
 .glass-bar-wrap[data-collapsed] .glass-tab { height: 3rem; min-width: 3rem; }
 .glass-bar-wrap[data-collapsed] .glass-label { display: none; }
 @media (prefers-reduced-motion: no-preference) {
+  /* Width and fade finish together, so the bar never shows an empty half
+     while the hidden tabs are still leaving. */
   .glass-item {
     transition:
-      max-width 420ms cubic-bezier(.32, .72, 0, 1),
-      opacity 260ms ease,
-      transform 420ms cubic-bezier(.32, .72, 0, 1);
+      max-width 280ms cubic-bezier(.32, .72, 0, 1),
+      opacity 180ms ease,
+      transform 280ms cubic-bezier(.32, .72, 0, 1);
   }
   .glass-bar { transition: padding 420ms cubic-bezier(.32, .72, 0, 1); }
   .glass-tab { transition: height 420ms cubic-bezier(.32, .72, 0, 1), min-width 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction), color var(--t-interaction) var(--ease-interaction); }
@@ -537,12 +539,12 @@
     content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
     background:
       linear-gradient(180deg, hsl(0 0% 100% / 0.45) 0%, transparent 55%),
-      hsl(var(--card) / 0.6);
+      hsl(var(--card) / 0.92);
     -webkit-backdrop-filter: blur(22px) saturate(1.8);
     backdrop-filter: blur(22px) saturate(1.8);
   }
   .dark .topbar-island { border-color: hsl(0 0% 100% / 0.14); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.16), 0 10px 28px -10px hsl(0 0% 0% / 0.6); }
-  .dark .topbar-island::before { background: linear-gradient(180deg, hsl(0 0% 100% / 0.1) 0%, transparent 50%), hsl(30 6% 12% / 0.58); }
+  .dark .topbar-island::before { background: linear-gradient(180deg, hsl(0 0% 100% / 0.1) 0%, transparent 50%), hsl(30 6% 12% / 0.93); }
   .topbar-brand { padding-inline: 4px; }
   .topbar-actions { grid-column: 2; grid-row: 1; justify-content: center; }
   .topbar-context { flex: 0 1 auto; justify-content: center; }
@@ -582,15 +584,21 @@
   /* Help & chat becomes a small glass button above the search button. */
   .ui-help-trigger {
     width: 3.25rem; min-height: 3.25rem; height: 3.25rem; padding: 0; justify-content: center;
-    color: hsl(var(--foreground)); background: hsl(var(--card) / 0.6);
+    color: hsl(var(--foreground)); background: hsl(var(--card) / 0.92);
     -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
     border-color: hsl(0 0% 100% / 0.55);
     box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 8px 24px -10px hsl(30 20% 10% / 0.3);
   }
-  .dark .ui-help-trigger { background: hsl(30 6% 12% / 0.58); border-color: hsl(0 0% 100% / 0.14); }
+  .dark .ui-help-trigger { background: hsl(30 6% 12% / 0.92); border-color: hsl(0 0% 100% / 0.14); }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-  .topbar-title, .topbar-context { transition: opacity 240ms ease, translate 320ms cubic-bezier(.32, .72, 0, 1); }
+  /* The workspace switcher and the page title take turns: the one leaving
+     fades out first and the one arriving starts after it, so the two words
+     never sit on top of each other. */
+  .topbar-title, .topbar-context { transition: opacity 140ms ease, translate 260ms cubic-bezier(.32, .72, 0, 1); }
+  .topbar-context { transition-delay: 140ms; }
+  .dashboard-topbar[data-condensed] .topbar-title { transition-delay: 140ms; }
+  .dashboard-topbar[data-condensed] .topbar-context { transition-delay: 0ms; }
   .phone-sheet { animation: phone-sheet-up 380ms cubic-bezier(.32, .72, 0, 1) both; }
   .glass-search { transition: width 420ms cubic-bezier(.32, .72, 0, 1), height 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction); }
 }
