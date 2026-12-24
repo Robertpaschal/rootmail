@@ -372,12 +372,12 @@ describe("closed beta — a verified inbox, a reusable audience and honest sendi
     }
   });
 
-  it("uses the same AI allowance in billing and Assistant when credit packs are added", async () => {
-    await db.insert(orgAddons).values({ id: newId("orgAddon"), organizationId: account.organizationId, addonId: "ai_credit_pack", quantity: 1 });
+  it("shows the same number of questions on the billing page and in the assistant", async () => {
+    await db.insert(orgAddons).values({ id: newId("orgAddon"), organizationId: account.organizationId, addonId: "assistant_pack", quantity: 1 });
     const billing = await request("GET", "/v1/billing");
     const credits = await request("GET", "/v1/assistant/credits");
-    assert.equal(credits.json().allowance, billing.json().usage.ai_credits);
-    assert.ok(credits.json().allowance > 20);
+    assert.equal(credits.json().allowance, billing.json().limits.assistant_questions);
+    assert.ok(credits.json().allowance >= 100);
   });
 
   it("records one outbound entry across simultaneous API/worker observations and retries", async () => {

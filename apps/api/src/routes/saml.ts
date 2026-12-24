@@ -4,7 +4,7 @@ import { z } from "zod";
 import { env, Errors, type MembershipRole, newId, randomToken, sha256Hex } from "@rootmail/core";
 import { db, ssoConnections } from "@rootmail/db";
 import { createSession, userWorkspaces } from "../lib/auth";
-import { requireFeature } from "../lib/features";
+import { requireExtra } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
 import { serializeUser, serializeWorkspace } from "../lib/serialize";
 import { acsUrl, extractIdentity, metadataXml, samlFor, spEntityId, upsertSamlMember } from "../lib/saml";
@@ -154,7 +154,7 @@ export async function samlRoutes(app: FastifyInstance): Promise<void> {
 
   // --- Admin: the org's single SSO connection (enterprise, session auth) ---
   app.get("/v1/sso/connection", async (req) => {
-    const org = await requireFeature(req, "sso");
+    const org = await requireExtra(req, "sso_scim");
     const [conn] = await db
       .select()
       .from(ssoConnections)
@@ -164,7 +164,7 @@ export async function samlRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.put("/v1/sso/connection", async (req) => {
-    const org = await requireFeature(req, "sso");
+    const org = await requireExtra(req, "sso_scim");
     await requirePermission(req, "members.manage");
     const orgId = org.id;
     const body = parse(upsertBody, req.body);
@@ -211,7 +211,7 @@ export async function samlRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.delete("/v1/sso/connection", async (req) => {
-    const org = await requireFeature(req, "sso");
+    const org = await requireExtra(req, "sso_scim");
     await requirePermission(req, "members.manage");
     await db.delete(ssoConnections).where(eq(ssoConnections.organizationId, org.id));
     return { object: "sso_connection_result", connection: null };
@@ -219,7 +219,7 @@ export async function samlRoutes(app: FastifyInstance): Promise<void> {
 
   // --- SCIM provisioning token (shown once) -------------------------------
   app.post("/v1/sso/scim/token", async (req) => {
-    const org = await requireFeature(req, "sso");
+    const org = await requireExtra(req, "sso_scim");
     await requirePermission(req, "members.manage");
     const [conn] = await db
       .select({ id: ssoConnections.id })
@@ -236,7 +236,7 @@ export async function samlRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.delete("/v1/sso/scim/token", async (req) => {
-    const org = await requireFeature(req, "sso");
+    const org = await requireExtra(req, "sso_scim");
     await requirePermission(req, "members.manage");
     await db
       .update(ssoConnections)

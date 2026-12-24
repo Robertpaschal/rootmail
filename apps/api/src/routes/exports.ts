@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { Errors, signProof } from "@rootmail/core";
 import { auditEntries, db, messages } from "@rootmail/db";
-import { requireFeature } from "../lib/features";
+import { requireExtra } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
 import { parse } from "../lib/validate";
 
@@ -23,7 +23,7 @@ export async function exportRoutes(app: FastifyInstance): Promise<void> {
   // independently verifiable by anyone via POST /v1/proof/verify with
   // { bundle, signature } (same key as single-message proofs). Enterprise.
   app.get("/v1/exports/compliance", async (req) => {
-    await requireFeature(req, "proof");
+    await requireExtra(req, "compliance");
     await requirePermission(req, "proof.read");
     const q = parse(query, req.query);
     const from = new Date(q.from);

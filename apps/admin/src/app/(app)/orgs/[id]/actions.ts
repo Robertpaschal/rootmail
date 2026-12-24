@@ -53,7 +53,7 @@ export async function grantCredit(_prev: CreditState, formData: FormData): Promi
       return { error: "Only superadmins can grant credits." };
     }
     if (err instanceof ApiError && err.status === 400) {
-      return { error: "This org has no Stripe customer to credit." };
+      return { error: "They have no payment account to take it off yet." };
     }
     return { error: "Couldn't apply the credit. Please try again." };
   }
@@ -85,9 +85,27 @@ export async function createImpersonationLink(
   }
 }
 
-export type CustomPlanState = { ok?: boolean; error?: string; stripeSync?: string };
+export type LimitsState = { ok?: boolean; error?: string };
 
-/** Create/update an org's bespoke enterprise plan (superadmin). useActionState. */
+/** Raise the guards against abuse for one account. */
+export async function setLimits(_prev: LimitsState, formData: FormData): Promise<LimitsState> {
+  const orgId = String(formData.get("orgId") ?? "");
+  const members = Number(formData.get("members"));
+  const workspaces = Number(formData.get("workspaces"));
+  if (!orgId || !Number.isInteger(members) || !Number.isInteger(workspaces)) return { error: "Enter whole numbers." };
+  try {
+    await adminApi.setLimits(orgId, { members, workspaces });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) return { error: "Superadmins only." };
+    return { error: err instanceof ApiError ? err.message : "Couldn't save. Please try again." };
+  }
+  revalidatePath(`/orgs/${orgId}`);
+  return { ok: true };
+}
+
+export type CustomPlanState = { ok?: boolean; error?: string };
+
+/** Save the price and limits agreed with one customer (superadmin). */
 export async function saveCustomPlan(
   _prev: CustomPlanState,
   formData: FormData,
@@ -102,6 +120,7 @@ export async function saveCustomPlan(
   const subtenants = Number(formData.get("included_sub_tenants"));
   const seats = Number(formData.get("seats"));
   const aiCredits = Number(formData.get("ai_credits"));
+  const people = Number(formData.get("people"));
   const leadId = String(formData.get("lead_id") ?? "").trim() || undefined;
 
   if (!orgId) return { error: "Missing organization." };
@@ -112,7 +131,7 @@ export async function saveCustomPlan(
   }
 
   try {
-    const res = await adminApi.saveCustomPlan(orgId, {
+    await adminApi.saveCustomPlan(orgId, {
       name,
       price_cents: Math.round(price * 100),
       interval: interval as "month" | "year",
@@ -122,20 +141,21 @@ export async function saveCustomPlan(
       included_sub_tenants: Number.isFinite(subtenants) ? subtenants : -1,
       seats: Number.isFinite(seats) ? seats : -1,
       ai_credits: Number.isFinite(aiCredits) ? aiCredits : -1,
+      people: Number.isFinite(people) ? people : -1,
       lead_id: leadId,
     });
     revalidatePath(`/orgs/${orgId}`);
-    return { ok: true, stripeSync: res.stripe_sync };
+    return { ok: true };
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) return { error: "Superadmins only." };
-    if (err instanceof ApiError) return { error: err.message || "Couldn't save the custom plan." };
-    return { error: "Couldn't save the custom plan." };
+    if (err instanceof ApiError) return { error: err.message || "Couldn't save the agreed price." };
+    return { error: "Couldn't save the agreed price." };
   }
 }
 
 export type BillState = { ok?: boolean; error?: string; subscriptionId?: string };
 
-/** Provision a send-invoice subscription for the custom plan. useActionState. */
+/** Start invoicing the agreed price, on 30-day terms. */
 export async function billCustomPlan(_prev: BillState, formData: FormData): Promise<BillState> {
   const orgId = String(formData.get("orgId") ?? "");
   if (!orgId) return { error: "Missing organization." };
@@ -145,17 +165,24 @@ export async function billCustomPlan(_prev: BillState, formData: FormData): Prom
     return { ok: true, subscriptionId: res.subscription_id };
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) return { error: "Superadmins only." };
-    if (err instanceof ApiError) return { error: err.message || "Couldn't provision billing." };
-    return { error: "Couldn't provision billing." };
+    if (err instanceof ApiError) return { error: err.message || "Billing didn't start. Please try again." };
+    return { error: "Billing didn't start. Please try again." };
   }
 }
 
-/** Deactivate the custom plan (org reverts to standard enterprise). Form action. */
-export async function deactivateCustomPlan(formData: FormData): Promise<void> {
+/** End the agreed price. Says so when the invoices could not be stopped with it. */
+export async function deactivateCustomPlan(_prev: BillState, formData: FormData): Promise<BillState> {
   const orgId = String(formData.get("orgId") ?? "");
-  if (!orgId) return;
-  await adminApi.deactivateCustomPlan(orgId);
-  revalidatePath(`/orgs/${orgId}`);
+  if (!orgId) return { error: "Missing organization." };
+  try {
+    const res = await adminApi.deactivateCustomPlan(orgId);
+    revalidatePath(`/orgs/${orgId}`);
+    return res.billing === "failed"
+      ? { error: "The price has ended here, but the payment company is still set to invoice them. End it again to retry." }
+      : { ok: true };
+  } catch (err) {
+    return { error: err instanceof ApiError ? err.message : "That didn't work. Please try again." };
+  }
 }
 
 // Opening our own workspace lives with the page that owns it — see

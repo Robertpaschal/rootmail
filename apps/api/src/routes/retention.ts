@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { RETENTION_MODES } from "@rootmail/core";
 import { db, messages, workspaces } from "@rootmail/db";
-import { requireFeature } from "../lib/features";
+import { requireExtra } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
 import { parse } from "../lib/validate";
 
@@ -26,7 +26,7 @@ async function affectedCount(workspaceId: string, retentionDays: number | null, 
 export async function retentionRoutes(app: FastifyInstance): Promise<void> {
   // Data-retention policy for the workspace. Enterprise (compliance) feature.
   app.get("/v1/retention", async (req) => {
-    await requireFeature(req, "proof");
+    await requireExtra(req, "compliance");
     const [ws] = await db.select().from(workspaces).where(eq(workspaces.id, req.auth.workspace.id)).limit(1);
     return {
       object: "retention",
@@ -38,7 +38,7 @@ export async function retentionRoutes(app: FastifyInstance): Promise<void> {
 
   // Setting/clearing retention is destructive governance — owner/admin only.
   app.put("/v1/retention", async (req) => {
-    await requireFeature(req, "proof");
+    await requireExtra(req, "compliance");
     await requirePermission(req, "billing.manage");
     const body = parse(putBody, req.body);
     const [ws] = await db

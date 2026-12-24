@@ -48,9 +48,7 @@ const DEVELOPERS: Item[] = [
 
 const WORKSPACE: Item[] = [
   { label: "Plan & usage", href: "/billing", kw: "billing subscription overage quota invoice" },
-  { label: "Transactional pricing", href: "/billing/transactional", kw: "send blocks volume upgrade overage buy sends" },
-  { label: "Marketing pricing", href: "/billing/marketing", kw: "contacts brackets audience upgrade" },
-  { label: "Add-ons", href: "/billing/addons", kw: "seats workspaces roles sso team add-ons addons ai credits packs dedicated ip platform" },
+  { label: "Change plan", href: "/billing/change", kw: "upgrade downgrade price pricing blocks people contacts extras add-ons sso compliance cancel" },
   { label: "Team", href: "/members", kw: "members invite users seats people" },
   { label: "Team · Roles", href: "/members?tab=roles", kw: "permissions rbac access control roles" },
   { label: "Team · Single sign-on", href: "/members?tab=sso", kw: "sso saml okta entra scim provisioning" },
@@ -81,7 +79,7 @@ export default function CommandPalette({ open, setOpen }: { open: boolean; setOp
     { label: "New sequence", href: "/sequences/new", kw: "automation drip" },
     { label: "New template", href: "/templates/new", kw: "design studio" },
     { label: "Verify a sending address", href: "/settings/sender", kw: "from domain sender setup verify" },
-    { label: "Buy send blocks", href: "/billing/transactional", kw: "upgrade transactional volume overage" },
+    { label: "Get more emails", href: "/billing/change", kw: "upgrade buy blocks volume limit" },
   ];
 
   const renderGroup = (heading: string, items: Item[], icon: "go" | "action") => (

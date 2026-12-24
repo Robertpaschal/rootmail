@@ -7,7 +7,8 @@ import {
   MousePointerClick,
   Webhook,
 } from "lucide-react";
-import { getPublicPricing } from "@/lib/pricing";
+import { getBetaLimits } from "@/lib/pricing";
+import { MODEL, fmt } from "@/lib/plan-model";
 import { PriceDial } from "./price-dial";
 import { BetaCapLine } from "../beta-cap";
 import { CtaButton } from "../cta-button";
@@ -20,10 +21,8 @@ import { cn } from "@/lib/utils";
  * The full calculators live on /pricing. On the homepage they cost a reader
  * 400 words and a phone about half a second of main-thread work to hydrate,
  * to say something two cards can say: you start free, you pay for volume on
- * the meter you use, and features are never the thing you pay for.
- *
- * Every number is read from the live public catalog (with the same offline
- * fallback /pricing uses), so this section cannot disagree with checkout.
+ * you use, and features are never the thing you pay for. Every number comes from
+ * the plan model /pricing uses, so the two pages can't disagree.
  */
 const INCLUDED = [
   { icon: MousePointerClick, label: "drag-and-drop editor" },
@@ -33,12 +32,8 @@ const INCLUDED = [
   { icon: Webhook, label: "API and webhooks" },
 ];
 
-const n = (v: number) => v.toLocaleString("en-US");
-
 export async function PriceTeaser() {
-  const pricing = await getPublicPricing();
-  const tx = pricing.wings.transactional;
-  const mk = pricing.wings.marketing;
+  const beta = await getBetaLimits();
   return (
     <section id="pricing" className="cv-auto slab ground-linen ground-sky relative isolate mt-3 rounded-[2.5rem] md:rounded-[3.5rem]">
       <div className="container py-16 md:py-24">
@@ -47,12 +42,11 @@ export async function PriceTeaser() {
           Free to start. <em>You pay for volume, not features.</em>
         </h2>
         <p className="lead mt-5 text-ink-muted">
-          Slide to your size. {n(tx.free_sends)} emails a month and {n(mk.free_contacts)} contacts are free, and a meter
-          you don&apos;t use costs nothing.
+          Slide to your size. {fmt(MODEL.free.emailsPerMonth)} emails a month and {fmt(MODEL.free.people)} people are free.
         </p>
       </div>
 
-      <PriceDial tx={tx} mk={mk} />
+      <PriceDial />
 
       <ul className="mx-auto mt-6 flex max-w-4xl flex-wrap justify-center gap-2" aria-label="Included on every plan">
         {INCLUDED.map(({ icon: Icon, label }) => (
@@ -67,7 +61,7 @@ export async function PriceTeaser() {
         <li className="inline-flex items-center px-1 py-1.5 text-sm text-ink-muted">on every plan, the free one too</li>
       </ul>
 
-      <BetaCapLine beta={pricing.beta} className="mx-auto mt-6 max-w-xl text-center text-sm text-ink-muted" />
+      <BetaCapLine beta={beta} className="mx-auto mt-6 max-w-xl text-center text-sm text-ink-muted" />
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <CtaButton label="Start free" size="lg" arrow />

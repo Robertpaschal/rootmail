@@ -665,8 +665,8 @@ export function AssistantLauncher() {
             placeholder={
               out
                 ? floating
-                  ? "Out of AI credits"
-                  : "Out of AI credits. Add more to continue."
+                  ? "No questions left"
+                  : "No questions left this month"
                 : floating
                   ? "Ask the assistant…"
                   : "Ask the assistant to do something…"

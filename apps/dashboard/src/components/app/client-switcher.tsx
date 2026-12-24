@@ -82,6 +82,8 @@ export function ClientSwitcher({
       <button
         ref={triggerRef}
         data-sheet-trigger="client"
+        data-active={active ? "" : undefined}
+        aria-label={active ? `Viewing client ${active.name}` : "View as a client"}
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"

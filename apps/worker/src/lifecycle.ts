@@ -1,17 +1,9 @@
 import type { Redis } from "ioredis";
 import { eq } from "drizzle-orm";
-import {
-  contactCapForOrg,
-  createRedis,
-  lifecycleButton as button,
-  lifecycleDashboardUrl as dash,
-  lifecycleEsc as esc,
-  lifecycleWrap as wrap,
-  PLANS,
-  sendSystemEmail,
-  winBackJob,
-} from "@rootmail/core";
-import { admitWaitlisted, billableContactCount, contactEvents, contactPackUnits, db, memberships, organizations, plans, syncAllCustomersToAudience, usageRecords, users, workspaces } from "@rootmail/db";
+import { createRedis, limitWarningEmail, sendSystemEmail, winBackJob } from "@rootmail/core";
+import { admitWaitlisted, contactEvents, currentPeriod, db, memberships, organizations, syncAllCustomersToAudience, users, workspaces } from "@rootmail/db";
+import { billingProvider, dailyBilling } from "@rootmail/billing";
+import { limitWarnings } from "./limit-warnings";
 
 // Conditional lifecycle email, sent by a daily sweep and de-duplicated in Redis so
 // nothing re-sends. Bodies are inline + email-client-safe, matching the platform
@@ -20,12 +12,8 @@ import { admitWaitlisted, billableContactCount, contactEvents, contactPackUnits,
 
 const DAY_SEC = 86_400;
 const DORMANT_DAYS = 21;
-const USAGE_WARN_PCT = 80;
 const MAX_PER_SWEEP = 500; // safety cap on outbound per run
 
-function period(d = new Date()): string {
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-}
 /** Redis SET NX EX — true the first time a key is set (i.e. not yet sent in-window). */
 async function claim(redis: Redis, key: string, ttlSec: number): Promise<boolean> {
   return (await redis.set(key, "1", "EX", ttlSec, "NX")) === "OK";
@@ -64,12 +52,7 @@ async function ownersByOrg(): Promise<Owner[]> {
   }));
 }
 
-/**
- * Let waitlisted signups in wherever room has appeared (an upgrade, a contact
- * pack, or cleanup freed slots). Runs with the daily lifecycle sweep; oldest
- * signups admitted first, through the same door as a live signup — tag, welcome
- * sequences and all. A signup that hit the paywall is noted, never lost.
- */
+/** Add the last people still waiting from when an account's size could turn them away. */
 async function admitWaitlistedSweep(): Promise<void> {
   const rows = await db
     .selectDistinct({ orgId: workspaces.organizationId })
@@ -79,20 +62,10 @@ async function admitWaitlistedSweep(): Promise<void> {
 
   for (const { orgId } of rows) {
     try {
-      const [org] = await db
-        .select({ id: organizations.id, marketingTier: organizations.marketingTier, marketingContacts: organizations.marketingContacts })
-        .from(organizations)
-        .where(eq(organizations.id, orgId))
-        .limit(1);
-      if (!org) continue;
-      const cap = contactCapForOrg(org, await contactPackUnits(org.id));
-      const used = await billableContactCount(org.id);
-      const room = cap - used;
-      if (room < 1) continue;
-      const admitted = await admitWaitlisted(org.id, room);
-      if (admitted > 0) console.log(`[lifecycle] admitted ${admitted} waitlisted signup(s) for ${org.id}`);
+      const admitted = await admitWaitlisted(orgId);
+      if (admitted > 0) console.log(`[lifecycle] admitted ${admitted} waiting signup(s) for ${orgId}`);
     } catch (err) {
-      console.warn(`[lifecycle] waitlist admission failed for ${orgId}: ${String(err)}`);
+      console.warn(`[lifecycle] admitting waiting signups failed for ${orgId}: ${String(err)}`);
     }
   }
 }
@@ -107,6 +80,16 @@ export async function processLifecycleSweep(): Promise<void> {
   try {
     await admitWaitlistedSweep().catch((err) => console.warn(`[lifecycle] waitlist sweep failed: ${String(err)}`));
 
+    // Money first, so a limit below is judged on today's plan. Each part logs its
+    // own failure and the rest of the sweep carries on.
+    await dailyBilling(billingProvider(), (m) => console.warn(m))
+      .then((r) => {
+        if (r.extraEmailsBilled + r.clientsChanged + r.movedToFree > 0) {
+          console.log(`[lifecycle] billing: ${r.extraEmailsBilled} extra-email charges, ${r.clientsChanged} client counts changed, ${r.movedToFree} moved to Free limits`);
+        }
+      })
+      .catch((err) => console.warn(`[lifecycle] billing failed: ${String(err)}`));
+
     // Keep OUR audience honest. Signup, onboarding and plan changes each push a
     // refresh already, but a fire-and-forget push can be lost (a restart mid
     // request, a webhook we never saw) and a stale trait is worse than a
@@ -118,38 +101,24 @@ export async function processLifecycleSweep(): Promise<void> {
     const owners = await ownersByOrg();
     const ownerByOrg = new Map(owners.map((o) => [o.orgId, o]));
 
-    // --- Usage-limit warning: orgs ≥ 80% of this period's quota (transactional) ---
-    const p = period();
-    const orgs = await db
-      .select({ id: organizations.id, plan: organizations.plan })
-      .from(organizations);
-    const usage = await db
-      .select({ orgId: usageRecords.organizationId, used: usageRecords.emailsSent })
-      .from(usageRecords)
-      .where(eq(usageRecords.period, p));
-    const usedByOrg = new Map(usage.map((u) => [u.orgId, u.used]));
-    // Current per-plan quota (admin-editable), falling back to the static defaults.
-    const planRows = await db.select({ id: plans.id, quota: plans.monthlyQuota }).from(plans);
-    const quotaByPlan = new Map<string, number>(planRows.map((r) => [r.id, r.quota]));
-    const quotaFor = (planId: string): number =>
-      quotaByPlan.get(planId) ??
-      (PLANS as Record<string, { monthlyQuota: number }>)[planId]?.monthlyQuota ??
-      0;
-
-    for (const org of orgs) {
+    // --- Close to a limit: 80% and 100% of what THIS account has ---
+    const month = currentPeriod();
+    for (const org of await db.select().from(organizations)) {
       if (sent >= MAX_PER_SWEEP) break;
-      const quota = quotaFor(org.plan);
-      if (quota <= 0) continue; // unlimited / custom → no ceiling to warn about
-      const used = usedByOrg.get(org.id) ?? 0;
-      const pct = Math.round((used / quota) * 100);
-      if (pct < USAGE_WARN_PCT) continue;
       const owner = ownerByOrg.get(org.id);
-      if (!owner || !owner.verified) continue;
-      if (!(await claim(redis, `lc:usage:${org.id}:${p}`, 40 * DAY_SEC))) continue; // once/period
-      const mail = usageWarningEmail(owner.name, used, quota, pct);
-      // transactional: "you are near your limit" is account operations, not a pitch.
-      await sendSystemEmail({ to: owner.email, subject: mail.subject, html: mail.html, text: mail.text, cls: "transactional" });
-      sent++;
+      if (!owner?.verified || org.isInternal) continue;
+      try {
+        for (const w of await limitWarnings(org)) {
+          // Once for each meter and mark in a month.
+          if (!(await claim(redis, `lc:limit:${org.id}:${month}:${w.meter}:${w.mark}`, 40 * DAY_SEC))) continue;
+          const mail = limitWarningEmail(owner.name, w);
+          // transactional: "you are near your limit" is account operations, not a pitch.
+          await sendSystemEmail({ to: owner.email, subject: mail.subject, html: mail.html, text: mail.text, cls: "transactional" });
+          sent++;
+        }
+      } catch (err) {
+        console.warn(`[lifecycle] limit check failed for ${org.id}: ${String(err)}`);
+      }
     }
 
     // --- Inactivity win-back: dormant owners (marketing-ish → respects opt-out) ---
@@ -169,20 +138,4 @@ export async function processLifecycleSweep(): Promise<void> {
   } finally {
     await redis.quit().catch(() => {});
   }
-}
-
-function usageWarningEmail(name: string | null, used: number, quota: number, pct: number) {
-  const hi = name ? `Hi ${esc(name)},` : "Hi,";
-  const plans = `${dash()}/billing?tab=plans`;
-  return {
-    subject: `You're at ${pct}% of your monthly email quota`,
-    text:
-      `${name ? `Hi ${name},` : "Hi,"}\n\nYou've used ${used.toLocaleString()} of your ${quota.toLocaleString()} ` +
-      `monthly emails (${pct}%). Upgrade any time to raise your limit and keep sending:\n${plans}`,
-    html: wrap(
-      `<p>${hi}</p><p>You've used <strong>${used.toLocaleString()}</strong> of your ${quota.toLocaleString()} monthly emails (${pct}%).</p>` +
-        `<p>${button(plans, "Compare plans")}</p>` +
-        `<p style="color:#666;font-size:13px">Upgrade any time to raise your limit and keep sending.</p>`,
-    ),
-  };
 }

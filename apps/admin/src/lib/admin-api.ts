@@ -1,13 +1,11 @@
 import { getStaffToken } from "./session";
 import type {
-  AdminAddon,
   AdminAnalytics,
   ProvisioningQueue,
   AdminBilling,
   AdminBlogPost,
   AdminChangelogEntry,
 
-  AddonPatch,
   Announcement,
   AnnouncementRecipients,
   BillingStatus,
@@ -15,6 +13,7 @@ import type {
   CmsStatus,
   CustomPlanListItem,
   PostCategory,
+  PriceList,
   SupportTicketDetail,
   SupportTicketListItem,
   SupportTicketStatus,
@@ -33,10 +32,8 @@ import type {
   MessageDetail,
   MessageSummary,
   CreatePromotion,
-  AdminTier,
   OrgDetail,
   OrgSummary,
-  TierPatch,
   Promotion,
   StaffAuditEntry,
   StaffRole,
@@ -194,28 +191,8 @@ export const adminApi = {
       body: {},
     }),
 
-  // Per-wing pricing tiers — THE pricing model (tx blocks / mk contact-size).
-  listPricingTiers: () => adminFetch<ListResponse<AdminTier>>("/v1/admin/pricing-tiers"),
-  updatePricingTier: (id: string, patch: TierPatch) =>
-    adminFetch<AdminTier & { stripe_sync?: string }>(`/v1/admin/pricing-tiers/${id}`, {
-      method: "PATCH",
-      body: patch,
-    }),
-
-  listAddons: () => adminFetch<ListResponse<AdminAddon>>("/v1/admin/addons"),
-  updateAddon: (id: string, patch: AddonPatch) =>
-    adminFetch<AdminAddon & { stripe_sync?: string }>(`/v1/admin/addons/${id}`, {
-      method: "PATCH",
-      body: patch,
-    }),
-  setAddonSale: (id: string, body: { percent_off: number; ends_at?: string }) =>
-    adminFetch<AdminAddon & { stripe_sync?: string }>(`/v1/admin/addons/${id}/sale`, {
-      method: "POST",
-      body,
-    }),
-  clearAddonSale: (id: string) =>
-    adminFetch<AdminAddon>(`/v1/admin/addons/${id}/sale`, { method: "DELETE" }),
-  // Central pricing control center: every org on a bespoke plan + Stripe status.
+  priceList: () => adminFetch<PriceList>("/v1/admin/price-list"),
+  // Every agreed price, and who takes the money.
   listCustomPlans: () => adminFetch<ListResponse<CustomPlanListItem>>("/v1/admin/custom-plans"),
   getBillingStatus: () => adminFetch<BillingStatus>("/v1/admin/billing-status"),
 
@@ -240,6 +217,8 @@ export const adminApi = {
       method: "POST",
       body: { amount_cents: amountCents, reason },
     }),
+  setLimits: (id: string, body: { members?: number; workspaces?: number }) =>
+    adminFetch<{ object: "limits" }>(`/v1/admin/orgs/${id}/limits`, { method: "PATCH", body }),
   setDedicatedIp: (
     id: string,
     status: "none" | "requested" | "active",
@@ -270,7 +249,7 @@ export const adminApi = {
     adminFetch<LeadNote>(`/v1/admin/leads/${id}/notes`, { method: "POST", body: { body } }),
 
   saveCustomPlan: (orgId: string, body: CustomPlanInput) =>
-    adminFetch<CustomPlan & { stripe_sync?: string }>(`/v1/admin/orgs/${orgId}/custom-plan`, {
+    adminFetch<CustomPlan>(`/v1/admin/orgs/${orgId}/custom-plan`, {
       method: "POST",
       body,
     }),
@@ -280,7 +259,7 @@ export const adminApi = {
       { method: "POST", body: {} },
     ),
   deactivateCustomPlan: (orgId: string) =>
-    adminFetch<{ active: boolean }>(`/v1/admin/orgs/${orgId}/custom-plan/deactivate`, {
+    adminFetch<{ active: boolean; billing: "canceled" | "skipped" | "failed" }>(`/v1/admin/orgs/${orgId}/custom-plan/deactivate`, {
       method: "POST",
       body: {},
     }),

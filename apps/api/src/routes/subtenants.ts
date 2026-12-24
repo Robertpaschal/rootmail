@@ -20,10 +20,9 @@ import {
 import { auditEntries, db, type SubTenant, subTenants, workspaces } from "@rootmail/db";
 import { authActor } from "../lib/dispatch";
 import { ensureSendingDomainIdentity, sendingDomainIdentityStatus } from "../lib/ses-provisioning";
-import { loadOrg, requireFeature } from "../lib/features";
+import { loadOrg } from "../lib/features";
+import { assertRoomForClient } from "../lib/limits";
 import { requirePermission } from "../lib/permissions";
-import { clientDomainLimitForOrg, getAddon } from "../lib/plans";
-import { addonQuantity } from "../lib/seats";
 import { serializeSubTenant } from "../lib/serialize";
 import { parse } from "../lib/validate";
 
@@ -53,12 +52,6 @@ async function getScopedSubTenant(req: FastifyRequest, id: string): Promise<SubT
 }
 
 export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
-  // Sub-tenancy is a Scale+ capability. Gate the whole plugin — the hook runs
-  // after the global auth hook has populated req.auth.
-  app.addHook("preHandler", async (req) => {
-    await requireFeature(req, "subtenants");
-  });
-
   // --- Provision ----------------------------------------------------------
   app.post("/v1/sub-tenants", async (req, reply) => {
     await requirePermission(req, "domains.manage");
@@ -75,28 +68,8 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
       throw Errors.conflict(`A sub-tenant for ${domain} already exists`, { sub_tenant_id: dupe.id });
     }
 
-    // Enforce the sub-tenant ceiling (plan-included + purchased packs), org-wide.
-    const org = await loadOrg(req);
-    const included = clientDomainLimitForOrg(org);
-    if (included !== -1) {
-      const packs = await addonQuantity(org.id, "subtenant_pack");
-      const ceiling = included + packs * getAddon("subtenant_pack").grant;
-      const wsIds = (
-        await db.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.organizationId, org.id))
-      ).map((w) => w.id);
-      const existing = wsIds.length
-        ? await db.select({ id: subTenants.id }).from(subTenants).where(inArray(subTenants.workspaceId, wsIds))
-        : [];
-      if (existing.length >= ceiling) {
-        throw Errors.featureLocked("sub_tenant_capacity", {
-          current_plan: org.plan,
-          required_plan: null,
-          message: `You've reached your ${ceiling} sub-tenant limit. Add a sub-tenant pack or upgrade your plan.`,
-          upgrade_url: `${env.DASHBOARD_URL.replace(/\/$/, "")}/billing`,
-          checkout_endpoint: 'POST /v1/billing/addons {"addon_id":"subtenant_pack","quantity":N}',
-        });
-      }
-    }
+    // The Sandbox never counts, so trying things out never uses up a client.
+    if (workspace.environment === "live") await assertRoomForClient(await loadOrg(req));
 
     const dkim = generateDkimKeypair(env.DKIM_SELECTOR);
     const id = newId("subTenant");
@@ -199,9 +172,13 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
         name: z.string().min(1).max(120).optional(),
         external_id: z.string().max(120).nullable().optional(),
         inherits_templates: z.boolean().optional(),
+        active_on_plan: z.boolean().optional(),
       }),
       req.body,
     );
+    // Which clients fill the plan is the owner's choice. A client that isn't one
+    // of them keeps its domain, people and history, and can't send.
+    if (body.active_on_plan && st.planPausedAt) await assertRoomForClient(await loadOrg(req));
 
     const [updated] = await db
       .update(subTenants)
@@ -211,6 +188,9 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
         ...(body.inherits_templates !== undefined
           ? { inheritsTemplates: body.inherits_templates }
           : {}),
+        ...(body.active_on_plan === undefined || body.active_on_plan === (st.planPausedAt === null)
+          ? {}
+          : { planPausedAt: body.active_on_plan ? null : new Date() }),
         updatedAt: new Date(),
       })
       .where(eq(subTenants.id, st.id))

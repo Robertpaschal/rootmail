@@ -4,10 +4,8 @@ import { after, before, describe, it, mock } from "node:test";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
 import { and, eq } from "drizzle-orm";
 import { closeQueues, closeRedis, encryptSecret, env, isEnvelope, newId, sealCredentials } from "@rootmail/core";
-import { byoActiveForOrg, closeDb, db, messages, organizations, orgSendingProviders, suppressions, users } from "@rootmail/db";
+import { byoActiveForOrg, closeDb, db, entitlementsFor, messages, organizations, orgSendingProviders, suppressions, users } from "@rootmail/db";
 import { createSession, provisionAccount } from "../lib/auth";
-import { capOrg } from "../lib/billing";
-import { txDailyLimitForOrg } from "../lib/wings";
 import { buildServer } from "../server";
 import { processSend } from "../../../worker/src/pipeline";
 import { forgetOrgProvider } from "../../../worker/src/providers/for-org";
@@ -107,9 +105,7 @@ describe("flag OFF — prod behaviour preserved (characterization)", () => {
   it("the beta daily cap is untouched", async () => {
     const [org] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId));
     assert.equal(await byoActiveForOrg(a.organizationId), false);
-    const capped = await capOrg(org);
-    assert.equal(capped, org, "same object, no extra work");
-    assert.equal(txDailyLimitForOrg(capped), env.BETA_DAILY_SEND_CAP);
+    assert.equal((await entitlementsFor(org)).emailsPerDay, env.BETA_DAILY_SEND_CAP);
   });
 
   it("per-tenant webhook routes do not exist", async () => {
@@ -197,18 +193,18 @@ describe("flag ON", () => {
     assert.equal(res.json().configuration_set, "their-set");
     assert.equal(res.json().status, "awaiting_feedback", "no sending until the SNS subscription confirms");
     const [org] = await db.select().from(organizations).where(eq(organizations.id, b.organizationId));
-    assert.equal(txDailyLimitForOrg(await capOrg(org)), env.BETA_DAILY_SEND_CAP, "cap stays until feedback is live");
+    assert.equal((await entitlementsFor(org)).emailsPerDay, env.BETA_DAILY_SEND_CAP, "cap stays until feedback is live");
     assert.equal(res.body.includes("secretsecretsecret1234"), false);
   });
 
   it("lifts the beta daily cap only for a flagged org on an ACTIVE own provider", async () => {
     const [org] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId));
     assert.equal(org.isBeta, true);
-    const capped = await capOrg(org);
-    assert.equal((capped as { byoActive?: boolean }).byoActive, true);
-    assert.notEqual(txDailyLimitForOrg(capped), env.BETA_DAILY_SEND_CAP);
+    const own = await entitlementsFor(org);
+    assert.equal(own.ownProviderActive, true);
+    assert.notEqual(own.emailsPerDay, env.BETA_DAILY_SEND_CAP);
     await db.update(orgSendingProviders).set({ status: "pending" }).where(eq(orgSendingProviders.organizationId, a.organizationId));
-    assert.equal(txDailyLimitForOrg(await capOrg(org)), env.BETA_DAILY_SEND_CAP);
+    assert.equal((await entitlementsFor(org)).emailsPerDay, env.BETA_DAILY_SEND_CAP);
     await db.update(orgSendingProviders).set({ status: "active" }).where(eq(orgSendingProviders.organizationId, a.organizationId));
   });
 

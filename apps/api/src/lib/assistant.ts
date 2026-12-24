@@ -5,9 +5,9 @@ import { env } from "@rootmail/core";
 // The in-app AI assistant — the *operating layer* for the user's email. It runs
 // a Claude tool-use loop where every tool is a call to rootmail's own API via
 // app.inject() carrying the CALLER'S auth header. So each action runs the full
-// route stack — requireFeature, requirePermission, the send quota, AI credits —
-// and a blocked action comes back as the route's own error (402 feature_locked /
-// 403 / quota), which the model relays to the user with the upgrade/add-on path.
+// route stack — permissions, extras, the send limits, assistant questions,
+// and a blocked action comes back as the route's own error (402 or
+// 403), which the model relays to the user with what lifts it.
 // No separate limit logic.
 //
 // The tools span four jobs: DISCOVER/READ (find ids, read billing, list recent
@@ -44,7 +44,7 @@ const TOOLS: ToolDef[] = [
   // ---- Discover / read --------------------------------------------------
   {
     name: "get_billing",
-    description: "Get the org's plan, usage, limits, seats and add-ons. Use this to advise on what the plan allows.",
+    description: "Get the org's plan, usage, limits, clients, team and extras. Use this to advise on what the plan allows.",
     input_schema: { type: "object", properties: {} },
     method: "GET",
     path: () => "/v1/billing",
@@ -372,10 +372,13 @@ const SYSTEM = `You are rootmail's in-app assistant — the operating layer for 
   sending address is the most common cause, and it's invisible from the message record alone.
 
 Tools execute against the user's own account with their plan and role, so a tool may return an error such
-as 402 "feature_locked" (the capability isn't in their plan), "quota_exceeded" (out of AI credits / send
-quota), or 403 (their role lacks permission). When a tool returns such an error, do NOT retry blindly —
-clearly tell the user what's blocked and how to resolve it: name the required plan and its price if the
-error provides them, and tell them they can upgrade or buy the add-on under "Plan & usage".
+as 402 "quota_exceeded" (a limit is used up), 402 "feature_locked" (one of the four extras they don't have),
+or 403 (their role lacks permission). When a tool returns such an error, do NOT retry blindly. The error's
+message already says what stopped, when it resets and what lifts it: pass that on in its own terms, never
+invent a plan name or a price, and point to "Plan & usage" when the fix is there.
+There are two plans, Free and Paid. Paid is priced by the emails sent and the people marketed to; every
+feature is on both, apart from four extras: a dedicated address, company sign-in, the compliance pack and
+more assistant questions.
 "Plan & usage" at /billing is the dashboard's only billing destination. Never call it a billing portal,
 customer portal, subscription portal, or invent a separate billing or subscription-management page.
 
@@ -674,16 +677,11 @@ export async function runAssistant(
 }
 
 // Keyless fallback: a tiny intent matcher that still executes through the gated
-// API, so the upgrade-surfacing and diagnose behaviour is demoable without a model.
+// API, so the diagnose behaviour is demoable without a model.
 function describeOutcome(action: string, out: ToolOutcome): string {
-  if (out.status < 400) return `Done — ${action}.`;
-  const body = out.body as { error?: { message?: string; details?: Record<string, unknown> } } | null;
+  if (out.status < 400) return `Done: ${action}.`;
+  const body = out.body as { error?: { message?: string } } | null;
   const err = body?.error;
-  if (out.status === 402 && err?.details) {
-    const d = err.details;
-    const plan = d.required_plan_name ? ` (${String(d.required_plan_name)}${d.price ? `, $${d.price}/mo` : ""})` : "";
-    return `${err.message ?? "That needs an upgrade."}${plan} — upgrade under Plan & usage.`;
-  }
   return err?.message ?? `That action was blocked (HTTP ${out.status}).`;
 }
 
@@ -827,7 +825,7 @@ async function mockAssistant(
   }
   return {
     reply:
-      "I can build sequences, lists, campaigns and templates, populate lists, send or schedule campaigns, and diagnose why a message bounced — and I'll tell you if something needs a plan upgrade. Set ANTHROPIC_API_KEY to enable full AI assistance.",
+      "I can build sequences, lists, campaigns and templates, populate lists, send or schedule campaigns, and diagnose why a message bounced. Set ANTHROPIC_API_KEY to enable full AI assistance.",
     actions,
     source: "mock",
   };
