@@ -22,10 +22,10 @@ type Tab = "people" | "roles" | "sso";
 // ONE Team hub: the people, the roles that define what they can do, and the
 // single sign-on they use to get in. Three facets of the same thing — never
 // three scattered sections.
-const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
+const TABS: { id: Tab; label: string; short?: string; icon: typeof Users }[] = [
   { id: "people", label: "People", icon: Users },
   { id: "roles", label: "Roles", icon: ShieldCheck },
-  { id: "sso", label: "Single sign-on", icon: Fingerprint },
+  { id: "sso", label: "Single sign-on", short: "SSO", icon: Fingerprint },
 ];
 
 const TAB_DESC: Record<Tab, string> = {
@@ -45,11 +45,19 @@ function TabStrip({ active }: { active: Tab }) {
             href={t.id === "people" ? "/members" : `/members?tab=${t.id}`}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+              "inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
               on ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <t.icon className="size-3.5" /> {t.label}
+            <t.icon className="size-3.5" />
+            {t.short ? (
+              <>
+                <span className="sm:hidden">{t.short}</span>
+                <span className="max-sm:hidden">{t.label}</span>
+              </>
+            ) : (
+              t.label
+            )}
           </Link>
         );
       })}

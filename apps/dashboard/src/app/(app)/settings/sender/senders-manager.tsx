@@ -152,13 +152,13 @@ export function SendersManager({ senders: initialSenders }: { senders: SenderIde
             className="overflow-hidden"
           >
             <form action={action} className="flex flex-wrap items-end gap-3">
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 max-sm:w-full">
                 <Label htmlFor="snd-email">Email address</Label>
-                <Input id="snd-email" name="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="hello@yourcompany.com" className="w-64" required />
+                <Input id="snd-email" name="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="hello@yourcompany.com" className="max-sm:w-full w-64" required />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 max-sm:w-full">
                 <Label htmlFor="snd-name">Display name</Label>
-                <Input id="snd-name" name="display_name" placeholder="Acme (optional)" className="w-44" />
+                <Input id="snd-name" name="display_name" placeholder="Acme (optional)" className="max-sm:w-full w-44" />
               </div>
               <AddButton />
               <button

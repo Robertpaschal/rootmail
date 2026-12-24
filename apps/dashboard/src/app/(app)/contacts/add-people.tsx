@@ -253,7 +253,7 @@ function ImportPeople({ lists }: { lists: { id: string; name: string }[] }) {
       <div className="flex flex-wrap items-end gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="dest">Put them in an audience?</Label>
-          <Select id="dest" value={dest} onChange={(e) => setDest(e.target.value)} className="w-56">
+          <Select id="dest" value={dest} onChange={(e) => setDest(e.target.value)} className="max-sm:w-full w-56">
             <option value="">No, add them as they are</option>
             {lists.map((l) => (
               <option key={l.id} value={l.id}>{l.name}</option>
@@ -264,7 +264,7 @@ function ImportPeople({ lists }: { lists: { id: string; name: string }[] }) {
         {dest === "new" ? (
           <div className="grid gap-1.5">
             <Label htmlFor="new-name">New audience name</Label>
-            <Input id="new-name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Newsletter subscribers" className="w-56" />
+            <Input id="new-name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Newsletter subscribers" className="max-sm:w-full w-56" />
           </div>
         ) : null}
         <Button type="button" onClick={run} disabled={pending || entries.length === 0}>

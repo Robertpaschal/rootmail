@@ -214,11 +214,11 @@ export default async function ListDetailPage({
         <Reveal className="space-y-4" delay={0.05}>
           {/* Search + stage filter (URL is the state) */}
           <div className="flex flex-wrap items-center gap-2">
-            <form action={`/lists/${id}`} method="get" className="flex items-center gap-2">
+            <form action={`/lists/${id}`} method="get" className="flex items-center gap-2 max-sm:w-full">
               {stage ? <input type="hidden" name="stage" value={stage} /> : null}
-              <div className="relative">
+              <div className="relative max-sm:flex-1">
                 <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input name="q" defaultValue={sp.q ?? ""} placeholder="Search members…" className="w-60 pl-8" />
+                <Input name="q" defaultValue={sp.q ?? ""} placeholder="Search members…" className="max-sm:w-full w-60 pl-8" />
               </div>
               <Button type="submit" variant="secondary" size="sm">Search</Button>
             </form>
