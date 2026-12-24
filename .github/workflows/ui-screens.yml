@@ -233,6 +233,16 @@ jobs:
           if command -v ffmpeg >/dev/null; then
             for f in ui-screens/frames/*.webm; do [ -f "$f" ] && ffmpeg -loglevel error -y -i "$f" -c:v libx264 -pix_fmt yuv420p -movflags +faststart "${f%.webm}.mp4" && rm "$f" || true; done
           fi
+      - name: Live sites, every frame on a phone (WebKit)
+        continue-on-error: true
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: https://rootmail.io
+          DEVELOPERS_URL: https://developers.rootmail.io
+          FRAME_PAGES: "developers:/,marketing:/pricing,marketing:/"
+          COMPARE_PAGES: ""
+          OUT: ui-screens/live
+        run: node scripts/check-frames.cjs
       - name: Footer paper planes (WebKit, phone and desktop)
         continue-on-error: true
         env:
@@ -245,7 +255,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          { echo '### UI screens'; echo '```'; cat ui-screens/report.txt 2>/dev/null; cat ui-screens/touch/report.txt 2>/dev/null; cat ui-screens/lighthouse/summary.txt 2>/dev/null; cat ui-screens/frames/report.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### UI screens'; echo '```'; cat ui-screens/report.txt 2>/dev/null; cat ui-screens/touch/report.txt 2>/dev/null; cat ui-screens/lighthouse/summary.txt 2>/dev/null; cat ui-screens/frames/report.txt 2>/dev/null; cat ui-screens/live/frames/report.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
