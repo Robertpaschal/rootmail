@@ -21,7 +21,7 @@ import {
   type Plan,
   plans as plansTable,
 } from "@rootmail/db";
-import { synthesizePlan, type WingOrg } from "./wings";
+import { synthesizePlan, unmetered, type WingOrg } from "./wings";
 
 /** An org's current add-on quantities (only those > 0). Shared by AI-credit,
  * feature-gate, and billing resolution — add-ons are wing-agnostic now. */
@@ -256,6 +256,18 @@ export function workspaceLimitForOrg(org: WingOrg & { id: string }): number {
   if (org.isInternal) return 1;
   if (org.isBeta) return -1;
   return planForOrg(org).workspaceLimit;
+}
+
+/**
+ * Client domains an org may add before any purchased pack (-1 = unlimited).
+ *
+ * Beta testers and rootmail's own account are not on a plan, so the plan's
+ * number says nothing about them. The feature gate already lets them in; reading
+ * the plan here refused their first client with "your 0 sub-tenant limit".
+ */
+export function clientDomainLimitForOrg(org: WingOrg): number {
+  if (unmetered(org)) return -1;
+  return getPlan(org.plan).includedSubTenants;
 }
 
 /** Admin-synced Stripe price ids for a plan, if any (else null → use env). */

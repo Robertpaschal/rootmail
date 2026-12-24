@@ -636,6 +636,8 @@ export interface Billing {
   object: "billing";
   organization_id: string;
   billing_mode: "stripe" | "local";
+  /** False while paid plans are closed: every purchase is refused by the API. */
+  purchases_open?: boolean;
   billing_interval: "month" | "year";
   plan_status: string;
   plan: Plan;

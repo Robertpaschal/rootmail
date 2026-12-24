@@ -45,6 +45,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
   const [label, setLabel] = useState<string>("your plan");
   const [doneMsg, setDoneMsg] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
   const closedRef = useRef(false);
 
   const open = useCallback(
@@ -55,6 +56,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
       const res = await startEmbeddedCheckout(payload);
       if (!res.ok) {
         setError(res.error);
+        setClosed(Boolean(res.closed));
         setPhase("error");
         return;
       }
@@ -141,7 +143,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
                 </div>
               ) : phase === "error" ? (
                 <div className="grid place-items-center gap-3 p-12 text-center">
-                  <p className="text-sm font-medium">Couldn&apos;t start checkout</p>
+                  <p className="text-sm font-medium">{closed ? "Nothing to pay yet" : "Couldn't start checkout"}</p>
                   <p className="text-sm text-muted-foreground">{error}</p>
                   <Button size="sm" variant="outline" onClick={close}>
                     Close
