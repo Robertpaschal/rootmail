@@ -20,6 +20,7 @@ async function film(site, route, kind, theme) {
   const phone = kind === "phone";
   const size = phone ? { width: 402, height: 800 } : { width: 1440, height: 900 };
   const browser = await webkit.launch();
+  try {
   const ctx = await browser.newContext({
     viewport: size,
     deviceScaleFactor: phone ? 2 : 1,
@@ -42,7 +43,7 @@ async function film(site, route, kind, theme) {
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await wait(7000);
   const sheet = await page.evaluate(() => {
-    const r = document.querySelector("footer").getBoundingClientRect();
+    const r = document.querySelector("canvas[data-planes]").parentElement.getBoundingClientRect();
     return { x: r.left, y: r.top, w: r.width, h: r.height };
   });
   const tap = async (x, y) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
@@ -60,7 +61,7 @@ async function film(site, route, kind, theme) {
   // Tap a plane that is in view.
   for (let i = 0; i < 3; i++) {
     const hit = await page.evaluate(() => {
-      const c = document.querySelector("footer canvas");
+      const c = document.querySelector("canvas[data-planes]");
       const r = c.getBoundingClientRect();
       const ps = (c.planes || []).filter((p) => r.top + p.y > 40 && r.top + p.y < innerHeight - 20 && p.x > 20 && p.x < r.width - 20);
       const p = ps.find((q) => q.mode === "rest") || ps[0];
@@ -88,7 +89,11 @@ async function film(site, route, kind, theme) {
   await p2.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await wait(1500);
   await p2.screenshot({ path: path.join(OUT, `${site}-${kind}-${theme}-reduced.png`) });
-  await browser.close();
+  } finally {
+    await browser.close();
+    // A take that failed leaves its raw recording under a random name; drop it.
+    for (const f of fs.readdirSync(OUT)) if (/^page@/.test(f)) fs.rmSync(path.join(OUT, f));
+  }
 }
 
 (async () => {
