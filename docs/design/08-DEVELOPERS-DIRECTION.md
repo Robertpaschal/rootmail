@@ -8,7 +8,7 @@ as the main marketing page; show far less code at once.
 
 ## The story
 
-**One email, start to finish.** A developer writes four lines, presses run,
+**One email, start to finish.** A developer writes one request, presses run,
 and watches their own email go out, arrive, get read, get answered and get
 sealed, with Rootmail telling their server each step. Every scene is one beat
 of that single email's life, so the page reads as one piece, not a feature
@@ -18,7 +18,7 @@ list. Code appears only where the reader would type it, short and well set.
 
 | # | Beat | What the reader sees | Kind |
 |---|------|----------------------|------|
-| 1 | Send | Four lines of `mail.messages.create`. Press Run: the card folds into an envelope that drops onto the line, and `202 · msg_…` writes itself beside it. | Interactive, plays once in view |
+| 1 | Send | One `fetch` to `POST /v1/messages` (the SDK isn't on npm yet). Press Run: the card folds into an envelope that drops onto the line, and `202 · msg_…` writes itself beside it. | Interactive, plays once in view |
 | 2 | Out and in | The envelope travels the line as you scroll: queued, sent, delivered, each node filling solid as the provider confirms it. Beside it, the reader's server takes `message.sent` and `message.delivered` as small arrivals. | Scroll-scrubbed, pinned |
 | 3 | Read, maybe | A hollow node for opened, with "a guess: a tracking pixel loaded". The line law, shown rather than explained. | Part of scene 2 |
 | 4 | Answered | The reply climbs back up the line into a thread; the server takes `message.received`. | Part of scene 2 |
@@ -34,7 +34,7 @@ list. Code appears only where the reader would type it, short and well set.
   motion shows every scene's finished state.
 - Each scene makes one point. No endpoint lists or long samples on the home
   page; the docs pages carry the full samples, set with the same care.
-- Every claim is true today: the call is the SDK's real `messages.create`,
+- Every claim is true today: the call is the real `POST /v1/messages`,
   the events are the real webhook names, opened is drawn as inferred, and
   the free line states the beta limit.
 - Custom video (Google Flow or the best model available) is welcome for the

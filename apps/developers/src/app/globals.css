@@ -939,6 +939,7 @@ html body .ground-ink .text-stopped { color: hsl(2 82% 70%); }
   font-family: var(--font-mono); font-size: 13.5px; line-height: 1.5; color: hsl(var(--ink));
   transition: opacity 400ms ease, filter 400ms ease;
 }
+@media (max-width: 640px) { .send-code { white-space: pre-wrap; overflow-wrap: anywhere; } }
 @media (max-width: 420px) { .send-code { font-size: 12.5px; padding-inline: 1rem; } }
 .tok-k { color: hsl(262 45% 52%); }
 .tok-f { color: hsl(var(--brass-text)); }

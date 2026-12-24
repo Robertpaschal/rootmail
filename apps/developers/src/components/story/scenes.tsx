@@ -119,9 +119,9 @@ export function Start() {
     <section className="container py-10 md:py-16" aria-labelledby="start-title">
       <div className="start-card">
         <h2 id="start-title" className="display-l max-w-[16ch] text-balance">
-          Your first email is <em>four lines away.</em>
+          Your first email is <em>one request away.</em>
         </h2>
-        <CopyLine command="npm i @rootmail/node" className="mt-8 text-left" />
+        <CopyLine command="POST https://api.rootmail.io/v1/messages" className="mt-8 text-left" />
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <CtaButton label="Get an API key" size="lg" arrow />
           <Link href="/docs" className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-ink-muted hover:text-foreground">

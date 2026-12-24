@@ -18,7 +18,7 @@ export const metadata: Metadata = {
  * send it to the reply that comes back and the seal on its record. Each scene
  * is one beat of that email's life (docs/design/08-DEVELOPERS-DIRECTION.md):
  *
- *   1. Send       four lines you can run, and the API's answer
+ *   1. Send       one request you can run, and the API's answer
  *   2-4. Journey  accepted, sent, delivered, opened (a guess), replied, played
  *                 by scrolling, with each webhook landing on your server
  *   5. Retry safe press it twice, it sends once
@@ -39,7 +39,7 @@ export default function DevelopersHome() {
           <div className="container grid gap-10 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-14">
             <div className="text-center lg:text-left">
               <h1 className="display-xl mx-auto max-w-[13ch] text-balance lg:mx-0">
-                Four lines in. <em>Every step back.</em>
+                One request in. <em>Every step back.</em>
               </h1>
               <p className="lead mx-auto mt-6 max-w-[40ch] text-ink-muted lg:mx-0">
                 Send an email from your code, then watch Rootmail tell your server what happened to it: sent, delivered, read, answered and sealed.

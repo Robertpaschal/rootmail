@@ -10,17 +10,15 @@ import { cn } from "@/lib/utils";
  * code dims, an envelope lifts out of the card, drops onto the line under it,
  * and the API's answer writes itself beside it. Run again replays it.
  *
- * The call is the SDK's real `messages.create`, and the answer is the real
- * shape: HTTP 202 with a message id. Under reduced motion the card opens on
+ * The call is the real API route, sent with plain fetch (the SDK isn't on
+ * npm yet), and the answer is the real shape: HTTP 202 with a message id. Under reduced motion the card opens on
  * the finished state.
  */
 const CODE: { t: string; c?: string }[][] = [
-  [{ t: "const ", c: "k" }, { t: "mail" }, { t: " = " }, { t: "new ", c: "k" }, { t: "RootMail", c: "f" }, { t: "({ apiKey });" }],
-  [],
-  [{ t: "await ", c: "k" }, { t: "mail.messages." }, { t: "create", c: "f" }, { t: "({" }],
-  [{ t: "  to: " }, { t: '"ada@example.com"', c: "s" }, { t: "," }],
-  [{ t: "  subject: " }, { t: '"Welcome aboard"', c: "s" }, { t: "," }],
-  [{ t: "  html: " }, { t: "welcome", c: "v" }, { t: "," }],
+  [{ t: "await ", c: "k" }, { t: "fetch", c: "f" }, { t: "(" }, { t: '"https://api.rootmail.io/v1/messages"', c: "s" }, { t: ", {" }],
+  [{ t: "  method: " }, { t: '"POST"', c: "s" }, { t: "," }],
+  [{ t: "  headers: { Authorization: " }, { t: "`Bearer ${key}`", c: "s" }, { t: ", " }, { t: '"Content-Type"', c: "s" }, { t: ": " }, { t: '"application/json"', c: "s" }, { t: " }," }],
+  [{ t: "  body: " }, { t: "JSON", c: "v" }, { t: "." }, { t: "stringify", c: "f" }, { t: "({ to: " }, { t: '"ada@example.com"', c: "s" }, { t: ", subject, html }),"  }],
   [{ t: "});" }],
 ];
 
@@ -97,7 +95,7 @@ export function SendCard() {
             {phase === "done" ? "Run again" : "Run"}
           </button>
         </div>
-        <pre className="send-code" aria-label="Sending an email with the Node SDK">
+        <pre className="send-code" aria-label="Sending an email with one HTTPS request">
           <code>
             {CODE.map((line, i) => (
               <span key={i} className="block min-h-[1.5em]">
