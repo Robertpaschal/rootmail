@@ -206,12 +206,12 @@ export function PlanBuilder({
       </div>
       {/* The total stays in reach while the sliders move, above the tab bar. */}
       {mounted ? createPortal(
-      <div className="plan-bar fixed left-3 z-30 flex items-center gap-3 rounded-full p-1.5 pl-5 lg:hidden">
+      <div className="plan-bar fixed z-30 flex items-center gap-3 lg:hidden">
         <p className="min-w-0 flex-1 text-lg font-semibold tracking-tight tabular-nums">
           {formatUsd(cents)}
           <span className="ml-1 text-sm font-normal text-muted-foreground">a {order.interval}</span>
         </p>
-        <Button size="sm" disabled={same || closed} onClick={() => setReviewing(true)}>
+        <Button className="min-w-32" disabled={same || closed} onClick={() => setReviewing(true)}>
           {short}
         </Button>
       </div>,
@@ -270,7 +270,7 @@ function Amount({
       </div>
       <div className="mt-5 flex items-end justify-between gap-3">
         <p className="text-4xl font-semibold leading-none tracking-[-0.035em] tabular-nums sm:text-5xl">
-          {num(value)} <span className="text-base font-normal tracking-normal text-muted-foreground">{unit}</span>
+          {num(value)} <span className="mt-1.5 block text-base font-normal tracking-normal text-muted-foreground sm:mt-0 sm:inline">{unit}</span>
         </p>
         <div className="flex gap-1.5">
           <RoundButton label={`${stepName} fewer`} disabled={at === 0} onClick={() => onChange(Math.max(0, at - step))}>

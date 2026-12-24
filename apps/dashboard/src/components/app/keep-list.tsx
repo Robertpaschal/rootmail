@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 export interface Choice {
@@ -9,14 +10,20 @@ export interface Choice {
   owner?: boolean;
 }
 
+const FEW = 5;
+
 /** Picks who keeps a place when a plan has room for fewer. */
 export function KeepList({ title, note, choices, kept, max, onChange, className = "mt-7" }: { title: string; note: string; choices: Choice[]; kept: string[]; max: number; onChange: (ids: string[]) => void; className?: string }) {
+  // A long list opens with the ones already chosen and a few more, never a box that scrolls inside the page.
+  const [first] = useState(() => [...choices].sort((a, b) => Number(kept.includes(b.id)) - Number(kept.includes(a.id))));
+  const [all, setAll] = useState(choices.length <= FEW + 2);
+  const shown = all ? choices : first.slice(0, FEW);
   return (
     <fieldset className={className}>
       <legend className="text-sm font-semibold">{title}</legend>
       <p className="mt-1 text-sm text-muted-foreground">{note}</p>
-      <ul className="mt-3 max-h-[17rem] space-y-1 overflow-y-auto">
-        {choices.map((c) => {
+      <ul className="mt-3 space-y-1">
+        {shown.map((c) => {
           const on = kept.includes(c.id);
           return (
             <li key={c.id}>
@@ -37,6 +44,11 @@ export function KeepList({ title, note, choices, kept, max, onChange, className 
           );
         })}
       </ul>
+      {all ? null : (
+        <button type="button" onClick={() => setAll(true)} className="mt-1 min-h-11 w-full rounded-xl text-sm font-medium hover:bg-ink/[0.035]">
+          Show all {choices.length}
+        </button>
+      )}
     </fieldset>
   );
 }

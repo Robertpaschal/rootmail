@@ -5,6 +5,7 @@ import { PlansClosedNote } from "./plans-closed-note";
 export default function BillingLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <span hidden className="plan-page" />
       <BillingLivePoll />
       <PlansClosedNote />
       {children}
