@@ -1,9 +1,12 @@
-import { authOgImage, ogSize } from "@/components/app/auth-og";
+import { ImageResponse } from "next/og";
+import { SHARE_SIZE, dashboardCard, shareFonts } from "@rootmail/design/share";
 
-export const size = ogSize;
+// The share card for this page, drawn by the one card system in
+// packages/design/src/share/cards.tsx (real fonts, the page's own picture).
+export const size = SHARE_SIZE;
 export const contentType = "image/png";
-export const alt = "Create your rootmail account";
+export const alt = 'Start sending with rootmail, free';
 
 export default function Image() {
-  return authOgImage("Send it.", "See what happens next.");
+  return new ImageResponse(dashboardCard({ mode: "signup" }), { ...SHARE_SIZE, fonts: shareFonts() });
 }

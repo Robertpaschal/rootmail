@@ -349,3 +349,18 @@ export function platformReplyTo(): string {
  * flips the app from the local self-serve plan switch into real Stripe Checkout.
  */
 export const BILLING_MODE: "stripe" | "local" = env.STRIPE_SECRET_KEY ? "stripe" : "local";
+
+/**
+ * Whether paid plans can be bought right now.
+ *
+ * A Stripe TEST key in production would accept Stripe's public test card and
+ * hand over a paid plan for nothing, so purchases stay closed there until a live
+ * key is set. Development and test runs keep the test key working, and free
+ * changes (dropping a tier, removing an add-on) are never held back by this.
+ */
+export function purchasesOpen(
+  config: { NODE_ENV: string; STRIPE_SECRET_KEY?: string } = env,
+): boolean {
+  if (config.NODE_ENV !== "production") return true;
+  return !/^(sk|rk)_test_/.test(config.STRIPE_SECRET_KEY ?? "");
+}

@@ -22,7 +22,7 @@ import { authActor } from "../lib/dispatch";
 import { ensureSendingDomainIdentity, sendingDomainIdentityStatus } from "../lib/ses-provisioning";
 import { loadOrg, requireFeature } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
-import { getAddon, getPlan } from "../lib/plans";
+import { clientDomainLimitForOrg, getAddon } from "../lib/plans";
 import { addonQuantity } from "../lib/seats";
 import { serializeSubTenant } from "../lib/serialize";
 import { parse } from "../lib/validate";
@@ -77,7 +77,7 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
 
     // Enforce the sub-tenant ceiling (plan-included + purchased packs), org-wide.
     const org = await loadOrg(req);
-    const included = getPlan(org.plan).includedSubTenants;
+    const included = clientDomainLimitForOrg(org);
     if (included !== -1) {
       const packs = await addonQuantity(org.id, "subtenant_pack");
       const ceiling = included + packs * getAddon("subtenant_pack").grant;

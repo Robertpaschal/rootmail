@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { withShare } from "@/lib/share-meta";
 import { Navbar } from "@/components/site/navbar";
 import { Footer } from "@/components/site/footer";
 import { getPublicChangelog } from "@/lib/changelog";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare({
   alternates: { canonical: "/changelog" },
   title: "Changelog",
   description:
     "What's new in rootmail: new capabilities, improvements and fixes for senders and developers, dated and sorted.",
-};
+}, "/changelog");
 
 /**
  * `/changelog` — two shapes, because the page is two things: a claim about a

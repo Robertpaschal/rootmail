@@ -2,14 +2,13 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Network, Webhook } from "lucide-react";
 import { ScrollFx } from "@rootmail/design";
-import { CtaButton } from "@/components/site/cta-button";
 import { RetrySafe } from "./retry-safe";
 
 /** Scenes 5 and 6, side by side on wide screens: safe to retry, and for your clients. */
 export function RetryAndClients() {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr]">
-      <section className="slab ground-linen ground-blush" aria-labelledby="retry-title">
+      <section className="tile-tone rounded-[2.5rem] md:rounded-[3rem]" style={{ "--tile": "44 96% 70%" } as CSSProperties} aria-labelledby="retry-title">
         <div className="px-6 py-10 sm:px-10 md:py-14">
           <h2 id="retry-title" className="display-m max-w-[14ch] text-balance">
             Press it twice. <em>It sends once.</em>
@@ -21,7 +20,7 @@ export function RetryAndClients() {
         </div>
       </section>
 
-      <section className="slab ground-linen ground-sky" aria-labelledby="clients-title">
+      <section className="tile-tone rounded-[2.5rem] md:rounded-[3rem]" style={{ "--tile": "192 70% 82%" } as CSSProperties} aria-labelledby="clients-title">
         <div className="px-6 py-10 sm:px-10 md:py-14">
           <h2 id="clients-title" className="display-m max-w-[16ch] text-balance">
             Send for your clients, <em>each on their own.</em>
@@ -94,14 +93,14 @@ export function Sealed() {
 /** Where to read next: three doors, not a route table. */
 export function NextDoors() {
   const doors = [
-    { href: "/docs/quickstart", title: "Quickstart", body: "A key and your first send, in two steps.", icon: BookOpen },
-    { href: "/docs/webhooks", title: "Webhooks", body: "Every event above, signed and replayable.", icon: Webhook },
-    { href: "/docs/client-domains", title: "Client domains", body: "Add a client and verify their domain.", icon: Network },
+    { href: "/docs/quickstart", title: "Quickstart", body: "A key and your first send, in two steps.", icon: BookOpen, tile: "262 88% 87%" },
+    { href: "/docs/webhooks", title: "Webhooks", body: "Every event above, signed and replayable.", icon: Webhook, tile: "16 95% 83%" },
+    { href: "/docs/client-domains", title: "Client domains", body: "Add a client and verify their domain.", icon: Network, tile: "150 45% 80%" },
   ];
   return (
     <nav aria-label="Read next" className="doors container grid gap-3 py-6 sm:grid-cols-3">
       {doors.map((d) => (
-        <Link key={d.href} href={d.href} className="door-card group">
+        <Link key={d.href} href={d.href} className="door-card tile-tone group" style={{ "--tile": d.tile } as CSSProperties}>
           <span className="door-icon"><d.icon className="size-4" aria-hidden="true" /></span>
           <span className="mt-4 block text-base font-semibold">{d.title}</span>
           <span className="mt-1 block text-[14px] text-ink-muted">{d.body}</span>
@@ -109,27 +108,5 @@ export function NextDoors() {
         </Link>
       ))}
     </nav>
-  );
-}
-
-/** Scene 8, Start: the first thing they type, the key, and the honest limits. */
-export function Start() {
-  return (
-    <section className="container py-10 md:py-16" aria-labelledby="start-title">
-      <div className="start-card">
-        <h2 id="start-title" className="display-l max-w-[16ch] text-balance">
-          Your first email is <em>one request away.</em>
-        </h2>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <CtaButton label="Get an API key" size="lg" arrow />
-          <Link href="/docs" className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-ink-muted hover:text-foreground">
-            Read the docs
-          </Link>
-        </div>
-        <p className="mt-8 max-w-[52ch] text-[13.5px] text-ink-muted">
-          The free plan includes 3,000 sends a month with no card. During the beta, a new account sends up to 3 a day to confirmed inboxes.
-        </p>
-      </div>
-    </section>
   );
 }

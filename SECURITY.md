@@ -119,7 +119,7 @@ RFC 8058 one-click unsubscribe; confidentiality = TLS everywhere, VPC-only data
 stores, hash-only credentials, HMAC-signed links, Ed25519-signed exports,
 retention redact/delete, recorded per-org data region (`organizations.data_region`).
 
-**Sub-processors:** AWS (SES, RDS, ElastiCache, EC2), Stripe, Anthropic, GitHub,
+**Sub-processors:** AWS (SES, RDS, EC2), Stripe, Anthropic, GitHub,
 Docker Hub.
 
 **What remains is organizational, not code (owner actions):**

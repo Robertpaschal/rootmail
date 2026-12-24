@@ -30,6 +30,7 @@ import {
   env,
   openTryEnabled,
   ownRouteSandboxed,
+  purchasesOpen,
 } from "@rootmail/core";
 import { db, type Organization, organizations, type OrgAddon, orgAddons } from "@rootmail/db";
 import { currentPeriod, getAiUsage, type QuotaState, quotaState } from "../lib/billing";
@@ -246,6 +247,7 @@ async function billingPayload(org: Organization, usage: QuotaState) {
     object: "billing",
     organization_id: org.id,
     billing_mode: BILLING_MODE,
+    purchases_open: purchasesOpen(),
     billing_interval: org.billingInterval,
     plan_status: org.planStatus,
     plan: serializePlan(usage.plan),
@@ -391,6 +393,7 @@ export async function billingRoutes(app: FastifyInstance): Promise<void> {
       .where(and(eq(orgAddons.organizationId, org.id), eq(orgAddons.addonId, addon_id)))
       .limit(1);
     const prior = priorRow?.quantity ?? 0;
+    if (quantity > prior && !purchasesOpen()) throw Errors.purchasesClosed();
 
     await db
       .insert(orgAddons)
@@ -474,6 +477,7 @@ export async function billingRoutes(app: FastifyInstance): Promise<void> {
         contacts: isMktPaid ? (body.contacts ?? CONTACT_UNIT) : 0,
         addons: body.addons as Record<AddOnId, number> | undefined,
       };
+      if (isPaid && !purchasesOpen()) throw Errors.purchasesClosed();
       if (isPaid) {
         const res = await createWingEmbeddedCheckout(org, tier.id, interval, opts);
         if (res.mode === "embedded") {
@@ -493,6 +497,7 @@ export async function billingRoutes(app: FastifyInstance): Promise<void> {
     const desired = body.addons;
     const current = await orgAddonQuantities(org.id);
     const isIncrease = ADD_ON_IDS.some((id) => Math.floor(desired[id] ?? 0) > (current[id] ?? 0));
+    if (isIncrease && !purchasesOpen()) throw Errors.purchasesClosed();
 
     const applyTotals = async () => {
       for (const id of ADD_ON_IDS) {
@@ -569,6 +574,7 @@ export async function billingRoutes(app: FastifyInstance): Promise<void> {
     if (tier.priceMonthly === null && !isMktPaid && body.tier_id !== "tx_blocks") {
       return { object: "wing_checkout", mode: "contact_sales", wing: body.wing };
     }
+    if (isPaid && !purchasesOpen()) throw Errors.purchasesClosed();
     if (isPaid) {
       const res = await createWingCheckout(org, tier.id, interval, opts);
       if (res.mode === "stripe") {

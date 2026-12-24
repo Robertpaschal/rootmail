@@ -13,3 +13,5 @@ export { Wordmark } from "./wordmark";
 export { Tilt } from "./tilt";
 export { ScrollFx, useScrollProgress } from "./scroll-fx";
 export { Aurora } from "./aurora";
+export { SiteFooter } from "./site-footer";
+export type { FooterGroup, FooterLink } from "./site-footer";
