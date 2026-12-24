@@ -12,7 +12,7 @@ What ships and how to run it in production. (CI gates every change — see
 | `apps/marketing` | Next.js marketing site | Docker (`apps/marketing/Dockerfile`), port 3000 |
 | `apps/admin` | Next.js internal staff console | Docker (`apps/admin/Dockerfile`), port 3000; separate staff session |
 | Postgres | primary store | managed (e.g. RDS) |
-| Redis | queue + idempotency + rate limits | managed (e.g. ElastiCache) |
+| Redis | queue + idempotency + rate limits | Valkey on the app host (`docker-compose.queue.yml`), or any Redis 7 with `noeviction` |
 
 All five images build from the **repo root** (they need the whole workspace).
 `docker-compose.prod.yml` defines the lot — bring up everything, or just the one
@@ -69,7 +69,7 @@ One-time setup:
 
 ## Infrastructure
 - Postgres + Redis must be reachable from the api/worker. Managed instances are
-  typically **VPC-only** (ElastiCache always; RDS unless made public) — run the
+  typically **VPC-only** (RDS unless made public) — run the
   api/worker **inside the VPC**. Use `?sslmode=require` on `DATABASE_URL` for RDS.
 - Scale the worker horizontally (BullMQ concurrency); the api is stateless.
 
