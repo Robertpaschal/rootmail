@@ -187,11 +187,11 @@ jobs:
             fs.writeFileSync(d+"/summary.txt",rows.join("\n")+"\n");console.log(rows.join("\n"));'
       - name: Header fits a phone (WebKit)
         env:
-          NODE_PATH: /tmp/pw/node_modules
+          NODE_PATH: /tmp/pwk/node_modules
           MARKETING_URL: http://localhost:3001
           DEVELOPERS_URL: http://localhost:3003
         run: |
-          sudo apt-get update -qq >/dev/null; (cd /tmp/pw && npx playwright install --with-deps webkit >/dev/null || npx playwright install webkit)
+          mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
           node scripts/check-header-fit.cjs
       - name: Summary
         if: always()
