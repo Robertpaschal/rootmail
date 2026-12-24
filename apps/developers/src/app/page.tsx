@@ -37,7 +37,7 @@ export default function DevelopersHome() {
           <Aurora colors={["var(--brass)", "14 90% 64%", "262 70% 66%"]} alpha={0.22} size="80%" className="[mask-image:linear-gradient(black_55%,transparent)]" />
           <div aria-hidden="true" className="dev-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_50%_at_50%_25%,black,transparent)]" />
           <div className="container grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14">
-            <div className="text-center lg:text-left">
+            <div className="min-w-0 text-center lg:text-left">
               <h1 className="display-xl mx-auto max-w-[14ch] text-balance lg:mx-0 lg:text-[clamp(3.25rem,5vw,4.75rem)]">
                 One request in. <em>Every step back.</em>
               </h1>
