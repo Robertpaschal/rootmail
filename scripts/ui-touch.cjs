@@ -150,11 +150,13 @@ async function main() {
     // ran in WebKit.
     const gContext = await chromiumBrowser.newContext({
       viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme,
-      reducedMotion: "no-preference", recordVideo: record ? { dir: OUT, size: PHONE } : undefined,
+      reducedMotion: "no-preference", recordVideo: { dir: OUT, size: PHONE },
     });
     await gContext.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
+    // Not the audit's session: the API rate-limits per credential, and the
+    // audit above has just used that one on every screen.
     await gContext.addCookies([
-      { name: "rm_session", value: TOKENS[theme === "light" ? 0 : TOKENS.length - 1], domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" },
+      { name: "rm_session", value: TOKENS[theme === "light" ? 1 % TOKENS.length : TOKENS.length - 1], domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" },
       { name: "rm_signed_in", value: "1", domain: u.hostname, path: "/", sameSite: "Lax" },
     ]);
     const auditPage = page;
