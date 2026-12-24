@@ -40,3 +40,13 @@ list. Code appears only where the reader would type it, short and well set.
 - Custom video (Google Flow or the best model available) is welcome for the
   hero later, if it beats the coded scene; it needs the owner's sign-in and a
   still for reduced motion.
+
+## Per width
+
+- Phone: one column; the run card's code is set in short lines so nothing
+  wraps mid-word; the line's five stops fit 390pt; the three doors into the
+  docs are a row you swipe, each card snapping into place; the close is one
+  card standing off the page with the action and the honest limits.
+- Desktop: the headline and the run card share the first screen; the journey
+  holds the line on the left and the reader's server on the right; retry and
+  clients sit side by side; the seal lands on the record at the right.
