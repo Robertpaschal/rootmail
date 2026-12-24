@@ -12,9 +12,9 @@ import {
 import { evaluateTriggers } from "./sequence-triggers";
 
 // Audience growth — the shared machinery behind public signups, imports, and the
-// waitlist. Lives in @rootmail/db so the API (subscribe routes) and the worker
-// (waitlist admission) admit people through EXACTLY the same door: capacity check
-// → contact upsert → audience membership → lifecycle event → sequence triggers.
+// old waitlist. Lives in @rootmail/db so the API (subscribe routes) and the worker
+// (waitlist admission) add people through EXACTLY the same door: contact upsert
+// → audience membership → lifecycle event → sequence triggers.
 
 export type ContactEventKind =
   | "subscribed"
@@ -46,32 +46,6 @@ export async function emitContactEvent(e: {
   });
 }
 
-/** Contacts that count toward the org's marketing capacity (audience memberships). */
-export async function billableContactCount(organizationId: string): Promise<number> {
-  const [row] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(listContacts)
-    .innerJoin(lists, eq(lists.id, listContacts.listId))
-    .innerJoin(workspaces, eq(workspaces.id, lists.workspaceId))
-    .where(eq(workspaces.organizationId, organizationId));
-  return row?.n ?? 0;
-}
-
-/** Purchased contact_pack add-on units (each = CONTACT_PACK_SIZE more contacts). */
-/** Purchased quantity of a given pack add-on for an org (0 if none). */
-export async function addonPackUnits(organizationId: string, addonId: string): Promise<number> {
-  const [row] = await db
-    .select({ q: orgAddons.quantity })
-    .from(orgAddons)
-    .where(and(eq(orgAddons.organizationId, organizationId), eq(orgAddons.addonId, addonId)))
-    .limit(1);
-  return row?.q ?? 0;
-}
-
-export async function contactPackUnits(organizationId: string): Promise<number> {
-  return addonPackUnits(organizationId, "contact_pack");
-}
-
 export interface AdmitInput {
   workspaceId: string;
   subTenantId: string | null;
@@ -82,8 +56,6 @@ export interface AdmitInput {
   source: "form" | "api" | "import" | "waitlist";
   /** True when this admission followed a double opt-in confirmation. */
   confirmed?: boolean;
-  /** Contact slots the org still has (Infinity when unlimited). */
-  capacityRemaining: number;
   /**
    * Custom fields captured at signup, merged onto the contact BEFORE trigger
    * evaluation — so a welcome sequence can render them. Any signup form with
@@ -92,15 +64,17 @@ export interface AdmitInput {
   metadata?: Record<string, unknown>;
 }
 
-export type AdmitResult =
-  | { state: "subscribed"; contactId: string; created: boolean }
-  | { state: "waitlisted" };
+export interface AdmitResult {
+  state: "subscribed";
+  contactId: string;
+  created: boolean;
+}
 
 /**
- * Admit one subscriber into an audience — or waitlist them when the org is out
- * of contact room, so a signup is never lost to a paywall. Handles resubscribes
- * (an unsubscribed contact who signs up again goes active), applies the
- * audience's signup tag, and fires sequence triggers (welcome automations).
+ * Add one person to an audience. Always: the size of the account decides when a
+ * campaign goes out, never whether somebody who signed up is kept. Someone who
+ * unsubscribed and signs up again is active again, the audience's signup tag is
+ * applied, and welcome sequences start.
  */
 export async function admitSubscriber(input: AdmitInput): Promise<AdmitResult> {
   const email = input.email.trim().toLowerCase();
@@ -123,20 +97,6 @@ export async function admitSubscriber(input: AdmitInput): Promise<AdmitResult> {
   // Already an active member — nothing to add, nothing to bill. Idempotent.
   if (existing && membership && existing.status === "active") {
     return { state: "subscribed", contactId: existing.id, created: false };
-  }
-
-  // A new membership consumes one contact slot; out of room → the waitlist keeps
-  // the signup (email + name) until capacity frees, instead of dropping it.
-  if (!membership && input.capacityRemaining < 1) {
-    await emitContactEvent({
-      workspaceId: input.workspaceId,
-      subTenantId: input.subTenantId,
-      listId: input.list.id,
-      email,
-      kind: "waitlisted",
-      metadata: { name: input.name ?? null, source: input.source },
-    });
-    return { state: "waitlisted" };
   }
 
   const tag = input.list.signupTag?.trim() || null;
@@ -273,18 +233,14 @@ export async function pendingWaitlist(organizationId: string, limit = 200): Prom
 }
 
 /**
- * Admit as many waitlisted signups as `capacity` allows, oldest first. Each
- * admission emits an `admitted` event (which is what removes it from the
- * pending queue) and runs the normal admission door — tag, triggers, and all.
- * Returns how many people got in.
+ * Add everyone still waiting from when an account's size could turn people away,
+ * oldest first. Nothing puts anyone on this list any more. Returns how many got in.
  */
-export async function admitWaitlisted(organizationId: string, capacity: number): Promise<number> {
-  if (capacity < 1) return 0;
-  const pending = await pendingWaitlist(organizationId, Math.min(capacity, 500));
+export async function admitWaitlisted(organizationId: string): Promise<number> {
+  const pending = await pendingWaitlist(organizationId, 500);
   let admitted = 0;
 
   for (const p of pending) {
-    if (admitted >= capacity) break;
     const [list] = await db
       .select({ id: lists.id, signupTag: lists.signupTag })
       .from(lists)
@@ -310,22 +266,17 @@ export async function admitWaitlisted(organizationId: string, capacity: number):
       email: p.email,
       name: p.name,
       source: "waitlist",
-      capacityRemaining: capacity - admitted,
     });
-    if (res.state === "subscribed") {
-      await emitContactEvent({
-        workspaceId: p.workspaceId,
-        subTenantId: p.subTenantId,
-        contactId: res.contactId,
-        listId: p.listId,
-        email: p.email,
-        kind: "admitted",
-        metadata: { waited_since: p.firstWaitlistedAt.toISOString() },
-      });
-      admitted += 1;
-    } else {
-      break; // still no room — stop scanning
-    }
+    await emitContactEvent({
+      workspaceId: p.workspaceId,
+      subTenantId: p.subTenantId,
+      contactId: res.contactId,
+      listId: p.listId,
+      email: p.email,
+      kind: "admitted",
+      metadata: { waited_since: p.firstWaitlistedAt.toISOString() },
+    });
+    admitted += 1;
   }
   return admitted;
 }

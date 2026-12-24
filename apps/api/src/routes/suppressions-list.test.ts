@@ -30,8 +30,8 @@ const at = (min: number) => new Date(t0 + min * 60_000);
 
 before(async () => {
   await db.insert(organizations).values([
-    { id: ORG, name: "List Fixture", slug: S, plan: "enterprise" },
-    { id: ORG2, name: "Other Fixture", slug: `${S}-o`, plan: "enterprise" },
+    { id: ORG, name: "List Fixture", slug: S },
+    { id: ORG2, name: "Other Fixture", slug: `${S}-o` },
   ]);
   await db.insert(orgAddons).values({ id: `adn_${S}`, organizationId: ORG, addonId: "subtenant_pack", quantity: 5 });
   await db.insert(workspaces).values([

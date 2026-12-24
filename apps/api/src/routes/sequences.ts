@@ -12,7 +12,6 @@ import {
   sequenceEnrollments,
   sequences,
 } from "@rootmail/db";
-import { requireFeature } from "../lib/features";
 import { messageFunnel } from "../lib/funnel";
 import { requirePermission } from "../lib/permissions";
 import { findContact } from "../lib/queries";
@@ -92,11 +91,6 @@ async function getScoped(req: FastifyRequest, id: string): Promise<Sequence> {
 }
 
 export async function sequenceRoutes(app: FastifyInstance): Promise<void> {
-  // Sequences are a Pro+ capability — gate the whole plugin.
-  app.addHook("preHandler", async (req) => {
-    await requireFeature(req, "sequences");
-  });
-
   app.get("/v1/sequences", async (req) => {
     const subTenantId = scopeOf(req);
     const rows = await db

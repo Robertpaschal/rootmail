@@ -2,46 +2,20 @@
 
 import { useState } from "react";
 import { Megaphone, Receipt } from "lucide-react";
-import type { PublicPricing } from "@/lib/pricing";
+import { bill, fmt, MODEL, STOPS, usd } from "@/lib/plan-model";
 
 /**
- * Two sliders and a total: how many emails your app sends, how many people
- * you write to. It runs the same sums as the calculators on /pricing (blocks
- * for sends, the cheapest paid plan per 1,000 contacts), with prices from the
- * live catalog passed in by the server, so the figure can't drift from
- * checkout. Deliberately small: one state hook per slider, no animation loop.
+ * Two sliders and a total: how many emails your app sends, how many people you
+ * write to. The sums are the ones /pricing does. Deliberately small: one state
+ * hook per slider, no animation loop.
  */
-const SEND_STEPS = [1_000, 3_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000];
-
-const n = (v: number) => v.toLocaleString("en-US");
-const money = (v: number) => `$${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
-
-export function PriceDial({
-  tx,
-  mk,
-}: {
-  tx: PublicPricing["wings"]["transactional"];
-  mk: PublicPricing["wings"]["marketing"];
-}) {
-  const contactSteps = Array.from(new Set([0, 250, ...mk.contact_steps])).sort((a, b) => a - b);
-  const [si, setSi] = useState(SEND_STEPS.indexOf(10_000));
-  const [ci, setCi] = useState(Math.max(0, contactSteps.indexOf(mk.free_contacts)));
-  const sends = SEND_STEPS[si];
-  const contacts = contactSteps[ci];
-
-  let sendCost = 0;
-  if (sends > tx.free_sends) {
-    const blocks = Math.min(Math.ceil(sends / tx.block_size), tx.max_blocks);
-    const rate =
-      tx.brackets.find((b) => blocks <= b.up_to_blocks)?.per_block ?? tx.brackets[tx.brackets.length - 1]?.per_block ?? 0;
-    sendCost = blocks * rate;
-  }
-  const plan = [...mk.tiers].filter((t) => (t.per_thousand_cents ?? 0) > 0).sort((a, b) => a.rank - b.rank)[0];
-  const contactCost =
-    contacts > mk.free_contacts && plan?.per_thousand_cents
-      ? Math.round((contacts * plan.per_thousand_cents) / 1000) / 100
-      : 0;
-  const total = sendCost + contactCost;
+export function PriceDial() {
+  const [si, setSi] = useState<number>(1);
+  const [ci, setCi] = useState<number>(0);
+  const blocks = STOPS.blocks[si];
+  const people = STOPS.people[ci];
+  const b = bill({ blocks, people, clients: 0, own: false });
+  const [emails, audience] = [b.lines[0].amount, b.lines[1].amount];
 
   return (
     <div className="mx-auto mt-12 grid max-w-4xl grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] [&>*]:min-w-0">
@@ -50,22 +24,22 @@ export function PriceDial({
           icon={<Receipt className="h-5 w-5" aria-hidden />}
           label="Emails your app sends a month"
           hint="Receipts, resets, alerts"
-          value={n(sends)}
+          value={fmt(blocks ? blocks * MODEL.emails.blockSize : MODEL.free.emailsPerMonth)}
           index={si}
-          max={SEND_STEPS.length - 1}
+          max={STOPS.blocks.length - 1}
           onChange={setSi}
-          free={sends <= tx.free_sends}
+          free={blocks === 0}
         />
-        <div className="my-7 h-px bg-rule" />
+        <div className="my-9" />
         <Slider
           icon={<Megaphone className="h-5 w-5" aria-hidden />}
-          label="People on your mailing list"
+          label="People you send marketing to"
           hint="Newsletters and campaigns"
-          value={contacts === 0 ? "None" : n(contacts)}
+          value={fmt(people)}
           index={ci}
-          max={contactSteps.length - 1}
+          max={STOPS.people.length - 1}
           onChange={setCi}
-          free={contacts <= mk.free_contacts}
+          free={people <= MODEL.free.people}
         />
       </div>
 
@@ -75,27 +49,29 @@ export function PriceDial({
           <p className="text-sm text-white/70">You&apos;d pay</p>
           <p className="mt-2 flex items-baseline gap-2" aria-live="polite">
             <span className="display-num text-6xl leading-none tracking-tight tabular-nums" data-fact>
-              {total === 0 ? "$0" : money(total)}
+              {usd(b.monthly)}
             </span>
             <span className="text-white/70">a month</span>
           </p>
-          {total === 0 ? (
+          {b.monthly === 0 ? (
             <p className="mt-3 inline-flex rounded-full bg-brass px-3 py-1 text-sm font-semibold text-brass-ink">
               Inside the free plan
             </p>
           ) : null}
         </div>
-        <dl className="relative mt-8 space-y-2 border-t border-white/15 pt-4 text-sm">
+        <dl className="relative mt-8 space-y-2 text-sm">
           <div className="flex justify-between gap-4">
-            <dt className="text-white/70">Sending</dt>
-            <dd className="tabular-nums">{sendCost === 0 ? "Free" : money(sendCost)}</dd>
+            <dt className="text-white/70">Emails</dt>
+            <dd className="tabular-nums">{emails === 0 ? "Free" : usd(emails)}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-white/70">Mailing list{contactCost > 0 && plan ? `, ${plan.name}` : ""}</dt>
-            <dd className="tabular-nums">{contactCost === 0 ? "Free" : money(contactCost)}</dd>
+            <dt className="text-white/70">People</dt>
+            <dd className="tabular-nums">{audience === 0 ? "Free" : usd(audience)}</dd>
           </div>
         </dl>
-        <p className="relative pt-3 text-xs text-white/60">Everything else is included. Each meter bills on its own.</p>
+        <p className="relative pt-3 text-xs text-white/60">{b.paid
+            ? `${MODEL.paid.clientsIncluded} clients and your whole team are included.`
+            : `${MODEL.free.clients} clients and a team of ${MODEL.free.teamMembers} are included.`}</p>
       </div>
     </div>
   );

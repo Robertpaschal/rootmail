@@ -4,10 +4,9 @@ import { z } from "zod";
 import { AppError, AUTH_CONTENT_POLICY, AUTH_SUBJECT, assertAuthLifetime, authRequestFingerprint,
   authScopeEnabled, checkAndCount, enqueueSend, env, Errors, getAuthContentVault, newId, ORG_SENDS_PER_MINUTE,
   scanContent, sha256Hex, testRecipientFor } from "@rootmail/core";
-import { db, isPlatformBetaFrom, messages, organizations, orgSendingProviders, unverifiedSendRecipients } from "@rootmail/db";
+import { db, entitlementsFor, isPlatformBetaFrom, messages, organizations, orgSendingProviders, unverifiedSendRecipients } from "@rootmail/db";
 import { writeAudit } from "../lib/audit";
-import { assertEmailVerified, assertTransactionalSendCapacity, recordSend, recordTransactionalDaily, tryConsumeQuota } from "../lib/billing";
-import { requireFeature } from "../lib/features";
+import { assertClientOnPlan, assertEmailVerified, releaseSend, reserveOrRefuse } from "../lib/limits";
 import { requirePermission } from "../lib/permissions";
 import { isSuppressed } from "../lib/queries";
 import { serializeMessage } from "../lib/serialize";
@@ -48,7 +47,7 @@ export async function authMessageRoutes(app: FastifyInstance): Promise<void> {
     assertAuthLifetime(authExpiresAt);
     if (testRecipientFor(body.to)) throw Errors.validation("Authentication mail cannot use simulator recipients");
     if (subTenant) {
-      await requireFeature(req, "subtenants");
+      assertClientOnPlan(subTenant);
       if (subTenant.status !== "verified" || subTenant.reputationState === "paused") throw Errors.forbidden("Client cannot send");
     }
     if (workspace.reputationState === "paused") throw Errors.forbidden("Workspace cannot send");
@@ -98,11 +97,8 @@ export async function authMessageRoutes(app: FastifyInstance): Promise<void> {
     let charged = false;
     let inserted = false;
     try {
-      charged = await tryConsumeQuota(org);
-      if (!charged) {
-        await assertTransactionalSendCapacity(org, 1);
-        throw Errors.quotaExceeded(); // fail closed if capacity changed between checks
-      }
+      await reserveOrRefuse(org, await entitlementsFor(org), "transactional");
+      charged = true;
       assertAuthLifetime(authExpiresAt);
       const [message] = await db.insert(messages).values({
         ...scope, type: "transactional", toEmail: body.to, fromEmail: body.from,
@@ -122,10 +118,7 @@ export async function authMessageRoutes(app: FastifyInstance): Promise<void> {
     } finally {
       if (!inserted) {
         await vault.discard(scope);
-        if (charged) {
-          await recordSend(org.id, -1, "transactional");
-          await recordTransactionalDaily(org.id, -1);
-        }
+        if (charged) await releaseSend(org, "transactional");
       }
     }
   });

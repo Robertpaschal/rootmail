@@ -100,9 +100,8 @@ jobs:
         run: docker run -d --name rootmail-auth-content-ci -p 127.0.0.1:6395:6379 valkey/valkey:7.2-alpine valkey-server --save '' --appendonly no --maxmemory 64mb --maxmemory-policy noeviction
       - name: Unit and isolation tests
         run: pnpm exec turbo run test --env-mode=loose
-      - name: Quota and end-to-end smoke
+      - name: End-to-end smoke
         run: |
-          pnpm --filter @rootmail/api test:quota
           SEED=$(pnpm db:seed 2>&1)
           KEY=$(printf '%s' "$SEED" | grep -oE 'rm_live_[A-Za-z0-9_-]+' | head -1)
           # The sandbox key: simulated delivery events are refused on live mail,

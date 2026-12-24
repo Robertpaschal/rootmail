@@ -408,7 +408,7 @@ export function AssistantChat({ initialChats, initialCredits, onSupport }: { ini
                 rows={1}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={out ? "Out of AI credits" : "Ask the assistant…"}
+                placeholder={out ? "No questions left this month" : "Ask the assistant…"}
                 disabled={out || loadingChat}
                 className="max-h-40 min-h-0 resize-none border-0 bg-transparent px-2 py-1.5 shadow-none focus-visible:ring-0"
                 onKeyDown={(e) => {

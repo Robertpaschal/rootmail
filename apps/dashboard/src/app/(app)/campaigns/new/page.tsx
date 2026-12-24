@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
-import { FeatureLocked, type FeatureLockedInfo, asFeatureLocked } from "@/components/app/feature-locked";
 import { PageHeader } from "@/components/app/page-header";
 import { SendingAccessNote } from "@/components/app/sending-access-note";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
@@ -15,14 +14,10 @@ export default async function NewCampaignPage() {
   let lists: ComposerList[] = [];
   let templates: ComposerTemplate[] = [];
   let sendsFrom: string | null = null;
-  let locked: FeatureLockedInfo | null = null;
   let failed: string | null = null;
   let errStatus: number | undefined;
 
   try {
-    // The campaigns endpoint is the gated one — probe it first so a locked page
-    // sells the tier instead of erroring.
-    await api.listCampaigns();
     lists = (await api.listLists()).data.map((l) => ({ id: l.id, name: l.name, contacts: l.contacts }));
     // Marketing templates first — that's what campaigns send — then the rest.
     templates = (await api.listTemplates()).data
@@ -34,20 +29,10 @@ export default async function NewCampaignPage() {
     const sender = senders.find((s) => s.status === "verified" && s.is_default) ?? senders.find((s) => s.status === "verified");
     sendsFrom = sender ? (sender.display_name ? `${sender.display_name} <${sender.email}>` : sender.email) : null;
   } catch (err) {
-    if (err instanceof ApiError && err.code === "feature_locked") locked = asFeatureLocked(err.details);
-    else if (err instanceof ConnectionError || err instanceof ApiError) {
+    if (err instanceof ConnectionError || err instanceof ApiError) {
       failed = err.message;
       errStatus = err instanceof ApiError ? err.status : undefined;
     } else failed = "An unexpected error occurred.";
-  }
-
-  if (locked) {
-    return (
-      <>
-        <PageHeader title="New campaign" backHref="/campaigns" backLabel="Campaigns" />
-        <FeatureLocked info={locked} blurb="Send a designed email to a whole audience, with tag segments and A/B variants." />
-      </>
-    );
   }
 
   if (failed) {

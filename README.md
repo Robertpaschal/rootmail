@@ -44,10 +44,10 @@ fintech turns on proof bundles. **Same API, same data model — nothing to migra
 **Platform**
 - **First-party auth** — email/password, email verification, password reset, TOTP MFA (+ recovery codes), brute-force lockout, Google/GitHub/Apple OAuth (light up with creds). Sign-in is **session-based**; API keys are for the API.
 - **Operator dashboard** (`apps/dashboard`) — Next.js console: send/inspect, templates (no-code editor + AI drafts + uploads), sequences, campaigns, lists, inbox, contacts, webhooks, API keys, members/roles, billing, settings, ⌘K palette.
-- **Billing** — plans + seats + add-ons + yearly, usage metering, tier-gating (→ `402 feature_locked`); Stripe (with a local fallback).
+- **Billing** — Free and Paid, priced by emails and people from one list (`packages/core/src/pricing.ts`), with a spending limit for extra emails (→ `402 quota_exceeded`) and four extras (→ `402 feature_locked`). `packages/billing` holds the provider behind one interface; Stripe today.
 - **Webhooks** — signed, idempotent delivery with a per-endpoint delivery log; inbound SES feedback (bounce/complaint/delivery) → suppression.
 - **RBAC** — built-in + custom roles, a permission matrix enforced on every mutation.
-- **AI assistant** — drafts templates and can build/operate features through the gated API (inherits plan/role/credit limits).
+- **AI assistant** — drafts templates and can build/operate features through the gated API (inherits plan and role limits).
 - **Internal staff console** (`apps/admin`) — separate staff auth over a cross-org API: org directory, support inspection (sends + audit + proof), and audited impersonation.
 - **`@rootmail/node` SDK** — typed client with `withSubTenant()` scoping.
 - **Compliance** — CAN-SPAM footer (marketing/sales) injected before the content hash; GDPR export + account deletion.
@@ -170,7 +170,7 @@ See `.env.example` for the full set (AWS, Stripe, Anthropic, OAuth, proof signin
 - **Threads** — `GET /v1/threads(/:id)`, `…/:id/reply`.
 - **Webhooks** — CRUD `/v1/webhook-endpoints(/:id)` + `…/deliveries`; inbound `POST /v1/webhooks/ses` (SNS-verified).
 - **Team** — `/v1/members`, `/v1/roles`, `/v1/invitations`; **API keys** — `/v1/api-keys` (create/list/revoke — multiple per workspace); **Assets** — `/v1/assets`.
-- **Billing** — `GET /v1/billing`, `…/checkout`, `…/plan`, `…/addons`.
+- **Billing** — `GET /v1/pricing`, `GET /v1/billing`, `…/preview`, `…/change`, `…/keep`, `…/spending-limit`, `…/invoices`, `…/card`.
 - **Proof (public)** — `POST /v1/proof/verify`. **Admin (staff)** — `/v1/admin/*` (auth, orgs directory/detail, messages, impersonate).
 - **Ops** — `GET /health`.
 

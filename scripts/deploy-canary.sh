@@ -235,8 +235,8 @@ send_ok() {
 # ── The stranger check (CANARY_KEY=mint, and only while signup is open) ──────
 # Everything a stranger does, through the new api image and the live dashboard:
 # sign up with no invite code, open the link in the verification email, land
-# on the dashboard, send a first email from the Sandbox, then delete the
-# account. The address is on the SES mailbox simulator (signup-probe.ts), so no
+# on the dashboard, send a first email from the Sandbox, read their plan, then
+# delete the account. The address is on the SES mailbox simulator (signup-probe.ts), so no
 # person owns or reads an inbox and nothing touches our sending reputation.
 # The password is random, lives in a 0600 file for the run, and is never shown.
 DASHBOARD="${DASHBOARD_URL:-https://app.rootmail.io}"
@@ -341,14 +341,26 @@ journey_ok() {
   done
   log "stranger check: first send $id delivered"
 
-  # 5. They can delete the account, and it is gone.
+  # 5. Their plan is Free with room for clients, and adding one is open to them.
+  # The domain is not a real one, so nothing is registered with SES: a 422 is
+  # the form's own answer, where a 402 or 403 would mean the door is shut.
+  code="$(http GET "$base/v1/billing" "" session)"
+  if [[ "$code" != 200 ]] || ! grep -q '"standing":"' "$TMP/body" || ! grep -Eq '"clients":[1-9]' "$TMP/body"; then
+    log "stranger check: the plan answered HTTP $code, or has no room for clients $(field message)"; return 1
+  fi
+  status="closed"; grep -q '"purchases_open":true' "$TMP/body" && status="open"
+  code="$(http POST "$base/v1/sub-tenants" '{"name":"Client check","sending_domain":"not a domain"}' session)"
+  [[ "$code" == 422 ]] || { log "stranger check: adding a client domain answered HTTP $code $(field message)"; return 1; }
+  log "stranger check: the plan has room for clients; paid plans are $status"
+
+  # 6. They can delete the account, and it is gone.
   code="$(http DELETE "$base/v1/account" "{\"confirm\":\"$org\"}" session)"
   [[ "$code" == 200 ]] && grep -q '"deleted":true' "$TMP/body" || { log "stranger check: deleting the account answered HTTP $code $(field message)"; return 1; }
   PROBE_DELETED=1
   code="$(http POST "$base/v1/auth/login" "@$TMP/login.json")"
   : > "$TMP/login.json"; : > "$TMP/session"; : > "$TMP/session-sandbox"; : > "$TMP/cookie"
   [[ "$code" == 401 ]] || { log "URGENT: the deleted probe account still signs in (HTTP $code)"; return 1; }
-  log "stranger check passed: signup, email link, dashboard, first send and account deletion all work"
+  log "stranger check passed: signup, email link, dashboard, first send, plan and account deletion all work"
 }
 
 # Keyless mode only: the public beta status answers with JSON.

@@ -112,9 +112,6 @@ export async function betaWaitlistRoutes(app: FastifyInstance): Promise<void> {
       name: body.name ?? null,
       source: "waitlist",
       confirmed: true,
-      // Our own account is unmetered, so a waitlist can never be turned away
-      // for capacity — but pass the real shape rather than a magic number.
-      capacityRemaining: Number.POSITIVE_INFINITY,
       metadata: {
         ...(body.use_case ? { beta_use_case: body.use_case } : {}),
         ...(body.volume ? { beta_volume: body.volume } : {}),
