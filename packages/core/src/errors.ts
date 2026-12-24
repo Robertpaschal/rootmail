@@ -71,6 +71,9 @@ export const Errors = {
       docs_url: opts.docs_url ?? null,
     });
   },
+  /** Someone tried to buy while paid plans are closed (see `purchasesOpen`). */
+  purchasesClosed: () =>
+    new AppError(403, "purchases_closed", "Paid plans aren't open yet. Nothing was charged, and your account stays as it is."),
   badRequest: (message = "Bad request", details?: unknown) =>
     new AppError(400, "bad_request", message, details),
   internal: (message = "Internal server error") => new AppError(500, "internal_error", message),

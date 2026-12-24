@@ -7,7 +7,7 @@ import type { CheckoutPayload, EmbeddedCheckoutResponse } from "@/lib/types";
 export type StartCheckoutState =
   | { ok: true; available: true; client_secret: string; publishable_key: string }
   | { ok: true; available: false; mode?: "assigned" | "updated" } // applied without a fresh checkout
-  | { ok: false; error: string };
+  | { ok: false; error: string; closed?: boolean };
 
 /** Start an in-app (embedded) checkout for a wing tier or an add-on set. */
 export async function startEmbeddedCheckout(payload: CheckoutPayload): Promise<StartCheckoutState> {
@@ -23,6 +23,7 @@ export async function startEmbeddedCheckout(payload: CheckoutPayload): Promise<S
     revalidatePath("/billing/platform");
     return { ok: true, available: false, mode: res.mode };
   } catch (err) {
+    if (err instanceof ApiError && err.code === "purchases_closed") return { ok: false, error: err.message, closed: true };
     if (err instanceof ApiError || err instanceof ConnectionError) return { ok: false, error: err.message };
     return { ok: false, error: "Couldn't start checkout. Please try again." };
   }
