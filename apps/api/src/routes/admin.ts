@@ -4,19 +4,24 @@ import type Stripe from "stripe";
 import { z } from "zod";
 import {
   AppError,
-  ADD_ON_IDS,
   announcementUnsubscribeUrl,
   BILLING_INTERVALS,
-  BILLING_MODE,
-  blocksMonthlyPrice,
+  CLIENT_CENTS,
+  CUSTOM_FLOOR_CENTS_PER_1000,
+  emailCents,
+  EXTRA_IDS,
+  EXTRAS,
+  extraEmailCents,
+  FREE_LIMITS,
+  peopleCents,
+  publicPriceList,
+  purchasesOpen,
   env,
   Errors,
   generateSessionToken,
   hashPassword,
   LEAD_STATUSES,
   newId,
-  PLAN_IDS,
-  type PlanId,
   randomToken,
   safeEqual,
   sendSystemEmail,
@@ -26,7 +31,6 @@ import {
 } from "@rootmail/core";
 import {
   betaInvites,
-  addons,
   announcements,
   auditEntries,
   audienceWorkspaceId,
@@ -43,10 +47,7 @@ import {
   contacts,
   ensureInternalAccount,
   messages,
-  orgAddons,
   organizations,
-  plans,
-  pricingTiers,
   staffAudit,
   staffUsers,
   subTenants,
@@ -55,6 +56,11 @@ import {
   usageRecords,
   users,
   workspaces,
+  currentPeriod,
+  entitlementsFor,
+  extrasForOrg,
+  type Organization,
+  resolveEntitlements,
 } from "@rootmail/db";
 import { autoProvisionDedicatedIp } from "../lib/provisioning";
 import {
@@ -79,22 +85,8 @@ import {
   staffBearer,
   writeStaffAudit,
 } from "../lib/admin-auth";
-import { currentPeriod } from "../lib/billing";
-import { refreshPlanCache } from "../lib/plans";
-import { getTier, marketingPriceForOrg, refreshTierCache } from "../lib/wings";
-import {
-  cancelCustomSubscription,
-  deleteAddonSalePrice,
-  deletePlanSaleCoupon,
-  getStripe,
-  provisionCustomSubscription,
-  syncAddonPrice,
-  syncAddonSalePrice,
-  syncCustomPlanPrice,
-  syncPlanPrice,
-  syncTierPrice,
-  syncPlanSaleCoupon,
-} from "../lib/stripe";
+import { usageState } from "../lib/limits";
+import { applySubscription, billFor, billingProvider, currentOrder, ownerOf, stripeClient } from "@rootmail/billing";
 import { clearAuthFailures, isLockedOut, recordAuthFailure } from "../lib/login-throttle";
 import {
   BETA_ADMITTED_TAG,
@@ -138,31 +130,6 @@ function slimMessage(m: Message) {
   };
 }
 
-function serializePlanRow(p: typeof plans.$inferSelect) {
-  return {
-    object: "plan" as const,
-    id: p.id,
-    name: p.name,
-    price: p.price,
-    monthly_quota: p.monthlyQuota,
-    allow_overage: p.allowOverage,
-    overage_per_1000_cents: p.overagePer1000Cents,
-    included_sub_tenants: p.includedSubTenants,
-    seats: p.seats,
-    workspace_limit: p.workspaceLimit,
-    ai_credits: p.aiCredits,
-    trial_days: p.trialDays,
-    features: p.features,
-    rank: p.rank,
-    active: p.active,
-    stripe_price_month_id: p.stripePriceMonthId,
-    stripe_price_year_id: p.stripePriceYearId,
-    sale_percent_off: p.salePercentOff,
-    sale_ends_at: p.saleEndsAt,
-    sale_stripe_coupon_id: p.saleStripeCouponId,
-  };
-}
-
 function serializePromo(p: Stripe.PromotionCode) {
   const c = typeof p.promotion.coupon === "object" ? p.promotion.coupon : null;
   const discount = c
@@ -183,23 +150,6 @@ function serializePromo(p: Stripe.PromotionCode) {
     times_redeemed: p.times_redeemed,
     max_redemptions: p.max_redemptions ?? null,
     expires_at: p.expires_at ?? null,
-  };
-}
-
-function serializeAddonRow(a: typeof addons.$inferSelect) {
-  return {
-    object: "addon" as const,
-    id: a.id,
-    name: a.name,
-    description: a.description,
-    unit: a.unit,
-    unit_amount: a.unitAmount,
-    grant: a.grant,
-    active: a.active,
-    rank: a.rank,
-    stripe_price_id: a.stripePriceId,
-    sale_percent_off: a.salePercentOff,
-    sale_ends_at: a.saleEndsAt,
   };
 }
 
@@ -589,6 +539,11 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     const mc = new Map(memberCounts.map((r) => [r.orgId, r.n]));
     const uc = new Map(usage.map((r) => [r.orgId, r.sent]));
 
+    const agreed = ids.length
+      ? await db.select().from(customPlans).where(and(inArray(customPlans.organizationId, ids), eq(customPlans.active, true)))
+      : [];
+    const agreedBy = new Map(agreed.map((c) => [c.organizationId, c]));
+
     return {
       object: "list",
       data: orgs.map((o) => ({
@@ -596,8 +551,8 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         id: o.id,
         name: o.name,
         slug: o.slug,
-        plan: o.plan,
-        plan_status: o.planStatus,
+        standing: resolveEntitlements(o, { custom: agreedBy.get(o.id) }).standing,
+        past_due_since: o.pastDueSince,
         members: mc.get(o.id) ?? 0,
         usage_this_period: uc.get(o.id) ?? 0,
         created_at: o.createdAt,
@@ -732,19 +687,18 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       .where(eq(customPlans.organizationId, id))
       .limit(1);
 
-    // The add-on entitlements this org holds (sum across its subscriptions).
-    const addonRows = await db
-      .select({ addon_id: orgAddons.addonId, quantity: orgAddons.quantity })
-      .from(orgAddons)
-      .where(eq(orgAddons.organizationId, id));
+    const [state, order] = await Promise.all([usageState(org), currentOrder(org)]);
+    const bill = billFor(
+      { blocks: order.blocks, people: order.people, clients: state.clients, extras: order.extras, route: order.route },
+      order.interval,
+    );
 
     return {
       object: "org_detail",
       id: org.id,
       name: org.name,
       slug: org.slug,
-      plan: org.plan,
-      plan_status: org.planStatus,
+      standing: state.entitlements.standing,
       postal_address: org.postalAddress ?? null,
       data_region: org.dataRegion,
       dedicated_ip_status: org.dedicatedIpStatus,
@@ -753,8 +707,6 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       reply_domain: org.replyDomain,
       reply_domain_status: org.replyDomainStatus,
       reply_domain_verified: org.replyDomainVerifiedAt != null,
-      stripe_customer_id: org.stripeCustomerId ?? null,
-      stripe_subscription_id: org.stripeSubscriptionId ?? null,
       created_at: org.createdAt,
       workspaces: ws,
       members,
@@ -762,22 +714,34 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       total_messages: msgCount?.n ?? 0,
       sub_tenants: tenantCount?.n ?? 0,
       custom_plan: customPlan ? serializeCustomPlan(customPlan) : null,
-      // Per-wing billing topology — what the org is on and which Stripe
-      // subscription bills each piece (support's first question).
+      // What they bought, what it costs, what they may do and what they've used.
       billing: {
-        interval: org.billingInterval,
-        transactional_tier: org.transactionalTier ?? null,
-        transactional_blocks: org.transactionalBlocks ?? 0,
-        marketing_tier: org.marketingTier ?? null,
-        marketing_contacts: org.marketingContacts ?? 0,
-        subscriptions: {
-          transactional: org.stripeTxSubscriptionId ?? null,
-          marketing: org.stripeMkSubscriptionId ?? null,
-          addons: org.stripePlatformSubscriptionId ?? null,
-          overage: org.stripeOverageSubscriptionId ?? null,
-          legacy: org.stripeSubscriptionId ?? null,
-        },
-        addons: addonRows.filter((a) => a.quantity > 0),
+        interval: order.interval,
+        route: order.route,
+        blocks: order.blocks,
+        people: order.people,
+        extras: order.extras,
+        lines: bill.lines,
+        cents: bill.cents,
+        price_version: org.priceVersion,
+        paid_since: org.paidSince,
+        renews_at: org.currentPeriodEnd,
+        past_due_since: org.pastDueSince,
+        pending: org.pendingOrder,
+        spending_limit_cents: org.spendingLimitCents,
+        limit_overrides: org.limitOverrides,
+        provider: org.billingProvider,
+        customer_id: org.billingCustomerId,
+        subscription_id: org.billingSubscriptionId,
+      },
+      limits: state.entitlements,
+      usage: {
+        ...state.usage,
+        people: state.people,
+        clients: state.clients,
+        members: state.members,
+        extra_emails: state.extraEmails,
+        extra_cents: state.extraCents,
       },
     };
   });
@@ -1169,70 +1133,86 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     await requireStaff(req);
     const period = currentPeriod();
 
-    // Revenue is computed from the LIVE wing model — blocks × bracket price,
-    // contacts × tier rate, active custom plans (monthly-ized) — never from the
-    // retired plan column. What an org holds IS what it pays.
-    // Excluding our own org is not cosmetic: it holds no subscription, so
-    // counting it would quietly divide real revenue by one-too-many orgs and
-    // report a lower ARPU than we actually have.
+    // Revenue is what each account's own order costs on the price list, plus the
+    // prices agreed with staff. Our own account pays nothing, so counting it
+    // would report a lower average than we really have.
     const orgRows = await db
       .select()
       .from(organizations)
       .where(eq(organizations.isInternal, false));
     const activeCustom = await db.select().from(customPlans).where(eq(customPlans.active, true));
     const customByOrg = new Map(activeCustom.map((c) => [c.organizationId, c]));
+    const extrasByOrg = new Map(
+      await Promise.all(
+        orgRows.filter((o) => o.billingSubscriptionId).map(async (o) => [o.id, await extrasForOrg(o.id)] as const),
+      ),
+    );
 
-    const wingMrrOf = (o: (typeof orgRows)[number]) => {
-      const tx = (o.transactionalBlocks ?? 0) > 0 ? blocksMonthlyPrice(o.transactionalBlocks) : 0;
-      const mk = marketingPriceForOrg(o);
+    /** Monthly dollars. A yearly customer counts as ten months over twelve. */
+    const monthlyFrom = (o: Organization) => {
       const c = customByOrg.get(o.id);
-      const custom = c ? (c.interval === "year" ? c.priceCents / 12 : c.priceCents) / 100 : 0;
-      return { tx, mk, custom, total: tx + mk + custom };
+      const share = o.billingInterval === "year" ? 10 / 12 : 1;
+      const extras = extrasByOrg.get(o.id) ?? {};
+      const emails = c ? 0 : (emailCents(o.transactionalBlocks, o.billingRoute) * share) / 100;
+      const people = c ? 0 : (peopleCents(o.marketingContacts, o.billingRoute) * share) / 100;
+      const clients = c ? 0 : (o.billedClients * CLIENT_CENTS * share) / 100;
+      const extra = (EXTRA_IDS.reduce((sum, id) => sum + (extras[id] ?? 0) * EXTRAS[id].cents, 0) * share) / 100;
+      const agreed = c ? (c.interval === "year" ? c.priceCents / 12 : c.priceCents) / 100 : 0;
+      return { emails, people, clients, extras: extra, agreed, total: emails + people + clients + extra + agreed };
     };
 
     let totalOrgs = 0;
     let paidOrgs = 0;
     let mrr = 0;
-    let txMrr = 0;
-    let mkMrr = 0;
-    let customMrr = 0;
-    // Customer mix by what they actually hold — the wing-era read of the base.
-    const mix = { free: 0, transactional: 0, marketing: 0, both_wings: 0, custom: 0 };
+    const stream = { emails: 0, people: 0, clients: 0, extras: 0, agreed: 0 };
+    const mix = { free: 0, emails: 0, people: 0, both: 0, agreed: 0 };
     for (const o of orgRows) {
       totalOrgs++;
-      const w = wingMrrOf(o);
-      if (w.total > 0) paidOrgs++;
-      mrr += w.total;
-      txMrr += w.tx;
-      mkMrr += w.mk;
-      customMrr += w.custom;
-      if (w.custom > 0) mix.custom++;
-      else if (w.tx > 0 && w.mk > 0) mix.both_wings++;
-      else if (w.tx > 0) mix.transactional++;
-      else if (w.mk > 0) mix.marketing++;
+      const m = monthlyFrom(o);
+      if (m.total > 0) paidOrgs++;
+      mrr += m.total;
+      for (const k of Object.keys(stream) as (keyof typeof stream)[]) stream[k] += m[k];
+      if (m.agreed > 0) mix.agreed++;
+      else if (m.emails > 0 && m.people > 0) mix.both++;
+      else if (m.emails > 0) mix.emails++;
+      else if (m.people > 0) mix.people++;
       else mix.free++;
     }
 
-    // Add-on MRR — active org add-on quantities × list price.
-    const addonCatalog = await db.select().from(addons);
-    const addonPrice = new Map(addonCatalog.map((a) => [a.id, a.unitAmount]));
-    const addonRows = await db
-      .select({ addonId: orgAddons.addonId, qty: sql<number>`coalesce(sum(${orgAddons.quantity}),0)::int` })
-      .from(orgAddons)
-      .groupBy(orgAddons.addonId);
-    let addonMrr = 0;
-    for (const r of addonRows) addonMrr += (addonPrice.get(r.addonId) ?? 0) * r.qty;
-
-    // Overage revenue this period — reported units × the blocks tier's live rate
-    // (transactional is the only metered wing; free allowances hard-cap instead).
-    const overRate = getTier("tx_blocks")?.overagePer1000 ?? 0;
-    const [overageAgg] = await db
-      .select({ units: sql<number>`coalesce(sum(${usageRecords.overageReportedUnits}),0)::int` })
+    // Emails past people's plans so far this month.
+    const overThisMonth = await db
+      .select({ sent: usageRecords.emailsSent, included: usageRecords.emailsIncluded })
       .from(usageRecords)
-      .where(and(eq(usageRecords.period, period), gt(usageRecords.overageReportedUnits, 0)));
-    const overageRevenue = (overageAgg?.units ?? 0) * overRate;
+      .where(and(eq(usageRecords.period, period), gt(usageRecords.emailsIncluded, 0), gt(usageRecords.emailsSent, usageRecords.emailsIncluded)));
+    const extraEmailRevenue = overThisMonth.reduce((sum, u) => sum + extraEmailCents(u.sent - u.included), 0) / 100;
 
-    // MRR trend (estimate) — current wing MRR accumulated by signup month, last 6
+    // What decides whether a price moves (docs page 6, "How a price changes").
+    const reached = await db
+      .selectDistinct({ id: usageRecords.organizationId })
+      .from(usageRecords)
+      .innerJoin(organizations, eq(organizations.id, usageRecords.organizationId))
+      .where(
+        and(
+          eq(organizations.isInternal, false),
+          eq(organizations.isBeta, false),
+          sql`(${usageRecords.emailsSent} >= ${FREE_LIMITS.emails} or ${usageRecords.marketingSent} >= ${FREE_LIMITS.marketingEmails})`,
+        ),
+      );
+    const reachedIds = new Set(reached.map((r) => r.id));
+    const everPaid = orgRows.filter((o) => o.paidSince !== null);
+    const [questions] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(leads)
+      .where(gte(leads.createdAt, new Date(Date.now() - 30 * 86_400_000)));
+    const priceSignals = {
+      free_accounts_at_a_limit: reachedIds.size,
+      of_those_upgraded: everPaid.filter((o) => reachedIds.has(o.id)).length,
+      ever_paid: everPaid.length,
+      stopped_paying: everPaid.filter((o) => o.planStatus === "canceled").length,
+      sales_questions_30_days: questions?.n ?? 0,
+    };
+
+    // MRR trend (estimate) — current MRR accumulated by signup month, last 6
     // months. Approximate (uses today's holdings, excludes churn) but shows the
     // growth trajectory without historical snapshots.
     const nowD = new Date();
@@ -1243,7 +1223,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       const key = `${m.getUTCFullYear()}-${String(m.getUTCMonth() + 1).padStart(2, "0")}`;
       let sum = 0;
       for (const o of orgRows) {
-        if (o.createdAt < nextMonth) sum += wingMrrOf(o).total;
+        if (o.createdAt < nextMonth) sum += monthlyFrom(o).total;
       }
       mrrTrend.push({ period: key, mrr: Math.round(sum) });
     }
@@ -1322,20 +1302,13 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       revenue: {
         currency: "usd",
         mrr_estimate: Math.round(mrr),
-        // Wing-era revenue streams — what each product line actually earns.
-        by_stream: {
-          transactional: Math.round(txMrr),
-          marketing: Math.round(mkMrr),
-          addons: addonMrr,
-          custom: Math.round(customMrr),
-        },
-        addon_mrr: addonMrr,
-        overage: Math.round(overageRevenue),
-        total_recurring: Math.round(mrr) + addonMrr,
-        arr: (Math.round(mrr) + addonMrr) * 12,
+        by_stream: Object.fromEntries(Object.entries(stream).map(([k, v]) => [k, Math.round(v)])),
+        extra_emails: Math.round(extraEmailRevenue),
+        arr: Math.round(mrr) * 12,
         arpa,
         trend: mrrTrend,
       },
+      price_signals: priceSignals,
       volume: { emails_this_period: vol?.emails ?? 0, trend: trendDesc.reverse() },
       deliverability: {
         total: totalMsgs,
@@ -1356,73 +1329,37 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // --- Billing ops --------------------------------------------------------
-  // Live Stripe view for an org: subscription items, recent invoices, balance.
+  // An account's invoices, read from the payment provider now.
   app.get("/v1/admin/orgs/:id/billing", async (req) => {
     await requireStaff(req);
     const { id } = req.params as { id: string };
     const [org] = await db.select().from(organizations).where(eq(organizations.id, id)).limit(1);
     if (!org) throw Errors.notFound("Organization not found");
-
-    const out: {
-      object: "admin_billing";
-      plan: string;
-      plan_status: string;
-      stripe_customer_id: string | null;
-      balance: number; // Stripe customer balance in cents (negative = credit)
-      subscription: {
-        status: string;
-        items: { description: string; unit_amount: number | null; quantity: number | null; interval: string | null }[];
-      } | null;
-      invoices: {
-        id: string;
-        number: string | null;
-        status: string | null;
-        total: number;
-        currency: string;
-        created: number;
-        url: string | null;
-      }[];
-    } = {
-      object: "admin_billing",
-      plan: org.plan,
-      plan_status: org.planStatus,
-      stripe_customer_id: org.stripeCustomerId,
-      balance: 0,
-      subscription: null,
-      invoices: [],
+    const invoices = org.billingCustomerId ? await billingProvider().invoices(org.billingCustomerId) : [];
+    return {
+      object: "admin_billing" as const,
+      invoices: invoices.map((i) => ({
+        id: i.id, number: i.number, status: i.status, cents: i.cents, currency: i.currency, created_at: i.createdAt, url: i.url,
+      })),
     };
-
-    const stripe = getStripe();
-    if (stripe && org.stripeCustomerId) {
-      const customer = (await stripe.customers.retrieve(org.stripeCustomerId)) as Stripe.Customer;
-      out.balance = customer.balance ?? 0;
-      if (org.stripeSubscriptionId) {
-        const sub = await stripe.subscriptions.retrieve(org.stripeSubscriptionId);
-        out.subscription = {
-          status: sub.status,
-          items: sub.items.data.map((i) => ({
-            description: i.price.nickname ?? i.price.id,
-            unit_amount: i.price.unit_amount,
-            quantity: i.quantity ?? null,
-            interval: i.price.recurring?.interval ?? null,
-          })),
-        };
-      }
-      const invoices = await stripe.invoices.list({ customer: org.stripeCustomerId, limit: 10 });
-      out.invoices = invoices.data.map((v) => ({
-        id: v.id ?? "",
-        number: v.number,
-        status: v.status,
-        total: v.total,
-        currency: v.currency,
-        created: v.created,
-        url: v.hosted_invoice_url ?? null,
-      }));
-    }
-    return out;
   });
 
-  // Grant a goodwill account credit (Stripe customer balance). Money action →
+  // Raise a guard against abuse for one account, at no charge.
+  app.patch("/v1/admin/orgs/:id/limits", async (req) => {
+    const staff = await requireStaff(req);
+    requireStaffPermission(staff, "commerce.manage");
+    const { id } = req.params as { id: string };
+    const b = parse(
+      z.object({ members: z.number().int().min(1).max(10_000).optional(), workspaces: z.number().int().min(1).max(10_000).optional() }),
+      req.body,
+    );
+    const [org] = await db.update(organizations).set({ limitOverrides: b, updatedAt: new Date() }).where(eq(organizations.id, id)).returning();
+    if (!org) throw Errors.notFound("Organization not found");
+    await writeStaffAudit({ staffUserId: staff.id, action: "limits.update", targetType: "organization", targetId: id, metadata: b, ip: req.ip });
+    return { object: "limits" as const, limit_overrides: org.limitOverrides };
+  });
+
+  // Grant a goodwill credit, taken off the next invoice. Money action →
   // superadmin only, and audited.
   const creditBody = z.object({
     amount_cents: z.coerce.number().int().min(1).max(1_000_000),
@@ -1435,12 +1372,12 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     const { amount_cents, reason } = parse(creditBody, req.body);
     const [org] = await db.select().from(organizations).where(eq(organizations.id, id)).limit(1);
     if (!org) throw Errors.notFound("Organization not found");
-    const stripe = getStripe();
-    if (!stripe || !org.stripeCustomerId) {
+    const stripe = stripeClient();
+    if (!stripe || !org.billingCustomerId) {
       throw Errors.badRequest("This org has no Stripe customer to credit.");
     }
     // Negative balance delta = a credit applied to future invoices.
-    await stripe.customers.createBalanceTransaction(org.stripeCustomerId, {
+    await stripe.customers.createBalanceTransaction(org.billingCustomerId, {
       amount: -amount_cents,
       currency: "usd",
       description: reason ? `Goodwill credit: ${reason}` : "Goodwill credit (staff)",
@@ -1640,279 +1577,18 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     return { object: "reply_domain", status: b.status, domain: b.status === "none" ? null : org.domain };
   });
 
-  // --- Pricing management (data-driven plans) -----------------------------
-  app.get("/v1/admin/plans", async (req) => {
+  // --- The price list -----------------------------------------------------
+  // Read only. Prices are decided on docs page 6 and written once in the code
+  // (packages/core/src/pricing.ts), so no screen can quietly disagree with them.
+  app.get("/v1/admin/price-list", async (req) => {
     await requireStaff(req);
-    const rows = await db.select().from(plans).orderBy(asc(plans.rank));
-    return { object: "list", data: rows.map(serializePlanRow) };
-  });
-
-  const planPatch = z.object({
-    name: z.string().min(1).max(60).optional(),
-    price: z.number().int().min(0).max(1_000_000).nullable().optional(),
-    monthly_quota: z.coerce.number().int().min(0).optional(),
-    allow_overage: z.boolean().optional(),
-    overage_per_1000_cents: z.coerce.number().int().min(0).max(100_000).optional(),
-    included_sub_tenants: z.coerce.number().int().min(-1).optional(),
-    seats: z.coerce.number().int().min(-1).optional(),
-    workspace_limit: z.coerce.number().int().min(-1).optional(),
-    ai_credits: z.coerce.number().int().min(-1).optional(),
-    trial_days: z.coerce.number().int().min(0).max(365).optional(),
-    features: z.array(z.string()).optional(),
-    active: z.boolean().optional(),
-  });
-  // Edit plan economics. Pricing = money → superadmin only, and audited. App-side
-  // fields (quota, seats, overage, AI credits, features) take effect immediately;
-  // the billed Stripe price is synced separately (Phase B).
-  app.patch("/v1/admin/plans/:id", async (req) => {
-    const staff = await requireStaff(req);
-    requireStaffPermission(staff, "commerce.manage"); // superadmin only
-    const { id } = req.params as { id: string };
-    if (!(PLAN_IDS as readonly string[]).includes(id)) throw Errors.notFound("Plan not found");
-    const body = parse(planPatch, req.body);
-
-    const set: Record<string, unknown> = { updatedAt: new Date() };
-    if (body.name !== undefined) set.name = body.name;
-    if (body.price !== undefined) set.price = body.price;
-    if (body.monthly_quota !== undefined) set.monthlyQuota = body.monthly_quota;
-    if (body.allow_overage !== undefined) set.allowOverage = body.allow_overage;
-    if (body.overage_per_1000_cents !== undefined) set.overagePer1000Cents = body.overage_per_1000_cents;
-    if (body.included_sub_tenants !== undefined) set.includedSubTenants = body.included_sub_tenants;
-    if (body.seats !== undefined) set.seats = body.seats;
-    if (body.workspace_limit !== undefined) set.workspaceLimit = body.workspace_limit;
-    if (body.ai_credits !== undefined) set.aiCredits = body.ai_credits;
-    if (body.trial_days !== undefined) set.trialDays = body.trial_days;
-    if (body.features !== undefined) set.features = body.features;
-    if (body.active !== undefined) set.active = body.active;
-
-    const [before] = await db.select().from(plans).where(eq(plans.id, id as PlanId)).limit(1);
-    if (!before) throw Errors.notFound("Plan not found");
-
-    const [updated] = await db
-      .update(plans)
-      .set(set)
-      .where(eq(plans.id, id as PlanId))
-      .returning();
-    await refreshPlanCache(); // economics live immediately
-
-    // Billed-price change → create/swap the Stripe price (existing subs grandfathered).
-    const priceChanged = body.price !== undefined && body.price !== before.price;
-    let stripeSync: "synced" | "skipped" | "failed" | "unchanged" = priceChanged
-      ? "skipped"
-      : "unchanged";
-    let row = updated;
-    if (priceChanged) {
-      try {
-        const synced = await syncPlanPrice(updated);
-        if (synced) {
-          await refreshPlanCache(); // pick up the new Stripe price ids
-          // Re-read so the response carries the freshly-synced price ids.
-          const [after] = await db.select().from(plans).where(eq(plans.id, id as PlanId)).limit(1);
-          if (after) row = after;
-          stripeSync = "synced";
-        }
-      } catch (err) {
-        req.log.error({ err }, "plan price sync to Stripe failed");
-        stripeSync = "failed";
-      }
-    }
-
-    await writeStaffAudit({
-      staffUserId: staff.id,
-      action: "plan.update",
-      targetType: "plan",
-      targetId: id,
-      metadata: { ...body, stripe_sync: stripeSync },
-      ip: req.ip,
-    });
-    return { ...serializePlanRow(row), stripe_sync: stripeSync };
-  });
-
-  // --- Per-wing pricing tiers (THE pricing model: tx blocks / mk contacts / pf) --
-  app.get("/v1/admin/pricing-tiers", async (req) => {
-    await requireStaff(req);
-    const rows = await db.select().from(pricingTiers).orderBy(asc(pricingTiers.wing), asc(pricingTiers.rank));
-    return { object: "list", data: rows };
-  });
-
-  const tierPatch = z.object({
-    name: z.string().min(1).max(60).optional(),
-    price_monthly: z.number().int().min(0).max(1_000_000).nullable().optional(),
-    price_yearly: z.number().int().min(0).max(10_000_000).nullable().optional(),
-    ai_credits: z.coerce.number().int().min(-1).optional(),
-    included_sends: z.coerce.number().int().min(-1).nullable().optional(),
-    included_contacts: z.coerce.number().int().min(-1).nullable().optional(),
-    included_sub_tenants: z.coerce.number().int().min(-1).optional(),
-    seats: z.coerce.number().int().min(-1).nullable().optional(),
-    workspace_limit: z.coerce.number().int().min(-1).nullable().optional(),
-    allow_overage: z.boolean().optional(),
-    overage_per_1000_cents: z.coerce.number().int().min(0).max(100_000).optional(),
-    // Marketing contact-size model — the levers price = contacts × rate, volume =
-    // contacts × sends/contact, and the daily + audience caps.
-    per_thousand_cents: z.coerce.number().int().min(0).max(1_000_000).nullable().optional(),
-    sends_per_contact: z.coerce.number().int().min(0).max(1000).nullable().optional(),
-    daily_per_contact: z.coerce.number().int().min(0).max(100).nullable().optional(),
-    included_audiences: z.coerce.number().int().min(-1).nullable().optional(),
-    trial_days: z.coerce.number().int().min(0).max(365).optional(),
-    features: z.array(z.string()).optional(),
-    active: z.boolean().optional(),
-  });
-  // Edit a wing tier's economics. Money lever → superadmin only, audited. App-side
-  // limits take effect immediately (tier cache refresh); a billed-price change
-  // creates/swaps the Stripe prices (existing subscriptions grandfathered).
-  app.patch("/v1/admin/pricing-tiers/:id", async (req) => {
-    const staff = await requireStaff(req);
-    requireStaffPermission(staff, "commerce.manage");
-    const { id } = req.params as { id: string };
-    const body = parse(tierPatch, req.body);
-
-    const [before] = await db.select().from(pricingTiers).where(eq(pricingTiers.id, id)).limit(1);
-    if (!before) throw Errors.notFound("Tier not found");
-
-    const set: Record<string, unknown> = { updatedAt: new Date() };
-    if (body.name !== undefined) set.name = body.name;
-    if (body.price_monthly !== undefined) set.priceMonthly = body.price_monthly;
-    if (body.price_yearly !== undefined) set.priceYearly = body.price_yearly;
-    if (body.ai_credits !== undefined) set.aiCredits = body.ai_credits;
-    if (body.included_sends !== undefined) set.includedSends = body.included_sends;
-    if (body.included_contacts !== undefined) set.includedContacts = body.included_contacts;
-    if (body.included_sub_tenants !== undefined) set.includedSubTenants = body.included_sub_tenants;
-    if (body.seats !== undefined) set.seats = body.seats;
-    if (body.workspace_limit !== undefined) set.workspaceLimit = body.workspace_limit;
-    if (body.allow_overage !== undefined) set.allowOverage = body.allow_overage;
-    if (body.overage_per_1000_cents !== undefined) set.overagePer1000Cents = body.overage_per_1000_cents;
-    if (body.per_thousand_cents !== undefined) set.perThousandCents = body.per_thousand_cents;
-    if (body.sends_per_contact !== undefined) set.sendsPerContact = body.sends_per_contact;
-    if (body.daily_per_contact !== undefined) set.dailyPerContact = body.daily_per_contact;
-    if (body.included_audiences !== undefined) set.includedAudiences = body.included_audiences;
-    if (body.trial_days !== undefined) set.trialDays = body.trial_days;
-    if (body.features !== undefined) set.features = body.features;
-    if (body.active !== undefined) set.active = body.active;
-
-    let [updated] = await db.update(pricingTiers).set(set).where(eq(pricingTiers.id, id)).returning();
-    await refreshTierCache(); // limits live immediately
-
-    const priceChanged =
-      (body.price_monthly !== undefined && body.price_monthly !== before.priceMonthly) ||
-      // The marketing per-contact rate IS the billed Stripe price — re-mint on change.
-      (body.per_thousand_cents !== undefined && body.per_thousand_cents !== before.perThousandCents) ||
-      (body.overage_per_1000_cents !== undefined &&
-        body.overage_per_1000_cents !== before.overagePer1000Cents);
-    let stripeSync: "synced" | "skipped" | "failed" | "unchanged" = priceChanged ? "skipped" : "unchanged";
-    if (priceChanged) {
-      try {
-        const synced = await syncTierPrice(updated);
-        if (synced) {
-          await refreshTierCache();
-          const [after] = await db.select().from(pricingTiers).where(eq(pricingTiers.id, id)).limit(1);
-          if (after) updated = after;
-          stripeSync = "synced";
-        }
-      } catch (err) {
-        req.log.error({ err }, "tier price sync to Stripe failed");
-        stripeSync = "failed";
-      }
-    }
-
-    await writeStaffAudit({
-      staffUserId: staff.id,
-      action: "pricing_tier.update",
-      targetType: "pricing_tier",
-      targetId: id,
-      metadata: { ...body, stripe_sync: stripeSync },
-      ip: req.ip,
-    });
-    return { ...updated, stripe_sync: stripeSync };
-  });
-
-  // --- Plan sales (a visible % off, synced to an auto-applied coupon) ------
-  const saleBody = z.object({
-    percent_off: z.coerce.number().int().min(1).max(90),
-    ends_at: z.string().optional(), // ISO date/datetime; omitted = open-ended
-  });
-  // Put a plan on sale. Money lever → superadmin only, audited. Creates the synced
-  // coupon so the marketed sale price is what's charged; takes effect immediately.
-  app.post("/v1/admin/plans/:id/sale", async (req) => {
-    const staff = await requireStaff(req);
-    requireStaffPermission(staff, "commerce.manage");
-    const { id } = req.params as { id: string };
-    if (!(PLAN_IDS as readonly string[]).includes(id)) throw Errors.notFound("Plan not found");
-    const b = parse(saleBody, req.body);
-    const [plan] = await db.select().from(plans).where(eq(plans.id, id as PlanId)).limit(1);
-    if (!plan) throw Errors.notFound("Plan not found");
-    if (plan.price == null || plan.price <= 0) throw Errors.badRequest("Only paid plans can go on sale.");
-
-    let endsAt: Date | null = null;
-    if (b.ends_at) {
-      endsAt = new Date(b.ends_at);
-      if (Number.isNaN(endsAt.getTime())) throw Errors.badRequest("Invalid sale end date.");
-      if (endsAt.getTime() <= Date.now()) throw Errors.badRequest("Sale end must be in the future.");
-    }
-
-    let couponId: string | null = plan.saleStripeCouponId;
-    let stripeSync: "synced" | "skipped" | "failed" = "skipped";
-    try {
-      const synced = await syncPlanSaleCoupon(plan, b.percent_off, endsAt);
-      if (synced) {
-        couponId = synced;
-        stripeSync = "synced";
-      }
-    } catch (err) {
-      req.log.error({ err }, "plan sale coupon sync failed");
-      stripeSync = "failed";
-    }
-
-    const [updated] = await db
-      .update(plans)
-      .set({
-        salePercentOff: b.percent_off,
-        saleEndsAt: endsAt,
-        saleStripeCouponId: couponId,
-        updatedAt: new Date(),
-      })
-      .where(eq(plans.id, id as PlanId))
-      .returning();
-    await refreshPlanCache();
-    await writeStaffAudit({
-      staffUserId: staff.id,
-      action: "plan.sale.set",
-      targetType: "plan",
-      targetId: id,
-      metadata: { percent_off: b.percent_off, ends_at: endsAt, stripe_sync: stripeSync },
-      ip: req.ip,
-    });
-    return { ...serializePlanRow(updated), stripe_sync: stripeSync };
-  });
-
-  // End a plan's sale: delete the coupon + clear the fields. Superadmin, audited.
-  app.delete("/v1/admin/plans/:id/sale", async (req) => {
-    const staff = await requireStaff(req);
-    requireStaffPermission(staff, "commerce.manage");
-    const { id } = req.params as { id: string };
-    if (!(PLAN_IDS as readonly string[]).includes(id)) throw Errors.notFound("Plan not found");
-    const [plan] = await db.select().from(plans).where(eq(plans.id, id as PlanId)).limit(1);
-    if (!plan) throw Errors.notFound("Plan not found");
-    await deletePlanSaleCoupon(plan).catch(() => {});
-    const [updated] = await db
-      .update(plans)
-      .set({ salePercentOff: null, saleEndsAt: null, saleStripeCouponId: null, updatedAt: new Date() })
-      .where(eq(plans.id, id as PlanId))
-      .returning();
-    await refreshPlanCache();
-    await writeStaffAudit({
-      staffUserId: staff.id,
-      action: "plan.sale.clear",
-      targetType: "plan",
-      targetId: id,
-      ip: req.ip,
-    });
-    return serializePlanRow(updated);
+    return { object: "price_list" as const, ...publicPriceList(), custom_floor_cents_per_1000: CUSTOM_FLOOR_CENTS_PER_1000 };
   });
 
   // --- Promotions (coupons + promo codes; Stripe-native) ------------------
   app.get("/v1/admin/promotions", async (req) => {
     await requireStaff(req);
-    const stripe = getStripe();
+    const stripe = stripeClient();
     if (!stripe) return { object: "list", data: [] };
     const codes = await stripe.promotionCodes.list({
       limit: 100,
@@ -1939,7 +1615,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     const staff = await requireStaff(req);
     requireStaffPermission(staff, "commerce.manage");
     const b = parse(promoBody, req.body);
-    const stripe = getStripe();
+    const stripe = stripeClient();
     if (!stripe) throw Errors.badRequest("Stripe isn't configured.");
     if (b.type === "percent" && b.value > 100) {
       throw Errors.badRequest("Percent discount can't exceed 100.");
@@ -1976,7 +1652,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     const staff = await requireStaff(req);
     requireStaffPermission(staff, "commerce.manage");
     const { id } = req.params as { id: string };
-    const stripe = getStripe();
+    const stripe = stripeClient();
     if (!stripe) throw Errors.badRequest("Stripe isn't configured.");
     const promo = await stripe.promotionCodes.update(id, { active: false });
     await writeStaffAudit({
@@ -1988,152 +1664,6 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       ip: req.ip,
     });
     return { object: "promotion", id, active: false };
-  });
-
-  // --- Add-on catalog (data-driven, like plans) ---------------------------
-  app.get("/v1/admin/addons", async (req) => {
-    await requireStaff(req);
-    const rows = await db.select().from(addons).orderBy(asc(addons.rank));
-    return { object: "list", data: rows.map(serializeAddonRow) };
-  });
-
-  const addonPatch = z.object({
-    name: z.string().min(1).max(60).optional(),
-    description: z.string().max(300).optional(),
-    unit: z.string().max(60).optional(),
-    unit_amount: z.coerce.number().int().min(0).max(100_000).optional(),
-    grant: z.coerce.number().int().min(1).max(1_000_000).optional(),
-    active: z.boolean().optional(),
-  });
-  // Edit an add-on (superadmin, audited). Price change → Stripe sync (like plans);
-  // grant/unit changes take effect immediately via the cache.
-  app.patch("/v1/admin/addons/:id", async (req) => {
-    const staff = await requireStaff(req);
-    requireStaffPermission(staff, "commerce.manage");
-    const { id } = req.params as { id: string };
-    if (!(ADD_ON_IDS as readonly string[]).includes(id)) throw Errors.notFound("Add-on not found");
-    const body = parse(addonPatch, req.body);
-
-    const [before] = await db.select().from(addons).where(eq(addons.id, id)).limit(1);
-    if (!before) throw Errors.notFound("Add-on not found");
-
-    const set: Record<string, unknown> = { updatedAt: new Date() };
-    if (body.name !== undefined) set.name = body.name;
-    if (body.description !== undefined) set.description = body.description;
-    if (body.unit !== undefined) set.unit = body.unit;
-    if (body.unit_amount !== undefined) set.unitAmount = body.unit_amount;
-    if (body.grant !== undefined) set.grant = body.grant;
-    if (body.active !== undefined) set.active = body.active;
-
-    const [updated] = await db.update(addons).set(set).where(eq(addons.id, id)).returning();
-    await refreshPlanCache();
-
-    const priceChanged = body.unit_amount !== undefined && body.unit_amount !== before.unitAmount;
-    let stripeSync: "synced" | "skipped" | "failed" | "unchanged" = priceChanged
-      ? "skipped"
-      : "unchanged";
-    let row = updated;
-    if (priceChanged) {
-      try {
-        const synced = await syncAddonPrice(updated);
-        if (synced) {
-          await refreshPlanCache();
-          const [after] = await db.select().from(addons).where(eq(addons.id, id)).limit(1);
-          if (after) row = after;
-          stripeSync = "synced";
-        }
-      } catch (err) {
-        req.log.error({ err }, "addon price sync to Stripe failed");
-        stripeSync = "failed";
-      }
-    }
-
-    await writeStaffAudit({
-      staffUserId: staff.id,
-      action: "addon.update",
-      targetType: "addon",
-      targetId: id,
-      metadata: { ...body, stripe_sync: stripeSync },
-      ip: req.ip,
-    });
-    return { ...serializeAddonRow(row), stripe_sync: stripeSync };
-  });
-
-  // --- Add-on sales (a visible % off, charged via a discounted sale price) -
-  app.post("/v1/admin/addons/:id/sale", async (req) => {
-    const staff = await requireStaff(req);
-    requireStaffPermission(staff, "commerce.manage");
-    const { id } = req.params as { id: string };
-    if (!(ADD_ON_IDS as readonly string[]).includes(id)) throw Errors.notFound("Add-on not found");
-    const b = parse(saleBody, req.body);
-    const [addon] = await db.select().from(addons).where(eq(addons.id, id)).limit(1);
-    if (!addon) throw Errors.notFound("Add-on not found");
-    if (addon.unitAmount <= 0) throw Errors.badRequest("Only priced add-ons can go on sale.");
-
-    let endsAt: Date | null = null;
-    if (b.ends_at) {
-      endsAt = new Date(b.ends_at);
-      if (Number.isNaN(endsAt.getTime())) throw Errors.badRequest("Invalid sale end date.");
-      if (endsAt.getTime() <= Date.now()) throw Errors.badRequest("Sale end must be in the future.");
-    }
-
-    let salePriceId: string | null = addon.saleStripePriceId;
-    let stripeSync: "synced" | "skipped" | "failed" = "skipped";
-    try {
-      const synced = await syncAddonSalePrice(addon, b.percent_off);
-      if (synced) {
-        salePriceId = synced;
-        stripeSync = "synced";
-      }
-    } catch (err) {
-      req.log.error({ err }, "addon sale price sync failed");
-      stripeSync = "failed";
-    }
-
-    const [updated] = await db
-      .update(addons)
-      .set({
-        salePercentOff: b.percent_off,
-        saleEndsAt: endsAt,
-        saleStripePriceId: salePriceId,
-        updatedAt: new Date(),
-      })
-      .where(eq(addons.id, id))
-      .returning();
-    await refreshPlanCache();
-    await writeStaffAudit({
-      staffUserId: staff.id,
-      action: "addon.sale.set",
-      targetType: "addon",
-      targetId: id,
-      metadata: { percent_off: b.percent_off, ends_at: endsAt, stripe_sync: stripeSync },
-      ip: req.ip,
-    });
-    return { ...serializeAddonRow(updated), stripe_sync: stripeSync };
-  });
-
-  app.delete("/v1/admin/addons/:id/sale", async (req) => {
-    const staff = await requireStaff(req);
-    requireStaffPermission(staff, "commerce.manage");
-    const { id } = req.params as { id: string };
-    if (!(ADD_ON_IDS as readonly string[]).includes(id)) throw Errors.notFound("Add-on not found");
-    const [addon] = await db.select().from(addons).where(eq(addons.id, id)).limit(1);
-    if (!addon) throw Errors.notFound("Add-on not found");
-    await deleteAddonSalePrice(addon).catch(() => {});
-    const [updated] = await db
-      .update(addons)
-      .set({ salePercentOff: null, saleEndsAt: null, saleStripePriceId: null, updatedAt: new Date() })
-      .where(eq(addons.id, id))
-      .returning();
-    await refreshPlanCache();
-    await writeStaffAudit({
-      staffUserId: staff.id,
-      action: "addon.sale.clear",
-      targetType: "addon",
-      targetId: id,
-      ip: req.ip,
-    });
-    return serializeAddonRow(updated);
   });
 
   // --- Sales CRM (enterprise "Contact sales" leads) -----------------------
@@ -2186,14 +1716,14 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       .where(eq(leadNotes.leadId, id))
       .orderBy(desc(leadNotes.createdAt));
 
-    let organization: { id: string; name: string; plan: string } | null = null;
+    let organization: { id: string; name: string; standing: string } | null = null;
     if (row.lead.organizationId) {
       const [o] = await db
-        .select({ id: organizations.id, name: organizations.name, plan: organizations.plan })
+        .select()
         .from(organizations)
         .where(eq(organizations.id, row.lead.organizationId))
         .limit(1);
-      organization = o ?? null;
+      if (o) organization = { id: o.id, name: o.name, standing: (await entitlementsFor(o)).standing };
     }
 
     return {
@@ -2311,12 +1841,11 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     included_sub_tenants: z.coerce.number().int().min(-1).default(-1),
     seats: z.coerce.number().int().min(-1).default(-1),
     ai_credits: z.coerce.number().int().min(-1).default(-1),
+    people: z.coerce.number().int().min(-1).default(-1),
     lead_id: z.string().optional(),
   });
-  // Create or update an org's bespoke enterprise plan. Money/plan action →
-  // superadmin only, audited. Puts the org on enterprise (feature unlocks) with
-  // these economics, makes the plan real in Stripe, and — if a lead is linked —
-  // converts that lead to a won customer. Economics take effect immediately.
+  // A price agreed with one customer. Limits apply as soon as it is saved; it is
+  // billed when staff start the billing. -1 = no limit.
   // Central view of every org on a bespoke (custom) plan — so custom subs are
   // managed from one place instead of org-by-org.
   app.get("/v1/admin/custom-plans", async (req) => {
@@ -2326,8 +1855,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       .select({
         cp: customPlans,
         orgName: organizations.name,
-        orgPlan: organizations.plan,
-        orgStatus: organizations.planStatus,
+        pastDueSince: organizations.pastDueSince,
       })
       .from(customPlans)
       .innerJoin(organizations, eq(customPlans.organizationId, organizations.id))
@@ -2339,26 +1867,23 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         organization: {
           id: r.cp.organizationId,
           name: r.orgName,
-          plan: r.orgPlan,
-          plan_status: r.orgStatus,
+          past_due_since: r.pastDueSince,
         },
       })),
     };
   });
 
-  // Billing/Stripe status — surfaces what's configured so staff don't have to open
-  // the Stripe dashboard to know the mode / live state / whether overage is metered.
+  // Who takes the money, and whether anything can be bought.
   app.get("/v1/admin/billing-status", async (req) => {
     const staff = await requireStaff(req);
     requireStaffPermission(staff, "staff.read");
     const secret = env.STRIPE_SECRET_KEY ?? "";
     return {
-      mode: BILLING_MODE,
-      stripe_configured: BILLING_MODE === "stripe" && secret.length > 0,
-      live: secret.startsWith("sk_live"),
+      provider: billingProvider().id,
+      live: /^(sk|rk)_live_/.test(secret),
       publishable_set: Boolean(env.STRIPE_PUBLISHABLE_KEY),
-      // The blocks tier's metered overage price — the wing model's only meter.
-      overage_metered: Boolean(getTier("tx_blocks")?.stripeOveragePriceId),
+      notices_set: Boolean(env.STRIPE_WEBHOOK_SECRET),
+      purchases_open: purchasesOpen(),
     };
   });
 
@@ -2370,6 +1895,13 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 
     const [org] = await db.select().from(organizations).where(eq(organizations.id, id)).limit(1);
     if (!org) throw Errors.notFound("Organization not found");
+    // Below this an agreed plan loses money on mail we deliver ourselves.
+    const perThousand = b.monthly_quota > 0 ? (b.price_cents / (b.interval === "year" ? 12 : 1) / b.monthly_quota) * 1_000 : 0;
+    if (org.billingRoute === "rootmail" && b.monthly_quota > 0 && perThousand < CUSTOM_FLOOR_CENTS_PER_1000) {
+      throw Errors.badRequest(
+        `That's ${perThousand.toFixed(1)} cents for 1,000 emails. The lowest we go is ${CUSTOM_FLOOR_CENTS_PER_1000}, so the price needs to be at least $${((b.monthly_quota / 1_000) * CUSTOM_FLOOR_CENTS_PER_1000 * (b.interval === "year" ? 12 : 1) / 100).toFixed(0)}.`,
+      );
+    }
     if (b.lead_id) {
       const [lead] = await db.select({ id: leads.id }).from(leads).where(eq(leads.id, b.lead_id)).limit(1);
       if (!lead) throw Errors.badRequest("Unknown lead to link.");
@@ -2387,6 +1919,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       includedSubTenants: b.included_sub_tenants,
       seats: b.seats,
       aiCredits: b.ai_credits,
+      people: b.people,
       active: true,
       updatedAt: new Date(),
     };
@@ -2395,11 +1928,6 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       .values({ id: newId("customPlan"), ...values })
       .onConflictDoUpdate({ target: customPlans.organizationId, set: values })
       .returning();
-
-    await db
-      .update(organizations)
-      .set({ plan: "enterprise", planStatus: "active", billingInterval: b.interval, updatedAt: new Date() })
-      .where(eq(organizations.id, id));
 
     if (b.lead_id) {
       await db
@@ -2415,31 +1943,18 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       });
     }
 
-    // Make the plan real + billable in Stripe (best-effort; economics already apply).
-    let stripeSync: "synced" | "skipped" | "failed" = "skipped";
-    try {
-      const synced = await syncCustomPlanPrice(row);
-      stripeSync = synced ? "synced" : "skipped";
-    } catch (err) {
-      req.log.error({ err }, "custom plan price sync to Stripe failed");
-      stripeSync = "failed";
-    }
-
-    await refreshPlanCache(); // economics live immediately
-    const [after] = await db.select().from(customPlans).where(eq(customPlans.id, row.id)).limit(1);
-
     await writeStaffAudit({
       staffUserId: staff.id,
       action: "custom_plan.upsert",
       targetType: "organization",
       targetId: id,
-      metadata: { ...b, stripe_sync: stripeSync },
+      metadata: b,
       ip: req.ip,
     });
-    return { ...serializeCustomPlan(after ?? row), stripe_sync: stripeSync };
+    return serializeCustomPlan(row);
   });
 
-  // Provision billing for the custom plan (send-invoice subscription). Superadmin.
+  // Start invoicing an agreed price, on 30-day terms.
   app.post("/v1/admin/orgs/:id/custom-plan/bill", async (req) => {
     const staff = await requireStaff(req);
     requireStaffPermission(staff, "commerce.manage");
@@ -2449,23 +1964,32 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     const [cp] = await db.select().from(customPlans).where(eq(customPlans.organizationId, id)).limit(1);
     if (!cp || !cp.active) throw Errors.badRequest("No active custom plan for this org.");
 
-    const result = await provisionCustomSubscription(org, cp);
+    if (org.billingSubscriptionId) throw Errors.badRequest("This account already has a subscription. End that one first.");
+    const owner = await ownerOf(id);
+    const provider = billingProvider();
+    const state = await provider
+      .startAgreedPlan(
+        { organizationId: id, name: org.name, email: owner?.email ?? null, customerId: org.billingCustomerId },
+        { id: cp.id, name: cp.name, cents: cp.priceCents, interval: cp.interval },
+      )
+      .catch((err: Error) => {
+        req.log.error({ err }, "starting an agreed plan failed");
+        throw Errors.badRequest(`Billing didn't start: ${err.message}`);
+      });
+    await applySubscription(state, provider.id);
     await writeStaffAudit({
       staffUserId: staff.id,
       action: "custom_plan.bill",
       targetType: "organization",
       targetId: id,
-      metadata: { ...result },
+      metadata: { subscription_id: state.id },
       ip: req.ip,
     });
-    if (!result.provisioned) throw Errors.badRequest(result.reason ?? "Couldn't provision billing.");
-    return { object: "custom_plan_billing", ...result };
+    return { object: "custom_plan_billing", provisioned: true, subscription_id: state.id };
   });
 
-  // Deactivate the custom plan — the org reverts to the standard enterprise
-  // economics (it stays on the enterprise tier). If the bespoke plan was billed as a
-  // send-invoice subscription, that subscription is canceled + detached so billing
-  // matches what's now enforced (no more invoicing the custom price). Superadmin, audited.
+  // End an agreed price. The account goes back to what it bought itself, or Free,
+  // and stops being invoiced.
   app.post("/v1/admin/orgs/:id/custom-plan/deactivate", async (req) => {
     const staff = await requireStaff(req);
     requireStaffPermission(staff, "commerce.manage");
@@ -2475,24 +1999,24 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     const [cp] = await db.select().from(customPlans).where(eq(customPlans.organizationId, id)).limit(1);
     if (!cp) throw Errors.notFound("No custom plan for this org.");
 
-    // Revert economics first — this is the core operation and must always succeed.
-    // The org keeps plan="enterprise"; the resolver only honors ACTIVE custom plans,
-    // so it now falls back to the standard enterprise catalog economics.
     await db.update(customPlans).set({ active: false, updatedAt: new Date() }).where(eq(customPlans.id, cp.id));
-    await refreshPlanCache();
 
-    // Then make billing consistent by canceling the custom subscription. Fail-soft like
-    // the rest of the Stripe module — a Stripe hiccup must never block the deactivation
-    // (the economics have already reverted above).
+    // The limits have already changed. If the provider can't be reached, say so and
+    // let staff try again, because the customer would go on being invoiced.
     let billing: "canceled" | "skipped" | "failed" = "skipped";
-    let canceledSubId: string | null = null;
-    try {
-      const result = await cancelCustomSubscription(org, cp);
-      billing = result.canceled ? "canceled" : "skipped";
-      canceledSubId = result.subscription_id ?? null;
-    } catch (err) {
-      req.log.error({ err }, "custom plan subscription cancel on deactivate failed");
-      billing = "failed";
+    if (org.billingSubscriptionId && org.transactionalBlocks === 0 && org.marketingContacts === 0) {
+      try {
+        const provider = billingProvider();
+        const state = await provider.getSubscription(org.billingSubscriptionId);
+        if (state?.order === null) {
+          await provider.endNow(org.billingSubscriptionId);
+          await applySubscription({ ...state, status: "ended" }, provider.id);
+          billing = "canceled";
+        }
+      } catch (err) {
+        req.log.error({ err }, "ending an agreed plan's billing failed");
+        billing = "failed";
+      }
     }
 
     await writeStaffAudit({
@@ -2500,10 +2024,10 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       action: "custom_plan.deactivate",
       targetType: "organization",
       targetId: id,
-      metadata: { billing, subscription_id: canceledSubId },
+      metadata: { billing },
       ip: req.ip,
     });
-    return { object: "custom_plan", id: cp.id, active: false, billing, subscription_id: canceledSubId };
+    return { object: "custom_plan", id: cp.id, active: false, billing };
   });
 
   // --- Announcements (broadcast to customers, dogfooded) ------------------

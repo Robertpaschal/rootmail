@@ -7,6 +7,7 @@ import {
   EXTRA_IDS,
   type ExtraId,
   extraEmailsAllowed,
+  FREE_LIMITS,
   isPaidOrder,
   limitsForOrder,
   openTryDailyCap,
@@ -72,7 +73,7 @@ export interface Entitlements {
   assistantQuestions: number | null;
   footer: boolean;
   /** Why the daily limit is what it is, so the message can say so. */
-  dailyReason: "free" | "beta" | "open_try" | "new_account" | "own_smtp" | null;
+  dailyReason: "free" | "beta" | "open_try" | "new_account" | "own_smtp" | "own_disconnected" | null;
 }
 
 /** The columns the resolver reads; every caller already holds the whole row. */
@@ -99,7 +100,8 @@ export interface EntitlementFacts {
 
 const DAY_MS = 86_400_000;
 const unlimitedIfMinusOne = (n: number): number | null => (n < 0 ? null : n);
-const smaller = (a: number | null, b: number): number => (a === null ? b : Math.min(a, b));
+const smaller = (a: number | null, b: number | null): number | null =>
+  a === null ? b : b === null ? a : Math.min(a, b);
 
 /** The day a late account drops to Free limits, or null when nothing is owed. */
 export function graceEndsAt(pastDueSince: Date | null): Date | null {
@@ -226,6 +228,12 @@ export function resolveEntitlements(org: EntitledOrg, facts: EntitlementFacts = 
     e.emailsPerDay = smaller(e.emailsPerDay, daily.cap);
     e.marketingPerDay = smaller(e.marketingPerDay, daily.cap);
     e.dailyReason = daily.reason;
+  } else if (e.standing === "paid" && route === "own" && !ownProviderActive) {
+    // The half price is for mail their own account delivers. While it is
+    // disconnected we deliver it, so mail keeps moving at Free's daily pace.
+    e.emailsPerDay = smaller(e.emailsPerDay, FREE_LIMITS.emailsPerDay);
+    e.marketingPerDay = smaller(e.marketingPerDay, FREE_LIMITS.emailsPerDay);
+    e.dailyReason = "own_disconnected";
   } else if (facts.ownProvider === "smtp") {
     // Plain SMTP tells us nothing about bounces, so it keeps a ceiling.
     if (e.emailsPerDay === null || e.emailsPerDay > BYO_SMTP_DAILY_CAP) e.dailyReason = "own_smtp";

@@ -228,11 +228,9 @@ const EnvSchema = z.object({
   SENDGRID_API_KEY: z.string().optional(),
 
   // --- Billing (Stripe) ----------------------------------------------------
-  // Unset => "local" billing mode: plan changes write organizations.plan
-  // directly (the pre-Stripe self-serve switch). Set the secret key to flip
-  // into real "stripe" mode (Checkout + subscriptions + webhooks). Every price
-  // below has a default-constant fallback in PLANS/ADD_ONS, so a missing or
-  // slow-loading price never breaks the app.
+  // Unset: plans change with no payment, which is how local and CI run. Set the
+  // key to charge through Stripe. Prices are not configured here: they are in
+  // packages/core/src/pricing.ts and are found at Stripe by name.
   STRIPE_SECRET_KEY: z.string().optional(),
   // Publishable key (pk_…) — safe to expose to the browser. Needed for on-page
   // (embedded) checkout; without it the dashboard falls back to the hosted redirect.
@@ -240,28 +238,6 @@ const EnvSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   /** "true" once tax registration is set up at Stripe, so checkout adds tax. */
   STRIPE_COLLECT_TAX: z.string().optional(),
-  STRIPE_PRICE_PRO: z.string().optional(),
-  STRIPE_PRICE_SCALE: z.string().optional(),
-  STRIPE_PRICE_PRO_YEAR: z.string().optional(),
-  STRIPE_PRICE_SCALE_YEAR: z.string().optional(),
-  // Metered overage prices — per plan, since the per-1,000 rate differs by tier.
-  // These must be usage-based prices backed by a Billing Meter; the meter's
-  // event_name goes in STRIPE_METER_OVERAGE_* below (used to report usage).
-  STRIPE_PRICE_OVERAGE_PRO: z.string().optional(),
-  STRIPE_PRICE_OVERAGE_SCALE: z.string().optional(),
-  STRIPE_METER_OVERAGE_PRO: z.string().optional(),
-  STRIPE_METER_OVERAGE_SCALE: z.string().optional(),
-  STRIPE_PRICE_SEAT: z.string().optional(),
-  STRIPE_PRICE_ADDON_DEDICATED_IP: z.string().optional(),
-  STRIPE_PRICE_ADDON_SUBTENANT_PACK: z.string().optional(),
-  STRIPE_PRICE_ADDON_WORKSPACE_PACK: z.string().optional(),
-  STRIPE_PRICE_ADDON_AI_CREDITS: z.string().optional(),
-  // Yearly add-on prices (same key + _YEAR). Add-ons can be bought on a yearly sub.
-  STRIPE_PRICE_SEAT_YEAR: z.string().optional(),
-  STRIPE_PRICE_ADDON_DEDICATED_IP_YEAR: z.string().optional(),
-  STRIPE_PRICE_ADDON_SUBTENANT_PACK_YEAR: z.string().optional(),
-  STRIPE_PRICE_ADDON_WORKSPACE_PACK_YEAR: z.string().optional(),
-  STRIPE_PRICE_ADDON_AI_CREDITS_YEAR: z.string().optional(),
   // Where Checkout sends the user back (success/cancel). The dashboard's URL.
   DASHBOARD_URL: z.string().url().default("http://localhost:3001"),
   // The marketing site's base URL — used to trigger on-publish ISR revalidation
@@ -345,12 +321,6 @@ export type Env = typeof env;
 export function platformReplyTo(): string {
   return (env.PLATFORM_REPLY_TO ?? `admin@${env.ROOTMAIL_DOMAIN}`).trim().toLowerCase();
 }
-
-/**
- * Billing mode is derived, not configured: the mere presence of a Stripe secret
- * flips the app from the local self-serve plan switch into real Stripe Checkout.
- */
-export const BILLING_MODE: "stripe" | "local" = env.STRIPE_SECRET_KEY ? "stripe" : "local";
 
 /**
  * Whether paid plans can be bought right now.

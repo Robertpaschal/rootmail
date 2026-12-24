@@ -24,7 +24,6 @@ import {
   MESSAGE_DIRECTIONS,
   MESSAGE_STATUSES,
   MESSAGE_TYPES,
-  PLAN_IDS,
   PLAN_STATUSES,
   PRIORITIES,
   RETENTION_MODES,
@@ -40,7 +39,6 @@ import {
   REPUTATION_STATES,
   TEMPLATE_TYPES,
   WEBHOOK_ENDPOINT_STATUSES,
-  WINGS,
   WORKSPACE_ENVIRONMENTS,
 } from "@rootmail/core/constants";
 import type { ExtraId } from "@rootmail/core/pricing";
@@ -60,10 +58,8 @@ export const suppressionReasonEnum = pgEnum("suppression_reason", SUPPRESSION_RE
 export const workspaceEnvironmentEnum = pgEnum("workspace_environment", WORKSPACE_ENVIRONMENTS);
 export const membershipRoleEnum = pgEnum("membership_role", MEMBERSHIP_ROLES);
 export const staffRoleEnum = pgEnum("staff_role", STAFF_ROLES);
-export const planEnum = pgEnum("plan", PLAN_IDS);
 export const planStatusEnum = pgEnum("plan_status", PLAN_STATUSES);
 export const billingIntervalEnum = pgEnum("billing_interval", BILLING_INTERVALS);
-export const wingEnum = pgEnum("wing", WINGS);
 export const webhookEndpointStatusEnum = pgEnum("webhook_endpoint_status", WEBHOOK_ENDPOINT_STATUSES);
 export const sequenceStatusEnum = pgEnum("sequence_status", SEQUENCE_STATUSES);
 export const enrollmentStatusEnum = pgEnum("enrollment_status", ENROLLMENT_STATUSES);
@@ -142,15 +138,7 @@ export const organizations = pgTable("organizations", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
-  plan: planEnum("plan").notNull().default("free"),
-  // Billing linkage. Null in local mode (no Stripe); set once a customer/
-  // subscription exists in Stripe mode. planStatus mirrors the subscription.
-  stripeCustomerId: text("stripe_customer_id"),
-  stripeSubscriptionId: text("stripe_subscription_id"),
-  // A separate MONTHLY metered subscription that carries the overage price for
-  // YEARLY plans (Stripe forbids mixing intervals in one subscription, so overage —
-  // an inherently monthly charge — bills here instead of on the annual base sub).
-  stripeOverageSubscriptionId: text("stripe_overage_subscription_id"),
+  /** What the payment provider last said about the subscription. */
   planStatus: planStatusEnum("plan_status").notNull().default("active"),
   billingInterval: billingIntervalEnum("billing_interval").notNull().default("month"),
   // Physical postal address shown in the CAN-SPAM footer on marketing/sales mail.
@@ -176,26 +164,10 @@ export const organizations = pgTable("organizations", {
   // Null = the post-signup onboarding wizard hasn't been completed (new orgs);
   // backfilled to now() for orgs that predate the wizard.
   onboardingCompletedAt: timestamp("onboarding_completed_at", { withTimezone: true }),
-  // Per-wing pricing (PRICING-WINGS-SPEC.md). Soft refs to pricing_tiers.id, one per
-  // wing. **NULL on every existing org = resolve via the legacy single `plan` above**
-  // (the dormant fallback); set only once an org moves onto the new model (Phase C/D).
-  // Each paid wing gets its own Stripe subscription.
-  transactionalTier: text("transactional_tier"),
-  // Purchased transactional send blocks (quantity × BLOCK_SIZE sends/mo). 0 = the
-  // free allowance. Set by the wing checkout webhook (subscription item quantity)
-  // or a direct assignment in local mode.
+  /** Blocks of 25,000 emails a month. 0 = the free allowance. */
   transactionalBlocks: integer("transactional_blocks").notNull().default(0),
-  marketingTier: text("marketing_tier"),
-  // Chosen marketing CONTACT SIZE (the base the marketing tier multiplies into
-  // price, monthly sends, and the daily cap). 0 = the free ceiling. Set by the
-  // marketing wing checkout (Stripe quantity × CONTACT_UNIT) or local assignment.
+  /** People the account pays to cover. 0 = the free allowance. */
   marketingContacts: integer("marketing_contacts").notNull().default(0),
-  platformTier: text("platform_tier"),
-  stripeTxSubscriptionId: text("stripe_tx_subscription_id"),
-  stripeMkSubscriptionId: text("stripe_mk_subscription_id"),
-  // Repurposed: the org-level ADD-ONS subscription (Platform-as-a-plan is gone;
-  // seats/workspaces/roles/SSO/proof/residency/AI packs all bill here).
-  stripePlatformSubscriptionId: text("stripe_platform_subscription_id"),
   // How replies to this org's mail come back. "inbox" (default) routes replies
   // through a rootmail-received address (reply+<token>@INBOUND_DOMAIN) so they
   // land in the per-contact Replies inbox; "own_mailbox" sends replies straight
@@ -375,120 +347,6 @@ export const billingEvents = pgTable("billing_events", {
   createdAt: createdAt(),
 });
 
-// Plan catalog — the admin-editable source of truth for plan economics. Seeded
-// from the PLANS/AI_CREDITS constants; the app reads it through a cached loader
-// that falls back to the constants when a row is missing. Overage is stored as
-// integer cents per 1,000 emails (85 = $0.85) to avoid floats.
-export const plans = pgTable("plans", {
-  id: planEnum("id").primaryKey(),
-  name: text("name").notNull(),
-  price: integer("price"), // monthly USD; null = custom / contact sales
-  monthlyQuota: integer("monthly_quota").notNull(),
-  allowOverage: boolean("allow_overage").notNull().default(false),
-  overagePer1000Cents: integer("overage_per_1000_cents").notNull().default(0),
-  includedSubTenants: integer("included_sub_tenants").notNull().default(0),
-  seats: integer("seats").notNull().default(1),
-  // Included live workspaces (products/brands); -1 = unlimited. The Sandbox
-  // (test) workspace never counts.
-  workspaceLimit: integer("workspace_limit").notNull().default(1),
-  aiCredits: integer("ai_credits").notNull().default(0),
-  features: jsonb("features").$type<string[]>().notNull().default([]),
-  rank: integer("rank").notNull().default(0),
-  active: boolean("active").notNull().default(true),
-  // Free-trial length in days for this plan's checkout (0 = no trial).
-  trialDays: integer("trial_days").notNull().default(0),
-  // Public sale: a % off shown everywhere pricing renders and applied at checkout
-  // via the synced auto-applied Stripe coupon (so the charge matches the marketing).
-  // A sale is active while salePercentOff > 0 and (saleEndsAt is null or in the
-  // future). null/0 = no sale.
-  salePercentOff: integer("sale_percent_off"),
-  saleEndsAt: timestamp("sale_ends_at", { withTimezone: true }),
-  saleStripeCouponId: text("sale_stripe_coupon_id"),
-  // Stripe linkage (Phase B — dynamic price sync). Null = use env price ids.
-  stripePriceMonthId: text("stripe_price_month_id"),
-  stripePriceYearId: text("stripe_price_year_id"),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
-export type Plan = typeof plans.$inferSelect;
-
-// Add-on catalog — admin-editable like plans. Seeded from the ADD_ONS constants;
-// read through the same cached loader (constant fallback). `unit_amount` is the
-// monthly USD price per unit; `grant` is what one unit gives (e.g. 100 AI credits).
-export const addons = pgTable("addons", {
-  id: text("id").primaryKey(), // matches AddOnId: extra_seat | dedicated_ip | subtenant_pack | ai_credit_pack
-  name: text("name").notNull(),
-  description: text("description").notNull().default(""),
-  unit: text("unit").notNull().default(""),
-  unitAmount: integer("unit_amount").notNull().default(0),
-  grant: integer("grant").notNull().default(1),
-  active: boolean("active").notNull().default(true),
-  rank: integer("rank").notNull().default(0),
-  stripePriceId: text("stripe_price_id"),
-  // Yearly (10× monthly — 2 months free) so add-ons can ride a yearly wing
-  // checkout as real line items (Stripe forbids mixing intervals on one sub).
-  stripePriceYearId: text("stripe_price_year_id"),
-  // Public sale (like plans). Charged honestly via a discounted "sale price" used
-  // in checkout + add-on sync while active (no coupon stacking with a plan sale).
-  salePercentOff: integer("sale_percent_off"),
-  saleEndsAt: timestamp("sale_ends_at", { withTimezone: true }),
-  saleStripePriceId: text("sale_stripe_price_id"),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
-export type Addon = typeof addons.$inferSelect;
-
-// Per-wing pricing catalog (PRICING-WINGS-SPEC.md) — admin-editable rows for the
-// three INDEPENDENT ladders (transactional=sends, marketing=contacts, platform=seats),
-// mirroring the WING_TIERS constants (constant fallback, DB override — like plans).
-// Most numeric columns are wing-specific + nullable; features re-home the PlanFeature
-// flags to their wing. Prices are whole monthly/yearly USD (null = custom).
-export const pricingTiers = pgTable(
-  "pricing_tiers",
-  {
-    id: text("id").primaryKey(), // "tx_free", "mk_growth", "pf_team"
-    wing: wingEnum("wing").notNull(),
-    name: text("name").notNull(),
-    rank: integer("rank").notNull().default(0),
-    priceMonthly: integer("price_monthly"), // USD; null = custom / contact sales
-    priceYearly: integer("price_yearly"),
-    aiCredits: integer("ai_credits").notNull().default(0), // org-level grant; summed across wings; -1 = unlimited
-    features: jsonb("features").$type<string[]>().notNull().default([]),
-    trialDays: integer("trial_days").notNull().default(0),
-    active: boolean("active").notNull().default(true),
-    // Transactional (sends)
-    includedSends: integer("included_sends"), // -1 = unlimited
-    blockSize: integer("block_size"), // sends per purchasable block
-    allowOverage: boolean("allow_overage").notNull().default(false),
-    overagePer1000Cents: integer("overage_per_1000_cents").notNull().default(0),
-    includedSubTenants: integer("included_sub_tenants").notNull().default(0),
-    // Marketing (CONTACT SIZE is the base — the tier multiplies it)
-    includedContacts: integer("included_contacts"), // free-tier ceiling only (mk_free)
-    perThousandCents: integer("per_thousand_cents"), // cents per 1,000 contacts/mo (price = contacts/1000 × this)
-    sendsPerContact: integer("sends_per_contact"), // monthly sends = contacts × this
-    dailyPerContact: integer("daily_per_contact"), // per-day cap = contacts × this
-    includedAudiences: integer("included_audiences"), // distinct audiences allowed; -1 = unlimited
-    // Platform (seats / workspaces)
-    seats: integer("seats"), // -1 = unlimited
-    workspaceLimit: integer("workspace_limit"), // -1 = unlimited
-    // Public sale (like plans)
-    salePercentOff: integer("sale_percent_off"),
-    saleEndsAt: timestamp("sale_ends_at", { withTimezone: true }),
-    saleStripeCouponId: text("sale_stripe_coupon_id"),
-    // Stripe linkage (per tier)
-    stripePriceMonthId: text("stripe_price_month_id"),
-    stripePriceYearId: text("stripe_price_year_id"),
-    // Metered overage price (tx_blocks only): bills per 1,000 sends past the
-    // purchased blocks on a dedicated monthly overage subscription.
-    stripeOveragePriceId: text("stripe_overage_price_id"),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [index("pricing_tiers_wing_rank_idx").on(t.wing, t.rank)],
-);
-export type PricingTier = typeof pricingTiers.$inferSelect;
-export type NewPricingTier = typeof pricingTiers.$inferInsert;
-
 // Monthly send meter per organization (period = "YYYY-MM", UTC). Sandbox/test
 // sends are never metered.
 export const usageRecords = pgTable(
@@ -499,17 +357,12 @@ export const usageRecords = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     period: text("period").notNull(),
-    // TRANSACTIONAL sends this period — the only kind metered against blocks.
+    /** Emails this month, against the blocks. */
     emailsSent: integer("emails_sent").notNull().default(0),
-    // Marketing/sales sends this period — informational only. Marketing volume is
-    // priced by CONTACTS, never against transactional blocks (a full audience can
-    // always receive a campaign).
+    /** Marketing emails this month, against the people paid for, never the blocks. */
     marketingSent: integer("marketing_sent").notNull().default(0),
-    // AI template drafts used this period (metered against the plan's AI credits).
+    /** Questions asked of the assistant this month. */
     aiCreditsUsed: integer("ai_credits_used").notNull().default(0),
-    // Overage units (1 unit = 1,000 emails) already reported to Stripe's meter
-    // this period — so we only ever report the delta (meters aggregate by sum).
-    overageReportedUnits: integer("overage_reported_units").notNull().default(0),
     /** The most emails the plan included at any point this month, so moving down
      *  never turns mail that was already paid for into extra emails. */
     emailsIncluded: integer("emails_included").notNull().default(0),
@@ -521,9 +374,8 @@ export const usageRecords = pgTable(
   (t) => [uniqueIndex("usage_org_period_uq").on(t.organizationId, t.period)],
 );
 
-// Marketing per-DAY send meter (day = "YYYY-MM-DD", UTC). The marketing tier's
-// daily cap = contacts × dailyPerContact; this counts against it. Separate from the
-// monthly meter so a burst can't blow a month's allowance in a day.
+/** Marketing emails per UTC day. Kept apart from the other kind, so a campaign can
+ *  never use up the room a password reset needs. */
 export const marketingDailyUsage = pgTable(
   "marketing_daily_usage",
   {
@@ -539,9 +391,7 @@ export const marketingDailyUsage = pgTable(
   (t) => [uniqueIndex("marketing_daily_org_day_uq").on(t.organizationId, t.day)],
 );
 
-/** The transactional twin of marketingDailyUsage — both wings carry a monthly
- * allowance AND a per-day burst cap, so both need a day counter. Separate tables
- * keep each wing's meter independent (they never mix, by doctrine). */
+/** Every other email per UTC day. */
 export const transactionalDailyUsage = pgTable(
   "transactional_daily_usage",
   {

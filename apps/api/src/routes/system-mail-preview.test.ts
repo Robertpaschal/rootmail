@@ -13,7 +13,7 @@ import {
   newId,
   type SystemMailJob,
 } from "@rootmail/core";
-import {
+import { currentDay,
   announcements,
   closeDb,
   contacts,
@@ -28,7 +28,6 @@ import {
 } from "@rootmail/db";
 import { createStaffSession } from "../lib/admin-auth";
 import { createSession, provisionAccount } from "../lib/auth";
-import { currentDay } from "../lib/billing";
 import { announcementEmail } from "../lib/emails";
 import { buildSystemMailPreviewJob, PREVIEW_SUBJECT_PREFIX } from "../lib/system-mail-preview";
 import { buildServer } from "../server";

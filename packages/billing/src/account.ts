@@ -323,7 +323,7 @@ export async function billExtraEmails(provider: BillingProvider, now = new Date(
     }
     await db
       .update(usageRecords)
-      .set({ extraBilledAt: new Date(), overageReportedUnits: units })
+      .set({ extraBilledAt: new Date() })
       .where(eq(usageRecords.id, usage.id));
   }
   return billed;

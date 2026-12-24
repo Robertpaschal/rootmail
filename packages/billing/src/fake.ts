@@ -99,6 +99,8 @@ export class FakeProvider implements BillingProvider {
     this.save(id, { status: "ended" }, "endNow");
   }
   async readEvent(raw: Buffer): Promise<ProviderEvent> {
-    return JSON.parse(raw.toString()) as ProviderEvent;
+    return JSON.parse(raw.toString(), (k, v) =>
+      k === "currentPeriodEnd" && typeof v === "string" ? new Date(v) : v,
+    ) as ProviderEvent;
   }
 }

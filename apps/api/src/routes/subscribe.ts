@@ -2,7 +2,6 @@ import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
-  CONTACT_PACK_SIZE,
   env,
   Errors,
   subscribeConfirmUrl,

@@ -5,6 +5,7 @@ import {
   appendBrandingFooter,
   appendComplianceFooter,
   contactVariables,
+  emailsForBytes,
   enqueueSend,
   env,
   Errors,

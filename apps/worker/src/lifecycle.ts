@@ -2,6 +2,7 @@ import type { Redis } from "ioredis";
 import { eq } from "drizzle-orm";
 import { createRedis, limitWarningEmail, sendSystemEmail, winBackJob } from "@rootmail/core";
 import { admitWaitlisted, contactEvents, currentPeriod, db, memberships, organizations, syncAllCustomersToAudience, users, workspaces } from "@rootmail/db";
+import { billingProvider, dailyBilling } from "@rootmail/billing";
 import { limitWarnings } from "./limit-warnings";
 
 // Conditional lifecycle email, sent by a daily sweep and de-duplicated in Redis so
@@ -78,6 +79,16 @@ export async function processLifecycleSweep(): Promise<void> {
   let sent = 0;
   try {
     await admitWaitlistedSweep().catch((err) => console.warn(`[lifecycle] waitlist sweep failed: ${String(err)}`));
+
+    // Money first, so a limit below is judged on today's plan. Each part logs its
+    // own failure and the rest of the sweep carries on.
+    await dailyBilling(billingProvider(), (m) => console.warn(m))
+      .then((r) => {
+        if (r.extraEmailsBilled + r.clientsChanged + r.movedToFree > 0) {
+          console.log(`[lifecycle] billing: ${r.extraEmailsBilled} extra-email charges, ${r.clientsChanged} client counts changed, ${r.movedToFree} moved to Free limits`);
+        }
+      })
+      .catch((err) => console.warn(`[lifecycle] billing failed: ${String(err)}`));
 
     // Keep OUR audience honest. Signup, onboarding and plan changes each push a
     // refresh already, but a fire-and-forget push can be lost (a restart mid

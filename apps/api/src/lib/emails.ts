@@ -166,44 +166,6 @@ export function invitationEmail(opts: InvitationEmailOpts): EmailContent {
   };
 }
 
-export function paymentFailedEmail(name?: string | null): EmailContent {
-  const hi = name ? `Hi ${esc(name)},` : "Hi,";
-  const billing = `${dashboardOrigin()}/billing`;
-  return {
-    subject: "Your rootmail payment didn't go through",
-    text:
-      `${name ? `Hi ${name},` : "Hi,"}\n\nWe couldn't process your latest rootmail payment. ` +
-      `Please update your payment method to keep your plan active:\n${billing}\n\n` +
-      `We'll retry automatically. If the card keeps failing, your plan may be paused.`,
-    html: wrap(
-      `<p>${hi}</p><p>We couldn't process your latest rootmail payment.</p>` +
-        `<p>${button(billing, "Update payment method")}</p>` +
-        `<p style="${MUTED}">We'll retry automatically. If it keeps failing, your plan may be paused.</p>`,
-      { title: "Your payment", accent: "didn’t go through." },
-    ),
-  };
-}
-
-export function trialEndingEmail(name?: string | null, endsAt?: Date | null): EmailContent {
-  const hi = name ? `Hi ${esc(name)},` : "Hi,";
-  const billing = `${dashboardOrigin()}/billing`;
-  const when = endsAt
-    ? ` on ${endsAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}`
-    : " soon";
-  return {
-    subject: "Your rootmail trial is ending soon",
-    text:
-      `${name ? `Hi ${name},` : "Hi,"}\n\nYour rootmail free trial ends${when}. ` +
-      `Add a payment method to keep your plan without interruption:\n${billing}`,
-    html: wrap(
-      `<p>${hi}</p><p>Your rootmail free trial ends${when}.</p>` +
-        `<p>${button(billing, "Manage billing")}</p>` +
-        `<p style="${MUTED}">Add a payment method to keep your plan without interruption.</p>`,
-      { title: "Your trial", accent: "is ending soon." },
-    ),
-  };
-}
-
 /** A staff-authored announcement to a customer. The body is plain text (escaped +
  * paragraph-wrapped); a footer explains why they received it. */
 export function announcementEmail(opts: {
@@ -247,30 +209,6 @@ export function passwordResetEmail(token: string, name?: string | null): EmailCo
         `<p style="${MUTED}">Or paste this link:<br>${link}</p>` +
         `<p style="${MUTED}">This link expires in 1 hour. If you didn't request this, ignore this email. Your password won't change.</p>`,
       { title: "Reset your", accent: "password." },
-    ),
-  };
-}
-
-/** Sent after a successful payment — a branded receipt/confirmation, with a link to
- * the Stripe-hosted invoice when available. */
-export function paymentSucceededEmail(
-  name: string | null | undefined,
-  opts: { amount?: string | null; invoiceUrl?: string | null } = {},
-): EmailContent {
-  const hi = name ? `Hi ${esc(name)},` : "Hi,";
-  const billing = `${dashboardOrigin()}/billing`;
-  const amt = opts.amount ? ` of ${opts.amount}` : "";
-  return {
-    subject: "Your rootmail payment was received",
-    text:
-      `${name ? `Hi ${name},` : "Hi,"}\n\nWe've received your rootmail payment${amt}. Thank you!\n` +
-      `${opts.invoiceUrl ? `\nView your invoice: ${opts.invoiceUrl}\n` : ""}` +
-      `\nManage your plan and invoices: ${billing}\n\nThe rootmail team`,
-    html: wrap(
-      `<p>${hi}</p><p>We've received your rootmail payment${esc(amt)}. Thank you!</p>` +
-        (opts.invoiceUrl ? `<p>${button(opts.invoiceUrl, "View invoice")}</p>` : "") +
-        `<p style="${MUTED}">Manage your plan and invoices in <a href="${billing}">billing</a>.</p>`,
-      { title: "Payment received.", accent: "Thank you." },
     ),
   };
 }

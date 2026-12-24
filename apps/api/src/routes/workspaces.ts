@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { newId } from "@rootmail/core";
+import { Errors, newId } from "@rootmail/core";
 import { db, entitlementsFor, organizations, workspaces } from "@rootmail/db";
 import { loadOrg } from "../lib/features";
 import { workspacesFull } from "../lib/limits";

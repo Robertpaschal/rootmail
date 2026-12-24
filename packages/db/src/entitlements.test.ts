@@ -155,6 +155,13 @@ describe("limits that belong to who delivers", () => {
     assert.equal(e.dailyReason, "beta");
   });
 
+  it("an own-account plan with nothing connected sends at Free's daily pace", () => {
+    const e = resolveEntitlements(org({ transactionalBlocks: 4, billingRoute: "own", paidSince: new Date("2025-01-01") }), { now: NOW });
+    assert.equal(e.emailsPerDay, 500);
+    assert.equal(e.dailyReason, "own_disconnected");
+    assert.equal(e.emails, 100_000);
+  });
+
   it("a tester on their own Amazon account loses the beta limit", () => {
     const e = resolveEntitlements(org({ isBeta: true }), { now: NOW, ownProvider: "ses" });
     assert.equal(e.emailsPerDay, 500);

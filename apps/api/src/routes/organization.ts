@@ -36,7 +36,7 @@ function serialize(org: Organization) {
     object: "organization",
     id: org.id,
     name: org.name,
-    plan: org.plan,
+    plan: org.isBeta ? "beta" : org.transactionalBlocks > 0 || org.marketingContacts > 0 ? "paid" : "free",
     // Closed-beta tester: drives the always-visible beta strip, and the
     // reason nothing in the product is locked for them.
     is_beta: org.isBeta,

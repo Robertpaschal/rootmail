@@ -94,19 +94,25 @@ export function noRoomToSend(
         return limitReached(
           limit,
           `That's your ${n(allowed)} emails for today. It resets at midnight UTC. Our email provider still holds us to a small shared allowance, so every tester has a daily limit. It lifts as soon as you connect your own Amazon SES or Mailgun account. If it's in your way, write to ${platformReplyTo()}.`,
-          { ...at, raise: "/settings/sending" },
+          { ...at, raise: "/settings/sender" },
         );
       case "open_try":
         return limitReached(
           limit,
           `That's your ${n(allowed)} emails for today. It resets at midnight UTC. Our email provider still holds us to a small shared allowance. The Sandbox keeps working, and connecting your own Amazon SES or Mailgun account removes this limit.`,
-          { ...at, raise: "/settings/sending" },
+          { ...at, raise: "/settings/sender" },
         );
       case "own_smtp":
         return limitReached(
           limit,
           `That's the ${n(allowed)} emails a day we send through a plain SMTP connection, because it can't tell us about bounces. It resets at midnight UTC. Amazon SES and Mailgun don't have this limit.`,
-          { ...at, raise: "/settings/sending" },
+          { ...at, raise: "/settings/sender" },
+        );
+      case "own_disconnected":
+        return limitReached(
+          limit,
+          `Your own email provider is disconnected, so we're sending up to ${n(allowed)} emails a day for you until it's back. It resets at midnight UTC. Reconnect it to remove this limit.`,
+          { ...at, raise: "/settings/sender" },
         );
       case "new_account":
         return limitReached(

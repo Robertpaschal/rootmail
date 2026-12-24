@@ -37,6 +37,7 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
         email: users.email,
         name: users.name,
         createdAt: memberships.createdAt,
+        planPausedAt: memberships.planPausedAt,
       })
       .from(memberships)
       .innerJoin(users, eq(users.id, memberships.userId))
@@ -68,6 +69,8 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
         email: m.email,
         name: m.name,
         role: m.role,
+        // False: they stay on the team list but can't sign in to this account.
+        active_on_plan: m.planPausedAt === null,
         created_at: m.createdAt.toISOString(),
       })),
       invitations: invites.map((i) => ({
@@ -183,13 +186,7 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // --- Change a teammate's role -------------------------------------------
-  // Members were invite-only-forever: /v1/members had GET and nothing else, and
-  // the only DELETE was for a PENDING invitation. Once someone accepted they
-  // were in permanently, at whatever role they were invited with. That's an
-  // offboarding hole (a leaver keeps access) and a billing one (their seat keeps
-  // counting), so both operations exist now.
-  //
-  // The one thing neither may do is leave the organization ownerless — demoting
+  // Neither this nor removing someone may leave the organization ownerless — demoting
   // or removing the last owner would lock everyone out of billing and roles with
   // no way back, so it's refused rather than "confirmed".
   const assertNotLastOwner = async (orgId: string, membershipId: string): Promise<void> => {
@@ -222,10 +219,22 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
       z.object({
         role: z.enum(MEMBERSHIP_ROLES).optional(),
         custom_role_id: z.string().nullable().optional(),
+        active_on_plan: z.boolean().optional(),
       }),
       req.body,
     );
     const m = await scopedMembership(org.id, id);
+
+    // Who fills the plan's places is the owner's choice. Bringing someone back
+    // needs a free place; an owner always has one.
+    if (body.active_on_plan === false && m.role === "owner") {
+      throw Errors.badRequest("An owner always keeps their place. Change their role first.");
+    }
+    if (body.active_on_plan && m.planPausedAt) {
+      const e = await entitlementsFor(org);
+      const used = await activeMemberCount(org.id);
+      if (e.members !== null && used >= e.members) throw membersFull(e, used);
+    }
 
     // Demoting the last owner is the same hazard as deleting them.
     if (body.role && body.role !== "owner" && m.role === "owner") {
@@ -237,11 +246,14 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
       .set({
         ...(body.role !== undefined ? { role: body.role } : {}),
         ...(body.custom_role_id !== undefined ? { customRoleId: body.custom_role_id } : {}),
+        ...(body.active_on_plan === undefined || body.active_on_plan === (m.planPausedAt === null)
+          ? {}
+          : { planPausedAt: body.active_on_plan ? null : new Date() }),
       })
       .where(eq(memberships.id, m.id))
       .returning();
 
-    return { object: "membership", id: updated.id, role: updated.role, custom_role_id: updated.customRoleId };
+    return { object: "membership", id: updated.id, role: updated.role, custom_role_id: updated.customRoleId, active_on_plan: updated.planPausedAt === null };
   });
 
   // --- Remove a teammate ---------------------------------------------------
@@ -304,6 +316,9 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
         role: inv.role,
         customRoleId: inv.customRoleId ?? null,
       });
+    } else if (existing.planPausedAt) {
+      // The invitation held a place for them, so it brings them back.
+      await db.update(memberships).set({ planPausedAt: null }).where(eq(memberships.id, existing.id));
     }
     await db.update(invitations).set({ acceptedAt: new Date() }).where(eq(invitations.id, inv.id));
     return { object: "invitation", id: inv.id, accepted: true, organization_id: inv.organizationId };

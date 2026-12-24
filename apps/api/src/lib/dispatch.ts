@@ -1,11 +1,13 @@
-import {Errors, enqueueSend,
+import {
+  Errors,
+  enqueueSend,
   type MessageType,
   newId,
   type Priority,
   render,
   sha256Hex,
 } from "@rootmail/core";
-import { db, type Message, messages, type Organization, type Workspace } from "@rootmail/db";
+import { db, entitlementsFor, type Message, messages, type Organization, type Workspace } from "@rootmail/db";
 import type { AuthContext } from "../context";
 import { writeAudit } from "./audit";
 import { releaseSend, reserveOrRefuse } from "./limits";

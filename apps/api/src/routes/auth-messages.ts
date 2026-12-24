@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AppError, AUTH_CONTENT_POLICY, AUTH_SUBJECT, assertAuthLifetime, authRequestFingerprint,
   authScopeEnabled, checkAndCount, enqueueSend, env, Errors, getAuthContentVault, newId, ORG_SENDS_PER_MINUTE,
   scanContent, sha256Hex, testRecipientFor } from "@rootmail/core";
-import { db, isPlatformBetaFrom, messages, organizations, orgSendingProviders, unverifiedSendRecipients } from "@rootmail/db";
+import { db, entitlementsFor, isPlatformBetaFrom, messages, organizations, orgSendingProviders, unverifiedSendRecipients } from "@rootmail/db";
 import { writeAudit } from "../lib/audit";
 import { assertClientOnPlan, assertEmailVerified, releaseSend, reserveOrRefuse } from "../lib/limits";
 import { requirePermission } from "../lib/permissions";

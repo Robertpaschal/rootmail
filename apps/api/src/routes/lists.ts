@@ -2,14 +2,13 @@ import { and, desc, eq, gte, ilike, inArray, isNull, or, sql } from "drizzle-orm
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CONTACT_STAGES, env, Errors, newId } from "@rootmail/core";
-import { audienceSize, contactEvents, contacts, db, describeSegment, type List, listContacts, lists, pendingWaitlist, segmentWhere, validateSegmentFilter } from "@rootmail/db";
+import { audienceSize, contactEvents, contacts, db, describeSegment, type List, listContacts, lists, segmentWhere, validateSegmentFilter } from "@rootmail/db";
 import { requirePermission } from "../lib/permissions";
 import { findContact } from "../lib/queries";
 import { serializeContact } from "../lib/serialize";
 import { parse } from "../lib/validate";
 
-// Lists are available on ALL plans (basic contact organization). Sending a
-// campaign to a list is the Pro-gated bit — see routes/campaigns.ts.
+// Lists are on every plan.
 
 function scopeOf(req: FastifyRequest): string | null {
   return req.auth.subTenant?.id ?? null;
@@ -260,11 +259,6 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
       days.push({ day, ...(byDay.get(day) ?? { subscribed: 0, unsubscribed: 0 }) });
     }
 
-    // People still waiting for contact room (kept, never lost).
-    const org = await loadOrg(req);
-    const pending = await pendingWaitlist(org.id, 500);
-    const waitlisted = pending.filter((p) => p.listId === list.id).length;
-
     return {
       object: "list_growth",
       list_id: list.id,
@@ -273,7 +267,6 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
         subscribed_30d: days.reduce((a, d) => a + d.subscribed, 0),
         unsubscribed_30d: days.reduce((a, d) => a + d.unsubscribed, 0),
       },
-      waitlisted,
       // Ready-to-share growth surfaces (the API knows the public bases).
       hosted_url: `${env.DASHBOARD_URL.replace(/\/$/, "")}/subscribe/${list.id}`,
       subscribe_endpoint: `${env.PUBLIC_API_URL.replace(/\/$/, "")}/v1/subscribe`,

@@ -154,6 +154,16 @@ export class StripeProvider implements BillingProvider {
     return this.prices;
   }
 
+  /** Prices on the list that Stripe doesn't have. */
+  async missingPrices(): Promise<string[]> {
+    const missing: string[] = [];
+    for (const w of wantedPrices()) {
+      const found = await this.stripe.prices.list({ lookup_keys: [w.key], active: true, limit: 1 });
+      if (found.data.length === 0) missing.push(w.key);
+    }
+    return missing;
+  }
+
   /** Create any price the list has and Stripe doesn't. Never edits one that exists. */
   async syncPrices(): Promise<{ created: string[] }> {
     const created: string[] = [];

@@ -172,9 +172,13 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
         name: z.string().min(1).max(120).optional(),
         external_id: z.string().max(120).nullable().optional(),
         inherits_templates: z.boolean().optional(),
+        active_on_plan: z.boolean().optional(),
       }),
       req.body,
     );
+    // Which clients fill the plan is the owner's choice. A client that isn't one
+    // of them keeps its domain, people and history, and can't send.
+    if (body.active_on_plan && st.planPausedAt) await assertRoomForClient(await loadOrg(req));
 
     const [updated] = await db
       .update(subTenants)
@@ -184,6 +188,9 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
         ...(body.inherits_templates !== undefined
           ? { inheritsTemplates: body.inherits_templates }
           : {}),
+        ...(body.active_on_plan === undefined || body.active_on_plan === (st.planPausedAt === null)
+          ? {}
+          : { planPausedAt: body.active_on_plan ? null : new Date() }),
         updatedAt: new Date(),
       })
       .where(eq(subTenants.id, st.id))
