@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { withShare } from "@/lib/share-meta";
 import { DocPage } from "@/components/site/doc-page";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare({
   alternates: { canonical: "/legal/acceptable-use" },
   title: "Acceptable Use Policy",
   description:
     "The sending rules every rootmail account agrees to: permission-based lists only, no purchased or scraped addresses, honored unsubscribes. And how we enforce them.",
-};
+}, "/legal/acceptable-use");
 
 /**
  * The rules, published where they can be found.

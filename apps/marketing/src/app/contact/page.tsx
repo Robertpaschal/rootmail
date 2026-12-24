@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { withShare } from "@/lib/share-meta";
 import { Navbar } from "@/components/site/navbar";
 import { Footer } from "@/components/site/footer";
 import { cn } from "@/lib/utils";
@@ -68,7 +69,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { topic } = await searchParams;
   const t = TOPICS[isTopic(topic) ? topic : "general"];
-  return { title: t.label === "General" ? "Contact" : t.label, description: t.blurb, alternates: { canonical: "/contact" } };
+  return withShare({ title: t.label === "General" ? "Contact" : t.label, description: t.blurb, alternates: { canonical: "/contact" } }, "/contact");
 }
 
 /**

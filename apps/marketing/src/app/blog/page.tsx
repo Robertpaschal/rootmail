@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
+import { withShare } from "@/lib/share-meta";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Navbar } from "@/components/site/navbar";
 import { Footer } from "@/components/site/footer";
 import { getPublicBlog, isArticle, type Post } from "@/lib/blog";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare({
   alternates: { canonical: "/blog" },
   title: "Blog",
   description:
     "Stories from the rootmail team, practical guides to the product, and things worth reading.",
-};
+}, "/blog");
 
 /**
  * `/blog` — four shapes for four different jobs.
