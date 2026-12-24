@@ -33,8 +33,8 @@ import { cn } from "@/lib/utils";
  *    click, and with JavaScript disabled the entire artifact still reads
  *    (Law 1). Pressing Send it replaces it with a live one.
  *
- * Only ONE of these is an SDK. Node has `@rootmail/node`; Python, Go and cURL
- * call the same REST route with their standard library, and the caption says
+ * None of these is an SDK: the Node SDK isn't on npm yet, so every language
+ * calls the same REST route with its standard library, and the caption says
  * so — shipping a fake `pip install rootmail` on the page that argues for
  * honest reporting would be its own answer.
  */
@@ -46,16 +46,19 @@ const LANGS = [
     id: "ts",
     label: "TypeScript",
     filename: "send.ts",
-    code: `import { RootMail } from "@rootmail/node";
-
-const mail = new RootMail({ apiKey: process.env.ROOTMAIL_API_KEY! });
-
-const msg = await mail.send({
-  to: "delivered@test.rootmail.dev",
-  subject: "Your booking is confirmed",
-  html: "<p>See you Friday.</p>",
-  idempotencyKey: "${KEY}",
-});`,
+    code: `const msg = await fetch("https://api.rootmail.io/v1/messages", {
+  method: "POST",
+  headers: {
+    Authorization: \`Bearer \${process.env.ROOTMAIL_API_KEY}\`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    to: "delivered@test.rootmail.dev",
+    subject: "Your booking is confirmed",
+    html: "<p>See you Friday.</p>",
+    idempotency_key: "${KEY}",
+  }),
+}).then((r) => r.json());`,
   },
   {
     id: "py",
