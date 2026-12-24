@@ -43,6 +43,7 @@ import {
   WINGS,
   WORKSPACE_ENVIRONMENTS,
 } from "@rootmail/core/constants";
+import type { ExtraId } from "@rootmail/core/pricing";
 
 // ---------------------------------------------------------------------------
 // Enums
@@ -126,6 +127,14 @@ export const authTokens = pgTable(
   },
   (t) => [index("auth_tokens_user_idx").on(t.userId)],
 );
+
+/** What an account moves to when its period ends. No blocks and no people = Free. */
+export interface PendingOrder {
+  blocks: number;
+  people: number;
+  interval: "month" | "year";
+  extras: Partial<Record<ExtraId, number>>;
+}
 
 export const organizations = pgTable("organizations", {
   id: text("id").primaryKey(),
@@ -245,6 +254,33 @@ export const organizations = pgTable("organizations", {
    * BYO_PROVIDER_ENABLED is "true". Off: every BYO-only path is skipped.
    */
   byoProvider: boolean("byo_provider").notNull().default(false),
+  // --- What the account has bought (packages/core/src/pricing.ts) -------------
+  // Emails are `transactionalBlocks`, people are `marketingContacts`, extras are
+  // rows in `org_addons`. These say how that order is priced and billed.
+  /** Who delivers the mail: "rootmail", or "own" for their own Amazon or Mailgun
+   *  account, which is a cheaper price. */
+  billingRoute: text("billing_route").$type<"rootmail" | "own">().notNull().default("rootmail"),
+  /** Most the owner will spend on extra emails in a month. Null = the price of
+   *  their blocks, 0 = extra emails off. */
+  spendingLimitCents: integer("spending_limit_cents"),
+  /** First day on Paid; the new-account daily ceiling runs from here. */
+  paidSince: timestamp("paid_since", { withTimezone: true }),
+  /** First failed payment that is still unpaid. Null when nothing is owed. */
+  pastDueSince: timestamp("past_due_since", { withTimezone: true }),
+  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  /** Set when a smaller order (or Free) is due at the end of the period. */
+  pendingOrder: jsonb("pending_order").$type<PendingOrder | null>(),
+  /** Which price list the account pays, so a price rise can wait its 12 months. */
+  priceVersion: text("price_version"),
+  /** The payment provider holding the one subscription, and its ids there. */
+  billingProvider: text("billing_provider"),
+  billingCustomerId: text("billing_customer_id"),
+  billingSubscriptionId: text("billing_subscription_id"),
+  /** Guards against abuse that staff raised for this account, at no charge. */
+  limitOverrides: jsonb("limit_overrides")
+    .$type<{ members?: number; workspaces?: number }>()
+    .notNull()
+    .default({}),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -567,6 +603,9 @@ export const memberships = pgTable(
     // Deactivated by SCIM deprovisioning — an inactive membership grants no access
     // to the org (enforced in userWorkspaces / workspaceForUser).
     active: boolean("active").notNull().default(true),
+    /** Not one of the members kept active on the account's plan. Apart from
+     *  `active`, which belongs to company sign-in and must not be switched back. */
+    planPausedAt: timestamp("plan_paused_at", { withTimezone: true }),
     // The identity provider's user id, when provisioned via SCIM.
     scimExternalId: text("scim_external_id"),
     createdAt: createdAt(),
@@ -757,6 +796,9 @@ export const subTenants = pgTable(
      * on what they do next is both fairer and the only version that terminates.
      */
     reputationResumedAt: timestamp("reputation_resumed_at", { withTimezone: true }),
+    /** Not one of the clients kept active on the account's plan. Nothing is
+     *  deleted; it can't send, isn't charged for, and comes back when there is room. */
+    planPausedAt: timestamp("plan_paused_at", { withTimezone: true }),
 
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -1655,6 +1697,8 @@ export const customPlans = pgTable(
     includedSubTenants: integer("included_sub_tenants").notNull().default(-1),
     seats: integer("seats").notNull().default(-1),
     aiCredits: integer("ai_credits").notNull().default(-1),
+    /** Different people who can receive marketing (-1 = no limit). */
+    people: integer("people").notNull().default(-1),
     active: boolean("active").notNull().default(true),
     stripeProductId: text("stripe_product_id"),
     stripePriceId: text("stripe_price_id"),
