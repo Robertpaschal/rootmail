@@ -191,6 +191,7 @@ function serializeCustomPlan(c: CustomPlan) {
     included_sub_tenants: c.includedSubTenants,
     seats: c.seats,
     ai_credits: c.aiCredits,
+    people: c.people,
     active: c.active,
     stripe_product_id: c.stripeProductId,
     stripe_price_id: c.stripePriceId,
