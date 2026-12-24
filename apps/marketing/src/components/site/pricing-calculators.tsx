@@ -132,7 +132,7 @@ export function BlocksCalculator({ tx }: { tx: PublicPricing["wings"]["transacti
       </div>
 
       <p className="mt-5 text-[15px] font-medium">
-        Past your blocks it&apos;s ${overage}/1,000. Sending never stops.
+        Past your blocks it&apos;s ${overage.toFixed(2)} per 1,000. Sending never stops.
       </p>
 
       <div className="mt-4 overflow-hidden rounded-xl bg-well p-1">

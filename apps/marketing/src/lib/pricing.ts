@@ -77,23 +77,23 @@ export const FALLBACK_PRICING: PublicPricing = {
   yearly_months_free: 2,
   // Conservative offline default: if we cannot reach the API we would rather
   // under-promise than render the tiers as if they were available today.
-  beta: { active: true, daily_send_cap: 12 },
+  beta: { active: true, daily_send_cap: 12, open_try: true, open_try_daily_send_cap: 3 },
   wings: {
     transactional: {
       free_sends: 3_000,
       block_size: 25_000,
-      max_blocks: 400,
+      max_blocks: 80,
       brackets: [
         { up_to_blocks: 4, per_block: 8 },
         { up_to_blocks: 20, per_block: 7 },
-        { up_to_blocks: 400, per_block: 6 },
+        { up_to_blocks: 80, per_block: 6 },
       ],
-      tiers: [],
+      tiers: [txBlocksTier()],
     },
     marketing: {
       free_contacts: 500,
-      contact_steps: [500, 1_000, 2_500, 5_000, 10_000, 25_000, 50_000],
-      max_contacts: 200_000,
+      contact_steps: [500, 1_000, 2_500, 5_000, 10_000, 25_000, 50_000, 100_000],
+      max_contacts: 250_000,
       tiers: [
         mkTier("mk_starter", "Starter", 1, 1200, 12, 1, 3),
         mkTier("mk_growth", "Growth", 2, 1800, 20, 2, 10),
@@ -108,7 +108,7 @@ export const FALLBACK_PRICING: PublicPricing = {
     fbAddon("subtenant_pack", "Client sending domain", "client domain", 2, "Send on behalf of a client from their own verified domain."),
     fbAddon("dedicated_ip", "Dedicated IP", "dedicated IP", 30, "Your own sending IP, used only for your mail. It still sends through our one provider account and its suppression list."),
     fbAddon("custom_roles", "Custom team roles", "workspace", 15, "Roles that scope exactly what each teammate can do."),
-    fbAddon("sso_scim", "SAML SSO + SCIM", "organization", 50, "Sign-in through your identity provider; leavers lose access automatically."),
+    fbAddon("sso_scim", "SAML SSO + SCIM", "organization", 40, "Sign-in through your identity provider; leavers lose access automatically."),
     fbAddon("proof_exports", "Proof & compliance exports", "organization", 25, "Signed exports of exactly what you sent, that anyone can verify independently."),
     // Keep this list in step with ADD_ONS in packages/core: it is what the public
     // pricing page shows when the live catalog is unreachable, so anything stale
@@ -118,6 +118,30 @@ export const FALLBACK_PRICING: PublicPricing = {
     fbAddon("audience_pack", "Audience pack", "pack of 5 audiences", 12, "Room for 5 more audiences without changing your plan."),
   ],
 };
+
+function txBlocksTier(): PublicTier {
+  return {
+    id: "tx_blocks",
+    wing: "transactional",
+    name: "Send blocks",
+    rank: 1,
+    price_monthly: 8,
+    price_yearly: 80,
+    ai_credits: 0,
+    features: [],
+    included_sends: 0,
+    block_size: 25_000,
+    allow_overage: true,
+    overage_per_1000: 0.4,
+    included_contacts: null,
+    per_thousand_cents: null,
+    sends_per_contact: null,
+    daily_per_contact: null,
+    included_audiences: null,
+    seats: null,
+    workspace_limit: null,
+  };
+}
 
 function mkTier(
   id: string,
