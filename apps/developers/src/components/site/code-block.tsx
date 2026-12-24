@@ -27,13 +27,19 @@ export function CodeBlock({
   className,
   /** Locks the height so a language switch above it cannot move the page. */
   minLines,
+  /** Long samples (full responses) show their first lines and open on a tap. */
+  collapseAfter,
 }: {
   code: string;
   filename?: string;
   className?: string;
   minLines?: number;
+  collapseAfter?: number;
 }) {
   const [copied, setCopied] = useState(false);
+  const lines = code.split("\n").length;
+  const long = collapseAfter !== undefined && lines > collapseAfter + 4;
+  const [open, setOpen] = useState(false);
 
   const copy = async () => {
     try {
@@ -71,12 +77,38 @@ export function CodeBlock({
           {copied ? "copied" : "copy"}
         </button>
       </div>
-      <pre
-        className="overflow-x-auto px-3 py-3 text-[13.5px] leading-[1.7]"
-        style={minLines ? { minHeight: `${minLines * 1.65 + 1.5}em` } : undefined}
-      >
-        <code className="font-mono">{code}</code>
-      </pre>
+      <div className="relative">
+        <pre
+          className="overflow-x-auto px-3 py-3 text-[13px] leading-[1.7] sm:text-[13.5px]"
+          style={
+            long && !open
+              ? { maxHeight: `${(collapseAfter ?? 0) * 1.7 + 1.5}em`, overflow: "hidden" }
+              : minLines
+                ? { minHeight: `${minLines * 1.65 + 1.5}em` }
+                : undefined
+          }
+        >
+          <code className="font-mono">{code}</code>
+        </pre>
+        {long ? (
+          <div
+            className={cn(
+              "flex justify-center px-3 pb-3",
+              !open && "absolute inset-x-0 bottom-0 pt-14",
+            )}
+            style={!open ? { background: "linear-gradient(to top, hsl(var(--code-bg)) 45%, transparent)" } : undefined}
+          >
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              className="min-h-10 rounded-full bg-white/10 px-4 font-mono text-[12.5px] text-code-fg/80 transition-colors duration-interaction hover:bg-white/15 hover:text-code-fg"
+            >
+              {open ? "Show less" : `Show all ${lines} lines`}
+            </button>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

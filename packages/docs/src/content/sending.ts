@@ -1,4 +1,4 @@
-import { a, b, c, callout, code, DocPage, endpoint, h, list, p, params } from "../types";
+import { curl, a, b, c, callout, code, DocPage, endpoint, h, list, p, params } from "../types";
 
 export const messages: DocPage = {
   slug: "messages",
@@ -20,32 +20,17 @@ export const messages: DocPage = {
       { name: "idempotency_key", type: "string", desc: ["Exactly-once. See ", a("Idempotency", "idempotency"), "."] },
       { name: "tags / metadata", type: "array / object", desc: ["Your own labels; echoed back on events."] },
     ]),
-    code(
-      "ts",
-      `const msg = await mail.messages.create({
-  to: { email: "ada@example.com", name: "Ada" },
-  template: "welcome",
-  variables: { name: "Ada", action_url: "https://acme.com/start" },
-  tags: ["onboarding"],
-  idempotencyKey: \`welcome-\${user.id}\`,
-});
-// → { id: "msg_…", status: "queued", … }`,
-      "send-template.ts",
-    ),
-    h("Raw request & response"),
-    p("Under the SDK it's a plain JSON POST. The body is snake_case; the response is the full message object (also returned by ", c("GET /v1/messages/:id"), ")."),
-    code(
-      "json",
-      `{
-  "to": { "email": "ada@example.com", "name": "Ada" },
-  "type": "transactional",
-  "template": "welcome",
-  "variables": { "name": "Ada", "action_url": "https://acme.com/start" },
-  "tags": ["onboarding"],
-  "idempotency_key": "welcome-42"
-}`,
-      "POST /v1/messages. Request body",
-    ),
+    curl("POST", "/v1/messages", {
+      body: {
+        to: { email: "ada@example.com", name: "Ada" },
+        template: "welcome",
+        variables: { name: "Ada", action_url: "https://acme.com/start" },
+        tags: ["onboarding"],
+        idempotency_key: "welcome-42",
+      },
+      label: "Send with a template",
+    }),
+    p("The response is the full message object, the same one ", c("GET /v1/messages/:id"), " returns."),
     code(
       "json",
       `{
@@ -90,28 +75,17 @@ export const messages: DocPage = {
       ["Every custom field on the contact's ", c("metadata"), " is available by its own name. Import once, personalize everywhere."],
       ["Precedence: your explicit ", c("variables"), " override contact fields, which override the derived built-ins. ", c("{{unsubscribe_url}}"), " is always rootmail's signed link."],
     ]),
-    code(
-      "ts",
-      `// Contact ada@example.com has { name: "Ada Lovelace", metadata: { plan: "Growth" } }
-await mail.messages.create({
-  to: "ada@example.com",
-  template: "renewal", // "Hi {{first_name}}, your {{plan}} plan renews soon."
-  // → "Hi Ada, your Growth plan renews soon." — no variables needed.
-});`,
-      "personalization.ts",
-    ),
+    curl("POST", "/v1/messages", {
+      comment: 'ada@example.com is a contact with name "Ada Lovelace" and metadata { "plan": "Growth" }.\nThe "renewal" template says: Hi {{first_name}}, your {{plan}} plan renews soon.\nShe gets: Hi Ada, your Growth plan renews soon. No variables needed.',
+      body: { to: "ada@example.com", template: "renewal" },
+      label: "Personalized from the contact",
+    }),
     h("Retrieve, audit & prove"),
     endpoint("GET", "/v1/messages", "List messages (paginated, filterable)."),
     endpoint("GET", "/v1/messages/:id", "Fetch one message and its current status."),
     endpoint("GET", "/v1/messages/:id/audit", "The append-only lifecycle trail of every event."),
     endpoint("GET", "/v1/messages/:id/proof", "A signed, verifiable proof bundle for the message."),
-    code(
-      "ts",
-      `const { trail } = await mail.messages.audit(msg.id);
-// queued → sending → sent → delivered → opened …
-const proof = await mail.messages.proof(msg.id); // { bundle, signature }`,
-      "audit.ts",
-    ),
+    curl("GET", "/v1/messages/msg_1a2b3c4d5e/audit", { label: "Read the trail" }),
     code(
       "json",
       `{
@@ -148,15 +122,14 @@ export const templates: DocPage = {
     endpoint("GET", "/v1/templates/:id", "Fetch one template."),
     endpoint("PATCH", "/v1/templates/:id", "Update subject, body, or blocks."),
     endpoint("DELETE", "/v1/templates/:id", "Delete a template."),
-    code(
-      "ts",
-      `await mail.templates.create({
-  slug: "welcome",
-  subject: "Welcome to {{product}}, {{name}}!",
-  html: "<h1>Hi {{name}}</h1><p>Get started at {{action_url}}.</p>",
-});`,
-      "template.ts",
-    ),
+    curl("POST", "/v1/templates", {
+      body: {
+        slug: "welcome",
+        subject: "Welcome to {{product}}, {{name}}",
+        html: "<h1>Hi {{name}}</h1><p>Get started at {{action_url}}.</p>",
+      },
+      label: "Create a template",
+    }),
   ],
 };
 
@@ -185,7 +158,7 @@ export const suppressions: DocPage = {
     endpoint("GET", "/v1/suppressions/check", "Is an address suppressed, and why?"),
     endpoint("POST", "/v1/imports/suppressions", "Bulk-import a suppression list (e.g. from another provider)."),
     endpoint("POST", "/v1/contacts/unsubscribe", "Unsubscribe a contact."),
-    code("ts", `const { suppressed, reason } = await mail.suppressions.check("ada@example.com");`, "check.ts"),
+    curl("GET", "/v1/suppressions/check?email=ada@example.com", { label: "Is it suppressed?" }),
     list([
       ["Statuses: ", c("active"), ", ", c("unsubscribed"), ", ", c("bounced"), ", ", c("complained"), "."],
       ["One-click unsubscribe headers are added to marketing mail automatically."],

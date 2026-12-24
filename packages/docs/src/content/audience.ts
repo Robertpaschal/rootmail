@@ -1,4 +1,4 @@
-import { a, c, callout, code, DocPage, endpoint, h, p } from "../types";
+import { curl, a, c, callout, code, DocPage, endpoint, h, p } from "../types";
 
 export const contacts: DocPage = {
   slug: "contacts",
@@ -23,15 +23,10 @@ export const contacts: DocPage = {
     endpoint("DELETE", "/v1/contacts/id/:id", "Delete a contact (memberships and notes go too; send history stays)."),
     endpoint("POST", "/v1/contacts/id/:id/notes", "Add a note to a contact."),
     endpoint("DELETE", "/v1/contacts/id/:id/notes/:noteId", "Remove a note."),
-    code(
-      "ts",
-      `await mail.contacts.create({
-  email: "ada@example.com",
-  name: "Ada Lovelace",
-  attributes: { plan: "pro", signup_source: "docs" },
-});`,
-      "contact.ts",
-    ),
+    curl("POST", "/v1/contacts", {
+      body: { email: "ada@example.com", name: "Ada Lovelace", metadata: { plan: "pro", signup_source: "docs" } },
+      label: "Add or update a contact",
+    }),
     callout("note", "Your marketing plan is priced by contact size. See ", a("Pricing", "https://rootmail.io/pricing"), "."),
   ],
 };
@@ -51,12 +46,11 @@ export const lists: DocPage = {
     endpoint("POST", "/v1/lists/:id/contacts", "Add contacts to an audience."),
     endpoint("DELETE", "/v1/lists/:id/contacts/:contactId", "Remove a contact from an audience."),
     endpoint("GET", "/v1/lists/:id/tags", "Distinct tags carried by this audience's members, with counts. Feeds campaign segments and A/B variants."),
-    code(
-      "ts",
-      `const list = await mail.lists.create({ name: "Newsletter" });
-await mail.lists.addContacts(list.id, ["ada@example.com", "grace@example.com"]);`,
-      "audience.ts",
-    ),
+    curl("POST", "/v1/lists/lst_8f21c4/contacts", {
+      comment: "Create the audience with POST /v1/lists, then add people one at a time.",
+      body: { email: "ada@example.com" },
+      label: "Add someone to an audience",
+    }),
     h("Audiences that describe themselves"),
     p(
       "An audience can hold a rule instead of a membership. Give it a filter and it stops being a list you maintain and becomes a question your contacts answer: everyone on a free plan who never finished onboarding, everyone dormant a month, everyone in a trial ending this week. Members are whoever matches right now, so it stays correct on its own. You never recompute it and push tags back in.",
@@ -67,37 +61,20 @@ await mail.lists.addContacts(list.id, ["ada@example.com", "grace@example.com"]);
     endpoint("POST", "/v1/lists", "Create a rule audience. Pass filter alongside name."),
     endpoint("PATCH", "/v1/lists/:id", "Change the rule, or pass filter: null to make it an ordinary list again."),
     endpoint("POST", "/v1/lists/preview-segment", "How many contacts a rule WOULD reach. Read-only, saves nothing."),
-    code(
-      "ts",
-      `// 1. Push what your app knows onto the contact (upserts by email).
-await mail.contacts.create({
-  email: "ada@example.com",
-  metadata: { plan: "free", onboarded: false, signed_up_at: "2026-07-01" },
-});
-
-// 2. Check the rule BEFORE you build anything on it.
-const { size } = await mail.lists.previewSegment({
-  match: "all",
-  conditions: [
-    { field: "trait:plan", op: "eq", value: "free" },
-    { field: "trait:onboarded", op: "eq", value: "false" },
-  ],
-});
-console.log("this reaches " + size + " people");
-
-// 3. Save it as an audience you can send to.
-const audience = await mail.lists.create({
-  name: "Trials that never started",
-  filter: {
-    match: "all",
-    conditions: [
-      { field: "trait:plan", op: "eq", value: "free" },
-      { field: "trait:onboarded", op: "eq", value: "false" },
-    ],
-  },
-});`,
-      "segments.ts",
-    ),
+    curl("POST", "/v1/lists", {
+      comment: "Check the rule first: POST /v1/lists/preview-segment with the same filter returns its size.",
+      body: {
+        name: "Trials that never started",
+        filter: {
+          match: "all",
+          conditions: [
+            { field: "trait:plan", op: "eq", value: "free" },
+            { field: "trait:onboarded", op: "eq", value: "false" },
+          ],
+        },
+      },
+      label: "Save a rule as an audience",
+    }),
     p(
       "Fields: tag, stage, status, email, name, created_at, updated_at, and any synced trait as trait:<key>. Operators: eq, neq, contains, exists, not_exists, before, after. Match all (default) or any. A rule may hold up to 25 conditions.",
     ),
@@ -152,18 +129,17 @@ export const imports: DocPage = {
     ),
     h("From SendGrid, Postmark, or Mailgun"),
     p("Export your contacts and suppressions from your current provider, then import both. Your history and reputation come with you."),
-    code(
-      "ts",
-      `await mail.imports.suppressions({ file: sendgridExport, format: "csv" });
-
-// permission_confirmed is required — the import is refused without it.
-await mail.imports.contacts({
-  file: csvBuffer,
-  format: "csv",
-  permission_confirmed: true,
-});`,
-      "migrate.ts",
-    ),
+    curl("POST", "/v1/imports/suppressions", {
+      comment: "Bring your old provider's do-not-send list first, so nobody who opted out hears from you.",
+      body: {
+        source: "sendgrid",
+        entries: [
+          { email: "old-bounce@example.com", reason: "bounce" },
+          { email: "unsubscribed@example.com", reason: "unsubscribe" },
+        ],
+      },
+      label: "Import suppressions",
+    }),
     callout("tip", "Do the suppression import first, then contacts. That way a re-imported contact who previously unsubscribed stays suppressed."),
   ],
 };
