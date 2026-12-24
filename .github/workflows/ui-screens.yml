@@ -170,12 +170,12 @@ jobs:
       - name: Touch audit (WebKit, iPhone size)
         continue-on-error: true
         env:
-          NODE_PATH: /tmp/pw/node_modules
+          NODE_PATH: /tmp/pwk/node_modules
           DASHBOARD_URL: http://localhost:3002
           SESSION_TOKENS: ${{ steps.account.outputs.token }}
           OUT: ui-screens
         run: |
-          sudo apt-get update -qq >/dev/null; (cd /tmp/pw && npx playwright install --with-deps webkit >/dev/null || npx playwright install webkit)
+          mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
           sleep 61
           node scripts/ui-touch.cjs
           if command -v ffmpeg >/dev/null; then
