@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, ChevronsUpDown, FlaskConical, Pencil, Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SheetBackdrop, useSheetDrag } from "./phone-sheet";
 import type { Workspace, WorkspaceLimit } from "@/lib/types";
 import { createWorkspace, deleteWorkspace, renameWorkspace, switchWorkspace } from "./workspace-actions";
 
@@ -25,6 +26,8 @@ export function WorkspaceSwitcher({
   limit: WorkspaceLimit | null;
 }) {
   const [open, setOpen] = useState(false);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useSheetDrag({ open, onClose: () => setOpen(false), backdrop: backdropRef });
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -148,6 +151,7 @@ export function WorkspaceSwitcher({
     <div ref={rootRef} className="static min-w-0 sm:relative">
       <button
         ref={triggerRef}
+        data-sheet-trigger="workspace"
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
@@ -169,7 +173,10 @@ export function WorkspaceSwitcher({
       </button>
 
       {open ? (
-        <div
+        <>
+          <SheetBackdrop onClose={() => setOpen(false)} backdropRef={backdropRef} />
+          <div
+            ref={sheetRef}
           role="menu"
           className="phone-sheet ui-menu-enter absolute left-4 right-4 top-full z-50 mt-1.5 w-auto overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg sm:left-0 sm:right-auto sm:w-64"
         >
@@ -354,6 +361,7 @@ export function WorkspaceSwitcher({
             {error ? <p className="px-2 pb-1 text-[12.5px] text-destructive">{error}</p> : null}
           </div>
         </div>
+        </>
       ) : null}
     </div>
   );

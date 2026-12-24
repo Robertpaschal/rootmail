@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AssistantLauncherLazy } from "@/components/app/assistant-launcher-lazy";
 import { ClientScopeBanner } from "@/components/app/client-scope-banner";
 import { CommandMenu } from "@/components/app/command-menu";
+import { GlassTouch } from "@/components/app/glass-touch";
 import { ImpersonationBanner } from "@/components/app/impersonation-banner";
 import { MobileNav, Sidebar } from "@/components/app/nav";
 import { BetaBanner } from "@/components/app/beta-banner";
@@ -75,6 +76,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <ShellMain>
           <Topbar />
           <MobileNav {...navCtx} />
+          <GlassTouch />
           {navCtx.sandbox ? (
             <SandboxBanner
               workspaceName={navCtx.workspaceName}
