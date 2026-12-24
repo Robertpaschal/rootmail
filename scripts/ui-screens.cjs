@@ -135,9 +135,12 @@ async function shoot() {
             // can answer instead of the page. Wait it out and load again, so
             // the shot shows the screen and not "This didn't load".
             for (let tries = 0; tries < 4; tries++) {
-              const limited = await page.evaluate(() => /Rate limit exceeded/i.test(document.body.innerText));
-              if (!limited) break;
-              await page.waitForTimeout(8000);
+              const wait = await page.evaluate(() => {
+                const m = document.body.innerText.match(/Rate limit exceeded[^\d]*(\d+)?/i);
+                return m ? Number(m[1] || 10) : 0;
+              });
+              if (!wait) break;
+              await page.waitForTimeout(Math.min(65, wait + 2) * 1000);
               await page.goto(cfg.base + route, { waitUntil: "load", timeout: 45_000 });
               await page.evaluate(() => document.fonts && document.fonts.ready);
               await page.waitForTimeout(600);
