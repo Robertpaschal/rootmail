@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./constants": "./src/constants.ts",
+    "./pricing": "./src/pricing.ts",
     "./reputation": "./src/reputation.ts",
     "./email-motion": "./src/email-motion.ts",
     "./smtp-client": "./src/smtp-client.ts",

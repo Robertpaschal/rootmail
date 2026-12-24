@@ -13,9 +13,8 @@ import {
   unsubscribeUrl,
   viewInBrowserUrl,
   WEBHOOK_EVENTS,
-  wingBrandingRequired,
 } from "@rootmail/core";
-import { activeReplyDomain, auditEntries, contacts, db, marketingDailyUsage, messages, openConversationForSend, organizations, resolveReplyTo, suppressions, transactionalDailyUsage, usageRecords } from "@rootmail/db";
+import { activeReplyDomain, auditEntries, contacts, db, entitlementsFor, messages, meterFor, openConversationForSend, organizations, recordSends, resolveReplyTo, suppressions } from "@rootmail/db";
 
 // Shared send primitive for worker-driven automation (sequences + campaigns).
 // Mirrors the API's dispatchMessage (apps/api/src/lib/dispatch.ts) but lives in
@@ -97,44 +96,13 @@ export async function automationSend(
   // CAN-SPAM: campaigns/sequences are commercial mail — append the sender's
   // postal address + unsubscribe BEFORE hashing (so Layer-3 proof matches the
   // sent email). Transactional automation, if any, is exempt.
-  // One org lookup drives both footers: the postal address (compliance) and the
-  // wing state (per-wing branding). One indexed PK read, reused below.
-  let orgWings: {
-    transactionalTier: string | null;
-    transactionalBlocks: number;
-    marketingTier: string | null;
-  } | null = null;
-  let postalAddress: string | null = null;
-  let orgReplyMode: string | null = null;
-  let orgReplyDomain: string | null = null;
-  let internalOrg = false;
-  if (input.organizationId) {
-    const [o] = await db
-      .select({
-        transactionalTier: organizations.transactionalTier,
-        transactionalBlocks: organizations.transactionalBlocks,
-        marketingTier: organizations.marketingTier,
-        a: organizations.postalAddress,
-        internal: organizations.isInternal,
-        replyMode: organizations.replyMode,
-        replyDomain: organizations.replyDomain,
-        replyDomainStatus: organizations.replyDomainStatus,
-      })
-      .from(organizations)
-      .where(eq(organizations.id, input.organizationId))
-      .limit(1);
-    orgWings = o
-      ? {
-          transactionalTier: o.transactionalTier,
-          transactionalBlocks: o.transactionalBlocks,
-          marketingTier: o.marketingTier,
-        }
-      : null;
-    postalAddress = o?.a ?? null;
-    internalOrg = o?.internal === true;
-    orgReplyMode = o?.replyMode ?? null;
-    orgReplyDomain = o ? activeReplyDomain(o) : null;
-  }
+  // One account lookup drives both footers and the reply address.
+  const [org] = input.organizationId
+    ? await db.select().from(organizations).where(eq(organizations.id, input.organizationId)).limit(1)
+    : [];
+  const postalAddress = org?.postalAddress ?? null;
+  const orgReplyMode = org?.replyMode ?? null;
+  const orgReplyDomain = org ? activeReplyDomain(org) : null;
   if (input.type === "marketing" || input.type === "sales") {
     // Same rule as the single-send route, enforced here too because campaigns and
     // sequences reach this path without passing through it. Failing the send is
@@ -154,11 +122,9 @@ export async function automationSend(
       }),
     };
   }
-  // Free-WING live mail carries the "Sent with rootmail" footer — branded per the
-  // wing this message belongs to; paying for that wing removes it.
-  // Not on rootmail's own mail: it has no plan to upgrade, and "Sent with
-  // rootmail" under a note from rootmail is an ad on our own letterhead.
-  if (input.mode === "live" && orgWings && !internalOrg && wingBrandingRequired(input.type, orgWings)) {
+  // Free live mail carries "Sent with rootmail". Never on our own mail: that
+  // would be an ad on our own letterhead, and the entitlements say so.
+  if (input.mode === "live" && org && (await entitlementsFor(org)).footer) {
     rendered = { ...rendered, ...appendBrandingFooter(rendered, { url: env.MARKETING_URL }) };
   }
   const contentHash = sha256Hex(rendered.html);
@@ -235,47 +201,10 @@ export async function automationSend(
     }
   }
 
-  if (input.mode === "live" && input.organizationId) {
-    // Per-wing metering (bulk path): transactional feeds the block meter; marketing/
-    // sales feed the CONTACT-scaled monthly AND daily marketing caps (capacity is
-    // asserted up front at the campaign/sequence entry — this just records).
-    const isMarketing = input.type === "marketing" || input.type === "sales";
-    await db
-      .insert(usageRecords)
-      .values({
-        id: newId("usage"),
-        organizationId: input.organizationId,
-        period: currentPeriod(),
-        emailsSent: isMarketing ? 0 : 1,
-        marketingSent: isMarketing ? 1 : 0,
-      })
-      .onConflictDoUpdate({
-        target: [usageRecords.organizationId, usageRecords.period],
-        set: isMarketing
-          ? { marketingSent: sql`${usageRecords.marketingSent} + 1`, updatedAt: new Date() }
-          : { emailsSent: sql`${usageRecords.emailsSent} + 1`, updatedAt: new Date() },
-      });
-    // Both wings carry a per-DAY cap as well as the monthly one, so both day
-    // counters advance here (capacity was asserted up front at the campaign /
-    // sequence entry point).
-    const day = new Date().toISOString().slice(0, 10);
-    if (isMarketing) {
-      await db
-        .insert(marketingDailyUsage)
-        .values({ id: newId("usage"), organizationId: input.organizationId, day, sent: 1 })
-        .onConflictDoUpdate({
-          target: [marketingDailyUsage.organizationId, marketingDailyUsage.day],
-          set: { sent: sql`${marketingDailyUsage.sent} + 1`, updatedAt: new Date() },
-        });
-    } else {
-      await db
-        .insert(transactionalDailyUsage)
-        .values({ id: newId("usage"), organizationId: input.organizationId, day, sent: 1 })
-        .onConflictDoUpdate({
-          target: [transactionalDailyUsage.organizationId, transactionalDailyUsage.day],
-          set: { sent: sql`${transactionalDailyUsage.sent} + 1`, updatedAt: new Date() },
-        });
-    }
+  // Room was checked for the whole campaign, or for this step, before we got
+  // here, so this only counts. Suppressed mail isn't sent and isn't counted.
+  if (input.mode === "live" && input.organizationId && !suppressed) {
+    await recordSends(input.organizationId, meterFor(input.type));
   }
 
   await emitAudit(id, input.workspaceId, input.subTenantId, "queued");

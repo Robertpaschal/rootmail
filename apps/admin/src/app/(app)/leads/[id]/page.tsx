@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Activity, Mail, MessageSquare } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
+import { STANDING_LABEL } from "@/lib/types";
 import { adminApi, ApiError } from "@/lib/admin-api";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -225,8 +226,8 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                   {lead.organization.name}
                 </Link>
                 <div className="mt-1">
-                  <Badge variant={lead.organization.plan === "free" ? "muted" : "default"}>
-                    {lead.organization.plan}
+                  <Badge variant={lead.organization.standing === "free" ? "muted" : "default"}>
+                    {STANDING_LABEL[lead.organization.standing]}
                   </Badge>
                 </div>
               </CardContent>

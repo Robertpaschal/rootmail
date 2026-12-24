@@ -13,7 +13,7 @@ export const contacts: DocPage = {
     endpoint("POST", "/v1/contacts/unsubscribe", "Unsubscribe a contact from marketing mail."),
     h("The full relationship (CRM)"),
     p(
-      "Each contact is a full profile: audiences, notes, lifecycle events (subscribed, unsubscribed, waitlisted, admitted) and recent sends with open/click times. Custom ",
+      "Each contact is a full profile: audiences, notes, lifecycle events (subscribed, unsubscribed, imported) and recent sends with open/click times. Custom ",
       c("metadata"),
       " fields personalize templates automatically, and status changes carry their real side effects. Unsubscribing suppresses, resubscribing clears the suppression, and new tags can enroll into tag-triggered sequences.",
     ),
@@ -90,11 +90,11 @@ export const lists: DocPage = {
     ),
     h("Growing an audience (public signup)"),
     p(
-      "Enable signup on an audience and it grows itself: every audience gets a hosted, branded signup page plus an embeddable HTML form for your own site. Double opt-in (default) sends a confirmation email from your verified sender; the signup tag is applied to every subscriber. A sequence triggered by that tag is your welcome automation. Signups that arrive while you're at your contact limit are waitlisted (never lost) and admitted automatically when room frees up.",
+      "Enable signup on an audience and it grows itself: every audience gets a hosted, branded signup page plus an embeddable HTML form for your own site. Double opt-in (default) sends a confirmation email from your verified sender; the signup tag is applied to every subscriber. A sequence triggered by that tag is your welcome automation. Every signup is saved, even when you have more people than your plan covers: new campaigns wait until there's room, and nobody is turned away.",
     ),
     endpoint("PATCH", "/v1/lists/:id", "Enable signup: signup_enabled, double_opt_in, signup_tag, signup_redirect_url."),
     endpoint("POST", "/v1/subscribe", "PUBLIC. Subscribe someone: { list_id, email, name? }. Also accepts a plain HTML form post."),
-    endpoint("GET", "/v1/lists/:id/growth", "Daily subscribes vs unsubscribes (30d), waitlist count, and the hosted page + embed endpoint URLs."),
+    endpoint("GET", "/v1/lists/:id/growth", "Daily subscribes vs unsubscribes (30d), and the hosted page + embed endpoint URLs."),
     code(
       "html",
       `<!-- Drop this on your site. Style it however you like -->

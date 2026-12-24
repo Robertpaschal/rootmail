@@ -51,7 +51,7 @@ import { templateAiRoutes } from "./routes/templates-ai";
 import { threadRoutes } from "./routes/threads";
 import { webhookRoutes } from "./routes/webhooks";
 import { sesWebhookRoutes } from "./routes/webhooks-ses";
-import { stripeWebhookRoutes } from "./routes/webhooks-stripe";
+import { billingWebhookRoutes } from "./routes/webhooks-billing";
 import { workspaceRoutes } from "./routes/workspaces";
 
 /** Fastify's trustProxy: a boolean, an IP/CIDR allowlist, or (here only) a hop count, translated below. */
@@ -175,7 +175,7 @@ export async function buildServer(): Promise<FastifyInstance> {
   await app.register(memberRoutes);
   await app.register(roleRoutes);
   await app.register(webhookRoutes);
-  await app.register(stripeWebhookRoutes);
+  await app.register(billingWebhookRoutes);
   await app.register(sesWebhookRoutes);
   await app.register(assetRoutes);
   await app.register(proofRoutes);

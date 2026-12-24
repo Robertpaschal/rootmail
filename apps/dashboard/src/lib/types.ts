@@ -1,6 +1,8 @@
 // Shapes returned by the rootmail REST API (snake_case JSON).
 // Mirrors apps/api/src/lib/serialize.ts.
 
+import type { BillingRoute, BillLine, ExtraId } from "@rootmail/core/pricing";
+
 export type MessageStatus =
   | "queued"
   | "sending"
@@ -128,6 +130,8 @@ export interface SubTenant {
   external_id: string | null;
   sending_domain: string;
   status: SubTenantStatus;
+  /** False: left out of a smaller plan. It keeps everything and can't send. */
+  active_on_plan: boolean;
   inherits_templates: boolean;
   dkim_selector: string;
   verified_at: string | null;
@@ -352,8 +356,6 @@ export interface WorkspacesResult {
   workspaces_limit: WorkspaceLimit;
 }
 
-export type PlanId = "free" | "pro" | "scale" | "enterprise";
-
 /** A DNS record a customer publishes to receive replies on their own domain. */
 export interface ReplyDnsRecord {
   type: "MX" | "TXT";
@@ -378,7 +380,7 @@ export interface Organization {
   id: string;
   name: string;
   is_beta?: boolean;
-  plan: PlanId;
+  plan: "free" | "paid" | "beta";
   postal_address: string | null;
   data_region: string;
   dedicated_ip_status: "none" | "requested" | "active";
@@ -393,9 +395,8 @@ export interface Organization {
   business_types: string[];
   previous_provider: string | null;
   onboarding_completed: boolean;
-  /** Effective entitlements (tier ∪ add-ons) — present on GET /v1/organization;
-   * the single source of truth for keeping cross-links entitlement-aware. */
-  features?: string[];
+  /** Extras this account has bought. */
+  extras?: Partial<Record<ExtraId, number>>;
 }
 
 /** A SAML SSO connection — with the SP values (entity id, ACS, metadata) the
@@ -440,235 +441,91 @@ export interface SsoConnectionInput {
   active: boolean;
 }
 
-export interface Plan {
-  id: PlanId;
-  name: string;
-  price: number | null;
-  price_yearly: number | null;
-  monthly_quota: number;
-  allow_overage: boolean;
-  overage_per_1000: number;
-  included_sub_tenants: number;
-  seats: number;
-  workspace_limit: number;
-  trial_days: number;
-  ai_credits: number;
-  features: string[];
-  // Public sale (null when not on sale); prices are the already-discounted amounts.
-  sale_percent_off: number | null;
-  sale_ends_at: string | null;
-  sale_price: number | null;
-  sale_price_yearly: number | null;
+/** What someone has, or wants to have. Prices and limits for it come from
+ * `@rootmail/core/pricing`, the one list the API charges from too. */
+export interface PlanOrder {
+  /** Blocks of 25,000 emails a month. */
+  blocks: number;
+  /** People who can receive marketing, in whole thousands. */
+  people: number;
+  interval: "month" | "year";
+  extras: Partial<Record<ExtraId, number>>;
 }
 
-export type AddonId =
-  | "extra_seat"
-  | "dedicated_ip"
-  | "subtenant_pack"
-  | "workspace_pack"
-  | "ai_credit_pack";
-
-export interface BillingAddonLine {
-  id: string;
-  name: string;
-  quantity: number;
-  unit_amount: number;
-  original_unit_amount: number | null;
-  sale_percent_off: number | null;
-  amount: number;
+/** `GET /v1/billing`. In `limits`, null means no limit. */
+export interface Billing {
+  object: "billing";
+  organization_id: string;
+  /** False while paid plans are closed: every purchase is refused by the API. */
+  purchases_open: boolean;
+  plan: PlanOrder & {
+    standing: "internal" | "beta" | "custom" | "paid" | "late" | "free";
+    paid: boolean;
+    /** Who delivers the mail, which decides the price. */
+    route: BillingRoute;
+    renews_at: string | null;
+    pending: (PlanOrder & { starts_at: string | null }) | null;
+    late: { since: string; free_limits_at: string } | null;
+  };
+  limits: {
+    emails: number | null;
+    extra_emails: number | null;
+    emails_per_day: number | null;
+    daily_reason: "free" | "beta" | "open_try" | "new_account" | "own_smtp" | "own_disconnected" | null;
+    people: number | null;
+    marketing_emails: number | null;
+    marketing_emails_per_day: number | null;
+    clients: number | null;
+    members: number | null;
+    workspaces: number | null;
+    assistant_questions: number | null;
+    footer: boolean;
+  };
+  usage: {
+    period: string;
+    resets_at: string;
+    emails: number;
+    emails_today: number;
+    marketing_emails: number;
+    marketing_emails_today: number;
+    people: number;
+    clients: number;
+    members: number;
+    assistant_questions: number;
+    extra_emails: number;
+    extra_cents: number;
+  };
+  bill: { interval: "month" | "year"; lines: BillLine[]; cents: number };
+  spending_limit: { cents: number; default_cents: number; is_default: boolean };
+  has_card: boolean;
 }
 
-export interface AddonCatalogItem {
-  id: string;
-  name: string;
-  unit: string;
-  /** Plain-English "what one unit is" (kills pack confusion). */
-  unit_note: string;
-  /** The boolean capability this add-on unlocks (roles/sso/proof/residency), or null. */
-  grants_feature: string | null;
-  /** Max quantity (1 = a toggle); null = stackable. */
-  max: number | null;
-  /** Grouping: "transactional" folds into blocks; "platform" shows everywhere. */
-  group: WingId;
-  description: string;
-  unit_amount: number;
-  unit_amount_yearly: number;
-  sale_percent_off: number | null;
-  sale_price: number | null;
-  sale_price_yearly: number | null;
-  sale_ends_at: string | null;
+export interface PlanPreview {
+  object: "plan_preview";
+  today_cents: number;
+  starts_now: boolean;
+  later_at: string | null;
+  bill: { interval: "month" | "year"; lines: BillLine[]; cents: number };
 }
 
-/** A wing tier or an add-on set to purchase via in-app (embedded) checkout. */
-export type CheckoutPayload =
-  | {
-      kind: "wing";
-      wing: string;
-      tier_id: string;
-      interval?: "month" | "year";
-      blocks?: number;
-      contacts?: number;
-      /** This wing's own add-ons, folded into the same checkout (one subscription). */
-      addons?: Record<string, number>;
-    }
-  | { kind: "addons"; addons: Record<string, number> };
-
-export interface EmbeddedCheckoutResponse {
-  object: "embedded_checkout";
-  available: boolean;
-  client_secret?: string;
-  publishable_key?: string;
-  /** When available=false: "assigned" (free/local applied, no payment) or "updated"
-   * (an existing add-ons subscription was modified — only the delta is billed). */
-  mode?: "assigned" | "updated";
+export interface PlanChange {
+  object: "plan_change";
+  state: "checkout" | "changed" | "nothing_to_change";
+  later_at?: string | null;
+  checkout?:
+    | { kind: "embedded"; client_secret: string; publishable_key: string }
+    | { kind: "redirect"; url: string };
 }
 
 export interface Invoice {
   id: string;
   number: string | null;
-  created: number;
-  amount_paid: number;
-  amount_due: number;
+  created_at: string;
+  cents: number;
   currency: string;
-  status: string | null;
-  hosted_invoice_url: string | null;
-  invoice_pdf: string | null;
-}
-
-export interface BillingSummaryLine {
-  label: string;
-  kind: string;
-  amount: number;
-}
-
-export interface BillingSummary {
-  currency: string;
-  interval: "month" | "year";
-  custom: boolean;
-  lines: BillingSummaryLine[];
-  seats: { included: number; purchased: number; used: number; capacity: number; unit_price: number };
-  add_ons: BillingAddonLine[];
-  monthly_total: number;
-  yearly_option: {
-    plan_amount: number;
-    addons_amount: number;
-    total: number;
-    equivalent_monthly: number;
-    savings_vs_monthly: number;
-  } | null;
-  total: number;
-}
-
-export type WingId = "transactional" | "marketing" | "platform";
-
-/** A tier in one per-wing pricing ladder (PRICING-WINGS-SPEC.md). */
-export interface WingTier {
-  id: string;
-  wing: WingId;
-  name: string;
-  rank: number;
-  price_monthly: number | null;
-  price_yearly: number | null;
-  ai_credits: number;
-  features: string[];
-  trial_days: number;
-  included_sends: number | null;
-  block_size: number | null;
-  /** Transactional per-day burst cap: flat (no blocks) and per purchased block. */
-  included_daily_sends: number | null;
-  daily_per_block: number | null;
-  allow_overage: boolean;
-  overage_per_1000: number;
-  included_sub_tenants: number | null;
-  included_contacts: number | null;
-  /** Marketing contact-size multipliers: price/sends/daily = contacts × these. */
-  per_thousand_cents: number | null;
-  sends_per_contact: number | null;
-  daily_per_contact: number | null;
-  included_audiences: number | null;
-  seats: number | null;
-  workspace_limit: number | null;
-}
-export interface WingLadder {
-  current_tier_id: string | null;
-  tiers: WingTier[];
-}
-export interface BlockBracket {
-  up_to_blocks: number;
-  per_block: number;
-}
-/** The transactional wing adds the block model (quantity × block_size sends/mo). */
-export interface TransactionalLadder extends WingLadder {
-  blocks: number;
-  block_size: number;
-  free_sends: number;
-  free_daily_sends: number;
-  daily_per_block: number;
-  max_blocks: number;
-  brackets: BlockBracket[];
-}
-/** The marketing wing: the user chooses a CONTACT SIZE that the tier multiplies
- * into price, monthly sends, and a daily cap. */
-export interface MarketingLadder extends WingLadder {
-  contacts: number;
-  free_contacts: number;
-  contact_steps: number[];
-  max_contacts: number;
-}
-export interface Wings {
-  transactional: TransactionalLadder;
-  marketing: MarketingLadder;
-  // Platform is no longer a sellable wing — its extras are add-ons (shown everywhere).
-}
-
-export interface WingCheckoutResult {
-  object: "wing_checkout";
-  /** stripe → redirect to `url`; assigned → applied directly; contact_sales → sales; local → applied. */
-  mode: "stripe" | "assigned" | "contact_sales" | "local";
-  url?: string;
-  wing?: WingId;
-  tier_id?: string;
-  blocks?: number;
-  contacts?: number;
-}
-
-export interface Billing {
-  object: "billing";
-  organization_id: string;
-  billing_mode: "stripe" | "local";
-  /** False while paid plans are closed: every purchase is refused by the API. */
-  purchases_open?: boolean;
-  billing_interval: "month" | "year";
-  plan_status: string;
-  plan: Plan;
-  usage: {
-    period: string;
-    used: number;
-    quota: number;
-    remaining: number;
-    /** Transactional sends today vs the block-scaled per-day burst cap (-1 = uncapped). */
-    used_today: number;
-    daily_limit: number;
-    overage: number;
-    overage_cost: number;
-    over_limit: boolean;
-    /** Org-level AI credits (base + packs, across both wings). */
-    ai_credits: number;
-    ai_used: number;
-    /** Marketing volume is metered against the contact-scaled monthly + daily caps. */
-    marketing_sent: number;
-    marketing_allowance: number;
-    marketing_sent_today: number;
-    marketing_daily_limit: number;
-    contacts_used: number;
-    contacts_limit: number;
-    audiences_used: number;
-    audiences_limit: number;
-  };
-  summary: BillingSummary;
-  addons_catalog: AddonCatalogItem[];
-  // The three independent per-wing ladders (optional — absent on older API).
-  wings?: Wings;
+  status: string;
+  url: string | null;
+  pdf_url: string | null;
 }
 
 export interface Member {
@@ -677,6 +534,8 @@ export interface Member {
   email: string;
   name: string | null;
   role: string;
+  /** False: left out of a smaller plan, so they can't open the account. */
+  active_on_plan: boolean;
   created_at: string;
 }
 
@@ -743,7 +602,6 @@ export interface ListGrowth {
   list_id: string;
   days: { day: string; subscribed: number; unsubscribed: number }[];
   totals: { subscribed_30d: number; unsubscribed_30d: number };
-  waitlisted: number;
   /** The audience's public hosted signup page. */
   hosted_url: string;
   /** The public endpoint an embedded form posts to. */
@@ -918,7 +776,8 @@ export interface RolesResult {
 
 export interface MembersResult {
   object: "members";
-  seats: { included: number; purchased: number; used: number; capacity: number; remaining: number };
+  /** -1 = no limit. */
+  seats: { used: number; capacity: number; remaining: number };
   members: Member[];
   invitations: PendingInvite[];
 }

@@ -6,37 +6,20 @@ import {
   db,
   organizations,
   type Organization,
-  orgAddons,
   templates,
   type Workspace,
   workspaces,
 } from "./index";
-import { ensureAddons, ensurePlans } from "./seed-catalog";
 
 // No staff are seeded — the first staff account is created via the gated
 // first-run bootstrap (POST /v1/admin/auth/bootstrap), so there's never a
 // hardcoded admin login in any environment.
 
-/**
- * What the demo org is entitled to.
- *
- * `plan` is a VESTIGIAL label — since the two-wings pricing rework, entitlements
- * are resolved purely from the per-wing tier columns (`synthesizePlan()` in
- * apps/api/src/lib/wings.ts). An org with `plan: "scale"` and null wing tiers
- * silently falls back to the FREE tier on both wings — which is how the seeded
- * org lost `sequences` despite looking like a paid account, and why the smoke
- * test started 402ing on it.
- *
- * So name the wings explicitly. Marketing at Growth is the LOWEST tier carrying
- * sequences — the demo org should hold what it needs, not the top of the
- * catalog. (Transactional stays on its free allowance on purpose: every tx tier
- * carries the same features, so paying for blocks would buy quota, not access.)
- */
-const DEMO_MK_TIER = "mk_growth";
-const DEMO_ENTITLEMENTS = {
-  plan: "scale",
-  marketingTier: DEMO_MK_TIER,
+/** The demo account is on Paid, so every screen and the smoke test have room. */
+const DEMO_ORDER = {
+  transactionalBlocks: 1,
   marketingContacts: 1_000,
+  paidSince: new Date("2026-01-01T00:00:00Z"),
 } as const;
 
 async function ensureOrganization(): Promise<Organization> {
@@ -46,15 +29,12 @@ async function ensureOrganization(): Promise<Organization> {
     .where(eq(organizations.slug, "acme"))
     .limit(1);
   if (existing) {
-    // Normalize the demo org so the SDK smoke test and dashboard demo exercise
-    // the full feature set. Fresh signups still start on Free, where
-    // feature-gating is demonstrable.
-    if (existing.plan !== "scale" || existing.marketingTier !== DEMO_MK_TIER) {
+    if (existing.transactionalBlocks < 1 || existing.marketingContacts < 1_000) {
       await db
         .update(organizations)
-        .set({ ...DEMO_ENTITLEMENTS, updatedAt: new Date() })
+        .set({ ...DEMO_ORDER, updatedAt: new Date() })
         .where(eq(organizations.id, existing.id));
-      Object.assign(existing, DEMO_ENTITLEMENTS);
+      Object.assign(existing, DEMO_ORDER);
     }
     return existing;
   }
@@ -70,7 +50,7 @@ async function ensureOrganization(): Promise<Organization> {
       // exercise the marketing path at all, which is not a realistic demo of an
       // organisation that would be sending any.
       postalAddress: "500 Terry Francine St, San Francisco, CA 94158, USA",
-      ...DEMO_ENTITLEMENTS,
+      ...DEMO_ORDER,
     })
     .returning();
   return row;
@@ -139,19 +119,7 @@ async function createApiKey(
 }
 
 async function main() {
-  await ensurePlans();
-  await ensureAddons();
   const org = await ensureOrganization();
-  // Sub-tenant-pack headroom for the demo org: showcases an add-on line on the
-  // collective bill AND keeps repeated smoke runs (each creates a sub-tenant)
-  // from hitting the Scale ceiling.
-  await db
-    .insert(orgAddons)
-    .values({ id: newId("orgAddon"), organizationId: org.id, addonId: "subtenant_pack", quantity: 5 })
-    .onConflictDoUpdate({
-      target: [orgAddons.organizationId, orgAddons.addonId],
-      set: { quantity: 5, updatedAt: new Date() },
-    });
   const production = await ensureWorkspace(org.id, "Production", "production", "live");
   const sandbox = await ensureWorkspace(org.id, "Sandbox", "sandbox", "test");
   await ensureWelcomeTemplate(production.id);

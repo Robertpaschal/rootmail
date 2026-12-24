@@ -4,20 +4,19 @@ import { PageHeader } from "@/components/app/page-header";
 import { StatCard } from "@/components/app/stat-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { adminApi } from "@/lib/admin-api";
+import type { AdminAnalytics } from "@/lib/types";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Analytics" };
 
-// Customer mix + revenue read in wing-era terms (what orgs actually hold/pay).
-// A wing is a category, not a state — so it is told apart by its label and its
-// number, per §9.7, and its bar is ink.
-const MIX_ROWS: { key: "free" | "transactional" | "marketing" | "both_wings" | "custom"; label: string; stream?: "transactional" | "marketing" | "custom" }[] = [
+// What customers pay for. A category, not a state, so its bar is ink (§9.7).
+const MIX_ROWS: { key: keyof AdminAnalytics["orgs"]["mix"]; label: string; stream?: keyof AdminAnalytics["revenue"]["by_stream"] }[] = [
   { key: "free", label: "Free" },
-  { key: "transactional", label: "Transactional", stream: "transactional" },
-  { key: "marketing", label: "Marketing", stream: "marketing" },
-  { key: "both_wings", label: "Both wings" },
-  { key: "custom", label: "Custom", stream: "custom" },
+  { key: "emails", label: "Emails", stream: "emails" },
+  { key: "people", label: "People", stream: "people" },
+  { key: "both", label: "Emails and people" },
+  { key: "agreed", label: "Agreed price", stream: "agreed" },
 ];
 
 /**
@@ -75,10 +74,10 @@ export default async function AnalyticsPage() {
         description="Revenue, volume and what happened to the mail across the whole platform."
       >
       <div className="rise grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard label="recurring revenue" value={`$${formatNumber(a.revenue.mrr_estimate)}`} window="this period" method="wing + add-on subscriptions" caveat="estimate" icon={CreditCard} />
+        <StatCard label="recurring revenue" value={`$${formatNumber(a.revenue.mrr_estimate)}`} window="this period" method="price list and agreed prices" caveat="estimate" icon={CreditCard} />
         <StatCard label="paid orgs" value={formatNumber(a.orgs.paid)} window="now" method="orgs table" icon={Building2} />
         <StatCard label="emails" value={formatNumber(a.volume.emails_this_period)} window="this period" method="api+worker" icon={Mail} />
-        <StatCard label="ai credits" value={formatNumber(a.ai.credits_this_period)} window="this period" method="assistant runs" icon={Sparkles} />
+        <StatCard label="assistant questions" value={formatNumber(a.ai.credits_this_period)} window="this period" method="assistant" icon={Sparkles} />
         <StatCard label="new orgs" value={formatNumber(a.growth.new_orgs_30d)} window="30d" method="orgs table" icon={TrendingUp} />
         <StatCard
           label="delivered"
@@ -173,7 +172,7 @@ function BarRow({
   return (
     <div>
       <div className="mb-1 flex items-center justify-between text-sm">
-        <span className="font-medium capitalize">
+        <span className="font-medium first-letter:uppercase">
           {label}
           {suffix ? <span className="ml-1.5 font-normal text-muted-foreground">{suffix}</span> : null}
           {claim === "inferred" ? (

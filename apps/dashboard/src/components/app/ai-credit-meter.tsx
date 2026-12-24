@@ -8,13 +8,13 @@ export interface Credits {
   remaining: number; // -1 = unlimited
 }
 
-const BUY_HREF = "/billing/addons?focus=ai_credit_pack";
+const BUY_HREF = "/billing/change?extra=assistant_pack";
 
-/** When to warn "running low": ≤20% left, or ≤10 credits, whichever triggers first. */
+/** When to warn "running low": 3 questions or a tenth of them left, whichever is more. */
 export function isLowCredits(c: Credits): boolean {
   if (c.allowance === -1) return false;
   if (c.remaining <= 0) return false; // "out" is handled separately
-  return c.remaining <= Math.max(10, Math.ceil(c.allowance * 0.2));
+  return c.remaining <= Math.max(3, Math.ceil(c.allowance * 0.1));
 }
 export function isOutOfCredits(c: Credits): boolean {
   return c.allowance !== -1 && c.remaining <= 0;
@@ -25,7 +25,7 @@ export function CreditMeter({ credits, className }: { credits: Credits; classNam
   if (credits.allowance === -1) {
     return (
       <span className={cn("inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground", className)}>
-        <Sparkles className="size-3" /> Unlimited AI credits
+        <Sparkles className="size-3" /> No limit on questions
       </span>
     );
   }
@@ -41,7 +41,7 @@ export function CreditMeter({ credits, className }: { credits: Credits; classNam
           style={{ width: `${pct}%` }}
         />
       </span>
-      <span className="tabular-nums">{Math.max(0, credits.remaining)} left</span>
+      <span className="tabular-nums">{Math.max(0, credits.remaining)} questions left</span>
     </span>
   );
 }
@@ -65,11 +65,10 @@ export function CreditNudge({ credits, className }: { credits: Credits; classNam
     >
       <span className="min-w-0">
         {out ? (
-          <>You&apos;re out of AI credits this month.</>
+          <>You&apos;ve asked all your questions for this month.</>
         ) : (
           <>
-            Only <span className="font-medium">{credits.remaining}</span> AI{" "}
-            {credits.remaining === 1 ? "credit" : "credits"} left this month.
+            <span className="font-medium">{credits.remaining}</span> {credits.remaining === 1 ? "question" : "questions"} left this month.
           </>
         )}
       </span>
@@ -80,7 +79,7 @@ export function CreditNudge({ credits, className }: { credits: Credits; classNam
           out ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : "bg-primary text-primary-foreground hover:bg-primary/90",
         )}
       >
-        Get more credits <ArrowRight className="size-3.5" />
+        Get 100 more <ArrowRight className="size-3.5" />
       </Link>
     </div>
   );

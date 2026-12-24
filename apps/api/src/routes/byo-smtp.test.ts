@@ -4,10 +4,8 @@ import { after, before, describe, it, mock } from "node:test";
 import { eq } from "drizzle-orm";
 import { BYO_SMTP_DAILY_CAP, closeQueues, closeRedis, env, isEnvelope, newId, openCredentials } from "@rootmail/core";
 import { smtpClient } from "@rootmail/core/smtp-client";
-import { closeDb, db, messages, organizations, orgSendingProviders, users } from "@rootmail/db";
+import { closeDb, db, entitlementsFor, messages, organizations, orgSendingProviders, users } from "@rootmail/db";
 import { createSession, provisionAccount } from "../lib/auth";
-import { capOrg } from "../lib/billing";
-import { marketingDailyLimitForOrg, txDailyLimitForOrg } from "../lib/wings";
 import { buildServer } from "../server";
 import { processSend } from "../../../worker/src/pipeline";
 import { forgetOrgProvider } from "../../../worker/src/providers/for-org";
@@ -94,12 +92,6 @@ describe("flag OFF — SMTP does not exist (characterization)", () => {
     assert.equal(verifyCalls.length, 0);
     env.BYO_PROVIDER_ENABLED = undefined;
   });
-
-  it("the daily-limit maths is unchanged without a ceiling", () => {
-    const org = { isBeta: false, isInternal: false } as Parameters<typeof txDailyLimitForOrg>[0];
-    assert.equal(txDailyLimitForOrg({ ...org, byoActive: true }), txDailyLimitForOrg(org));
-    assert.equal(marketingDailyLimitForOrg({ ...org, byoActive: true }), marketingDailyLimitForOrg(org));
-  });
 });
 
 describe("flag ON — SMTP", () => {
@@ -147,10 +139,9 @@ describe("flag ON — SMTP", () => {
 
   it("an SMTP connection lifts the beta cap only to a conservative ceiling (no bounce feedback)", async () => {
     const [org] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId));
-    const capped = await capOrg(org);
-    assert.equal(txDailyLimitForOrg(capped), Math.min(BYO_SMTP_DAILY_CAP, txDailyLimitForOrg({ ...org, byoActive: true })));
-    assert.ok(txDailyLimitForOrg(capped) <= BYO_SMTP_DAILY_CAP);
-    assert.notEqual(txDailyLimitForOrg(capped), env.BETA_DAILY_SEND_CAP);
+    const e = await entitlementsFor(org);
+    assert.equal(e.emailsPerDay, BYO_SMTP_DAILY_CAP);
+    assert.notEqual(e.emailsPerDay, env.BETA_DAILY_SEND_CAP);
   });
 
   it("API admission: From must be on a declared domain", async () => {
@@ -191,9 +182,9 @@ describe("flag ON — SMTP", () => {
 
   it("non-beta orgs on SMTP get the same ceiling", async () => {
     const [org] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId));
-    const capped = await capOrg({ ...org, isBeta: false });
-    assert.ok(txDailyLimitForOrg(capped) <= BYO_SMTP_DAILY_CAP);
-    assert.ok(marketingDailyLimitForOrg(capped) <= BYO_SMTP_DAILY_CAP);
+    const e = await entitlementsFor({ ...org, isBeta: false });
+    assert.ok(e.emailsPerDay !== null && e.emailsPerDay <= BYO_SMTP_DAILY_CAP);
+    assert.ok(e.marketingPerDay !== null && e.marketingPerDay <= BYO_SMTP_DAILY_CAP);
   });
 
   for (const which of ["global switch", "org flag"] as const) {

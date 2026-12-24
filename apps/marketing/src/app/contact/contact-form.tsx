@@ -36,7 +36,7 @@ export function ContactForm({ topic }: { topic: ContactTopic }) {
         <CheckCircle2 className="mx-auto size-10 text-primary" />
         <h2 className="mt-4 text-xl font-semibold">Thanks, we&apos;ve got it.</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-          We&apos;ll reply within one business day. You can start building on any tier right now,
+          We&apos;ll reply within one business day. You can start on Free right now,
           no card required.
         </p>
       </div>
@@ -121,7 +121,7 @@ export function ContactForm({ topic }: { topic: ContactTopic }) {
             id="message"
             name="message"
             maxLength={4000}
-            placeholder="Tell us about your use case, compliance needs (SSO, residency, SLA), and timeline."
+            placeholder="What you send, roughly how much, and when you need it."
           />
         </div>
       </div>

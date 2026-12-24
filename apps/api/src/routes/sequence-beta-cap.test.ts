@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { eq } from "drizzle-orm";
 import { closeQueues, closeRedis, env, newId, sealCredentials } from "@rootmail/core";
-import { closeDb, db, marketingDailyUsage, organizations, orgSendingProviders, transactionalDailyUsage, users } from "@rootmail/db";
+import { closeDb, db, entitlementsFor, marketingDailyUsage, organizations, orgSendingProviders, transactionalDailyUsage, users } from "@rootmail/db";
 import { provisionAccount } from "../lib/auth";
-import { txDailyLimitForOrg } from "../lib/wings";
 import { checkSendCapacity } from "../../../worker/src/capacity";
 
 // A sequence step re-checks capacity in the WORKER. It must apply the same
@@ -44,7 +43,7 @@ describe("non-beta orgs — unchanged (characterization)", () => {
   it("at the beta cap a non-beta Free org still sends (its tier limit is higher)", async () => {
     await setOrg({ isBeta: false, isInternal: false });
     const [org] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId));
-    assert.ok(txDailyLimitForOrg(org) > CAP, "precondition: the tier allows more than the beta cap");
+    assert.ok(((await entitlementsFor(org)).emailsPerDay ?? Infinity) > CAP, "precondition: the tier allows more than the beta cap");
     await usedToday(CAP);
     assert.deepEqual(await checkSendCapacity(a.organizationId, "transactional"), { ok: true });
     assert.deepEqual(await checkSendCapacity(a.organizationId, "marketing"), { ok: true });
@@ -70,20 +69,20 @@ describe("beta orgs — the API's daily cap now applies to sequence steps", () =
     await usedToday(CAP);
     const tx = await checkSendCapacity(a.organizationId, "transactional");
     assert.equal(tx.ok, false);
-    assert.equal(tx.reason, `transactional daily cap reached (${CAP}/${CAP} today)`);
+    assert.equal(tx.reason, "emails daily limit reached");
     assert.ok(tx.retryAt && tx.retryAt.getTime() > Date.now());
     const mk = await checkSendCapacity(a.organizationId, "marketing");
     assert.equal(mk.ok, false);
-    assert.equal(mk.reason, `marketing daily cap reached (${CAP}/${CAP} today)`);
+    assert.equal(mk.reason, "marketing daily limit reached");
   });
 
   it("the worker's cap equals the API's for the same org", async () => {
     const [org] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId));
-    assert.equal(txDailyLimitForOrg(org), CAP);
+    assert.equal((await entitlementsFor(org)).emailsPerDay, CAP);
   });
 });
 
-describe("BYO (flag on) — matches the API's capOrg", () => {
+describe("BYO (flag on) — the worker reads the same limits as the API", () => {
   before(async () => {
     env.BYO_PROVIDER_ENABLED = "true";
     await setOrg({ isBeta: true, isInternal: false, byoProvider: true });

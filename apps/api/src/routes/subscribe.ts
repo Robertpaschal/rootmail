@@ -2,7 +2,6 @@ import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
-  CONTACT_PACK_SIZE,
   env,
   Errors,
   subscribeConfirmUrl,
@@ -13,19 +12,16 @@ import {
 } from "@rootmail/core";
 import {
   admitSubscriber,
-  billableContactCount,
-  contactPackUnits,
   db,
   emitContactEvent,
   lists,
   organizations,
   workspaces,
 } from "@rootmail/db";
-import { assertCanSend } from "../lib/billing";
+import { assertCanSend } from "../lib/limits";
 import { dispatchMessage } from "../lib/dispatch";
 import { defaultSenderFor } from "../lib/senders";
 import { unsubPage } from "../lib/unsub-page";
-import { contactLimitForOrg } from "../lib/wings";
 import { parse } from "../lib/validate";
 
 // PUBLIC audience-growth surface: the hosted signup page and any embedded form
@@ -60,15 +56,6 @@ async function loadListContext(listId: string): Promise<ListContext | null> {
     .where(eq(lists.id, listId))
     .limit(1);
   return row ?? null;
-}
-
-/** Contact slots the org still has across its audiences (Infinity = unlimited). */
-async function capacityRemaining(org: typeof organizations.$inferSelect): Promise<number> {
-  const base = contactLimitForOrg(org);
-  if (base === -1) return Number.POSITIVE_INFINITY;
-  const packs = await contactPackUnits(org.id);
-  const used = await billableContactCount(org.id);
-  return base + packs * CONTACT_PACK_SIZE - used;
 }
 
 /** The branded double opt-in email — from the org's own verified sender. */
@@ -192,7 +179,6 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       email,
       name,
       source: "form",
-      capacityRemaining: await capacityRemaining(ctx.org),
     });
     return finish(res.state === "subscribed" ? "subscribed" : "waitlisted");
   });
@@ -224,7 +210,6 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       name: payload.n ?? null,
       source: "form",
       confirmed: true,
-      capacityRemaining: await capacityRemaining(ctx.org),
     });
 
     const redirect = ctx.list.signupRedirectUrl;

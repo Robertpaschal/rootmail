@@ -1,6 +1,7 @@
 import { Aurora } from "@rootmail/design";
 import { FaqAccordion } from "./faq-accordion";
 import { FaqSplit } from "./faq-split";
+import { fmt, MODEL, usd } from "@/lib/plan-model";
 
 /**
  * "What am I still worried about?"
@@ -60,7 +61,7 @@ const faqs = [
   },
   {
     q: "What does it cost?",
-    a: "Two things: how many emails you send and how many contacts you keep. Sends: 3,000 a month free, then blocks of 25,000 at rates that drop as you grow, and going over never stops your sending. Contacts: free up to 500, then your list size sets the price. Every feature is on every plan, free included. Seats, workspaces, SSO, AI credits and dedicated IPs are add-ons you buy one at a time. Yearly is 2 months free, and sandbox sends are always free.",
+    a: `Three things: the emails you send, the people you market to and the clients you send for. ${fmt(MODEL.free.emailsPerMonth)} emails a month, ${fmt(MODEL.free.people)} people and ${MODEL.free.clients} clients are free. After that, ${fmt(MODEL.emails.blockSize)} emails cost ${usd(MODEL.emails.steps[0].price)}, 1,000 people cost ${usd(MODEL.people.steps[0].per1000)}, and the rates drop as you grow. Paid includes ${MODEL.paid.clientsIncluded} clients. Go over and your mail keeps going, up to a spending limit you set. Every feature is on both plans, a year costs ${MODEL.yearlyMonths} months, and nobody pays during the beta.`,
   },
   {
     q: "Are there webhooks?",

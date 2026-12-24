@@ -92,20 +92,16 @@ function Stat({ label, value, tone, icon }: { label: string; value: string; tone
 /**
  * "Grow this audience" — how customers get INTO this audience: read the growth at
  * a glance (net flow, joins vs leaves, a diverging 30-day chart), share the hosted
- * page / embed form, wire the signup tag to its welcome SEQUENCE, and see anyone
- * waitlisted (no contact room) with the honest fix.
+ * page / embed form, and wire the signup tag to its welcome sequence.
  */
 export function GrowAudience({
   list,
   growth,
   welcome,
-  canSequence,
 }: {
   list: ContactList;
   growth: ListGrowth;
   welcome: { id: string; name: string; status: string } | null;
-  /** Whether this org can use Sequences (Growth feature) — gates the CTA below. */
-  canSequence: boolean;
 }) {
   const [enabled, setEnabled] = useState(list.signup_enabled);
   const [doubleOptIn, setDoubleOptIn] = useState(list.double_opt_in);
@@ -174,7 +170,7 @@ export function GrowAudience({
         <CardContent className="space-y-6">
           {/* At a glance — the numbers first, made obvious */}
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-3 gap-2">
               <Stat
                 label="Net (30d)"
                 value={net > 0 ? `+${net}` : `${net}`}
@@ -183,7 +179,6 @@ export function GrowAudience({
               />
               <Stat label="Joined" value={`${sub}`} tone="text-witnessed" />
               <Stat label="Unsubscribed" value={`${unsub}`} tone="text-stopped" />
-              <Stat label="Waiting" value={`${growth.waitlisted}`} tone={growth.waitlisted ? "text-acted" : undefined} />
             </div>
 
             {/* Diverging chart: joins up, leaves down, from a shared zero line */}
@@ -218,22 +213,6 @@ export function GrowAudience({
 
             <p className={cn("text-sm", insight.tone)}>{insight.text}</p>
           </div>
-
-          {/* Waitlist: never lost, honestly surfaced */}
-          {growth.waitlisted > 0 ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-acted/60 bg-acted-tint p-3 text-sm">
-              <UserPlus className="size-4 shrink-0 text-acted" />
-              <span className="min-w-0 flex-1">
-                <span className="font-medium">
-                  {growth.waitlisted} {growth.waitlisted === 1 ? "person is" : "people are"} waiting to join
-                </span>{" "}
-                because your audiences hit their contact limit. They join automatically when room opens up.
-              </span>
-              <Link href="/billing/marketing" className="inline-flex shrink-0 items-center gap-1 rounded-md bg-acted px-3 py-1.5 text-sm font-medium text-white hover:bg-acted">
-                Make room now
-              </Link>
-            </div>
-          ) : null}
 
           {/* Share it */}
           <div className="space-y-2">
@@ -283,8 +262,6 @@ export function GrowAudience({
             <div className="rounded-lg border p-3">
               <Label htmlFor="signup-tag" className="text-xs">Tag new subscribers</Label>
               <Input id="signup-tag" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="newsletter" className="mt-1 h-8" />
-              {/* Integration: the tag → its welcome sequence, live + entitlement-aware.
-                  Never link a free org into the locked composer — offer the upgrade. */}
               <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-muted/50 px-2.5 py-2 text-xs">
                 <Workflow className="size-3.5 shrink-0 text-brass-text" />
                 {welcome ? (
@@ -295,7 +272,7 @@ export function GrowAudience({
                     </Link>
                     <span className="text-muted-foreground"> · {welcome.status}</span>
                   </span>
-                ) : canSequence ? (
+                ) : (
                   <>
                     <span className="min-w-0 flex-1 text-muted-foreground">
                       {tag.trim()
@@ -304,15 +281,6 @@ export function GrowAudience({
                     </span>
                     <Link href="/sequences/new" className="inline-flex shrink-0 items-center gap-1 font-medium text-brass-text hover:underline">
                       Create welcome sequence <ArrowRight className="size-3" />
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <span className="min-w-0 flex-1 text-muted-foreground">
-                      Automatic welcome sequences are a <span className="font-medium text-foreground">Growth</span> feature.
-                    </span>
-                    <Link href="/billing/marketing" className="inline-flex shrink-0 items-center gap-1 font-medium text-brass-text hover:underline">
-                      Upgrade <ArrowRight className="size-3" />
                     </Link>
                   </>
                 )}

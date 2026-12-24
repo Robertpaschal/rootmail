@@ -496,6 +496,9 @@
   .glass-bar, .dark .glass-bar { background: hsl(var(--card)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px hsl(var(--border)), 0 8px 24px -10px hsl(0 0% 0% / 0.3); }
   .glass-bar::after { display: none; }
 }
+/* The narrowest phones: five tabs and Search still fit between the edges. */
+@media (max-width: 389px) { .glass-bar .glass-tab { min-width: 3.2rem; padding-inline: 0.25rem; } }
+@media (max-width: 359px) { .glass-bar-wrap { padding-inline: 0.5rem; } .glass-bar .glass-tab { min-width: 2.7rem; padding-inline: 0; } }
 .glass-tab { -webkit-tap-highlight-color: transparent; position: relative; z-index: 1; }
 .glass-tab > :first-child { transition: scale 220ms var(--spring-soft); }
 .glass-item[data-lens-over] .glass-tab { color: hsl(var(--foreground)); }
@@ -611,14 +614,16 @@
   .dark .topbar-island::before { background: linear-gradient(180deg, hsl(0 0% 100% / 0.1) 0%, transparent 50%), hsl(30 6% 12% / 0.66); }
   .topbar-brand { padding-inline: 4px; }
   .topbar-actions { grid-column: 2; grid-row: 1; justify-content: center; }
-  .topbar-context { flex: 0 1 auto; justify-content: center; }
-  .topbar-context > div { flex: 0 1 12rem; }
+  .topbar-context { flex: 0 1 auto; flex-wrap: nowrap; justify-content: center; gap: 0; }
+  .topbar-context > div { flex: 0 1 auto; }
+  /* One selector in the row. The client list opens from its sheet, where there is room for it. */
+  .topbar-context .topbar-client { display: none; }
   .topbar-utilities { gap: 4px; }
   .topbar-utilities .topbar-control, .topbar-context .topbar-control { border-color: transparent; background: hsl(var(--foreground) / 0.05); }
   .topbar-title {
     position: absolute; inset: 0 6.75rem 0 3.5rem; display: flex; align-items: center; justify-content: center;
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em;
+    font-size: clamp(0.9375rem, 4.4vw, 1.0625rem); font-weight: 600; letter-spacing: -0.01em;
     opacity: 0; translate: 0 8px; pointer-events: none;
   }
   .dashboard-topbar[data-condensed] .topbar-title { opacity: 1; translate: 0 0; }
@@ -889,3 +894,53 @@
   .dashboard-content :is(a.inline-flex, a[class*=" inline-flex"], button.inline-flex) { align-items: center; }
   .topbar-brand a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 }
+
+/* The bill is a slip of paper, torn off at the bottom. */
+.receipt-paper {
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+}
+
+/* Plan sliders: a thick track that fills with brass, a thumb made for a finger. */
+.plan-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2.75rem;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+  --track: linear-gradient(to right, hsl(var(--brass)) calc(1rem + (100% - 2rem) * var(--at)), hsl(var(--ink) / 0.1) 0);
+}
+.plan-range::-webkit-slider-runnable-track { height: 0.75rem; border-radius: 99px; background: var(--track); }
+.plan-range::-moz-range-track { height: 0.75rem; border-radius: 99px; background: var(--track); }
+.plan-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -0.625rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 1px 2px hsl(30 10% 9% / 0.2), 0 4px 12px hsl(30 10% 9% / 0.2);
+}
+.plan-range::-moz-range-thumb { width: 2rem; height: 2rem; border: 0; border-radius: 99px; background: #fff; box-shadow: 0 1px 2px hsl(30 10% 9% / 0.2), 0 4px 12px hsl(30 10% 9% / 0.2); }
+.plan-range:focus-visible { outline: none !important; box-shadow: none !important; }
+.plan-range:focus-visible::-webkit-slider-thumb { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
+.plan-range:focus-visible::-moz-range-thumb { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
+
+/* The running total while a plan is sized. On a phone it is the edge of the
+   screen, in place of the tab bar, so nothing floats over a slider. */
+.plan-bar {
+  background: hsl(var(--card));
+  box-shadow: 0 0 0 1px hsl(var(--ink) / 0.06), 0 8px 30px hsl(30 10% 9% / 0.18);
+}
+@media (max-width: 767px) {
+  .plan-bar {
+    inset: auto 0 0;
+    padding: 0.875rem 1.25rem calc(0.875rem + env(safe-area-inset-bottom));
+    border-radius: 1.75rem 1.75rem 0 0;
+  }
+  body:has(.plan-bar) .glass-bar-wrap,
+  /* The assistant is in the More menu, so its button can step aside here. */
+  body:has(.plan-page) .ui-help-trigger { display: none; }
+}
+@media (min-width: 768px) { .plan-bar { bottom: 1.25rem; right: 5rem; width: 24rem; padding: 0.375rem 0.375rem 0.375rem 1.25rem; border-radius: 99px; } }

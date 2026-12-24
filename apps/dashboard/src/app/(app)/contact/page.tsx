@@ -34,11 +34,12 @@ const TOPICS = {
 type TopicKey = keyof typeof TOPICS;
 const isTopic = (v: string | undefined): v is TopicKey => v != null && v in TOPICS;
 
-const ENTERPRISE_PERKS = [
-  "Committed-use volume with the deepest overage discounts",
-  "SSO / SAML, EU data residency, and a signed DPA",
-  "Dedicated IPs with managed warming, plus an uptime SLA",
-  "Unlimited AI credits and workspaces, and a named contact",
+// Only what we can do today. Page 6 of the docs says when to agree a price.
+const AGREED_PLANS = [
+  "More than 2,000,000 emails a month",
+  "More than 250,000 people",
+  "More than 1,000 clients",
+  "Paying by invoice, on 30-day terms",
 ];
 
 export default async function ContactPage({
@@ -89,9 +90,9 @@ export default async function ContactPage({
           {key === "sales" ? (
             <Card>
               <CardContent className="p-5">
-                <p className="text-sm font-medium">Enterprise includes</p>
+                <p className="text-sm font-medium">Worth a conversation</p>
                 <ul className="mt-3 space-y-2">
-                  {ENTERPRISE_PERKS.map((perk) => (
+                  {AGREED_PLANS.map((perk) => (
                     <li key={perk} className="flex items-start gap-2 text-sm text-muted-foreground">
                       <Check className="mt-0.5 size-4 shrink-0 text-brass-text" />
                       {perk}
