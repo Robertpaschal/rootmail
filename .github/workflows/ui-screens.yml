@@ -175,7 +175,7 @@ jobs:
           SESSION_TOKENS: ${{ steps.account.outputs.token }}
           OUT: ui-screens
         run: |
-          cd /tmp/pw && npx playwright install --with-deps webkit >/dev/null && cd "$GITHUB_WORKSPACE"
+          sudo apt-get update -qq >/dev/null; (cd /tmp/pw && npx playwright install --with-deps webkit >/dev/null || npx playwright install webkit)
           sleep 61
           node scripts/ui-touch.cjs
           if command -v ffmpeg >/dev/null; then
