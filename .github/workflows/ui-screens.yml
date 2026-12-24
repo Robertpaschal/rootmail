@@ -21,6 +21,8 @@ on:
       - "apps/api/src/lib/emails.ts"
       - "apps/api/scripts/render-system-mail.ts"
       - "scripts/ui-screens.cjs"
+      - "scripts/check-frames.cjs"
+      - "scripts/share-preview.cjs"
       - ".github/workflows/ui-screens.yml"
   workflow_dispatch:
 
@@ -207,10 +209,34 @@ jobs:
         run: |
           mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
           node scripts/check-header-fit.cjs
+      - name: Share cards, live beside new
+        continue-on-error: true
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          MARKETING_URL: http://localhost:3001
+          DEVELOPERS_URL: http://localhost:3003
+          DASHBOARD_URL: http://localhost:3002
+          OUT: ui-screens
+        run: node scripts/share-preview.cjs
+      - name: Every frame on a phone (WebKit)
+        continue-on-error: true
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: http://localhost:3001
+          DEVELOPERS_URL: http://localhost:3003
+          FRAME_PAGES: "developers:/,marketing:/pricing"
+          COMPARE_PAGES: "marketing:/,marketing:/about"
+          OUT: ui-screens
+        run: |
+          mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest pngjs >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
+          node scripts/check-frames.cjs
+          if command -v ffmpeg >/dev/null; then
+            for f in ui-screens/frames/*.webm; do [ -f "$f" ] && ffmpeg -loglevel error -y -i "$f" -c:v libx264 -pix_fmt yuv420p -movflags +faststart "${f%.webm}.mp4" && rm "$f" || true; done
+          fi
       - name: Summary
         if: always()
         run: |
-          { echo '### UI screens'; echo '```'; cat ui-screens/report.txt 2>/dev/null; cat ui-screens/touch/report.txt 2>/dev/null; cat ui-screens/lighthouse/summary.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### UI screens'; echo '```'; cat ui-screens/report.txt 2>/dev/null; cat ui-screens/touch/report.txt 2>/dev/null; cat ui-screens/lighthouse/summary.txt 2>/dev/null; cat ui-screens/frames/report.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

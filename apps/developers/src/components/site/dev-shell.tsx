@@ -2,7 +2,8 @@ import { BetaTag } from "./beta-notice";
 import Link from "next/link";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
-import { Aurora, Wordmark } from "@rootmail/design";
+import { SiteFooter, type FooterGroup } from "@rootmail/design";
+import { CtaButton } from "./cta-button";
 
 const MAIN_SITE = "https://rootmail.io";
 
@@ -39,9 +40,27 @@ export { DevNavbar } from "./dev-navbar";
  * changelog moved down out of the nav; the rest are the documents a reader is
  * entitled to. Five, deliberately — the same shape as the marketing footer.
  */
-const FOOTER_LINKS = [
-  { href: MAIN_SITE, label: "rootmail.io" },
-  { href: `${MAIN_SITE}/changelog`, label: "Changelog" },
+const FOOTER_GROUPS: [FooterGroup, FooterGroup] = [
+  {
+    title: "Build",
+    links: [
+      { href: "/docs/quickstart", label: "Quickstart" },
+      { href: "/docs/messages", label: "Send a message" },
+      { href: "/docs/webhooks", label: "Webhooks" },
+      { href: "/docs", label: "All docs" },
+    ],
+  },
+  {
+    title: "Rootmail",
+    links: [
+      { href: MAIN_SITE, label: "rootmail.io" },
+      { href: `${MAIN_SITE}/pricing`, label: "Pricing" },
+      { href: `${MAIN_SITE}/changelog`, label: "Changelog" },
+      { href: `${MAIN_SITE}/contact`, label: "Talk to us" },
+    ],
+  },
+];
+const FOOTER_LEGAL = [
   { href: `${MAIN_SITE}/legal/privacy`, label: "Privacy" },
   { href: `${MAIN_SITE}/legal/terms`, label: "Terms" },
   { href: `${MAIN_SITE}/legal/security`, label: "Security" },
@@ -73,35 +92,26 @@ const FOOTER_LINKS = [
  */
 export function DevFooter() {
   return (
-    <div className="px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
-      {/* The same last sheet as rootmail.io: night blue with light moving
-          through it, no rules, and the wordmark rising out of the bottom. */}
-      <footer className="ground-ink ground-dusk relative isolate overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]">
-        <Aurora colors={["var(--brass)", "262 70% 62%", "205 75% 55%"]} alpha={0.42} size="70%" />
-        <div className="container relative flex flex-col gap-8 pb-4 pt-14 md:flex-row md:items-end md:justify-between md:pt-20">
-          <p className="display-m max-w-[18ch] text-balance">
-            One call to send. <em>Everything after it, on your webhook.</em>
-          </p>
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5">
-            {FOOTER_LINKS.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className="inline-flex min-h-11 items-center text-[15px] font-semibold transition-colors duration-interaction ease-interaction hover:text-brass-text"
-              >
-                {l.label}
-              </Link>
-            ))}
-            <a
-              href="mailto:hello@rootmail.io"
-              className="col-span-2 inline-flex min-h-11 items-center text-[15px] font-semibold text-brass-text"
-            >
-              hello@rootmail.io
-            </a>
-          </nav>
-        </div>
-        <Wordmark />
-      </footer>
-    </div>
+    <SiteFooter
+      linkAs={Link}
+      title={<>Your first email is <em>one request away.</em></>}
+      figure="3,000"
+      figureLine="sends a month, free. No card."
+      actions={
+        <>
+          <CtaButton label="Get an API key" size="lg" arrow className="w-full sm:w-auto" />
+          <Link
+            href="/docs/quickstart"
+            className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-card/60 px-6 text-sm font-semibold transition-colors duration-interaction hover:bg-card"
+          >
+            Read the quickstart
+          </Link>
+        </>
+      }
+      groups={FOOTER_GROUPS}
+      legal={FOOTER_LEGAL}
+      themeToggle={<ThemeToggle />}
+      logo={<Logo />}
+    />
   );
 }

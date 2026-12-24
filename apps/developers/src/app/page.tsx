@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SendCard } from "@/components/story/send-card";
 import { Journey } from "@/components/story/journey";
-import { NextDoors, RetryAndClients, Sealed, Start } from "@/components/story/scenes";
+import { NextDoors, RetryAndClients, Sealed } from "@/components/story/scenes";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
  *   5. Retry safe press it twice, it sends once
  *   6. Clients    one account, each client on its own domain
  *   7. Sealed     the record, signed
- *   8. Start      install, a key, and the honest limits
+ *   8. The footer closes the story: a key, the quickstart and the honest limits
  *
  * Code appears only where you would type it. Full samples live in the docs.
  */
@@ -59,7 +59,6 @@ export default function DevelopersHome() {
         <RetryAndClients />
         <Sealed />
         <NextDoors />
-        <Start />
       </main>
       <DevFooter />
     </>
