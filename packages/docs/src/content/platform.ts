@@ -304,6 +304,6 @@ export const assistant: DocPage = {
     endpoint("DELETE", "/v1/assistant/chats/:id", "Delete a chat."),
     code("ts", `const res = await mail.assistant.ask("why did my last campaign bounce?");
 console.log(res.reply);`, "assistant.ts"),
-    callout("note", "A failed model call bills 0 credits. The agent only ever acts within the permissions of the key or user making the request."),
+    callout("note", "A question that fails is not counted. The agent only ever acts within the permissions of the key or user making the request."),
   ],
 };
