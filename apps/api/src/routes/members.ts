@@ -10,12 +10,11 @@ import {
   sendSystemEmail,
   sha256Hex,
 } from "@rootmail/core";
-import { db, invitations, memberships, organizations, orgAddons, roles, users } from "@rootmail/db";
+import { activeMemberCount, db, entitlementsFor, invitations, memberships, organizations, roles, users } from "@rootmail/db";
 import { invitationEmail } from "../lib/emails";
-import { loadOrg, requireFeature } from "../lib/features";
+import { loadOrg } from "../lib/features";
+import { membersFull } from "../lib/limits";
 import { requirePermission } from "../lib/permissions";
-import { getPlan } from "../lib/plans";
-import { seatState } from "../lib/seats";
 import { parse } from "../lib/validate";
 
 const inviteBody = z.object({
@@ -52,16 +51,16 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
           gt(invitations.expiresAt, new Date()),
         ),
       );
-    const seats = await seatState(org);
+    const { members: allowed } = await entitlementsFor(org);
+    // An open invitation holds a place, so nobody is invited to a full team.
+    const used = (await activeMemberCount(org.id)) + invites.length;
     return {
       object: "members",
-      // Infinity doesn't survive JSON; expose unlimited as -1.
+      // -1 = no limit.
       seats: {
-        included: seats.included,
-        purchased: seats.purchased,
-        used: seats.used,
-        capacity: seats.capacity === Infinity ? -1 : seats.capacity,
-        remaining: seats.remaining === Infinity ? -1 : seats.remaining,
+        used,
+        capacity: allowed ?? -1,
+        remaining: allowed === null ? -1 : Math.max(0, allowed - used),
       },
       members: members.map((m) => ({
         id: m.id,
@@ -88,10 +87,8 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
     const email = body.email.toLowerCase();
     const token = randomToken(24);
 
-    // Assigning a custom role requires the rbac feature (Scale) + a real role.
     let customRoleId: string | null = null;
     if (body.custom_role_id) {
-      await requireFeature(req, "rbac");
       const [r] = await db
         .select({ id: roles.id })
         .from(roles)
@@ -101,6 +98,7 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
       customRoleId = r.id;
     }
 
+    const entitlements = await entitlementsFor(org);
     const invitation = await db.transaction(async (tx) => {
       // Lock the org row so concurrent invites can't both slip past capacity.
       await tx
@@ -109,18 +107,12 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
         .where(eq(organizations.id, org.id))
         .for("update");
 
-      const included = getPlan(org.plan).seats;
-      const [pq] = await tx
-        .select({ q: orgAddons.quantity })
-        .from(orgAddons)
-        .where(and(eq(orgAddons.organizationId, org.id), eq(orgAddons.addonId, "extra_seat")))
-        .limit(1);
-      const purchased = pq?.q ?? 0;
-
       const members = await tx
         .select({ id: memberships.id })
         .from(memberships)
-        .where(eq(memberships.organizationId, org.id));
+        .where(
+          and(eq(memberships.organizationId, org.id), eq(memberships.active, true), isNull(memberships.planPausedAt)),
+        );
       const pending = await tx
         .select({ id: invitations.id, email: invitations.email })
         .from(invitations)
@@ -135,16 +127,8 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
         throw Errors.conflict("That email already has a pending invitation.");
       }
 
-      const capacity = included === -1 ? Infinity : included + purchased;
-      if (members.length + pending.length >= capacity) {
-        throw Errors.featureLocked("seats", {
-          current_plan: org.plan,
-          required_plan: null,
-          message: `All ${capacity} seats are in use. Buy an extra seat or upgrade your plan to add more.`,
-          upgrade_url: `${env.DASHBOARD_URL.replace(/\/$/, "")}/billing`,
-          checkout_endpoint: 'POST /v1/billing/addons {"addon_id":"extra_seat","quantity":N}',
-        });
-      }
+      const used = members.length + pending.length;
+      if (entitlements.members !== null && used >= entitlements.members) throw membersFull(entitlements, used);
 
       const [inv] = await tx
         .insert(invitations)

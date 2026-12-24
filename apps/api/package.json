@@ -30,6 +30,7 @@
     "@fastify/rate-limit": "^10.2.2",
     "@fastify/sensible": "^6.0.3",
     "@node-saml/node-saml": "^5.0.1",
+    "@rootmail/billing": "workspace:*",
     "@rootmail/core": "workspace:*",
     "@rootmail/db": "workspace:*",
     "@rootmail/supabase": "workspace:*",

@@ -218,6 +218,14 @@ export function clientCents(clients: number): number {
   return Math.min(CLIENTS_CEILING_CENTS, Math.max(0, clients - PAID.clientsIncluded) * CLIENT_CENTS);
 }
 
+/**
+ * How many emails one message counts as. Amazon charges for the weight of
+ * attachments, so each megabyte past the first counts as one more.
+ */
+export function emailsForBytes(bytes: number): number {
+  return Math.max(1, Math.ceil(bytes / 1_048_576));
+}
+
 export function blocksForEmails(emails: number): number {
   return Math.max(0, Math.ceil(emails / EMAILS_PER_BLOCK));
 }

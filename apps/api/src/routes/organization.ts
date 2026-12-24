@@ -15,9 +15,7 @@ import {
   workspaces,
   customerChanged,
 } from "@rootmail/db";
-import { loadOrg } from "../lib/features";
-import { orgAddonQuantities } from "../lib/plans";
-import { effectiveFeatures } from "../lib/wings";
+import { hasExtra, loadOrg } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
 import { autoProvisionReplyDomain } from "../lib/provisioning";
 import { parse } from "../lib/validate";
@@ -79,11 +77,13 @@ const onboardingBody = z.object({
 export async function organizationRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/organization", async (req) => {
     const org = await loadOrg(req);
-    // Effective entitlements (tier features ∪ add-on-granted) — the SAME set the
-    // API gate enforces via requireFeature. The single source of truth the
-    // dashboard reads to keep cross-links entitlement-aware everywhere.
-    const features = effectiveFeatures(org, await orgAddonQuantities(org.id));
-    return { ...serialize(org), features };
+    // The extras this account holds, by the same check the routes make. Every
+    // other feature is on every plan, so there is nothing else to report.
+    const [sso, compliance] = await Promise.all([hasExtra(org, "sso_scim"), hasExtra(org, "compliance")]);
+    return {
+      ...serialize(org),
+      extras: [...(sso ? ["sso_scim"] : []), ...(compliance ? ["compliance"] : [])],
+    };
   });
 
   app.patch("/v1/organization", async (req) => {

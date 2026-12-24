@@ -9,6 +9,8 @@ ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "paid_since" timestamp with
 --> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "past_due_since" timestamp with time zone;
 --> statement-breakpoint
+ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "past_due_notices" integer DEFAULT 0 NOT NULL;
+--> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "current_period_end" timestamp with time zone;
 --> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "pending_order" jsonb;
@@ -20,6 +22,12 @@ ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "billing_provider" text;
 ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "billing_customer_id" text;
 --> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "billing_subscription_id" text;
+--> statement-breakpoint
+ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "billed_clients" integer DEFAULT 0 NOT NULL;
+--> statement-breakpoint
+ALTER TABLE "usage_records" ADD COLUMN IF NOT EXISTS "emails_included" integer DEFAULT 0 NOT NULL;
+--> statement-breakpoint
+ALTER TABLE "usage_records" ADD COLUMN IF NOT EXISTS "extra_billed_at" timestamp with time zone;
 --> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "limit_overrides" jsonb DEFAULT '{}'::jsonb NOT NULL;
 --> statement-breakpoint

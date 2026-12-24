@@ -8,7 +8,7 @@ import {Errors, enqueueSend,
 import { db, type Message, messages, type Organization, type Workspace } from "@rootmail/db";
 import type { AuthContext } from "../context";
 import { writeAudit } from "./audit";
-import { recordSend } from "./billing";
+import { releaseSend, reserveOrRefuse } from "./limits";
 import { findContact, isSuppressed } from "./queries";
 
 /** Who's acting on a request — for audit actor attribution. */
@@ -82,6 +82,9 @@ export async function dispatchMessage(
   const suppressed = await isSuppressed(input.workspace.id, input.subTenantId, input.to, input.type);
   const id = newId("message");
 
+  const counted = input.mode === "live" && !suppressed ? input.org : null;
+  if (counted) await reserveOrRefuse(counted, await entitlementsFor(counted), input.type);
+
   const [message] = await db
     .insert(messages)
     .values({
@@ -112,9 +115,11 @@ export async function dispatchMessage(
       status: suppressed ? "suppressed" : "queued",
       sandbox: input.mode === "test",
     })
-    .returning();
-
-  if (input.mode === "live" && input.org) await recordSend(input.org.id);
+    .returning()
+    .catch(async (err) => {
+      if (counted) await releaseSend(counted, input.type);
+      throw err;
+    });
 
   await writeAudit(db, {
     workspaceId: input.workspace.id,

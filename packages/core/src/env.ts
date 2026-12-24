@@ -238,6 +238,8 @@ const EnvSchema = z.object({
   // (embedded) checkout; without it the dashboard falls back to the hosted redirect.
   STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  /** "true" once tax registration is set up at Stripe, so checkout adds tax. */
+  STRIPE_COLLECT_TAX: z.string().optional(),
   STRIPE_PRICE_PRO: z.string().optional(),
   STRIPE_PRICE_SCALE: z.string().optional(),
   STRIPE_PRICE_PRO_YEAR: z.string().optional(),
@@ -354,13 +356,13 @@ export const BILLING_MODE: "stripe" | "local" = env.STRIPE_SECRET_KEY ? "stripe"
  * Whether paid plans can be bought right now.
  *
  * A Stripe TEST key in production would accept Stripe's public test card and
- * hand over a paid plan for nothing, so purchases stay closed there until a live
- * key is set. Development and test runs keep the test key working, and free
- * changes (dropping a tier, removing an add-on) are never held back by this.
+ * hand over a paid plan for nothing, and no key at all would hand it over
+ * without even that. So production sells only with a live key. Development and
+ * test runs always can, and nobody is ever stopped from paying less.
  */
 export function purchasesOpen(
   config: { NODE_ENV: string; STRIPE_SECRET_KEY?: string } = env,
 ): boolean {
   if (config.NODE_ENV !== "production") return true;
-  return !/^(sk|rk)_test_/.test(config.STRIPE_SECRET_KEY ?? "");
+  return /^(sk|rk)_live_/.test(config.STRIPE_SECRET_KEY ?? "");
 }

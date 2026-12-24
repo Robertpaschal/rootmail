@@ -1,12 +1,11 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { ADD_ONS, env, Errors, newId } from "@rootmail/core";
-import { db, organizations, orgAddons, workspaces } from "@rootmail/db";
+import { newId } from "@rootmail/core";
+import { db, entitlementsFor, organizations, workspaces } from "@rootmail/db";
 import { loadOrg } from "../lib/features";
-import { workspaceLimitForOrg } from "../lib/plans";
+import { workspacesFull } from "../lib/limits";
 import { requirePermission } from "../lib/permissions";
-import { workspaceState } from "../lib/seats";
 import { serializeWorkspace } from "../lib/serialize";
 import { parse } from "../lib/validate";
 
@@ -55,18 +54,17 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
       .from(workspaces)
       .where(eq(workspaces.organizationId, org.id))
       .orderBy(asc(workspaces.createdAt));
-    const state = await workspaceState(org);
+    const { workspaces: allowed } = await entitlementsFor(org);
+    const used = rows.filter((w) => w.environment === "live").length;
     return {
       object: "list",
       data: rows.map(serializeWorkspace),
-      // Infinity doesn't survive JSON; expose unlimited as -1.
+      // -1 = no limit. The Sandbox never counts.
       workspaces_limit: {
-        included: state.included,
-        purchased: state.purchased,
-        used: state.used,
-        capacity: state.capacity === Infinity ? -1 : state.capacity,
-        remaining: state.remaining === Infinity ? -1 : state.remaining,
-        can_create: state.canCreate,
+        used,
+        capacity: allowed ?? -1,
+        remaining: allowed === null ? -1 : Math.max(0, allowed - used),
+        can_create: allowed === null || used < allowed,
       },
     };
   });
@@ -77,6 +75,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
     await requirePermission(req, "billing.manage");
     const body = parse(createBody, req.body);
 
+    const entitlements = await entitlementsFor(org);
     const workspace = await db.transaction(async (tx) => {
       // Lock the org row so concurrent creates can't both slip past capacity.
       await tx
@@ -85,32 +84,13 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
         .where(eq(organizations.id, org.id))
         .for("update");
 
-      // Re-evaluate capacity under the lock (mirrors workspaceState, but inside
-      // the txn so two concurrent creates can't both pass). Sandbox never counts.
-      const included = workspaceLimitForOrg(org);
-      const [pq] = await tx
-        .select({ q: orgAddons.quantity })
-        .from(orgAddons)
-        .where(and(eq(orgAddons.organizationId, org.id), eq(orgAddons.addonId, "workspace_pack")))
-        .limit(1);
-      const purchased = (pq?.q ?? 0) * ADD_ONS.workspace_pack.grant;
+      // Counted under the lock. The Sandbox never counts.
       const live = await tx
         .select({ id: workspaces.id })
         .from(workspaces)
         .where(and(eq(workspaces.organizationId, org.id), eq(workspaces.environment, "live")));
-      const capacity = included === -1 ? Infinity : included + purchased;
-
-      if (live.length >= capacity) {
-        throw Errors.quotaExceeded(
-          `You've reached your ${capacity} workspace limit. Add a workspace pack or upgrade your plan.`,
-          {
-            feature: "workspaces",
-            used: live.length,
-            capacity: capacity === Infinity ? -1 : capacity,
-            upgrade_url: `${env.DASHBOARD_URL.replace(/\/$/, "")}/billing`,
-            checkout_endpoint: 'POST /v1/billing/addons {"addon_id":"workspace_pack","quantity":N}',
-          },
-        );
+      if (entitlements.workspaces !== null && live.length >= entitlements.workspaces) {
+        throw workspacesFull(entitlements, live.length);
       }
 
       const slug = await uniqueSlug(tx, org.id, slugify(body.name));

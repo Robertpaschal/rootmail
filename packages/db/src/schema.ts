@@ -134,6 +134,8 @@ export interface PendingOrder {
   people: number;
   interval: "month" | "year";
   extras: Partial<Record<ExtraId, number>>;
+  /** Who the owner chose to keep active when moving to Free. */
+  keep?: { clients: string[]; members: string[] };
 }
 
 export const organizations = pgTable("organizations", {
@@ -267,6 +269,8 @@ export const organizations = pgTable("organizations", {
   paidSince: timestamp("paid_since", { withTimezone: true }),
   /** First failed payment that is still unpaid. Null when nothing is owed. */
   pastDueSince: timestamp("past_due_since", { withTimezone: true }),
+  /** How many of the three late-payment emails have gone out for this one. */
+  pastDueNotices: integer("past_due_notices").notNull().default(0),
   currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
   /** Set when a smaller order (or Free) is due at the end of the period. */
   pendingOrder: jsonb("pending_order").$type<PendingOrder | null>(),
@@ -276,6 +280,9 @@ export const organizations = pgTable("organizations", {
   billingProvider: text("billing_provider"),
   billingCustomerId: text("billing_customer_id"),
   billingSubscriptionId: text("billing_subscription_id"),
+  /** Clients on the bill right now: those past the included ones, up to the
+   *  ceiling. Matched to the real count once a day. */
+  billedClients: integer("billed_clients").notNull().default(0),
   /** Guards against abuse that staff raised for this account, at no charge. */
   limitOverrides: jsonb("limit_overrides")
     .$type<{ members?: number; workspaces?: number }>()
@@ -503,6 +510,11 @@ export const usageRecords = pgTable(
     // Overage units (1 unit = 1,000 emails) already reported to Stripe's meter
     // this period — so we only ever report the delta (meters aggregate by sum).
     overageReportedUnits: integer("overage_reported_units").notNull().default(0),
+    /** The most emails the plan included at any point this month, so moving down
+     *  never turns mail that was already paid for into extra emails. */
+    emailsIncluded: integer("emails_included").notNull().default(0),
+    /** When this month's extra emails were put on a bill. Null = not yet. */
+    extraBilledAt: timestamp("extra_billed_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
