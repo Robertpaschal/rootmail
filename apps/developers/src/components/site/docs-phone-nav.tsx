@@ -19,6 +19,17 @@ export function DocsPhoneNav() {
   const slug = pathname.split("/")[2];
   const page = DOCS.flatMap((s) => s.pages.map((p) => ({ ...p, section: s.label }))).find((p) => p.slug === slug);
 
+  // The pill steps away once the footer arrives, so it never sits over the
+  // footer's links or the wordmark.
+  const [atFooter, setAtFooter] = useState(false);
+  useEffect(() => {
+    const foot = document.querySelector("footer");
+    if (!foot) return;
+    const io = new IntersectionObserver(([e]) => setAtFooter(e.isIntersecting), { rootMargin: "0px 0px -15% 0px" });
+    io.observe(foot);
+    return () => io.disconnect();
+  }, [pathname]);
+
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
@@ -39,6 +50,8 @@ export function DocsPhoneNav() {
         onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-controls="docs-sheet"
+        data-away={atFooter ? "" : undefined}
+        tabIndex={atFooter ? -1 : undefined}
         className="docs-pill"
       >
         <BookOpen aria-hidden="true" className="size-4 shrink-0" />

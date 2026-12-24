@@ -78,8 +78,13 @@ export function CodeBlock({
         </button>
       </div>
       <div className="relative">
+        {/* On a phone long lines wrap, so no line runs off the edge of the
+            screen; from sm up a line keeps its shape and the block scrolls.
+            A folded block says so (data-fold) for the frame check: the fade
+            and the button are the point, not a cut. */}
         <pre
-          className="overflow-x-auto px-3 py-3 text-[13px] leading-[1.7] sm:text-[13.5px]"
+          data-fold={long && !open ? "" : undefined}
+          className="overflow-x-auto whitespace-pre-wrap break-words px-3 py-3 text-[13px] leading-[1.7] sm:whitespace-pre sm:break-normal sm:text-[13.5px]"
           style={
             long && !open
               ? { maxHeight: `${(collapseAfter ?? 0) * 1.7 + 1.5}em`, overflow: "hidden" }
