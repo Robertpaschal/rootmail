@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
@@ -47,6 +48,10 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
   const closedRef = useRef(false);
+  // The page wrapper is transformed, which would pin a `fixed` dialog to the page
+  // instead of the screen: scrolled down, it opened out of sight. Hence the portal.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const open = useCallback(
     async (payload: CheckoutPayload, lbl?: string) => {
@@ -108,77 +113,85 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={{ open, pending: phase === "starting" }}>
       {children}
-      <AnimatePresence>
-        {modalOpen ? (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:items-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => (phase === "checkout" || phase === "error") && close()}
-          >
-            <motion.div
-              className="relative my-8 w-full max-w-xl rounded-lg border bg-background shadow-2xl"
-              initial={{ opacity: 0, y: 16, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 320, damping: 30 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {phase === "checkout" || phase === "error" ? (
-                <button
-                  type="button"
-                  onClick={close}
-                  className="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full bg-muted text-muted-foreground hover:text-foreground"
-                  aria-label="Close checkout"
-                >
-                  <X className="size-4" />
-                </button>
-              ) : null}
-
-              {phase === "starting" ? (
-                <div className="grid place-items-center gap-3 p-12 text-center">
-                  <Loader2 className="size-6 animate-spin text-brass-text" />
-                  <p className="text-sm text-muted-foreground">Preparing your checkout…</p>
-                </div>
-              ) : phase === "error" ? (
-                <div className="grid place-items-center gap-3 p-12 text-center">
-                  <p className="text-sm font-medium">{closed ? "Nothing to pay yet" : "Couldn't start checkout"}</p>
-                  <p className="text-sm text-muted-foreground">{error}</p>
-                  <Button size="sm" variant="outline" onClick={close}>
-                    Close
-                  </Button>
-                </div>
-              ) : phase === "completing" ? (
-                <div className="grid place-items-center gap-3 p-12 text-center">
-                  <Loader2 className="size-6 animate-spin text-brass-text" />
-                  <p className="text-sm font-medium">Confirming your payment…</p>
-                  <p className="text-xs text-muted-foreground">Applying {label}.</p>
-                </div>
-              ) : phase === "done" ? (
+      {mounted
+        ? createPortal(
+            <AnimatePresence>
+              {modalOpen ? (
                 <motion.div
-                  initial={{ scale: 0.9 }}
-                  animate={{ scale: 1 }}
-                  className="grid place-items-center gap-3 p-12 text-center"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Checkout"
+                  className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:items-center"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => (phase === "checkout" || phase === "error") && close()}
                 >
-                  <CheckCircle2 className="size-8 text-witnessed" />
-                  <p className="text-sm font-medium">You&apos;re all set</p>
-                  <p className="text-xs text-muted-foreground">{doneMsg || `${label} is active.`}</p>
-                </motion.div>
-              ) : phase === "checkout" && secret && stripePromise ? (
-                <div className="max-h-[80vh] overflow-y-auto p-1">
-                  <EmbeddedCheckoutProvider
-                    stripe={stripePromise}
-                    options={{ clientSecret: secret, onComplete }}
+                  <motion.div
+                    className="relative my-8 w-full max-w-xl rounded-lg border bg-background shadow-2xl"
+                    initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 16, scale: 0.98 }}
+                    transition={{ type: "spring", stiffness: 320, damping: 30 }}
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <EmbeddedCheckout />
-                  </EmbeddedCheckoutProvider>
-                </div>
+                    {phase === "checkout" || phase === "error" ? (
+                      <button
+                        type="button"
+                        onClick={close}
+                        className="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full bg-muted text-muted-foreground hover:text-foreground"
+                        aria-label="Close checkout"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    ) : null}
+
+                    {phase === "starting" ? (
+                      <div className="grid place-items-center gap-3 p-12 text-center">
+                        <Loader2 className="size-6 animate-spin text-brass-text" />
+                        <p className="text-sm text-muted-foreground">Preparing your checkout…</p>
+                      </div>
+                    ) : phase === "error" ? (
+                      <div className="grid place-items-center gap-3 p-12 text-center">
+                        <p className="text-sm font-medium">{closed ? "Nothing to pay yet" : "Couldn't start checkout"}</p>
+                        <p className="text-sm text-muted-foreground">{error}</p>
+                        <Button size="sm" variant="outline" onClick={close}>
+                          Close
+                        </Button>
+                      </div>
+                    ) : phase === "completing" ? (
+                      <div className="grid place-items-center gap-3 p-12 text-center">
+                        <Loader2 className="size-6 animate-spin text-brass-text" />
+                        <p className="text-sm font-medium">Confirming your payment…</p>
+                        <p className="text-xs text-muted-foreground">Applying {label}.</p>
+                      </div>
+                    ) : phase === "done" ? (
+                      <motion.div
+                        initial={{ scale: 0.9 }}
+                        animate={{ scale: 1 }}
+                        className="grid place-items-center gap-3 p-12 text-center"
+                      >
+                        <CheckCircle2 className="size-8 text-witnessed" />
+                        <p className="text-sm font-medium">You&apos;re all set</p>
+                        <p className="text-xs text-muted-foreground">{doneMsg || `${label} is active.`}</p>
+                      </motion.div>
+                    ) : phase === "checkout" && secret && stripePromise ? (
+                      <div className="max-h-[80vh] overflow-y-auto p-1">
+                        <EmbeddedCheckoutProvider
+                          stripe={stripePromise}
+                          options={{ clientSecret: secret, onComplete }}
+                        >
+                          <EmbeddedCheckout />
+                        </EmbeddedCheckoutProvider>
+                      </div>
+                    ) : null}
+                  </motion.div>
+                </motion.div>
               ) : null}
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+            </AnimatePresence>,
+            document.body,
+          )
+        : null}
     </Ctx.Provider>
   );
 }
