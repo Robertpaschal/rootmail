@@ -128,9 +128,9 @@ export default function TermsPage() {
       <p>
         These Terms apply while you use the Services. You may stop and cancel at any time from the
         dashboard. Either party may terminate for the other&apos;s material breach not cured within 30
-        days&apos; notice; we may suspend or terminate immediately for AUP violations, non-payment, or
-        risk. On termination, your right to use the Services ends; you may export your data for 30 days,
-        after which we may delete it per our <a href="/legal/privacy">Privacy Policy</a> and{" "}
+        days&apos; notice. We may suspend or terminate immediately for AUP violations or risk. If a
+        payment fails, section 3 applies. On termination, your right to use the Services ends; you may
+        export your data for 30 days, after which we may delete it per our <a href="/legal/privacy">Privacy Policy</a> and{" "}
         <a href="/legal/dpa">DPA</a>. Sections that by their nature should survive (e.g. fees,
         IP, disclaimers, liability, indemnity) survive termination.
       </p>
