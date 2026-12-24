@@ -421,58 +421,123 @@
     radial-gradient(14rem 10rem at 100% 100%, hsl(96 30% 50% / 0.08), transparent 70%);
 }
 
-/* Phone tab bar: liquid glass. A translucent pill that blurs and brightens
-   whatever scrolls under it, with a specular rim along the top edge and a
-   soft lens behind the current tab. It shrinks to the current tab while you
-   scroll down to read. Only opacity, transform and max-width move, so the
-   page never re-lays out under it. */
+/* Phone tab bar: liquid glass, as close to iOS 26 as Safari can draw it.
+   A thin pane that lets the page show through, blurred and lifted in colour,
+   with a lit edge that is brightest where light would catch a curved rim
+   (top left and bottom right) and a soft depth inside. A drop of glass, the
+   lens, sits behind the current tab and can be dragged along the bar
+   (tab-lens.tsx). Only opacity and transform move, so nothing re-lays out.
+
+   Safari draws backdrop blur, saturation and brightness, but not the edge
+   refraction iOS uses (that needs an SVG displacement filter inside
+   backdrop-filter, which only Chromium supports). The lit rim and the inner
+   depth stand in for it. */
+:root {
+  --spring-soft: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
+  --spring-drop: linear(0, 0.013 0.6%, 0.05 1.2%, 0.2 2.7%, 0.428 4.7%, 0.7 7.6%, 0.881 10.5%, 0.997 13.6%, 1.057 16.6%, 1.085 19.9%, 1.085 23.6%, 1.065 27.8%, 1.026 34.6%, 1.002 41.6%, 0.992 49.3%, 0.997 63%, 1);
+}
 .glass-bar {
   position: relative;
   border-radius: 9999px;
-  background: hsl(var(--card) / 0.93);
-  -webkit-backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
-  backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
-  border: 1px solid hsl(0 0% 100% / 0.55);
+  background: hsl(var(--card) / 0.66);
+  -webkit-backdrop-filter: blur(16px) saturate(2) brightness(1.06);
+  backdrop-filter: blur(16px) saturate(2) brightness(1.06);
+  border: 0;
   box-shadow:
-    inset 0 1px 0 hsl(0 0% 100% / 0.75),
-    inset 0 -1px 0 hsl(0 0% 100% / 0.18),
-    0 10px 30px -8px hsl(30 20% 10% / 0.28),
-    0 2px 6px hsl(30 20% 10% / 0.08);
+    inset 0 0 0 0.5px hsl(0 0% 100% / 0.4),
+    inset 0 -8px 18px -12px hsl(30 30% 20% / 0.12),
+    0 12px 32px -10px hsl(30 20% 10% / 0.26),
+    0 2px 6px hsl(30 20% 10% / 0.06);
   isolation: isolate;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
-/* The refraction: a bright band that bends round the top of the pill and a
-   faint warm caustic low on it, as light does through curved glass. */
+/* Inner depth: a bright band along the top inside edge. */
 .glass-bar::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
   background:
-    linear-gradient(180deg, hsl(0 0% 100% / 0.55) 0%, hsl(0 0% 100% / 0.08) 38%, transparent 60%),
-    radial-gradient(60% 90% at 50% 120%, hsl(var(--brass) / 0.14), transparent 70%);
+    linear-gradient(180deg, hsl(0 0% 100% / 0.42) 0%, hsl(0 0% 100% / 0.06) 34%, transparent 55%),
+    radial-gradient(70% 100% at 50% 130%, hsl(var(--brass) / 0.10), transparent 70%);
+}
+/* The lit rim: a hairline ring, bright at top left and bottom right. */
+.glass-bar::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+  padding: 1px;
+  background: linear-gradient(135deg, hsl(0 0% 100% / 0.95) 0%, hsl(0 0% 100% / 0.25) 28%, hsl(0 0% 100% / 0.08) 55%, hsl(0 0% 100% / 0.55) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 .dark .glass-bar {
-  background: hsl(30 6% 12% / 0.94);
-  border-color: hsl(0 0% 100% / 0.14);
+  background: hsl(30 6% 12% / 0.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.8) brightness(0.92);
+  backdrop-filter: blur(16px) saturate(1.8) brightness(0.92);
   box-shadow:
-    inset 0 1px 0 hsl(0 0% 100% / 0.18),
-    inset 0 -1px 0 hsl(0 0% 100% / 0.05),
-    0 12px 32px -8px hsl(0 0% 0% / 0.6);
+    inset 0 0 0 0.5px hsl(0 0% 100% / 0.12),
+    inset 0 -10px 20px -14px hsl(0 0% 0% / 0.5),
+    0 14px 36px -10px hsl(0 0% 0% / 0.65);
 }
 .dark .glass-bar::before {
   background:
-    linear-gradient(180deg, hsl(0 0% 100% / 0.14) 0%, transparent 45%),
-    radial-gradient(60% 90% at 50% 120%, hsl(var(--brass) / 0.12), transparent 70%);
+    linear-gradient(180deg, hsl(0 0% 100% / 0.12) 0%, transparent 42%),
+    radial-gradient(70% 100% at 50% 130%, hsl(var(--brass) / 0.10), transparent 70%);
+}
+.dark .glass-bar::after {
+  background: linear-gradient(135deg, hsl(0 0% 100% / 0.45) 0%, hsl(0 0% 100% / 0.08) 30%, hsl(0 0% 100% / 0.03) 60%, hsl(0 0% 100% / 0.25) 100%);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-bar { background: hsl(var(--card) / 0.96); }
+  .glass-bar { background: hsl(var(--card) / 0.97); }
 }
-.glass-tab { -webkit-tap-highlight-color: transparent; }
-/* The lens behind the current tab. */
-.glass-tab[aria-current="page"]:not(:has(.bg-primary)) {
-  background: hsl(var(--foreground) / 0.07);
-  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.5);
+/* Reduce Transparency and Increase Contrast get a solid bar with a clear
+   edge, as iOS does for its own glass. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass-bar, .dark .glass-bar { background: hsl(var(--card)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px hsl(var(--border)), 0 8px 24px -10px hsl(0 0% 0% / 0.3); }
+  .glass-bar::after { display: none; }
 }
-.dark .glass-tab[aria-current="page"]:not(:has(.bg-primary)) {
-  background: hsl(0 0% 100% / 0.1);
-  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12);
+.glass-tab { -webkit-tap-highlight-color: transparent; position: relative; z-index: 1; }
+.glass-tab > :first-child { transition: scale 220ms var(--spring-soft); }
+.glass-item[data-lens-over] .glass-tab { color: hsl(var(--foreground)); }
+.glass-item[data-lens-over] .glass-tab > :first-child { scale: 1.1; }
+
+/* The lens: the drop behind the current tab. */
+.glass-lens {
+  position: absolute; left: 0; top: 0; z-index: 0;
+  border-radius: 9999px; pointer-events: none; opacity: 0;
+  transform-origin: center;
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.55), hsl(0 0% 100% / 0.18));
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.9),
+    inset 0 -1px 0 hsl(30 20% 20% / 0.06),
+    0 1px 3px hsl(30 20% 10% / 0.10);
+  will-change: transform;
+}
+.dark .glass-lens {
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.16), hsl(0 0% 100% / 0.06));
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.22), 0 1px 3px hsl(0 0% 0% / 0.3);
+}
+.glass-lens[data-press] {
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.75), hsl(0 0% 100% / 0.32));
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 1),
+    inset 0 0 0 0.5px hsl(0 0% 100% / 0.8),
+    0 8px 22px -6px hsl(30 20% 10% / 0.28);
+}
+.dark .glass-lens[data-press] {
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.26), hsl(0 0% 100% / 0.1));
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.35), inset 0 0 0 0.5px hsl(0 0% 100% / 0.25), 0 8px 24px -6px hsl(0 0% 0% / 0.6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glass-lens { transition: opacity 200ms ease, background-color 200ms ease, box-shadow 200ms ease; }
+  .glass-lens[data-press] { transition: transform 140ms cubic-bezier(.2, .8, .2, 1), width 220ms var(--spring-soft), height 220ms var(--spring-soft), background 160ms ease, box-shadow 160ms ease; }
+  .glass-lens[data-settle] {
+    transition: transform 560ms cubic-bezier(.32, .72, 0, 1), width 420ms cubic-bezier(.32, .72, 0, 1), height 420ms cubic-bezier(.32, .72, 0, 1), opacity 200ms ease, background 260ms ease, box-shadow 260ms ease;
+    transition: transform 620ms var(--spring-drop), width 460ms var(--spring-soft), height 460ms var(--spring-soft), opacity 200ms ease, background 260ms ease, box-shadow 260ms ease;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass-lens, .dark .glass-lens { background: hsl(var(--foreground) / 0.1); box-shadow: none; }
 }
 .glass-item {
   max-width: 5rem;
@@ -498,7 +563,6 @@
   }
   .glass-bar { transition: padding 420ms cubic-bezier(.32, .72, 0, 1); }
   .glass-tab { transition: height 420ms cubic-bezier(.32, .72, 0, 1), min-width 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction), color var(--t-interaction) var(--ease-interaction); }
-  .glass-tab:active { scale: .92; }
 }
 .glass-sheet {
   background: hsl(var(--card) / 0.82);
@@ -539,12 +603,12 @@
     content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
     background:
       linear-gradient(180deg, hsl(0 0% 100% / 0.45) 0%, transparent 55%),
-      hsl(var(--card) / 0.92);
-    -webkit-backdrop-filter: blur(22px) saturate(1.8);
-    backdrop-filter: blur(22px) saturate(1.8);
+      hsl(var(--card) / 0.7);
+    -webkit-backdrop-filter: blur(16px) saturate(2) brightness(1.06);
+    backdrop-filter: blur(16px) saturate(2) brightness(1.06);
   }
   .dark .topbar-island { border-color: hsl(0 0% 100% / 0.14); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.16), 0 10px 28px -10px hsl(0 0% 0% / 0.6); }
-  .dark .topbar-island::before { background: linear-gradient(180deg, hsl(0 0% 100% / 0.1) 0%, transparent 50%), hsl(30 6% 12% / 0.93); }
+  .dark .topbar-island::before { background: linear-gradient(180deg, hsl(0 0% 100% / 0.1) 0%, transparent 50%), hsl(30 6% 12% / 0.66); }
   .topbar-brand { padding-inline: 4px; }
   .topbar-actions { grid-column: 2; grid-row: 1; justify-content: center; }
   .topbar-context { flex: 0 1 auto; justify-content: center; }
@@ -574,22 +638,34 @@
     -webkit-backdrop-filter: blur(28px) saturate(1.7);
     backdrop-filter: blur(28px) saturate(1.7);
     border: 1px solid hsl(0 0% 100% / 0.5) !important;
-    box-shadow: 0 0 0 100vmax hsl(0 0% 0% / 0.38), inset 0 1px 0 hsl(0 0% 100% / 0.6), 0 24px 60px -12px hsl(0 0% 0% / 0.4) !important;
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.6), 0 24px 60px -12px hsl(0 0% 0% / 0.4) !important;
+    padding-top: 1.375rem !important;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
   }
   .dark .phone-sheet { background: hsl(30 6% 11% / 0.86) !important; border-color: hsl(0 0% 100% / 0.12) !important; }
   .phone-sheet :is([role="menuitem"], a, button) { min-height: 3rem; border-radius: 0.875rem; }
+  /* The grabber: the small bar that says this sheet can be pulled down. */
+  .phone-sheet::before {
+    content: ""; position: absolute; top: 0.5rem; left: 50%; width: 2.25rem; height: 0.3125rem;
+    translate: -50% 0; border-radius: 9999px; background: hsl(var(--foreground) / 0.22); pointer-events: none;
+  }
+  .sheet-backdrop { background: hsl(0 0% 0% / 0.34); }
+  .dark .sheet-backdrop { background: hsl(0 0% 0% / 0.5); }
+  /* Under a sheet the tab bar steps aside, as on iOS. */
+  html[data-sheet-open] .glass-bar-wrap { opacity: 0; translate: 0 1.5rem; pointer-events: none; }
 
   .glass-bar-wrap[data-collapsed] .glass-search { width: 3.5rem; height: 3.5rem; }
 
   /* Help & chat becomes a small glass button above the search button. */
   .ui-help-trigger {
     width: 3.25rem; min-height: 3.25rem; height: 3.25rem; padding: 0; justify-content: center;
-    color: hsl(var(--foreground)); background: hsl(var(--card) / 0.92);
-    -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+    color: hsl(var(--foreground)); background: hsl(var(--card) / 0.68);
+    -webkit-backdrop-filter: blur(16px) saturate(2) brightness(1.06); backdrop-filter: blur(16px) saturate(2) brightness(1.06);
     border-color: hsl(0 0% 100% / 0.55);
     box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 8px 24px -10px hsl(30 20% 10% / 0.3);
   }
-  .dark .ui-help-trigger { background: hsl(30 6% 12% / 0.92); border-color: hsl(0 0% 100% / 0.14); }
+  .dark .ui-help-trigger { background: hsl(30 6% 12% / 0.62); border-color: hsl(0 0% 100% / 0.14); }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   /* The workspace switcher and the page title take turns: the one leaving
@@ -603,6 +679,34 @@
   .glass-search { transition: width 420ms cubic-bezier(.32, .72, 0, 1), height 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction); }
 }
 @keyframes phone-sheet-up { from { translate: 0 110%; } }
+@keyframes sheet-dim-in { from { opacity: 0; } }
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .sheet-backdrop { animation: sheet-dim-in 260ms ease both; }
+  .glass-bar-wrap { transition: opacity 220ms ease, translate 360ms cubic-bezier(.32, .72, 0, 1); }
+}
+
+/* Glass answers the finger (glass-touch.tsx): a light under the fingertip
+   that follows it, and floating controls swell a little while held. */
+.glass-press { transition: scale 320ms var(--spring-soft, cubic-bezier(.32, .72, 0, 1)); }
+.glass-press[data-glass-press] {
+  background-image: radial-gradient(circle 4.5rem at var(--gx, 50%) var(--gy, 50%), hsl(0 0% 100% / 0.55), hsl(0 0% 100% / 0) 70%);
+}
+.dark .glass-press[data-glass-press] {
+  background-image: radial-gradient(circle 4.5rem at var(--gx, 50%) var(--gy, 50%), hsl(0 0% 100% / 0.16), hsl(0 0% 100% / 0) 70%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glass-search.glass-press[data-glass-press], .ui-help-trigger.glass-press[data-glass-press] { scale: 1.12; }
+  .topbar-control.glass-press[data-glass-press] { scale: 1.06; }
+}
+
+/* Safari zooms the page into any field under 16px when it is focused, and
+   leaves it zoomed. On touch screens every field reads at 16px. */
+@media (pointer: coarse) and (max-width: 1024px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea,
+  [contenteditable="true"] { font-size: max(16px, 1em) !important; }
+}
 @media (hover: none) {
   html { -webkit-tap-highlight-color: transparent; }
 }
@@ -773,3 +877,15 @@
    colour on hover. No dividers between rows, only air. */
 .checklist-tray { background: hsl(38 22% 95%); box-shadow: inset 0 0 0 1px hsl(var(--rule)); }
 .dark .checklist-tray { background: hsl(30 6% 17%); box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.06); }
+
+/* Touch targets: on touch screens every control is at least 44 points tall,
+   the size iOS asks for, and standalone links get the same height so a thumb
+   never misses. Links inside running text keep their line. */
+@media (pointer: coarse) {
+  .dashboard-content :is(button, [role="button"], [role="tab"], select, summary, a[class*="rounded"]),
+  .dashboard-content :is(a.flex, a.inline-flex, a.block, a[class*=" flex"], a[class*=" inline-flex"]) {
+    min-height: 44px;
+  }
+  .dashboard-content :is(a.inline-flex, a[class*=" inline-flex"], button.inline-flex) { align-items: center; }
+  .topbar-brand a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+}
