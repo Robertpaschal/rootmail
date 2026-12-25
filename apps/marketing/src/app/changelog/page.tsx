@@ -86,7 +86,7 @@ export default async function ChangelogPage() {
                     {newYear ? (
                       <p
                         className={`pb-6 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted ${
-                          i === 0 ? "" : "border-t border-rule pt-6"
+                          i === 0 ? "" : "pt-8"
                         }`}
                         data-fact
                       >
@@ -114,7 +114,7 @@ export default async function ChangelogPage() {
                           className="absolute -left-[3.5px] top-[0.45rem] size-[7px] rounded-full bg-witnessed"
                         />
                         <h2 className="display-s">{entry.title}</h2>
-                        <ul className="ruled mt-3 border-t border-rule">
+                        <ul className="ruled mt-3">
                           {entry.changes.map((c, j) => (
                             <li
                               key={j}

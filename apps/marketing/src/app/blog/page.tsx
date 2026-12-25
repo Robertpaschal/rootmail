@@ -72,7 +72,7 @@ export default async function BlogPage() {
                 {...(isArticle(lead) ? {} : { target: "_blank", rel: "noreferrer" })}
                 className="group block"
               >
-                <p className="border-b border-rule pb-3 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted" data-fact>
+                <p className=" pb-3 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted" data-fact>
                   {lead.category} · {formatDate(lead.date)} · {lengthOf(lead)}
                 </p>
                 <h2 className="display-l mt-8 max-w-3xl text-balance group-hover:underline group-hover:underline-offset-8">
@@ -81,7 +81,7 @@ export default async function BlogPage() {
                 {lead.description ? (
                   <p className="lead mt-6 max-w-2xl text-ink-muted">{lead.description}</p>
                 ) : null}
-                <span className="mt-8 inline-flex items-center gap-1.5 border-t border-rule pt-4 text-sm font-medium">
+                <span className="mt-8 inline-flex items-center gap-1.5 pt-4 text-sm font-medium">
                   {isArticle(lead) ? (
                     <>
                       Read it <ArrowRight className="size-4" />
@@ -104,14 +104,14 @@ export default async function BlogPage() {
               {/* The head row names four columns, and three of them are folded into
                   the row itself below `sm` — so the head row is hidden there
                   rather than left labelling columns that are not on screen. */}
-              <div className="hidden border-b border-rule pb-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted sm:grid sm:grid-cols-[6.5rem_1fr_7rem_4.5rem] sm:gap-x-6">
+              <div className="hidden pb-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted sm:grid sm:grid-cols-[6.5rem_1fr_7rem_4.5rem] sm:gap-x-6">
                 <span>date</span>
                 <span>title</span>
                 <span>kind</span>
                 <span className="text-right">length</span>
               </div>
 
-              <ul className="ruled border-t border-rule sm:border-t-0">
+              <ul className="ruled">
                 {rest.map((post) => {
                   const external = !isArticle(post);
                   const inner = (
@@ -166,7 +166,7 @@ export default async function BlogPage() {
 
         {/* ── G4 · one ruled row ─────────────────────────────────────────── */}
         <section className="container py-12 md:py-16">
-          <div className="flex flex-col items-start justify-between gap-3 border-y border-rule py-6 sm:flex-row sm:items-baseline">
+          <div className="flex flex-col items-start justify-between gap-3 py-6 sm:flex-row sm:items-baseline">
             <p className="max-w-xl text-[0.9375rem] text-ink-muted">
               Product updates and deliverability notes go out on X first.
             </p>

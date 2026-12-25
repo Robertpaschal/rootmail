@@ -98,7 +98,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<Para
             <ArrowLeft className="size-3.5" /> all posts
           </Link>
 
-          <p className="mt-8 border-y border-rule py-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted" data-fact>
+          <p className="mt-8 py-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted" data-fact>
             {article.category} · {formatDate(article.date)} · {article.readingMinutes} min ·{" "}
             {article.author}
           </p>
@@ -123,7 +123,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<Para
 
         {/* ── R3 · the close, one ruled band ─────────────────────────────── */}
         <section className="container max-w-3xl py-12 md:py-16">
-          <div className="flex flex-col items-start justify-between gap-5 border-y border-rule py-7 sm:flex-row sm:items-center">
+          <div className="flex flex-col items-start justify-between gap-5 py-7 sm:flex-row sm:items-center">
             <div>
               <p className="display-s">Send one and watch the line.</p>
               <p className="mt-1.5 font-mono text-[12.5px] text-ink-muted" data-fact>

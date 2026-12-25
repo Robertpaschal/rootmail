@@ -118,7 +118,7 @@ export default function AboutPage() {
               </h2>
             </Reveal>
 
-            <Reveal inView delay={0.05} className="ruled mt-10 border-y border-rule">
+            <Reveal inView delay={0.05} className="ruled mt-10">
               {stack.map((s) => (
                 <div
                   key={s.tool}
@@ -159,11 +159,11 @@ export default function AboutPage() {
               <h2 className="display-m text-balance">You never re-platform. You turn on the next layer.</h2>
             </Reveal>
 
-            <div className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-3">
+            <div className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
               {layers.map((l, i) => (
                 <Reveal key={l.n} inView delay={0.05 * i}>
-                  <div className="border-t-2 border-ink pt-4">
-                    <p className="display-num text-4xl font-semibold leading-none">{l.n}</p>
+                  <div className="h-full rounded-2xl bg-card p-6 shadow-[0_1px_2px_hsl(30_20%_20%/0.06),0_12px_32px_-16px_hsl(30_20%_20%/0.18)]">
+                    <p className="display-num text-4xl font-semibold leading-none text-brass-text">{l.n}</p>
                     <h3 className="display-s mt-4">{l.name}</h3>
                     <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-muted">{l.body}</p>
                     <p className="mt-3 font-mono text-[12.5px] text-ink-muted" data-fact>
@@ -197,7 +197,7 @@ export default function AboutPage() {
                     studio · campaigns · inbox · no code
                   </p>
                 </div>
-                <div className="border-t border-rule pt-8 md:border-l md:border-t-0 md:pl-10 md:pt-0">
+                <div className=" pt-8 md:pl-10 md:pt-0">
                   <h3 className="display-s text-balance">
                     For developers who would rather not become email operators
                   </h3>
@@ -217,7 +217,7 @@ export default function AboutPage() {
         {/* ── A5 · three full-width statements ────────────────────────────── */}
         <section className="slab settle">
           <div className="container py-14 md:py-20">
-            <div className="ruled border-y border-rule">
+            <div className="ruled">
               {beliefs.map((b, i) => (
                 <Reveal key={b.claim} inView delay={0.04 * i}>
                   <div className="py-8">

@@ -76,7 +76,7 @@ export default function CareersPage() {
               <h2 className="display-l max-w-3xl text-balance">
                 Most people think email is a solved problem. It is not.
               </h2>
-              <div className="ruled mt-10 max-w-xl border-y border-rule font-mono text-[12.5px] text-ink-muted">
+              <div className="ruled mt-10 max-w-xl font-mono text-[12.5px] text-ink-muted">
                 <p className="py-2.5" data-fact>
                   reaching the inbox · nobody can promise it · unsolved
                 </p>
@@ -97,14 +97,14 @@ export default function CareersPage() {
             <Reveal inView className="overflow-x-auto">
               <table className="w-full min-w-[34rem] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-rule font-mono text-[12.5px] uppercase tracking-wide text-ink-muted">
+                  <tr className=" font-mono text-[12.5px] uppercase tracking-wide text-ink-muted">
                     <th className="py-2.5 pr-8 font-normal">how we work</th>
                     <th className="py-2.5 font-normal">what it costs us</th>
                   </tr>
                 </thead>
                 <tbody>
                   {principles.map((p) => (
-                    <tr key={p.name} className="border-b border-rule align-baseline last:border-0">
+                    <tr key={p.name} className=" align-baseline">
                       <td className="py-4 pr-8">
                         <span className="display-s">{p.name}</span>
                       </td>
