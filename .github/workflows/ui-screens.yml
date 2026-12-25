@@ -61,9 +61,6 @@ jobs:
           --health-cmd "valkey-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      # A branch can narrow the screenshot run to some groups (marketing,
-      # auth, app, onboarding, developers, admin) for a quick check. Empty: all.
-      SCREENS_ONLY: ""
       DATABASE_URL: postgres://rootmail:rootmail@localhost:5432/rootmail
       REDIS_URL: redis://localhost:6379
       MAIL_PROVIDER: mock
@@ -168,7 +165,7 @@ jobs:
           EMAIL_DIR: /tmp/system-mail
         run: |
           pnpm --filter @rootmail/api exec tsx scripts/render-system-mail.ts /tmp/system-mail
-          ONLY="${SCREENS_ONLY:-}" node scripts/ui-screens.cjs
+          node scripts/ui-screens.cjs
           # A small GIF of the phone tab bar, for chat apps that won't play webm.
           if [ -f ui-screens/app/phone-tab-bar/tab-bar.webm ] && command -v ffmpeg >/dev/null; then
             ffmpeg -loglevel error -y -i ui-screens/app/phone-tab-bar/tab-bar.webm -vf "fps=15,scale=390:-1:flags=lanczos" ui-screens/app/phone-tab-bar/tab-bar.gif || true
@@ -228,8 +225,8 @@ jobs:
           NODE_PATH: /tmp/pwk/node_modules
           MARKETING_URL: http://localhost:3001
           DEVELOPERS_URL: http://localhost:3003
-          FRAME_PAGES: "marketing:/about,marketing:/check,marketing:/careers,marketing:/blog,marketing:/changelog,marketing:/contact,marketing:/beta,marketing:/no-such-page,marketing:/legal/privacy,marketing:/screens-error,developers:/no-such-page"
-          COMPARE_PAGES: ""
+          FRAME_PAGES: "marketing:/pricing,developers:/"
+          COMPARE_PAGES: "marketing:/,marketing:/about"
           OUT: ui-screens
         run: |
           mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest pngjs >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
@@ -244,12 +241,23 @@ jobs:
           MARKETING_URL: http://localhost:3001
           DEVELOPERS_URL: http://localhost:3003
           FOOTER_PAGES: "developers:/,marketing:/pricing"
-          FOOTER_TAKES: "phone:dark"
+          FOOTER_TAKES: "phone:dark,desktop:dark,phone:light,desktop:light"
           OUT: ui-screens
         timeout-minutes: 12
         run: |
           node scripts/record-footer.cjs
           for f in ui-screens/footer/*.webm; do [ -f "$f" ] && ffmpeg -loglevel error -y -i "$f" -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart "${f%.webm}.mp4" && rm "$f" || true; done
+      - name: Live site, every frame on a phone (WebKit, for comparison)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: https://rootmail.io
+          DEVELOPERS_URL: https://developers.rootmail.io
+          FRAME_PAGES: "marketing:/pricing"
+          COMPARE_PAGES: ""
+          OUT: ui-screens/live
+        run: node scripts/check-frames.cjs
       - name: Summary
         if: always()
         run: |
