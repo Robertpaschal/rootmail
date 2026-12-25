@@ -360,8 +360,15 @@ time,
 /* Each letter is painted with the same light as if the word were one piece:
    the background is the width of the whole word and slid along by the
    letter's place in it. */
+/* Tight letter spacing puts the round letters' ink past their own boxes, and
+   background-clip: text only paints inside the box, so an "o" or an "a"
+   came out cut flat on its right. Each letter gets room on both sides
+   (padding) that it hands straight back (negative margin), so the spacing
+   stays the same and every curve is painted whole. */
 .footer-mark-letter {
   display: inline-block;
+  padding-inline: 0.08em;
+  margin-inline: -0.08em;
   color: transparent;
   --bgw: calc(var(--n) * 100%);
   background:
