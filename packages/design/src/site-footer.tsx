@@ -91,7 +91,7 @@ export function SiteFooter({
                 <span className="display-num block text-[clamp(4.5rem,16vw,8.5rem)] leading-[0.85] tracking-[-0.04em]">
                   {figure}
                 </span>
-                {figureLine ? <span className="mt-3 text-xl font-medium">{figureLine}</span> : null}
+                {figureLine ? <span className="mt-3 text-balance text-xl font-medium">{figureLine}</span> : null}
               </p>
             ) : null}
             <div className="sfx-step mt-9 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center" style={{ ["--t" as string]: 0.5 }}>

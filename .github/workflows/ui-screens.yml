@@ -24,6 +24,7 @@ on:
       - "scripts/check-frames.cjs"
       - "scripts/lib/**"
       - "scripts/share-preview.cjs"
+      - "scripts/share-capture.cjs"
       - ".github/workflows/ui-screens.yml"
   workflow_dispatch:
 
@@ -219,6 +220,15 @@ jobs:
           DASHBOARD_URL: http://localhost:3002
           OUT: ui-screens
         run: node scripts/share-preview.cjs
+      - name: Share cards from the real pages (WebKit, 1200x630)
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: http://localhost:3001
+          DEVELOPERS_URL: http://localhost:3003
+          OUT: ui-screens
+        run: node scripts/share-capture.cjs
       - name: Every frame on a phone (WebKit)
         continue-on-error: true
         env:

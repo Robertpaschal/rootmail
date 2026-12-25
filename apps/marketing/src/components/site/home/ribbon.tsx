@@ -14,9 +14,9 @@ import { useEffect, useRef, useState } from "react";
  * text would be too small to read. The animation is SVG text sliding along a
  * path; it pauses off screen and never starts under reduced motion.
  */
-const RAW =
+export const RAW =
   "250 2.0.0 OK queued as 7f3a1c · DSN 5.1.1 user unknown · feedback-id 0100018c3e · complaint-type abuse · 421 4.7.0 try again later · in-reply-to <a9f2@mail> · ";
-const CLEAR =
+export const CLEAR =
   "Accepted by Ana's mail provider · Bob's address doesn't exist, so it's on your do-not-send list · Cara replied, and it's in your inbox · Dan marked it as spam, so he won't get your newsletter again · ";
 
 export function Ribbon() {
@@ -111,12 +111,7 @@ export function Ribbon() {
               </textPath>
             </text>
             <g transform="translate(196 124) scale(0.82)">
-              <rect x="-66" y="-28" width="132" height="56" rx="28" className="fill-card" stroke="hsl(var(--ink))" strokeWidth="2.5" />
-              <rect x="-52" y="-14" width="28" height="28" rx="8" fill="hsl(var(--brass))" />
-              <path d="M -45 -5 L -38 1 L -31 -5 M -45 -5 V 6 H -31 V -5" stroke="hsl(var(--brass-ink))" strokeWidth="2" fill="none" strokeLinejoin="round" />
-              <text x="-16" y="6" style={{ fontSize: 17, fontWeight: 600 }} className="fill-foreground">
-                rootmail
-              </text>
+              <RibbonPill />
             </g>
           </svg>
         ) : null}
@@ -139,16 +134,26 @@ export function Ribbon() {
           </textPath>
         </text>
         <g transform="translate(720 118)">
-          <rect x="-66" y="-28" width="132" height="56" rx="28" className="fill-card" stroke="hsl(var(--ink))" strokeWidth="2.5" />
-          <rect x="-52" y="-14" width="28" height="28" rx="8" fill="hsl(var(--brass))" />
-          <path d="M -45 -5 L -38 1 L -31 -5 M -45 -5 V 6 H -31 V -5" stroke="hsl(var(--brass-ink))" strokeWidth="2" fill="none" strokeLinejoin="round" />
-          <text x="-16" y="6" style={{ fontSize: 17, fontWeight: 600 }} className="fill-foreground">
-            rootmail
-          </text>
+          <RibbonPill />
         </g>
       </svg>
       ) : null}
     </div>
+    </>
+  );
+}
+
+/** The Rootmail pill the words pass through, drawn around (0, 0). Shared with
+ *  the share card (app/share/home), so the card is the same drawing. */
+export function RibbonPill() {
+  return (
+    <>
+      <rect x="-66" y="-28" width="132" height="56" rx="28" className="fill-card" stroke="hsl(var(--ink))" strokeWidth="2.5" />
+      <rect x="-52" y="-14" width="28" height="28" rx="8" fill="hsl(var(--brass))" />
+      <path d="M -45 -5 L -38 1 L -31 -5 M -45 -5 V 6 H -31 V -5" stroke="hsl(var(--brass-ink))" strokeWidth="2" fill="none" strokeLinejoin="round" />
+      <text x="-16" y="6" style={{ fontSize: 17, fontWeight: 600 }} className="fill-foreground">
+        rootmail
+      </text>
     </>
   );
 }
