@@ -15,7 +15,7 @@ export default function NotFound() {
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
         <LostPage
           code="404"
-          title={<>Nothing lives <em>at this address.</em></>}
+          title={<>Nothing lives <em className="block">at this address.</em></>}
           body="The link may be old, or a letter got lost on the way. Everything else is where you left it."
           stations={[
             { label: "You asked", state: "witnessed" },

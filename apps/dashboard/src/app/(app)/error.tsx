@@ -24,9 +24,10 @@ export default function Error({
         <h2 className="text-[1.6rem] font-semibold tracking-[-0.025em]">This page didn&apos;t load</h2>
         <p className="mt-2 max-w-sm text-[15px] text-muted-foreground">Nothing you did caused it. Try again, or head back to Home.</p>
       </div>
-      <div className="w-full max-w-md overflow-x-auto rounded-[1.5rem] bg-card p-5 shadow-e2">
+      <div className="w-full max-w-md rounded-[1.5rem] bg-card p-5 shadow-e2">
         <Line
           scale="page"
+          fluid
           stations={[
             { label: "You asked", state: "witnessed" },
             { label: "We started", state: "witnessed" },

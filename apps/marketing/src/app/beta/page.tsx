@@ -91,7 +91,7 @@ export default async function BetaPage() {
           <div className={beta.seatsTotal > 0 ? "container grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16" : "container"}>
             <div className={beta.seatsTotal > 0 ? "text-center lg:text-left" : "text-center"}>
               <h1 className={`display-xl mx-auto max-w-[12ch] text-balance${side}`}>
-                Help us <em>finish rootmail.</em>
+                Help us <em className="block">finish rootmail.</em>
               </h1>
               <p className={`lead mx-auto mt-6 max-w-xl text-balance text-ink-muted${side}`}>
                 It works today, and it&apos;s early enough that what you say still changes it.

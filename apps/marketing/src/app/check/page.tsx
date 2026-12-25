@@ -48,7 +48,7 @@ export default function CheckPage() {
           <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
           <div className="container text-center">
             <h1 className="display-xl mx-auto max-w-[14ch] text-balance">
-              Check your domain. <em>See what it really says.</em>
+              Check your domain. <em className="block whitespace-nowrap [font-size:min(1em,calc((100vw-4rem)/9.2))]">See what it really says.</em>
             </h1>
             <p className="lead mx-auto mt-6 max-w-xl text-balance text-ink-muted">
               Type it in. We read your SPF, DKIM, DMARC and BIMI records from public DNS right now and show them to you word for word.
@@ -76,8 +76,8 @@ export default function CheckPage() {
             <div className="rounded-[2rem] bg-[hsl(44_60%_97%)] p-6 text-[hsl(30_10%_9%)] shadow-e3 md:p-8">
               <p className="font-mono text-[12.5px] text-[hsl(30_5%_37%)]">_dmarc.cafe-lumen.com · TXT</p>
               <p className="mt-2 break-all font-mono text-[15px] font-medium">v=DMARC1; p=none; rua=mailto:dmarc@cafe-lumen.com</p>
-              <div className="mt-8 overflow-x-auto pb-1 [--ink:30_10%_9%] [--line-dim:34_10%_70%]">
-                <Line scale="page" stations={ARGUMENT_STATIONS} label="Record found: seen. Mail protected: not yet, the line past it is dashed." />
+              <div className="mt-8 [--card:44_60%_97%] [--ink:30_10%_9%] [--line-dim:34_10%_70%]">
+                <Line scale="page" fluid stations={ARGUMENT_STATIONS} label="Record found: seen. Mail protected: not yet, the line past it is dashed." />
               </div>
             </div>
           </div>

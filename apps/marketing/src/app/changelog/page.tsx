@@ -94,7 +94,7 @@ export default async function ChangelogPage() {
           <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
           <div className="container text-center">
             <h1 className="display-xl mx-auto max-w-[14ch] text-balance">
-              Everything shipped, <em>dated.</em>
+              Everything shipped, <em className="block">dated.</em>
             </h1>
             <ul className="mx-auto mt-7 flex max-w-xl flex-wrap justify-center gap-2" data-fact>
               {[

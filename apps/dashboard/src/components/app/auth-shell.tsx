@@ -59,9 +59,10 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
               <span className="font-medium text-foreground">Your booking is confirmed</span>
               <span>to Ana</span>
             </div>
-            <div className="mt-6 overflow-x-auto pb-1">
+            <div className="mt-6">
               <Line
                 scale="page"
+                fluid
                 stations={STEPS.map((st) => ({ label: st.text, state: st.guess ? "inferred" : "witnessed", at: st.at }))}
                 label="Sent, accepted, probably opened (a guess), replied."
               />

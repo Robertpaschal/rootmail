@@ -14,7 +14,7 @@ export default function NotFound() {
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
         <LostPage
           code="404"
-          title={<>No page <em>at this address.</em></>}
+          title={<>No page <em className="block">at this address.</em></>}
           body="The doc may have moved, or the link is old. The docs home lists every page."
           stations={[
             { label: "GET", state: "witnessed" },

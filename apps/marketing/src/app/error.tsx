@@ -12,7 +12,7 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
     <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
       <LostPage
         code="500"
-        title={<>This page broke <em>on our side.</em></>}
+        title={<>This page broke <em className="block">on our side.</em></>}
         body="Nothing you did caused it. Try again, and if it keeps happening, tell us and we'll fix it."
         stations={[
           { label: "You asked", state: "witnessed" },

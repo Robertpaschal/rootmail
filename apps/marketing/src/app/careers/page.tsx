@@ -56,7 +56,7 @@ export default function CareersPage() {
           <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
           <div className="container text-center">
             <h1 className="display-xl mx-auto max-w-[14ch] text-balance">
-              Help us rebuild email <em>from the ground up.</em>
+              Help us rebuild email <em className="block">from the ground up.</em>
             </h1>
             <p className="lead mx-auto mt-6 max-w-xl text-balance text-ink-muted">
               A small, early team making the machinery behind every email simple enough to run and trustworthy enough to bet a business on.

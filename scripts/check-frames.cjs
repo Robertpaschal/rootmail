@@ -9,6 +9,8 @@
  *     just above and below it (the "no divider lines" rule, checked in pixels
  *     so pseudo-elements count too);
  *   - the page scrolling sideways;
+ *   - text or a picture past the edge of its card, or clipped by a box that
+ *     scrolls (lib/card-edges.cjs, shared with the screenshots);
  *   - a focus ring on <main> or any other tabindex="-1" target: a tap on an
  *     iPhone focuses <main>, and its ring is a full-width line between the
  *     last section and the footer. Frames are taken with focus on <main>.
@@ -24,6 +26,7 @@ const fs = require("fs");
 const path = require("path");
 const { webkit } = require("playwright");
 const { PNG } = require("pngjs");
+const { cardEdges } = require("./lib/card-edges.cjs");
 
 const BASES = { marketing: process.env.MARKETING_URL, developers: process.env.DEVELOPERS_URL };
 const parse = (s) => (s || "").split(",").filter(Boolean).map((p) => p.split(":"));
@@ -213,7 +216,7 @@ async function stepPage(browser, site, route, theme, pass, opts) {
     await page.evaluate((v) => window.scrollTo(0, v), y);
     await page.waitForTimeout(160);
     const png = await page.screenshot({ type: "png" });
-    const found = opts.check ? [...(await page.evaluate(domChecks)), ...strayLines(png, 2)] : [];
+    const found = opts.check ? [...(await page.evaluate(domChecks)), ...(await page.evaluate(cardEdges, true)), ...strayLines(png, 2)] : [];
     const jpg = await page.screenshot({ type: "jpeg", quality: 55, scale: "css" });
     frames.push({ jpg, label: `y ${y}`, bad: found.length ? found.length + " issue(s)" : "" });
     for (const f of found) problems.push(`${site}${route} ${theme} ${pass.name}${opts.flip ? "+flip" : ""} y=${y}: ${f}`);

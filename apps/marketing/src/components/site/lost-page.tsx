@@ -35,8 +35,8 @@ export function LostPage({
         <p className="lead mx-auto mt-6 max-w-md text-balance text-ink-muted">{body}</p>
       </div>
       <div className="container mt-10">
-        <div className="mx-auto max-w-2xl overflow-x-auto rounded-[2rem] bg-card p-6 shadow-e2 md:p-8">
-          <Line stations={stations} scale="page" />
+        <div className="mx-auto max-w-2xl rounded-[2rem] bg-card p-6 shadow-e2 md:p-8">
+          <Line stations={stations} scale="page" fluid />
         </div>
       </div>
       <div className="container mt-8 flex flex-wrap items-center justify-center gap-3">{children}</div>

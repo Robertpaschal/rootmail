@@ -16,12 +16,13 @@ export default function NotFound() {
       </header>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 pb-16 text-center">
         <h1 className="text-balance text-[clamp(2.25rem,6vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
-          Nothing lives <em className="font-accent font-normal italic">at this address.</em>
+          Nothing lives <em className="block font-accent font-normal italic">at this address.</em>
         </h1>
         <p className="mt-4 max-w-sm text-[15.5px] text-muted-foreground">The link may be old, or the page moved. Your workspace is where you left it.</p>
-        <div className="mt-8 w-full overflow-x-auto rounded-[1.75rem] bg-card p-5 shadow-e3">
+        <div className="mt-8 w-full rounded-[1.75rem] bg-card p-5 shadow-e3">
           <Line
             scale="page"
+            fluid
             stations={[
               { label: "You asked", state: "witnessed" },
               { label: "We looked", state: "witnessed" },

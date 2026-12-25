@@ -94,7 +94,7 @@ export default async function BlogPage() {
           <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
           <div className="container text-center">
             <h1 className="display-xl mx-auto max-w-[13ch] text-balance">
-              Notes from <em>the rootmail team.</em>
+              Notes from <em className="block">the rootmail team.</em>
             </h1>
             <p className="mt-6 font-mono text-[12.5px] text-ink-muted" data-fact>
               {allPosts.length} posts · {articles} written here · newest first

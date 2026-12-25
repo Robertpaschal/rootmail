@@ -86,8 +86,16 @@ export function Line({
   className,
   label,
   activeIndex,
+  fluid = false,
 }: {
   stations: Station[];
+  /**
+   * Fill the width of the box it is in: stations spread evenly, labels sit in
+   * the flow under their node and wrap inside their own column. Use it in a
+   * card, where a fixed-width line either runs past the edge on a phone or
+   * fills half the card on a desktop. Page and hero scale only.
+   */
+  fluid?: boolean;
   scale?: Scale;
   className?: string;
   /** Overrides the generated accessible description. */
@@ -101,6 +109,9 @@ export function Line({
   activeIndex?: number;
 }) {
   const { gap, node, stroke, labels, knockout } = SCALE[scale];
+  if (fluid && labels) {
+    return <FluidLine stations={stations} node={node} stroke={stroke} knockout={knockout} className={className} label={label} activeIndex={activeIndex} />;
+  }
   const pad = node + stroke;
   const width = pad * 2 + gap * Math.max(stations.length - 1, 0);
   const height = pad * 2;
@@ -230,6 +241,90 @@ export function Line({
           ))}
         </span>
       ) : null}
+    </span>
+  );
+}
+
+/**
+ * The fluid line: one column per station, the stroke drawn as two half
+ * segments either side of each node, so it stretches to any width without
+ * scaling the nodes. It lives in a card, so a hollow node and the ring that
+ * seats a node on the stroke take the card's colour. The same four-state law as the SVG line: a segment takes
+ * the manner of the station it arrives at, and nothing is drawn past a stop.
+ */
+function FluidLine({
+  stations,
+  node,
+  stroke,
+  knockout,
+  className,
+  label,
+  activeIndex,
+}: {
+  stations: Station[];
+  node: number;
+  stroke: number;
+  knockout: number;
+  className?: string;
+  label?: string;
+  activeIndex?: number;
+}) {
+  const stopAt = stations.findIndex((s) => s.state === "stopped");
+  const lastDrawn = stopAt === -1 ? stations.length - 1 : stopAt;
+  const seg = (s: Station | undefined, i: number, side: "left" | "right") => {
+    // Left half of column i arrives at station i; right half leaves toward i+1.
+    const to = side === "left" ? s : stations[i + 1];
+    const idx = side === "left" ? i : i + 1;
+    if (!to || idx > lastDrawn || (side === "left" && i === 0)) return null;
+    const colour = STROKE[to.state === "inferred" ? "witnessed" : to.state];
+    const dashed = to.state === "unknown" || to.inFlight;
+    return (
+      <span
+        aria-hidden="true"
+        className={cx("absolute top-1/2 -translate-y-1/2", side === "left" ? "left-0 right-1/2" : "left-1/2 right-0")}
+        style={{
+          height: stroke,
+          opacity: activeIndex !== undefined && idx > activeIndex ? 0.4 : 1,
+          background: dashed ? `repeating-linear-gradient(90deg, ${colour} 0 3px, transparent 3px 7px)` : colour,
+        }}
+      />
+    );
+  };
+  return (
+    <span role="img" aria-label={label ?? describe(stations)} className={cx("grid w-full min-w-0", className)} style={{ gridTemplateColumns: `repeat(${stations.length}, minmax(0, 1fr))` }}>
+      {stations.map((s, i) => {
+        const dim = activeIndex !== undefined && i > activeIndex ? 0.4 : 1;
+        const hollow = s.state === "inferred";
+        return (
+          <span key={s.label + i} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+            <span className="relative flex w-full items-center justify-center" style={{ height: (node + stroke) * 2 }}>
+              {seg(s, i, "left")}
+              {seg(s, i, "right")}
+              {s.state === "stopped" ? (
+                <span aria-hidden="true" className="relative rounded-full" style={{ width: stroke + 0.5, height: node * 2, background: STROKE.stopped, opacity: dim }} />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="relative rounded-full"
+                  style={{
+                    width: node,
+                    height: node,
+                    opacity: dim,
+                    background: hollow ? "hsl(var(--card))" : STROKE[s.state],
+                    boxShadow: hollow ? `inset 0 0 0 ${stroke}px hsl(var(--ink))` : knockout ? `0 0 0 ${knockout / 2}px hsl(var(--card))` : undefined,
+                  }}
+                />
+              )}
+            </span>
+            <span className={cx("text-[12.5px] font-medium leading-tight", s.state === "unknown" && "text-muted-foreground", s.state === "stopped" && "text-stopped")}>{s.label}</span>
+            {s.at ? (
+              <span className="font-mono text-[12px] leading-tight text-muted-foreground" data-fact>
+                {s.at}
+              </span>
+            ) : null}
+          </span>
+        );
+      })}
     </span>
   );
 }

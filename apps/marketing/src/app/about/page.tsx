@@ -70,7 +70,7 @@ export default function AboutPage() {
           <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
           <div className="container text-center">
             <h1 className="display-xl mx-auto max-w-[13ch] text-balance">
-              Email is a chain <em>of custody.</em>
+              Email is a chain <em className="block">of custody.</em>
             </h1>
             <p className="lead mx-auto mt-6 max-w-xl text-balance text-ink-muted">
               Every email passes from you to a provider to a mailbox to a person. Nobody was keeping the record. Rootmail does, for every piece
@@ -82,7 +82,7 @@ export default function AboutPage() {
               <p className="font-mono text-[12.5px] text-ink-muted" data-fact>
                 receipt #4821 · to ana@cafe-lumen.com
               </p>
-              <Line stations={CHAIN} scale="page" className="mt-6" label="One receipt's custody: sent, accepted, delivered, probably read, replied." />
+              <Line stations={CHAIN} scale="page" fluid className="mt-6" label="One receipt's custody: sent, accepted, delivered, probably read, replied." />
               <p className="mt-6 text-[14px] text-ink-muted">
                 Solid: someone saw it happen. Hollow: a guess, and we say so.
               </p>
