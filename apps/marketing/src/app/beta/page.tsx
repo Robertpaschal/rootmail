@@ -126,9 +126,7 @@ export default async function BetaPage() {
 
         <section className="container pb-12 md:pb-16">
           <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
-            <div className="rounded-[2rem] bg-card p-6 shadow-e2 md:p-9">
-              <WaitlistForm />
-            </div>
+            <WaitlistForm />
             <ul className="grid gap-4">
               {PROMISES.map((p, i) => (
                 <li key={p.title} className="tile-tone rounded-[1.75rem] p-6" style={{ "--tile": ["44 96% 70%", "262 88% 87%", "192 70% 82%"][i] } as CSSProperties}>

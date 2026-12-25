@@ -133,9 +133,7 @@ export default async function ContactPage({
                 </div>
               </div>
 
-              <div className="rounded-[2rem] bg-card p-6 shadow-e2 md:p-9">
-                <ContactForm topic={{ source: t.source, cta: t.cta, full: t.full }} />
-              </div>
+              <ContactForm topic={{ source: t.source, cta: t.cta, full: t.full }} />
             </div>
           </div>
         </section>
