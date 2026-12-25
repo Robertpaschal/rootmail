@@ -79,6 +79,8 @@ export default async function BetaPage() {
 
   const taken = beta.seatsTotal > 0 ? beta.seatsTotal - (full ? 0 : beta.seatsLeft) : 0;
 
+  // Hero text sits beside the seat card only when there is one to sit beside.
+  const side = beta.seatsTotal > 0 ? " lg:mx-0" : "";
   return (
     <>
       <Navbar />
@@ -86,41 +88,38 @@ export default async function BetaPage() {
         <section className="relative isolate -mx-3 -mt-16 overflow-x-clip px-3 pb-14 pt-28 sm:-mx-5 sm:px-5 sm:pt-36 md:pb-20">
           <Aurora colors={["var(--brass)", "262 70% 66%", "150 40% 60%"]} alpha={0.22} size="75%" className="[mask-image:linear-gradient(black_60%,transparent)]" />
           <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
-          <div className="container grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16">
-            <div className="text-center lg:text-left">
-              <h1 className="display-xl mx-auto max-w-[12ch] text-balance lg:mx-0">
+          <div className={beta.seatsTotal > 0 ? "container grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16" : "container"}>
+            <div className={beta.seatsTotal > 0 ? "text-center lg:text-left" : "text-center"}>
+              <h1 className={`display-xl mx-auto max-w-[12ch] text-balance${side}`}>
                 Help us <em>finish rootmail.</em>
               </h1>
-              <p className="lead mx-auto mt-6 max-w-xl text-balance text-ink-muted lg:mx-0">
+              <p className={`lead mx-auto mt-6 max-w-xl text-balance text-ink-muted${side}`}>
                 It works today, and it&apos;s early enough that what you say still changes it.
               </p>
               {beta.openTry ? (
-                <p className="mx-auto mt-5 max-w-xl text-[15px] text-ink-muted lg:mx-0">
+                <p className={`mx-auto mt-5 max-w-xl text-[15px] text-ink-muted${side}`}>
                   You don&apos;t need an invite to try it. Ask for a beta seat below for a bigger daily sending allowance.
                 </p>
               ) : null}
             </div>
 
-            {/* The round, drawn as seats: filled for taken, open for free. */}
+            {/* The round, drawn as seats: filled for taken, open for free. When the
+                seat ledger can't be read, the card is left out rather than shown empty. */}
+            {beta.seatsTotal > 0 ? (
             <div className="rounded-[2rem] bg-card p-6 shadow-e2 md:p-8">
-              {beta.seatsTotal === 0 ? (
-                <Metric value="—" label="places left" window="this round" method="seat ledger unreachable" size="lg" />
-              ) : (
-                <>
-                  <Metric value={full ? 0 : beta.seatsLeft} label="places left" window="this round" method="invite ledger" size="lg" threshold={`of ${beta.seatsTotal}`} />
-                  <ul aria-hidden="true" className="mt-6 flex flex-wrap gap-2.5">
-                    {Array.from({ length: beta.seatsTotal }, (_, i) => (
-                      <li key={i} className={i < taken ? "size-9 rounded-full bg-brass shadow-e1" : "size-9 rounded-full border-2 border-dashed border-[hsl(var(--line-dim))]"} />
-                    ))}
-                  </ul>
-                </>
-              )}
+              <Metric value={full ? 0 : beta.seatsLeft} label="places left" window="this round" method="invite ledger" size="lg" threshold={`of ${beta.seatsTotal}`} />
+              <ul aria-hidden="true" className="mt-6 flex flex-wrap gap-2.5">
+                {Array.from({ length: beta.seatsTotal }, (_, i) => (
+                  <li key={i} className={i < taken ? "size-9 rounded-full bg-brass shadow-e1" : "size-9 rounded-full border-2 border-dashed border-[hsl(var(--line-dim))]"} />
+                ))}
+              </ul>
               <p className="mt-5 text-[15px] leading-relaxed text-ink-muted">
                 {full
                   ? "Every place in this round is taken. Add yourself and you're first to hear when the next one opens."
                   : "We invite in small batches so the people inside get real attention."}
               </p>
             </div>
+            ) : null}
           </div>
         </section>
 
