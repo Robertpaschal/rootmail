@@ -45,7 +45,7 @@ const groups = {
   },
   auth: {
     base: process.env.DASHBOARD_URL,
-    routes: ["/login", "/signup", "/forgot-password"],
+    routes: ["/login", "/signup", "/forgot-password", "/subscribe/none", "/no-such-page"],
   },
   app: {
     base: process.env.DASHBOARD_URL,
