@@ -273,9 +273,11 @@ export function SendForm({
             <input type="hidden" name="attachments" value={JSON.stringify(attachments.map((a) => a.id))} />
             {!template ? <input type="hidden" name="html" value={composedHtml} /> : null}
 
-            <div className="divide-y">
+            {/* Each field is its own soft row with a little air between, not a
+                stack of ruled lines. */}
+            <div className="space-y-1 p-2">
               {/* From */}
-              <div className="flex items-center gap-3 px-5 py-3">
+              <div className="flex items-center gap-3 rounded-xl bg-muted/40 px-4 py-2.5">
                 <label htmlFor="compose-from" className="w-16 shrink-0 text-sm text-muted-foreground">From</label>
                 {senders.length > 0 || tenants.length > 0 ? (
                   <Select id="compose-from" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 min-w-0 border-0 shadow-none focus-visible:ring-0">
@@ -293,14 +295,14 @@ export function SendForm({
               </div>
 
               {/* To */}
-              <div className="flex items-center gap-3 px-5 py-3">
+              <div className="flex items-center gap-3 rounded-xl bg-muted/40 px-4 py-2.5">
                 <label htmlFor="compose-to" className="w-16 shrink-0 text-sm text-muted-foreground">To</label>
                 <input ref={recipientInput} id="compose-to" type="email" autoComplete="email" required value={to} onChange={(e) => setTo(e.target.value)} placeholder="ada@example.com"
                   className="min-w-0 flex-1 bg-transparent text-base outline-none" />
               </div>
 
               {/* Subject */}
-              <div className="flex items-center gap-3 px-5 py-3">
+              <div className="flex items-center gap-3 rounded-xl bg-muted/40 px-4 py-2.5">
                 <label htmlFor="compose-subject" className="w-16 shrink-0 text-sm text-muted-foreground">Subject</label>
                 <input id="compose-subject" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="What's this about?"
                   className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none" />
@@ -308,10 +310,10 @@ export function SendForm({
 
               {/* Start from — pick a category, then a template; or jump to the
                   studio (new tab) to design the one that's missing and refresh. */}
-              <div className="flex flex-wrap items-center gap-2 px-5 py-3">
-                <span className="w-16 shrink-0 text-sm text-muted-foreground">Start from</span>
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-4 py-2.5">
+                <span className="w-full shrink-0 text-sm text-muted-foreground sm:w-16">Start from</span>
                 <button type="button" onClick={() => setStartFrom("")}
-                  className={cn("rounded-full border px-3 py-1 text-xs font-medium transition-colors", !template ? "border-ink bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                  className={cn("min-h-9 rounded-full border px-3.5 text-xs font-medium transition-colors", !template ? "border-ink bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground")}>
                   Blank
                 </button>
                 {templates.length > 0 ? (
@@ -319,7 +321,7 @@ export function SendForm({
                     <Select
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
-                      className="h-8 w-auto text-xs"
+                      className="h-9 w-auto flex-1 text-xs sm:flex-none"
                       aria-label="Template category"
                     >
                       <option value="">All categories</option>
@@ -331,7 +333,7 @@ export function SendForm({
                     <Select
                       value={template?.slug ?? ""}
                       onChange={(e) => (e.target.value ? pickTemplate(e.target.value) : setStartFrom(""))}
-                      className="h-8 w-auto min-w-44 max-w-72 text-xs"
+                      className="h-9 w-full min-w-0 text-xs sm:w-auto sm:min-w-44 sm:max-w-72"
                       aria-label="Template"
                     >
                       <option value="">Pick a template…</option>
@@ -348,7 +350,7 @@ export function SendForm({
                 <Link
                   href="/templates/new"
                   target="_blank"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-brass-text hover:underline"
+                  className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-brass-text hover:underline"
                 >
                   New template <ExternalLink className="size-3" />
                 </Link>
@@ -356,14 +358,15 @@ export function SendForm({
                   type="button"
                   onClick={() => router.refresh()}
                   title="Refresh templates"
-                  className="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  aria-label="Refresh templates"
+                  className="ml-auto grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <RefreshCw className="size-3.5" />
                 </button>
               </div>
 
               {/* Body */}
-              <div className="px-5 py-4">
+              <div className="px-3 py-3">
                 {template ? (
                   <div className="space-y-3">
                     <p className="text-sm text-muted-foreground">

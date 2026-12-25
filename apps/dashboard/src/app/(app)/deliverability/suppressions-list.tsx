@@ -36,14 +36,14 @@ export async function SuppressionsList({ page, q }: { page: number; q?: string }
     <Card id="suppressed" className="scroll-mt-20">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <CardTitle className="text-base">Suppressed addresses</CardTitle>
-        <form action="/deliverability#suppressed" method="get" className="flex items-center gap-2" role="search">
+        <form action="/deliverability#suppressed" method="get" className="flex w-full items-center gap-2 sm:w-auto" role="search">
           <Input
             name="sup_q"
             type="search"
             defaultValue={q ?? ""}
             placeholder="Search by email"
             aria-label="Search suppressed addresses by email"
-            className="h-8 w-56"
+            className="h-10 w-full sm:h-8 sm:w-56"
           />
           {q ? (
             <Link href={suppressionsHref(1)} className="text-xs text-brass-text hover:underline">

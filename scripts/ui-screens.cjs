@@ -30,6 +30,12 @@ const SIZES = [
   { name: "tablet", width: 820, height: 1180, mobile: true },
   { name: "desktop", width: 1440, height: 900, mobile: false },
 ];
+// The signed-in dashboard is also shot at the narrowest and widest common
+// phones, where cramped rows and wrapped labels show first.
+const NARROW = [
+  { name: "phone-320", width: 320, height: 640, mobile: true },
+  { name: "phone-430", width: 430, height: 932, mobile: true },
+];
 const THEMES = ["light", "dark"];
 
 const groups = {
@@ -82,7 +88,7 @@ async function shoot() {
       continue;
     }
     await Promise.all(THEMES.map(async (theme) => {
-      for (const size of SIZES) {
+      for (const size of cfg.signedIn ? [...SIZES, ...NARROW] : SIZES) {
         const context = await browser.newContext({
           viewport: { width: size.width, height: size.height },
           deviceScaleFactor: 1,
@@ -99,7 +105,7 @@ async function shoot() {
         const tokens = (process.env.SESSION_TOKENS || "").split(",").filter(Boolean);
         if (cfg.signedIn && tokens.length) {
           const u = new URL(cfg.base);
-          const token = cfg.fresh && process.env.FRESH_TOKEN ? process.env.FRESH_TOKEN : tokens[(THEMES.indexOf(theme) * SIZES.length + SIZES.indexOf(size)) % tokens.length];
+          const token = cfg.fresh && process.env.FRESH_TOKEN ? process.env.FRESH_TOKEN : tokens[Math.max(0, THEMES.indexOf(theme) * SIZES.length + SIZES.indexOf(size)) % tokens.length];
           await context.addCookies([
             { name: "rm_session", value: token, domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" },
             { name: "rm_signed_in", value: "1", domain: u.hostname, path: "/", sameSite: "Lax" },
@@ -125,6 +131,20 @@ async function shoot() {
             const res = await page.goto(cfg.base + route, { waitUntil: "load", timeout: 45_000 });
             await page.evaluate(() => document.fonts && document.fonts.ready);
             await page.waitForTimeout(600);
+            // Six shots per page share a few sessions, so the API's rate limit
+            // can answer instead of the page. Wait it out and load again, so
+            // the shot shows the screen and not "This didn't load".
+            for (let tries = 0; tries < 4; tries++) {
+              const wait = await page.evaluate(() => {
+                const m = document.body.innerText.match(/Rate limit exceeded[^\d]*(\d+)?/i);
+                return m ? Number(m[1] || 10) : 0;
+              });
+              if (!wait) break;
+              await page.waitForTimeout(Math.min(65, wait + 2) * 1000);
+              await page.goto(cfg.base + route, { waitUntil: "load", timeout: 45_000 });
+              await page.evaluate(() => document.fonts && document.fonts.ready);
+              await page.waitForTimeout(600);
+            }
             const h = await page.evaluate(() => document.documentElement.scrollHeight);
             await page.screenshot({
               path: file,
