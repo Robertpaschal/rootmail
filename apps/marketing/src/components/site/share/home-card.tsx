@@ -15,8 +15,8 @@ import { CLEAR, RAW, RibbonPill } from "../home/ribbon";
  * their path: the raw text ends at the pill, the plain sentence starts just
  * after it, and nothing is cut by the pill or the card's edge.
  */
-const IN_PATH = "M 24 236 C 120 170, 210 250, 300 200";
-const OUT_PATH = "M 566 200 C 760 120, 960 300, 1196 196";
+const IN_PATH = "M 18 250 C 130 168, 262 272, 398 204";
+const OUT_PATH = "M 640 204 C 820 128, 990 296, 1198 196";
 
 /** The most whole pieces of `text` that fit `max` px, taken from the end
  *  (`fromEnd`, for text that flows INTO the pill) or the start. Pieces are
@@ -61,8 +61,8 @@ export function HomeShareCard() {
       const clearSource = CLEAR.slice(CLEAR.indexOf("Cara replied"));
       const rawText = el.querySelector<SVGTextElement>("[data-text=raw]")!;
       const clearText = el.querySelector<SVGTextElement>("[data-text=clear]")!;
-      el.querySelector("[data-fit=raw]")!.textContent = fitPieces(rawProbe, rawText, rawSource, inPath.getTotalLength() - 18, true, 18);
-      el.querySelector("[data-fit=clear]")!.textContent = fitPieces(clearProbe, clearText, clearSource, outPath.getTotalLength() - 70, false, 30);
+      el.querySelector("[data-fit=raw]")!.textContent = fitPieces(rawProbe, rawText, rawSource, inPath.getTotalLength() - 14, true, 20);
+      el.querySelector("[data-fit=clear]")!.textContent = fitPieces(clearProbe, clearText, clearSource, outPath.getTotalLength() - 40, false, 28);
       document.documentElement.dataset.shareReady = "";
     };
     document.fonts.ready.then(fit);
@@ -79,21 +79,21 @@ export function HomeShareCard() {
         <em>See what happens next.</em>
       </h1>
 
-      <svg ref={svg} viewBox="0 0 1200 360" className="absolute inset-x-0 bottom-[6px] h-[360px] w-[1200px] overflow-visible" aria-hidden="true">
+      <svg ref={svg} viewBox="0 0 1200 360" className="absolute inset-x-0 bottom-[26px] h-[360px] w-[1200px] overflow-visible" aria-hidden="true">
         <defs>
           <path id="share-in" d={IN_PATH} />
           <path id="share-out" d={OUT_PATH} />
         </defs>
-        <text data-probe="raw" opacity="0" style={{ fontSize: 24, fontFamily: "var(--font-mono)" }} />
+        <text data-probe="raw" opacity="0" style={{ fontSize: 26, fontFamily: "var(--font-mono)" }} />
         <text data-probe="clear" opacity="0" style={{ fontSize: 34, fontWeight: 600 }} />
-        <text data-text="raw" className="fill-muted-foreground" style={{ fontSize: 24, fontFamily: "var(--font-mono)" }}>
+        <text data-text="raw" className="fill-muted-foreground" style={{ fontSize: 26, fontFamily: "var(--font-mono)" }}>
           <textPath data-fit="raw" href="#share-in" startOffset="100%" textAnchor="end" />
         </text>
         <use href="#share-out" stroke="hsl(var(--plum))" strokeWidth="76" strokeLinecap="round" fill="none" />
         <text data-text="clear" style={{ fontSize: 34, fontWeight: 600, fill: "hsl(40 33% 96%)" }} dy="11.5">
-          <textPath data-fit="clear" href="#share-out" startOffset="30" />
+          <textPath data-fit="clear" href="#share-out" startOffset="22" />
         </text>
-        <g transform="translate(433 200) scale(1.75)">
+        <g transform="translate(519 204) scale(1.75)">
           <RibbonPill />
         </g>
       </svg>

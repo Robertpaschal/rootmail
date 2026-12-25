@@ -28,9 +28,9 @@ export function PricingThings({ className = "", large = false }: { className?: s
           <span className="grid size-10 place-items-center rounded-2xl bg-white/70">
             <t.icon className="size-5" aria-hidden="true" />
           </span>
-          <p className={large ? "mt-5 text-[2.4rem] font-semibold leading-none tracking-heading" : "mt-6 text-[1.6rem] font-semibold tracking-heading"}>{t.name}</p>
-          <p className={large ? "mt-3 text-[1.5rem] font-semibold leading-snug" : "mt-1 text-[15px] font-medium"}>{t.free}</p>
-          <p className={large ? "mt-1 text-[1.2rem] leading-snug text-ink-muted" : "text-[14px] text-ink-muted"}>{t.then}</p>
+          <p className={large ? "mt-4 text-[2.6rem] font-semibold leading-none tracking-heading" : "mt-6 text-[1.6rem] font-semibold tracking-heading"}>{t.name}</p>
+          <p className={large ? "mt-3 text-[1.9rem] font-semibold leading-tight" : "mt-1 text-[15px] font-medium"}>{t.free}</p>
+          <p className={large ? "mt-1.5 text-[1.45rem] font-medium leading-snug text-ink-muted" : "text-[14px] text-ink-muted"}>{t.then}</p>
         </li>
       ))}
     </ol>
