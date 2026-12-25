@@ -8,7 +8,10 @@
  *   - a stray horizontal line: a thin uniform row of pixels unlike the rows
  *     just above and below it (the "no divider lines" rule, checked in pixels
  *     so pseudo-elements count too);
- *   - the page scrolling sideways.
+ *   - the page scrolling sideways;
+ *   - a focus ring on <main> or any other tabindex="-1" target: a tap on an
+ *     iPhone focuses <main>, and its ring is a full-width line between the
+ *     last section and the footer. Frames are taken with focus on <main>.
  * Every page is stepped with Safari's toolbar shown (402x720) and collapsed
  * (402x800), light and dark, a frame every 140px, plus a pass that flips the
  * toolbar mid-scroll. Frames are saved as contact sheets, and one smooth
@@ -25,7 +28,7 @@ const { PNG } = require("pngjs");
 const BASES = { marketing: process.env.MARKETING_URL, developers: process.env.DEVELOPERS_URL };
 const parse = (s) => (s || "").split(",").filter(Boolean).map((p) => p.split(":"));
 const CHECK = parse(process.env.FRAME_PAGES || "developers:/");
-const COMPARE = parse(process.env.COMPARE_PAGES || "marketing:/");
+const COMPARE = parse(process.env.COMPARE_PAGES ?? "marketing:/");
 const OUT = path.join(process.env.OUT || "ui-screens", "frames");
 const STEP = 140;
 const W = 402;
@@ -176,9 +179,31 @@ async function stepPage(browser, site, route, theme, pass, opts) {
   const page = await ctx.newPage();
   await page.goto(base + route, { waitUntil: "networkidle" });
   await page.waitForTimeout(800);
+  // Put focus where a tap on the page or the skip link puts it (<main>), with
+  // the keyboard as the last input so the browser shows a ring if one is
+  // styled. A ring on <main> is a full-width line between sections, so the
+  // frames below must be taken with focus there.
+  const ringProblems = [];
+  if (opts.check) {
+    await page.keyboard.press("Shift");
+    const wide = await page.evaluate(() => {
+      const out = [];
+      for (const el of document.querySelectorAll('[tabindex="-1"], main')) {
+        if (!(el instanceof HTMLElement)) continue;
+        el.focus({ preventScroll: true });
+        const cs = getComputedStyle(el);
+        const w = el.getBoundingClientRect().width;
+        if (document.activeElement === el && cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0 && w > innerWidth * 0.8)
+          out.push(`focus ring on <${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}> draws a line across the page`);
+      }
+      document.getElementById("main-content")?.focus({ preventScroll: true });
+      return out;
+    });
+    ringProblems.push(...wide);
+  }
   const total = await page.evaluate(() => document.documentElement.scrollHeight);
   const frames = [];
-  const problems = [];
+  const problems = ringProblems.map((f) => `${site}${route} ${theme} ${pass.name}: ${f}`);
   let flip = false;
   for (let y = 0; y <= total; y += opts.step) {
     if (opts.flip && y > total * 0.25 && !flip) {
