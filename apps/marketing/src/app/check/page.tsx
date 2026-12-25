@@ -55,7 +55,7 @@ export default function CheckPage() {
             </p>
           </div>
           <div className="container mt-10 md:mt-12">
-            <div className="mx-auto max-w-3xl rounded-[2rem] bg-card p-5 shadow-e2 md:p-8">
+            <div className="mx-auto max-w-3xl">
               <DomainCheck />
             </div>
           </div>
