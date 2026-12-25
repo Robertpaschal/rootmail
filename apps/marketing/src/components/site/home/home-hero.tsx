@@ -58,12 +58,13 @@ export function HomeHero() {
  * Phones get their own four tiles, smaller and tucked into the corners around
  * the headline, so the first screen has depth on a phone too. Each one rises
  * at its own speed as the reader scrolls away from the top (the parent's
- * `--p`), which is what makes the screen feel layered rather than flat.
+ * `--p`), which is what makes the screen feel layered rather than flat. None
+ * may touch the buttons: the megaphone sits below them, clear of Start free.
  */
 const PHONE_TILES = [
   { Icon: ReceiptText, cls: "left-[3%] top-[-0.5rem] -rotate-12 bg-brass text-brass-ink", dy: "-9rem" },
   { Icon: CornerDownLeft, cls: "right-[4%] top-[1rem] rotate-12 bg-foreground text-background", dy: "-13rem" },
-  { Icon: Megaphone, cls: "left-[6%] bottom-[2.5rem] rotate-6 bg-card text-foreground", dy: "-5rem" },
+  { Icon: Megaphone, cls: "left-[7%] bottom-[-4.25rem] rotate-6 bg-card text-foreground", dy: "-3rem" },
   { Icon: ShieldCheck, cls: "right-[7%] bottom-[4.5rem] -rotate-6 bg-[hsl(262_88%_88%)] text-[hsl(262_40%_24%)]", dy: "-7rem" },
 ];
 
