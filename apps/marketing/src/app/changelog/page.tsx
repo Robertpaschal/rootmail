@@ -113,7 +113,7 @@ export default async function ChangelogPage() {
 
           {latest ? (
             <article className="container mt-10 md:mt-14">
-              <div className="ground-linen ground-sky relative isolate overflow-clip rounded-[2.5rem] px-6 py-8 md:rounded-[3.5rem] md:px-12 md:py-12">
+              <div className="ground-ink ground-teal relative isolate overflow-clip rounded-[2.5rem] px-6 py-8 md:rounded-[3.5rem] md:px-12 md:py-12">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="rounded-full bg-brass px-3 py-1 text-[12.5px] font-semibold text-brass-ink">Newest</span>
                   <time dateTime={latest.date} className="font-mono text-[12.5px] text-ink-muted" data-fact>
