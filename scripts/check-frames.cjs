@@ -102,7 +102,7 @@ function domChecks() {
     const bg = cs.backgroundColor.match(/[\d.]+/g);
     const filled = (bg && (bg.length < 4 || Number(bg[3]) > 0.03)) || cs.backgroundImage !== "none" || cs.boxShadow !== "none";
     if (!filled || !visible(el) || el.closest("[aria-hidden=true]")) continue;
-    if (el.matches("footer, section, main, header, .slab, .head-sheet, [class*=ground-]")) continue;
+    if (el.matches("footer, section, main, header, .slab, .head-sheet, [class*=ground-], input, textarea, select")) continue;
     let content = false;
     for (const c of el.querySelectorAll("*")) {
       const cr = c.getBoundingClientRect();
