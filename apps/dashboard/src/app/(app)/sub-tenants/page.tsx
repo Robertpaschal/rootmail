@@ -5,10 +5,11 @@ import { ClientLine } from "@/components/app/client-line";
 import { actAsClientForm } from "@/components/app/client-scope-actions";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
 import { EmptyState } from "@/components/app/empty-state";
-import { FeatureLocked, type FeatureLockedInfo, asFeatureLocked } from "@/components/app/feature-locked";
+import { PlanPlaces } from "@/components/app/plan-places";
 import { PageHeader } from "@/components/app/page-header";
 import { Reveal } from "@/components/app/motion";
 import { ReputationBadge, SubTenantStatusBadge } from "@/components/app/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -36,28 +37,15 @@ export default async function SubTenantsPage() {
   let tenants: SubTenant[] | null = null;
   let failed: string | null = null;
   let errStatus: number | undefined;
-  let locked: FeatureLockedInfo | null = null;
   try {
     tenants = (await api.listSubTenants()).data;
   } catch (err) {
-    if (err instanceof ApiError && err.code === "feature_locked") locked = asFeatureLocked(err.details);
-    else if (err instanceof ConnectionError || err instanceof ApiError) {
+    if (err instanceof ConnectionError || err instanceof ApiError) {
       failed = err.message;
       errStatus = err instanceof ApiError ? err.status : undefined;
     } else {
       failed = "An unexpected error occurred.";
     }
-  }
-
-  if (locked) {
-    return (
-      <>
-        <PageHeader title="Client domains" description={DESC} />
-        <Reveal>
-          <FeatureLocked info={locked} blurb="Client domains let your customers send under their own verified domains, each with its own DKIM keys and its own reputation score." />
-        </Reveal>
-      </>
-    );
   }
 
   if (failed) {
@@ -71,6 +59,10 @@ export default async function SubTenantsPage() {
 
   const list = tenants ?? [];
   const empty = list.length === 0;
+  // A smaller plan can leave clients out; only then is there a choice to show.
+  const places = list.some((t) => !t.active_on_plan)
+    ? await api.getBilling().then((b) => b.limits.clients).catch(() => null)
+    : null;
   // Clients the sweep has acted on or flagged. Worst first — an operator opening
   // this page after a bad night should read the pause before the warning, and
   // should not have to scan a table of green rows to find either.
@@ -145,6 +137,14 @@ export default async function SubTenantsPage() {
         </Reveal>
       ) : (
         <Reveal className="space-y-4">
+          {places !== null ? (
+            <PlanPlaces
+              kind="clients"
+              max={places}
+              choices={list.map((t) => ({ id: t.id, name: t.name, detail: t.sending_domain }))}
+              active={list.filter((t) => t.active_on_plan).map((t) => t.id)}
+            />
+          ) : null}
           {/* The whole point of scoring clients separately is naming WHICH one is
               going wrong. Making the operator find that by reading a column is
               most of the way back to not having it — so it leads the page, and
@@ -173,7 +173,7 @@ export default async function SubTenantsPage() {
                     {/* The picture IS the disclosure: the trunk is shared, and
                         you can see we pinch one branch so the others keep
                         flowing. See docs/design/00-PHILOSOPHY.md §3.4. */}
-                    <ClientLine tenant={t} />
+                    {t.active_on_plan ? <ClientLine tenant={t} /> : null}
                     <Link href={`/sub-tenants/${t.id}`} className="font-medium hover:underline">
                       {t.name}
                     </Link>
@@ -229,10 +229,12 @@ export default async function SubTenantsPage() {
                         <TableCell className="text-muted-foreground">{t.name}</TableCell>
                         <TableCell><SubTenantStatusBadge status={t.status} /></TableCell>
                         <TableCell>
-                          <ClientLine tenant={t} />
+                          {t.active_on_plan ? <ClientLine tenant={t} /> : null}
                         </TableCell>
                         <TableCell>
-                          {needsAttention(t.reputation.state) ? (
+                          {!t.active_on_plan ? (
+                            <Badge variant="secondary">Not on your plan</Badge>
+                          ) : needsAttention(t.reputation.state) ? (
                             // Straight to the numbers that explain it — the badge
                             // alone answers "what", never "why".
                             <Link href={`/sub-tenants/${t.id}`} className="hover:underline">
@@ -244,10 +246,6 @@ export default async function SubTenantsPage() {
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-muted-foreground">{relativeTime(t.created_at)}</TableCell>
                         <TableCell className="text-right">
-                          {/* Registering a domain was as far as this page went — you
-                              could verify a client and then never actually WORK as
-                              them without calling the API by hand. This is the door
-                              into their mail, audience and numbers. */}
                           {acting ? (
                             <span className="inline-flex items-center gap-1 text-xs font-medium text-brass-text">
                               <Eye className="size-3.5" /> Viewing now

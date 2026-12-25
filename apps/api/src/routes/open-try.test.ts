@@ -3,8 +3,7 @@ import { after, before, describe, it, mock } from "node:test";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
 import { eq, inArray } from "drizzle-orm";
 import { closeQueues, closeRedis, env, getRedis } from "@rootmail/core";
-import { closeDb, db, memberships, organizations, users } from "@rootmail/db";
-import { marketingDailyLimitForOrg, txDailyLimitForOrg } from "../lib/wings";
+import { closeDb, db, memberships, organizations, resolveEntitlements, users } from "@rootmail/db";
 import { buildServer } from "../server";
 
 // Open try-out: with the closed beta on, OPEN_TRY lets a codeless signup
@@ -98,11 +97,11 @@ describe("open try-out signup", () => {
     const org = (await orgFor(addr("open")))!;
     env.MAIL_PROVIDER = "ses";
     env.SES_SANDBOX_MODE = undefined;
-    assert.equal(txDailyLimitForOrg(org), env.OPEN_TRY_DAILY_SEND_CAP);
-    assert.equal(marketingDailyLimitForOrg(org), env.OPEN_TRY_DAILY_SEND_CAP);
-    assert.notEqual(txDailyLimitForOrg({ ...org, byoActive: true }), env.OPEN_TRY_DAILY_SEND_CAP);
+    assert.equal(resolveEntitlements(org).emailsPerDay, env.OPEN_TRY_DAILY_SEND_CAP);
+    assert.equal(resolveEntitlements(org).marketingPerDay, env.OPEN_TRY_DAILY_SEND_CAP);
+    assert.notEqual(resolveEntitlements(org, { ownProvider: "ses" }).emailsPerDay, env.OPEN_TRY_DAILY_SEND_CAP);
     env.SES_SANDBOX_MODE = "false";
-    assert.notEqual(txDailyLimitForOrg(org), env.OPEN_TRY_DAILY_SEND_CAP);
+    assert.notEqual(resolveEntitlements(org).emailsPerDay, env.OPEN_TRY_DAILY_SEND_CAP);
     env.MAIL_PROVIDER = saved.MAIL_PROVIDER;
     env.SES_SANDBOX_MODE = saved.SES_SANDBOX_MODE;
   });

@@ -57,8 +57,8 @@ export const metadata: Metadata = {
 const PROMISES = [
   {
     title: "Everything unlocked",
-    body: "Every feature on both wings, free for the whole round.",
-    fact: "all features · both wings · this round",
+    body: "Every feature, free for the whole round.",
+    fact: "all features · this round",
   },
   {
     title: "You talk to a person",

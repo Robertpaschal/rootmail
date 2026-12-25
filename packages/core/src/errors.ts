@@ -31,46 +31,21 @@ export const Errors = {
   quotaExceeded: (message = "Monthly send limit reached", details?: unknown) =>
     new AppError(402, "quota_exceeded", message, details),
   /**
-   * A request touched a capability the caller's plan doesn't include. Returns
-   * 402 with an actionable payload (which plan unlocks it, the price, and how to
-   * upgrade) so a dev can resolve it straight from the response. The caller
-   * computes `required_plan`/price/urls and passes them in — this keeps the
-   * errors module free of plan/pricing imports.
+   * Something sold on its own that this account doesn't have. Every other
+   * feature is on every plan. The caller passes the price and the page, so this
+   * module stays free of pricing imports.
    */
   featureLocked: (
     feature: string,
-    opts: {
-      current_plan: string;
-      required_plan: string | null;
-      required_plan_name?: string | null;
-      /** Which wing the unlocking tier belongs to (per-wing pricing). */
-      required_wing?: string | null;
-      price?: number | null;
-      /** How `price` is charged: flat monthly, per send block, or per 1,000 contacts. */
-      price_unit?: "flat" | "per_block" | "per_1k_contacts" | null;
-      upgrade_url?: string | null;
-      checkout_endpoint?: string | null;
-      docs_url?: string | null;
-      message?: string;
-    },
-  ) => {
-    const target = opts.required_plan_name ?? opts.required_plan ?? "a higher plan";
-    const message =
-      opts.message ??
-      `Your ${opts.current_plan} plan doesn't include "${feature}". Upgrade to ${target} to unlock it.`;
-    return new AppError(402, "feature_locked", message, {
+    opts: { message: string; name: string; price_cents: number; upgrade_url: string; docs_url: string },
+  ) =>
+    new AppError(402, "feature_locked", opts.message, {
       feature,
-      current_plan: opts.current_plan,
-      required_plan: opts.required_plan,
-      required_plan_name: opts.required_plan_name ?? null,
-      required_wing: opts.required_wing ?? null,
-      price: opts.price ?? null,
-      price_unit: opts.price_unit ?? null,
-      upgrade_url: opts.upgrade_url ?? null,
-      checkout_endpoint: opts.checkout_endpoint ?? null,
-      docs_url: opts.docs_url ?? null,
-    });
-  },
+      name: opts.name,
+      price_cents: opts.price_cents,
+      upgrade_url: opts.upgrade_url,
+      docs_url: opts.docs_url,
+    }),
   /** Someone tried to buy while paid plans are closed (see `purchasesOpen`). */
   purchasesClosed: () =>
     new AppError(403, "purchases_closed", "Paid plans aren't open yet. Nothing was charged, and your account stays as it is."),

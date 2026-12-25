@@ -77,7 +77,7 @@ export async function Topbar() {
         </div>
         <div className="topbar-context">
         {workspaces.length > 0 ? (
-          <WorkspaceSwitcher workspaces={workspaces} activeId={activeId} limit={limit} />
+          <WorkspaceSwitcher workspaces={workspaces} activeId={activeId} limit={limit} hasClients={clientCtx.tenants.length > 0} viewingClient={clientCtx.active?.name ?? null} />
         ) : null}
         {clientCtx.tenants.length > 0 ? (
           <ClientSwitcher

@@ -60,7 +60,7 @@ from rootmail import RootMailError
 try:
     client.messages.send(to="x@example.com", subject="Hi", html="…")
 except RootMailError as e:
-    print(e.status, e.code, e.message)   # e.g. 402 feature_locked "…"
+    print(e.status, e.code, e.message)   # e.g. 402 quota_exceeded "…"
 ```
 
 Responses and request fields use the API's `snake_case` names and are returned as

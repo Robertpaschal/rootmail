@@ -186,6 +186,9 @@ export function serializeSubTenant(t: SubTenant, opts: { includeDns?: boolean } 
     external_id: t.externalId,
     sending_domain: t.sendingDomain,
     status: t.status,
+    // False: left out when the account moved to a plan with fewer clients. It
+    // keeps everything and can't send until it is made active again.
+    active_on_plan: t.planPausedAt === null,
     inherits_templates: t.inheritsTemplates,
     dkim_selector: t.dkimSelector,
     verified_at: t.verifiedAt,

@@ -4,6 +4,7 @@ import { ConnectionError as ConnectionErrorCard } from "@/components/app/connect
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Reveal } from "@/components/app/motion";
+import { PlanPlaces } from "@/components/app/plan-places";
 import { InlineReveal } from "@/components/app/reveal-panel";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -29,7 +30,7 @@ const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
 ];
 
 const TAB_DESC: Record<Tab, string> = {
-  people: "Invite teammates to your workspace. A pending invitation holds a seat until it's accepted.",
+  people: "Invite teammates to your workspace.",
   roles: "What each teammate can do. Built-in roles on every plan, custom roles when you need them.",
   sso: "SAML SSO with your identity provider, plus SCIM provisioning.",
 };
@@ -76,40 +77,43 @@ async function PeopleSection() {
     return <ConnectionErrorCard message={failed ?? "No data."} status={errStatus} />;
   }
 
-  // Custom roles are an add-on — offer them in the picker when available.
   let customRoles: { id: string; name: string }[] = [];
   try {
     customRoles = (await api.listRoles()).data.map((r) => ({ id: r.id, name: r.name }));
   } catch {
-    /* not available on this plan — system roles only */
+    // The built-in roles still work.
   }
 
   const { seats, members, invitations } = data;
-  const seatsFull = seats.capacity !== -1 && seats.used >= seats.capacity;
-  const seatLabel =
-    seats.capacity === -1 ? `${seats.used} in use · unlimited` : `${seats.used} of ${seats.capacity} seats used`;
+  const full = seats.capacity !== -1 && seats.used >= seats.capacity;
+  // Free is for two. A paid team is as big as it needs to be, so it has no count to watch.
+  const small = seats.capacity !== -1 && seats.capacity <= 5;
 
   return (
     <Reveal className="space-y-6">
+      {members.some((m) => !m.active_on_plan) ? (
+        <PlanPlaces
+          kind="members"
+          max={seats.capacity}
+          choices={members.map((m) => ({ id: m.id, name: m.name ?? m.email, detail: m.role === "owner" ? "Owner" : m.email, owner: m.role === "owner" }))}
+          active={members.filter((m) => m.active_on_plan).map((m) => m.id)}
+        />
+      ) : null}
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <div className="flex items-center gap-2">
             <CardTitle className="text-base">Members</CardTitle>
-            <Badge variant={seatsFull ? "warning" : "secondary"}>{seatLabel}</Badge>
+            {small ? <Badge variant="secondary">{`${seats.used} of ${seats.capacity}`}</Badge> : null}
           </div>
           {/* View-first: the invite form is revealed on demand, not always open. */}
-          {seatsFull ? (
-            <a href="/billing/addons?focus=extra_seat" className={cn(buttonVariants({ size: "sm" }))}>
-              <UserPlus className="size-4" /> Add seats to invite more
+          {full && small ? (
+            <a href="/billing/change" className={cn(buttonVariants({ size: "sm" }))}>
+              <UserPlus className="size-4" /> Get room for more people
             </a>
           ) : (
             <InlineReveal triggerLabel="Invite teammate">
-              <div className="mt-4 rounded-lg border bg-muted/20 p-4">
+              <div className="mt-4 rounded-2xl bg-ink/[0.035] p-4">
                 <InviteForm customRoles={customRoles} />
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Need more seats?{" "}
-                  <a href="/billing/addons?focus=extra_seat" className="underline">Add seats</a>. They apply immediately.
-                </p>
               </div>
             </InlineReveal>
           )}
@@ -135,7 +139,12 @@ async function PeopleSection() {
               <TableBody>
                 {members.map((m) => (
                   <TableRow key={m.id}>
-                    <TableCell className="font-medium">{m.email}</TableCell>
+                    <TableCell className="font-medium">
+                      {m.email}
+                      {m.active_on_plan ? null : (
+                        <span className="block text-sm font-normal text-muted-foreground">Can&apos;t sign in on this plan</span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={m.role === "owner" ? "default" : "secondary"}>{m.role}</Badge>
                     </TableCell>

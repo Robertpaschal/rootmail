@@ -126,6 +126,8 @@ const PAUSED_ERROR =
 
 const SUSPENDED_ERROR =
   "Sending is suspended for this account. Contact support to resolve it.";
+const OFF_PLAN_ERROR =
+  "This client isn't one of those kept active on the account's plan, so the message wasn't sent. Make the client active again under Clients, or move to Paid, then retry it.";
 
 const DNS_SUSPENDED_ERROR =
   "Sending is stopped for this client because its DNS records no longer resolve. Restore the record and sending resumes automatically at the next check.";
@@ -134,7 +136,7 @@ const DNS_SUSPENDED_ERROR =
 // stop. Two different causes with two different fixes, so they must not share a
 // message — an operator told "paused for reputation" would go and look at bounce
 // rates that are fine.
-type ReputationGate = "ok" | "deferred" | "paused" | "dns_suspended" | "suspended";
+type ReputationGate = "ok" | "deferred" | "paused" | "dns_suspended" | "suspended" | "off_plan";
 
 /** Auth gate failures may only transition queued rows, never another worker's claim. */
 async function failBeforeSend(message: Message, reason: string): Promise<boolean> {
@@ -167,7 +169,7 @@ async function reputationGate(message: Message, data: SendJobData): Promise<Repu
 
   if (message.subTenantId) {
     const [st] = await db
-      .select({ state: subTenants.reputationState, status: subTenants.status })
+      .select({ state: subTenants.reputationState, status: subTenants.status, planPausedAt: subTenants.planPausedAt })
       .from(subTenants)
       .where(eq(subTenants.id, message.subTenantId))
       .limit(1);
@@ -179,6 +181,8 @@ async function reputationGate(message: Message, data: SendJobData): Promise<Repu
     // which is precisely the unauthenticated mail the suspension exists to
     // prevent. The queue is exactly where the check was missing.
     if (st.status !== "verified") return "dns_suspended";
+    // Not one of the clients kept active on the account's plan.
+    if (st.planPausedAt) return "off_plan";
 
     scopeId = message.subTenantId;
     state = st.state;
@@ -278,9 +282,15 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
   // showing "sending" for an hour without anything being sent.
   const gate = await reputationGate(message, data);
   if (gate === "deferred") return;
-  if (gate === "paused" || gate === "dns_suspended" || gate === "suspended") {
+  if (gate !== "ok") {
     const reason =
-      gate === "paused" ? PAUSED_ERROR : gate === "suspended" ? SUSPENDED_ERROR : DNS_SUSPENDED_ERROR;
+      gate === "paused"
+        ? PAUSED_ERROR
+        : gate === "suspended"
+          ? SUSPENDED_ERROR
+          : gate === "off_plan"
+            ? OFF_PLAN_ERROR
+            : DNS_SUSPENDED_ERROR;
     if (!await failBeforeSend(message, reason)) return;
     await audit(message, "failed", { metadata: { reason } });
     return;

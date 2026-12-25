@@ -1,102 +1,78 @@
+import {
+  clientCents,
+  CLIENT_CENTS,
+  CLIENTS_CEILING_CENTS,
+  EMAIL_STEPS,
+  emailCents,
+  EMAILS_PER_BLOCK,
+  EXTRA_EMAIL_CENTS_PER_1000,
+  EXTRAS,
+  type ExtraId,
+  FREE_LIMITS,
+  PAID,
+  PEOPLE_STEPS,
+  PEOPLE_UNIT,
+  peopleCents,
+  SELF_SERVE_MAX,
+  YEARLY_FREE_MONTHS,
+} from "@rootmail/core/pricing";
+
 /**
- * The approved plan model (Notion: Rootmail docs, "6. Plans, prices, limits
- * and billing", approved 24 Dec 2026), as data. EVERY number the pricing page
- * shows comes from this one file, so the catalog the pricing task is building
- * can replace it without touching the layout: swap the values, or have this
- * module read the catalog. The values match packages/core/src/pricing.ts on
- * the pricing task's branch (claude/pricing-model); once that is merged this
- * file becomes a thin adapter over it.
- *
- * Nothing here is live billing. Paid plans aren't open; during the open beta
- * nobody pays, and the daily limits below are what an account really gets.
+ * The one price list (`@rootmail/core/pricing`) in the shape the website's
+ * pages draw it: whole dollars, people in people. No price or amount is
+ * written here. The words about each extra are the site's own.
  */
+const dollars = (cents: number) => cents / 100;
+
+const EXTRA_WORDS: { key: string; id: ExtraId; line: string; note?: string }[] = [
+  { key: "address", id: "dedicated_ip", line: `Your own sending address, warmed by hand. Needs ${EXTRAS.dedicated_ip.minBlocks} blocks or more.`, note: "On sale once Amazon allows real sending" },
+  { key: "sso", id: "sso_scim", line: "SSO and SCIM: sign in through your identity provider, and leavers lose access by themselves." },
+  { key: "compliance", id: "compliance", line: "Bulk signed exports and automatic deletion rules. Proof of a single message stays free." },
+  { key: "assistant", id: "assistant_pack", line: "Each question runs a paid AI model, so more of them cost a little." },
+];
+
 export const MODEL = {
   free: {
-    emailsPerMonth: 3000,
-    emailsPerDay: 500,
-    people: 500,
-    marketingEmailsPerMonth: 1000,
-    clients: 3,
-    teamMembers: 2,
-    workspaces: 1,
-    assistantQuestions: 10,
+    emailsPerMonth: FREE_LIMITS.emails,
+    emailsPerDay: FREE_LIMITS.emailsPerDay ?? 0,
+    people: FREE_LIMITS.people,
+    marketingEmailsPerMonth: FREE_LIMITS.marketingEmails,
+    clients: FREE_LIMITS.clients,
+    teamMembers: FREE_LIMITS.members,
+    workspaces: FREE_LIMITS.workspaces,
+    assistantQuestions: FREE_LIMITS.assistantQuestions,
   },
   paid: {
-    marketingEmailsPerPerson: 15,
-    clientsIncluded: 10,
-    assistantQuestions: 10,
+    marketingEmailsPerPerson: PAID.marketingEmailsPerPerson,
+    clientsIncluded: PAID.clientsIncluded,
+    assistantQuestions: PAID.assistantQuestions,
   },
   emails: {
-    blockSize: 25000,
+    blockSize: EMAILS_PER_BLOCK,
     /** Each block is priced by its place in the order. */
-    steps: [
-      { upTo: 4, price: 8 },
-      { upTo: 20, price: 7 },
-      { upTo: 80, price: 6 },
-    ],
-    overagePer1000: 0.4,
+    steps: EMAIL_STEPS.rootmail.map((s) => ({ upTo: s.upTo, price: dollars(s.cents) })),
+    overagePer1000: dollars(EXTRA_EMAIL_CENTS_PER_1000),
   },
   people: {
-    stepSize: 1000,
-    steps: [
-      { upTo: 10000, per1000: 8 },
-      { upTo: 50000, per1000: 5 },
-      { upTo: 250000, per1000: 3.5 },
-    ],
-    max: 250000,
+    stepSize: PEOPLE_UNIT,
+    steps: PEOPLE_STEPS.rootmail.map((s) => ({ upTo: s.upTo * PEOPLE_UNIT, per1000: dollars(s.cents) })),
+    max: SELF_SERVE_MAX.people,
   },
-  clients: { perClient: 1, cap: 40, max: 1000 },
-  ownProvider: {
-    emailsFactor: 0.5,
-    people: [
-      { upTo: 10000, per1000: 3 },
-      { upTo: 250000, per1000: 1 },
-    ],
-  },
-  extras: [
-    { key: "address", name: "Dedicated sending address", price: 49, line: "Your own sending address, warmed by hand. Needs 4 blocks or more.", note: "On sale once Amazon allows real sending" },
-    { key: "sso", name: "Company sign-in", price: 40, line: "SSO and SCIM: sign in through your identity provider, and leavers lose access by themselves." },
-    { key: "compliance", name: "Compliance pack", price: 25, line: "Bulk signed exports and automatic deletion rules. Proof of a single message stays free." },
-    { key: "assistant", name: "100 more assistant questions", price: 15, line: "Each question runs a paid AI model, so more of them cost a little." },
-  ],
-  yearlyMonths: 10,
+  clients: { perClient: dollars(CLIENT_CENTS), cap: dollars(CLIENTS_CEILING_CENTS), max: SELF_SERVE_MAX.clients },
+  extras: EXTRA_WORDS.map(({ key, id, line, note }) => ({ key, name: EXTRAS[id].name, price: dollars(EXTRAS[id].cents), line, note })),
+  yearlyMonths: 12 - YEARLY_FREE_MONTHS,
+  /** What an account really gets a day while Rootmail's provider limits sending. */
   beta: { newAccountPerDay: 3, testerPerDay: 12 },
-  bigger: { emails: 2000000, people: 250000, clients: 1000 },
-} as const;
+  bigger: { emails: SELF_SERVE_MAX.blocks * EMAILS_PER_BLOCK, people: SELF_SERVE_MAX.people, clients: SELF_SERVE_MAX.clients },
+};
 
 export const fmt = (n: number) => n.toLocaleString("en-US");
 export const usd = (n: number) => `$${Number.isInteger(n) ? fmt(n) : n.toFixed(2)}`;
 
-/** Price a number of email blocks, each by its place in the order. */
-export function emailsPrice(blocks: number, own = false): number {
-  let total = 0;
-  for (let b = 1; b <= blocks; b++) {
-    const step = MODEL.emails.steps.find((s) => b <= s.upTo) ?? MODEL.emails.steps[MODEL.emails.steps.length - 1];
-    total += step.price;
-  }
-  return own ? total * MODEL.ownProvider.emailsFactor : total;
-}
-
-/** Price an audience of `people`, in steps of 1,000, each slice at its own rate. */
-export function peoplePrice(people: number, own = false): number {
-  if (people <= MODEL.free.people) return 0;
-  const n = Math.ceil(people / MODEL.people.stepSize) * MODEL.people.stepSize;
-  const steps = own ? MODEL.ownProvider.people : MODEL.people.steps;
-  let total = 0;
-  let from = 0;
-  for (const s of steps) {
-    const slice = Math.max(0, Math.min(n, s.upTo) - from);
-    total += (slice / 1000) * s.per1000;
-    from = s.upTo;
-    if (n <= s.upTo) break;
-  }
-  return total;
-}
-
-/** Clients past the included ten, $1 each, never more than $40. */
-export function clientsPrice(clients: number): number {
-  return Math.min(MODEL.clients.cap, Math.max(0, clients - MODEL.paid.clientsIncluded) * MODEL.clients.perClient);
-}
+const emailsPrice = (blocks: number, own: boolean) => dollars(emailCents(blocks, own ? "own" : "rootmail"));
+const peoplePrice = (people: number, own: boolean) =>
+  people <= MODEL.free.people ? 0 : dollars(peopleCents(people, own ? "own" : "rootmail"));
+const clientsPrice = (clients: number) => dollars(clientCents(clients));
 
 export type Bill = {
   paid: boolean;

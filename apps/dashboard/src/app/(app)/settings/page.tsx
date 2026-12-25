@@ -39,7 +39,7 @@ export default async function SettingsHubPage() {
   const verified = senders.filter((s) => s.status === "verified");
   const pending = senders.filter((s) => s.status === "pending");
   const hasPostal = Boolean(org?.postal_address?.trim());
-  const ssoEntitled = org?.features?.includes("sso") ?? false;
+  const ssoEntitled = (org?.extras?.sso_scim ?? 0) > 0;
   const replyDomainActive = org?.reply_domain_status === "active";
 
   const groups: SettingGroup[] = [
@@ -154,12 +154,12 @@ export default async function SettingsHubPage() {
         },
         {
           id: "sso",
-          label: "Single sign-on (SAML)",
+          label: "Company sign-in",
           blurb: "Let your team sign in through your identity provider.",
-          href: ssoEntitled ? "/members?tab=sso" : "/billing/addons?focus=sso_scim",
-          value: ssoEntitled ? "Configure" : "Not on your plan",
+          href: ssoEntitled ? "/members?tab=sso" : "/billing/change?extra=sso_scim",
+          value: ssoEntitled ? "Configure" : "Not added",
           tone: ssoEntitled ? "muted" : "warn",
-          where: ssoEntitled ? "in Team" : "an add-on",
+          where: ssoEntitled ? "in Team" : "an extra",
           keywords: ["sso", "saml", "scim", "okta", "identity", "login"],
         },
         {
@@ -169,7 +169,7 @@ export default async function SettingsHubPage() {
           href: "/billing",
           value: "Manage",
           where: "own section",
-          keywords: ["billing", "invoice", "subscription", "upgrade", "payment", "add-ons"],
+          keywords: ["billing", "invoice", "subscription", "upgrade", "payment", "extras", "price", "cancel"],
         },
         {
           id: "client-domains",

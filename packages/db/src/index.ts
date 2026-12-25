@@ -13,6 +13,8 @@ export * from "./real-sends";
 export * from "./reputation";
 export * from "./suppression";
 export * from "./sending-access";
+export * from "./entitlements";
+export * from "./metering";
 export * from "./beta-automation";
 
 import * as schema from "./schema";

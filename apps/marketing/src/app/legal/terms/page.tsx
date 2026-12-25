@@ -13,7 +13,7 @@ export default function TermsPage() {
     <DocPage
       title="Terms of Service"
       subtitle="The agreement between you and rootmail."
-      updated="June 17, 2026"
+      updated="December 24, 2026"
     >
       <p>
         These Terms of Service (&ldquo;Terms&rdquo;) are a binding agreement between rootmail
@@ -41,11 +41,13 @@ export default function TermsPage() {
 
       <h2>3. Plans, fees &amp; payment</h2>
       <ul>
-        <li><strong>Subscriptions</strong> bill in advance on a monthly or annual cycle and renew automatically until cancelled.</li>
-        <li><strong>Usage &amp; overage</strong> above your plan&apos;s included volume bill at the rates shown at purchase. Add-ons bill per unit.</li>
-        <li><strong>Taxes</strong> are your responsibility except for taxes on our net income.</li>
-        <li><strong>Changes</strong> to your plan take effect as described in the dashboard; we may change prices on renewal with prior notice.</li>
-        <li><strong>Non-payment</strong> may result in suspension. Fees are non-refundable except where required by law.</li>
+        <li><strong>Plans.</strong> Prices and what each plan includes are on our <a href="/pricing">pricing page</a>. Paid plans bill in advance, monthly or yearly, and renew until you cancel.</li>
+        <li><strong>Extra emails.</strong> Emails past your plan are charged at the rate on the pricing page, up to the spending limit you set.</li>
+        <li><strong>Changing or cancelling.</strong> Moving up starts at once and you pay the difference for the rest of the period. Moving down or cancelling takes effect when the period you&apos;ve paid for ends, and you can undo it until then.</li>
+        <li><strong>Refunds.</strong> Ask within 14 days of your first payment and we refund it in full. Later payments are refunded only where the law requires it.</li>
+        <li><strong>Price changes.</strong> If a price goes up, you keep yours for 12 months, then get at least 30 days&apos; notice before the renewal that changes it. If it goes down, you pay less from your next bill.</li>
+        <li><strong>Failed payments.</strong> We email you the same day and keep trying for 14 days while everything works. After that your account moves to Free limits. Nothing is deleted, and paying brings your plan back.</li>
+        <li><strong>Taxes.</strong> You are responsible for taxes, except those on our net income.</li>
       </ul>
 
       <h2>4. Acceptable use &amp; anti-spam</h2>
@@ -126,9 +128,9 @@ export default function TermsPage() {
       <p>
         These Terms apply while you use the Services. You may stop and cancel at any time from the
         dashboard. Either party may terminate for the other&apos;s material breach not cured within 30
-        days&apos; notice; we may suspend or terminate immediately for AUP violations, non-payment, or
-        risk. On termination, your right to use the Services ends; you may export your data for 30 days,
-        after which we may delete it per our <a href="/legal/privacy">Privacy Policy</a> and{" "}
+        days&apos; notice. We may suspend or terminate immediately for AUP violations or risk. If a
+        payment fails, section 3 applies. On termination, your right to use the Services ends; you may
+        export your data for 30 days, after which we may delete it per our <a href="/legal/privacy">Privacy Policy</a> and{" "}
         <a href="/legal/dpa">DPA</a>. Sections that by their nature should survive (e.g. fees,
         IP, disclaimers, liability, indemnity) survive termination.
       </p>

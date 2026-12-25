@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Plus, Workflow } from "lucide-react";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
 import { EmptyState } from "@/components/app/empty-state";
-import { FeatureLocked, type FeatureLockedInfo, asFeatureLocked } from "@/components/app/feature-locked";
 import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -18,24 +17,13 @@ export default async function SequencesPage() {
   let rows: Sequence[] | null = null;
   let failed: string | null = null;
   let errStatus: number | undefined;
-  let locked: FeatureLockedInfo | null = null;
   try {
     rows = (await api.listSequences()).data;
   } catch (err) {
-    if (err instanceof ApiError && err.code === "feature_locked") locked = asFeatureLocked(err.details);
-    else if (err instanceof ConnectionError || err instanceof ApiError) {
+    if (err instanceof ConnectionError || err instanceof ApiError) {
       failed = err.message;
       errStatus = err instanceof ApiError ? err.status : undefined;
     } else failed = "An unexpected error occurred.";
-  }
-
-  if (locked) {
-    return (
-      <>
-        <PageHeader title="Sequences" />
-        <FeatureLocked info={locked} blurb="Timed, event-driven emails that send on their own." />
-      </>
-    );
   }
 
   return (

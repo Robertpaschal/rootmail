@@ -73,8 +73,8 @@ const funnel = await mail.campaigns.analytics(c.id);`,
       "template_name": "Newsletter VIP",
       "edited": false,
       "subject": "VIP news, Grace",
-      "html": "<p>Hi Grace. As an Enterprise customer…</p>",
-      "text": "Hi Grace. As an Enterprise customer…"
+      "html": "<p>Hi Grace. As one of our first customers…</p>",
+      "text": "Hi Grace. As one of our first customers…"
     }
   ]
 }`,
@@ -135,7 +135,7 @@ export const sequences: DocPage = {
 await mail.sequences.enroll(seq.id, "ada@example.com");`,
       "sequence.ts",
     ),
-    callout("note", "Sequences and campaigns are Marketing-wing features. Enrolling or sending checks your plan and returns a ", c("feature_locked"), " error if it isn't enabled."),
+    callout("note", "Sequences and campaigns are on every plan. Each email they send counts as a marketing email, and a campaign that needs more than you have left returns ", c("quota_exceeded"), " before it starts, so it is never half sent."),
     // "Multi-step drip that stops on reply" is the shape of a cold-outreach tool,
     // and the restriction that makes it NOT one lived only in code. Anyone
     // judging what this product is for reads this page.

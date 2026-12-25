@@ -19,7 +19,7 @@ import {
   threadReplyFrom,
   threads,
 } from "@rootmail/db";
-import { assertCanSend } from "../lib/billing";
+import { assertCanSend } from "../lib/limits";
 import { defaultSenderFor } from "../lib/senders";
 import { authActor, dispatchMessage } from "../lib/dispatch";
 import { exitEnrollments } from "../lib/sequence-triggers";

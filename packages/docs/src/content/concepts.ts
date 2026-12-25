@@ -77,9 +77,15 @@ export const errors: DocPage = {
       "json",
       `{
   "error": {
-    "type": "feature_locked",
-    "message": "Sequences are on the Marketing Growth plan.",
-    "details": { "required_plan": "mk_growth", "upgrade_url": "…" }
+    "type": "quota_exceeded",
+    "message": "You've used your 3,000 free emails for this month. Add a block of 25,000 to keep sending, or wait for the 1st.",
+    "details": {
+      "limit": "emails_per_month",
+      "used": 3000,
+      "allowed": 3000,
+      "resets_at": "2027-02-01T00:00:00.000Z",
+      "raise_url": "https://app.rootmail.io/billing/change"
+    }
   }
 }`,
       "error.json",
@@ -87,11 +93,12 @@ export const errors: DocPage = {
     p("Branch on the machine-readable ", c("type"), " rather than parsing the message:"),
     code(
       "ts",
-      `const res = await fetch("https://api.rootmail.io/v1/sequences", { method: "POST", headers, body });
+      `const res = await fetch("https://api.rootmail.io/v1/messages", { method: "POST", headers, body });
 if (!res.ok) {
   const { error } = await res.json();
-  if (error.type === "feature_locked") {
-    // send them to error.details.upgrade_url
+  if (error.type === "quota_exceeded") {
+    // nothing was sent: hold it until error.details.resets_at,
+    // or raise the limit at error.details.raise_url
   }
 }`,
       "handle-error.ts",
@@ -100,7 +107,8 @@ if (!res.ok) {
     params([
       { name: "400", type: "bad_request", desc: ["Invalid or missing parameters. The message says which."] },
       { name: "401", type: "unauthorized", desc: ["Missing, malformed, or revoked API key."] },
-      { name: "402", type: "feature_locked", desc: ["The feature needs a higher plan or an add-on. ", c("details"), " carries the upgrade path."] },
+      { name: "402", type: "quota_exceeded", desc: ["A limit is used up and nothing was sent. ", c("details"), " says which one, when it resets and where to raise it."] },
+      { name: "402", type: "feature_locked", desc: ["A company sign-in, compliance or dedicated address request on an account without that extra. ", c("details"), " carries its price and the page to add it. Every other feature is on every plan."] },
       { name: "403", type: "forbidden", desc: ["Authenticated, but your role or scope isn't allowed."] },
       { name: "404", type: "not_found", desc: ["No such resource in this workspace."] },
       { name: "409", type: "conflict", desc: ["A uniqueness or state conflict. E.g. a duplicate slug."] },
@@ -240,6 +248,6 @@ export const rateLimits: DocPage = {
 }`,
       "retry.ts",
     ),
-    callout("note", "Send volume itself is governed by your plan's blocks and daily caps, not the request rate limit. The two are separate."),
+    callout("note", "How many emails you can send comes from your plan, not from this limit. Running out of emails is a 402, and asking too fast is a 429."),
   ],
 };

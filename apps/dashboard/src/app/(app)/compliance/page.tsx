@@ -15,10 +15,8 @@ const REGION_LABELS: Record<string, string> = {
   "us-east-1": "United States, US East (N. Virginia)",
 };
 
-// Signed exports + retention unlock via the Proof exports add-on. Probe the
-// gated endpoint and let the API's 402 payload drive the lock screen — it
-// carries the real add-on name, price, and purchase deep-link, so this page
-// can never drift from the live catalog.
+// Exports and retention are the Compliance pack. The API's refusal carries its
+// name, price and link, so this page can't disagree with the price list.
 export default async function CompliancePage() {
   let retention: RetentionPolicy | null = null;
   let org: Organization | null = null;
@@ -52,10 +50,7 @@ export default async function CompliancePage() {
 
       {locked ? (
         <Reveal>
-          <FeatureLocked
-            info={locked}
-            blurb="Signed compliance exports across any date range, plus automated data retention."
-          />
+          <FeatureLocked info={locked} />
         </Reveal>
       ) : (
         <div className="space-y-6">
