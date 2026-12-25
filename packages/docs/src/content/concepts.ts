@@ -1,4 +1,4 @@
-import { a, b, c, callout, code, DocPage, h, list, p, params, reqres } from "../types";
+import { curl, a, b, c, callout, code, DocPage, h, list, p, params, reqres } from "../types";
 
 export const idempotency: DocPage = {
   slug: "idempotency",
@@ -12,16 +12,12 @@ export const idempotency: DocPage = {
       b("original"),
       " message instead of sending again.",
     ),
-    code(
-      "ts",
-      `await mail.messages.create({
-  to: user.email,
-  template: "password-reset",
-  variables: { reset_url },
-  idempotencyKey: \`pwd-reset-\${user.id}-\${tokenId}\`, // stable per logical action
-});`,
-      "idempotent-send.ts",
-    ),
+    curl("POST", "/v1/messages", {
+      comment: "One key per logical action, so a retry can never send twice.",
+      headers: ['-H "Idempotency-Key: pwd-reset-42-7f3a"'],
+      body: { to: "ada@example.com", template: "password-reset", variables: { reset_url: "https://acme.com/reset/7f3a" } },
+      label: "An idempotent send",
+    }),
     p("Over HTTP, send it as a header or in the body:"),
     code("bash", `Idempotency-Key: pwd-reset-8821-4c1`, "header"),
     h("Choosing a key"),
@@ -50,16 +46,10 @@ export const pagination: DocPage = {
       c("null"),
       " cursor means you've reached the end.",
     ),
-    code(
-      "ts",
-      `let cursor: string | undefined;
-do {
-  const page = await mail.messages.list({ limit: 100, cursor });
-  for (const m of page.data) process(m);
-  cursor = page.nextCursor ?? undefined;
-} while (cursor);`,
-      "paginate.ts",
-    ),
+    curl("GET", "/v1/messages?limit=100&cursor=msg_1a2b3c4d5e", {
+      comment: "Pass next_cursor from each page as cursor. Stop when it comes back null.",
+      label: "The next page",
+    }),
     params([
       { name: "limit", type: "integer", desc: ["1–100. Defaults to 20."] },
       { name: "cursor", type: "string", desc: ["The ", c("next_cursor"), " from the previous page. Omit for the first page."] },
@@ -174,24 +164,11 @@ export const sandbox: DocPage = {
       ],
       "Scenarios",
     ),
-    code(
-      "ts",
-      `// Prove your bounce handling, end to end.
-const { data } = await mail.testing.list();
-const bounce = data.find((t) => t.slug === "bounced")!;
-
-await mail.messages.create({
-  to: bounce.email,             // bounced@test.rootmail.dev
-  subject: "Bounce me",
-  html: "<p>This should never arrive.</p>",
-});
-// → message.sent, then message.bounced on your webhook,
-//   and the address lands on your suppression list.
-
-// Bounce tests suppress the address. Clear them to run again:
-await mail.testing.reset();`,
-      "test-recipients.ts",
-    ),
+    curl("POST", "/v1/messages", {
+      comment: "Prove your bounce handling end to end. You get message.sent, then message.bounced\non your webhook, and the address lands on your suppression list.\nBounce tests suppress the address: POST /v1/test-recipients/reset clears them.",
+      body: { to: "bounced@test.rootmail.dev", subject: "Bounce me", html: "<p>This should never arrive.</p>" },
+      label: "Send to the bounce address",
+    }),
     ...reqres("GET", "/v1/test-recipients", "List every scenario and the address that triggers it.", {
       response: `{
   "object": "list",

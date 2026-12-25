@@ -76,7 +76,7 @@ export const authentication: DocPage = {
     ),
     code("bash", `Authorization: Bearer rm_live_8f2a…`, "header"),
     p(
-      "The dashboard also accepts your logged-in session for its own server-side calls, but for the API and SDK you always use a key. Only the SHA-256 hash of a key is stored. If you lose it, roll a new one; it can't be recovered.",
+      "The dashboard also accepts your logged-in session for its own server-side calls, but for the API you always use a key. Only the SHA-256 hash of a key is stored. If you lose it, roll a new one; it can't be recovered.",
     ),
     h("Live vs. test"),
     params([
@@ -102,9 +102,7 @@ export const authentication: DocPage = {
     p(
       "If you send on behalf of your own customers, add the ",
       c("X-Rootmail-Subtenant"),
-      " header (or ",
-      c("mail.withSubTenant(id)"),
-      " in the SDK) to scope a request to one client's domain, contacts, and reputation. See ",
+      " header to scope a request to one client's domain, contacts, and reputation. See ",
       a("Client domains", "client-domains"),
       ".",
     ),
@@ -126,15 +124,5 @@ export const baseUrl: DocPage = {
       ["Timestamps are ISO 8601 UTC strings."],
       ["Writes validate strictly and fail closed with a ", a("structured error", "errors"), "."],
     ]),
-    h("The SDK maps casing for you"),
-    p(
-      "The Node SDK speaks camelCase to your code and translates to the API's snake_case on the wire, so you never think about it:",
-    ),
-    code(
-      "ts",
-      `const msg = await mail.messages.create({ to, subject, html });
-console.log(msg.id, msg.createdAt); // camelCase in JS`,
-      "casing.ts",
-    ),
   ],
 };

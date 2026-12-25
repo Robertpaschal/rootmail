@@ -67,7 +67,7 @@ function domChecks() {
     const txt = t.textContent.trim();
     if (!txt || !t.parentElement || seen.size > 4000) continue;
     const el = t.parentElement;
-    if (el.closest("[aria-hidden=true], script, style, noscript")) continue;
+    if (el.closest("[aria-hidden=true], [data-fold], script, style, noscript")) continue;
     if (!visible(el)) continue;
     const range = document.createRange();
     range.selectNodeContents(t);

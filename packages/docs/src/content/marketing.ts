@@ -1,4 +1,4 @@
-import { b, c, callout, code, DocPage, endpoint, h, p, reqres } from "../types";
+import { curl, b, c, callout, code, DocPage, endpoint, h, p, reqres } from "../types";
 
 export const campaigns: DocPage = {
   slug: "campaigns",
@@ -18,17 +18,11 @@ export const campaigns: DocPage = {
     endpoint("POST", "/v1/campaigns/:id/send", "Send or schedule the campaign."),
     endpoint("GET", "/v1/campaigns/:id/analytics", "The campaign's funnel: sent → delivered → opened → clicked."),
     endpoint("DELETE", "/v1/campaigns/:id", "Delete a draft campaign."),
-    code(
-      "ts",
-      `const c = await mail.campaigns.create({
-  name: "March newsletter",
-  listId: list.id,
-  templateId: tmpl.id,
-});
-await mail.campaigns.send(c.id, { sendAt: "2026-03-01T15:00:00Z" });
-const funnel = await mail.campaigns.analytics(c.id);`,
-      "campaign.ts",
-    ),
+    curl("POST", "/v1/campaigns/cmp_3k9x2/send", {
+      comment: "Create it with POST /v1/campaigns { name, list_id, template_id }, then schedule it:",
+      body: { scheduled_at: "2026-03-01T15:00:00Z" },
+      label: "Schedule a campaign",
+    }),
     h("Segments & A/B by tags"),
     p("Two optional fields target the send. ", c("segment_tag"), " narrows the audience to list members carrying that tag. ", c("variants"), " (up to 4) A/B-tests by tag: a contact carrying a variant's tag gets that variant's template (and optional subject) instead of the base message. First matching variant wins, everyone else gets the base. Distinct tags for a list come from ", c("GET /v1/lists/:id/tags"), "."),
     code(
@@ -87,20 +81,11 @@ const funnel = await mail.campaigns.analytics(c.id);`,
 }`,
     }),
     endpoint("DELETE", "/v1/campaigns/:id/overrides?email=…", "Put a recipient back on the normal copy."),
-    code(
-      "ts",
-      `// Check everyone, then fix the one that reads wrong.
-const { data } = await mail.campaigns.preview(c.id);
-const odd = data.find((r) => r.subject.includes("undefined"));
-if (odd) {
-  await mail.campaigns.setRecipientCopy(c.id, {
-    email: odd.email,
-    subject: "A quick note",
-    html: "<p>Hi there. Here's the update.</p>",
-  });
-}`,
-      "preflight.ts",
-    ),
+    curl("PUT", "/v1/campaigns/cmp_3k9x2/overrides", {
+      comment: "GET /v1/campaigns/:id/preview shows each recipient's real copy. Fix the one that reads wrong:",
+      body: { email: "ada@example.com", subject: "A quick note", html: "<p>Hi there. Here's the update.</p>" },
+      label: "Change one recipient's copy",
+    }),
     callout(
       "note",
       "An edited copy still goes through the normal send path: {{variables}} you type are filled from the contact's record, and the compliance footer (postal address + unsubscribe) is still appended.",
@@ -122,19 +107,19 @@ export const sequences: DocPage = {
     endpoint("GET", "/v1/sequences/:id/enrollments", "List who's enrolled and where they are."),
     endpoint("POST", "/v1/sequences/:id/enrollments/:enrollmentId/cancel", "Remove a contact from the sequence."),
     endpoint("GET", "/v1/sequences/:id/analytics", "Per-step delivery and drop-off."),
-    code(
-      "ts",
-      `const seq = await mail.sequences.create({
-  name: "Onboarding",
-  steps: [
-    { template: "welcome", delayHours: 0 },
-    { template: "tips",    delayHours: 48 },
-    { template: "upgrade", delayHours: 120 },
-  ],
-});
-await mail.sequences.enroll(seq.id, "ada@example.com");`,
-      "sequence.ts",
-    ),
+    curl("POST", "/v1/sequences", {
+      body: {
+        name: "Onboarding",
+        steps: [
+          { type: "send", template: "welcome" },
+          { type: "wait", hours: 48 },
+          { type: "send", template: "tips" },
+          { type: "wait", hours: 72 },
+          { type: "send", template: "upgrade" },
+        ],
+      },
+      label: "Create a sequence",
+    }),
     callout("note", "Sequences and campaigns are on every plan. Each email they send counts as a marketing email, and a campaign that needs more than you have left returns ", c("quota_exceeded"), " before it starts, so it is never half sent."),
     // "Multi-step drip that stops on reply" is the shape of a cold-outreach tool,
     // and the restriction that makes it NOT one lived only in code. Anyone
@@ -158,6 +143,9 @@ export const threads: DocPage = {
     endpoint("POST", "/v1/inbound", "The endpoint inbound mail is delivered to (provider webhook)."),
     h("React to replies in real time"),
     p("Subscribe to the ", c("message.received"), " webhook event to route inbound replies straight into your own systems. See ", c("Webhooks"), "."),
-    code("ts", `await mail.threads.reply(threadId, { html: "<p>Thanks for writing back!</p>" });`, "reply.ts"),
+    curl("POST", "/v1/threads/thr_5m2q8/reply", {
+      body: { html: "<p>Thanks for writing back.</p>" },
+      label: "Reply in a thread",
+    }),
   ],
 };

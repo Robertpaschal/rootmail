@@ -100,3 +100,34 @@ export function slugify(s: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 }
+
+/**
+ * A request as you'd type it in a terminal. The SDK and CLI aren't on npm,
+ * so every sample in the reference is plain HTTP that works today. `body` is
+ * a JSON object; it is pretty-printed into the -d argument.
+ */
+export const curl = (
+  method: HttpMethod,
+  path: string,
+  opts: { body?: unknown; label?: string; comment?: string; headers?: string[] } = {},
+): DocBlock => {
+  const lines: string[] = [];
+  if (opts.comment) lines.push(...opts.comment.split("\n").map((l) => `# ${l}`));
+  const url = `https://api.rootmail.io${path}`;
+  lines.push(method === "GET" ? `curl "${url}" \\` : `curl -X ${method} "${url}" \\`);
+  const hdrs = [`-H "Authorization: Bearer $ROOTMAIL_API_KEY"`, ...(opts.headers ?? [])];
+  if (opts.body !== undefined) hdrs.push(`-H "Content-Type: application/json"`);
+  const json =
+    opts.body !== undefined
+      ? JSON.stringify(opts.body, null, 2)
+          .split("\n")
+          .map((l, i) => (i === 0 ? l : `    ${l}`))
+          .join("\n")
+      : null;
+  hdrs.forEach((h, i) => {
+    const last = i === hdrs.length - 1 && json === null;
+    lines.push(`  ${h}${last ? "" : " \\"}`);
+  });
+  if (json !== null) lines.push(`  -d '${json}'`);
+  return { kind: "code", lang: "bash", code: lines.join("\n"), label: opts.label ?? `${method} ${path}` };
+};
