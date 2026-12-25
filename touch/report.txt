@@ -1,0 +1,39 @@
+WebKit 27.2
+/overview: 6 small targets: Deliverability (100×20), Analytics (76×20), Transactional (104×21), Marketing (78×21), View all (67×20), Manage (51×20)  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/messages: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/messages/new: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/compose: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/inbox: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/contacts: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/lists: last content sits under the tab bar  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/templates: 2 small targets: AllAll (41×44), Welcome (67×19)  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/campaigns: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/sequences: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/analytics: last content sits under the tab bar  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/deliverability: 1 small targets: Verify your sending domain (228×44)  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/activity: 3 small targets: Deliverability (101×18), Client domains (113×18), Proof & compliance (142×18)  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/sub-tenants: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/api-keys: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/webhooks: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/settings: 1 small targets: AllAll settings (41×44)  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/settings/sender: 1 small targets: AllAll settings (41×44)  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/billing: hover-only: svg, svg, svg  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/members: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/test-inbox: 1 small targets: Write one → (77×20)  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+/assistant: clean  [glass {".glass-bar":"blur(16px) saturate(2) brightness(1.06)",".topbar-island":"blur(16px) saturate(2) brightness(1.06)"}]
+light ok: tap Inbox tab
+light ok: drag the lens from Inbox to People
+light ok: scroll down folds the bar, up brings it back
+light ok: More opens a sheet, drag down closes it
+light ok: workspace switcher opens as a sheet and drags closed
+light ok: account menu opens as a sheet and drags closed
+light ok: search opens and closes
+light ok: segmented control drags
+dark ok: tap Inbox tab
+dark ok: drag the lens from Inbox to People
+dark ok: scroll down folds the bar, up brings it back
+dark ok: More opens a sheet, drag down closes it
+dark ok: workspace switcher opens as a sheet and drags closed
+dark ok: account menu opens as a sheet and drags closed
+dark ok: search opens and closes
+dark ok: segmented control drags
