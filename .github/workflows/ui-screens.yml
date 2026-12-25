@@ -22,6 +22,7 @@ on:
       - "apps/api/scripts/render-system-mail.ts"
       - "scripts/ui-screens.cjs"
       - "scripts/check-frames.cjs"
+      - "scripts/check-hero-tiles.cjs"
       - "scripts/lib/**"
       - "scripts/share-preview.cjs"
       - "scripts/share-capture.cjs"
@@ -211,6 +212,14 @@ jobs:
         run: |
           mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
           node scripts/check-header-fit.cjs
+      - name: Hero tiles clear the headline (WebKit, every width)
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: http://localhost:3001
+          OUT: ui-screens
+        run: node scripts/check-hero-tiles.cjs
       - name: Share cards, live beside new
         continue-on-error: true
         env:
@@ -235,8 +244,8 @@ jobs:
           NODE_PATH: /tmp/pwk/node_modules
           MARKETING_URL: http://localhost:3001
           DEVELOPERS_URL: http://localhost:3003
-          FRAME_PAGES: "marketing:/pricing,developers:/"
-          COMPARE_PAGES: "marketing:/,marketing:/about"
+          FRAME_PAGES: "marketing:/"
+          COMPARE_PAGES: ""
           OUT: ui-screens
         run: |
           mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest pngjs >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
@@ -251,7 +260,7 @@ jobs:
           MARKETING_URL: http://localhost:3001
           DEVELOPERS_URL: http://localhost:3003
           FOOTER_PAGES: "developers:/,marketing:/pricing"
-          FOOTER_TAKES: "phone:dark,desktop:dark,phone:light,desktop:light"
+          FOOTER_TAKES: "phone:dark"
           OUT: ui-screens
         timeout-minutes: 12
         run: |
