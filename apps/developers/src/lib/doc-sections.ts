@@ -10,13 +10,13 @@ import type { DocBlock, DocPage } from "@rootmail/docs";
 export type Ground = "brass" | "lavender" | "blush" | "sky" | "sage" | "linen";
 
 export const SECTION_META: Record<string, { ground: Ground; line: string }> = {
-  "Getting started": { ground: "brass", line: "A key, the SDK and your first send." },
+  "Getting started": { ground: "brass", line: "A key and your first send." },
   "Core concepts": { ground: "lavender", line: "The rules every endpoint follows." },
   Sending: { ground: "blush", line: "Messages, templates, senders and the suppression list." },
   Audience: { ground: "sky", line: "The people you email and how they arrive." },
   Marketing: { ground: "blush", line: "Campaigns, sequences and the replies that come back." },
   Platform: { ground: "sage", line: "Client domains, webhooks, proof and the assistant." },
-  Tooling: { ground: "linen", line: "The Node SDK, the CLI and moving over from another sender." },
+  Tooling: { ground: "linen", line: "Moving over from another sender, and the SDK and CLI to come." },
 };
 
 export function groundFor(label?: string): Ground {

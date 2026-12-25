@@ -64,15 +64,19 @@ export default async function NewMessagePage({
       />
       <SendingAccessNote />
       {senders.length === 0 ? (
-        <div className="mb-6 flex flex-wrap items-center gap-3">
+        <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-e1 sm:flex-row sm:items-center sm:gap-5">
           <Line
+            scale="page"
+            className="shrink-0"
             stations={[
               { label: "Write", state: "unknown" },
               { label: "Send", state: "stopped", reason: "no sending identity" },
             ]}
           />
-          <p className="text-sm text-ink-muted">{SEND_HALT_REASON}</p>
-          <Link href="/settings/sender" className="text-sm font-medium underline underline-offset-4">Set up your sending address →</Link>
+          <div className="min-w-0 space-y-1">
+            <p className="text-sm text-ink-muted">{SEND_HALT_REASON}</p>
+            <Link href="/settings/sender" className="inline-flex min-h-9 items-center text-sm font-medium underline underline-offset-4">Set up your sending address →</Link>
+          </div>
         </div>
       ) : null}
       <SendForm

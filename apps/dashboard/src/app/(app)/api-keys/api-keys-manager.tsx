@@ -64,7 +64,7 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
       {/* View-first: keys OR an inviting empty state, with creation on demand. */}
       <Card>
         <CardContent className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-2 pt-4">
             <div>
               <p className="text-sm font-semibold">Your API keys</p>
               <p className="text-xs text-muted-foreground">
@@ -85,7 +85,7 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
           <AnimatePresence initial={false}>
             {creating ? (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18 }} className="overflow-hidden">
-                <form action={formAction} className="border-b bg-muted/20 px-5 py-4">
+                <form action={formAction} className="mx-3 mb-3 rounded-2xl bg-muted/40 px-4 py-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                     <div className="grid flex-1 gap-1.5">
                       <Label htmlFor="name">Name</Label>
@@ -121,7 +121,7 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
                     </p>
                   ) : null}
                 </form>
-                {state?.error ? <p className="border-b bg-muted/20 px-5 pb-3 text-sm text-destructive">{state.error}</p> : null}
+                {state?.error ? <p className="mx-3 mb-3 px-2 text-sm text-destructive">{state.error}</p> : null}
               </motion.div>
             ) : null}
           </AnimatePresence>

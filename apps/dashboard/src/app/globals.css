@@ -683,6 +683,29 @@
   .phone-sheet { animation: phone-sheet-up 380ms cubic-bezier(.32, .72, 0, 1) both; }
   .glass-search { transition: width 420ms cubic-bezier(.32, .72, 0, 1), height 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction); }
 }
+/* The narrowest phones (320 to 374 wide): the five tabs and search still fit
+   in one row with nothing cut off at either edge. */
+@media (max-width: 374px) {
+  .glass-bar-wrap { padding-inline: 0.5rem; }
+  .glass-bar { padding: 0.25rem; }
+  .glass-tab { min-width: 2.75rem; height: 3.25rem; padding-inline: 0.125rem; }
+  .glass-label { font-size: 0.625rem; }
+  .glass-search { width: 3.25rem; height: 3.25rem; }
+}
+/* Help & chat floats above the tabs while they are open; once the tabs fold
+   away (scrolling down), it steps down into the bottom row on the left, so it
+   sits beside the bar instead of over the page. */
+@media (max-width: 767px) {
+  html[data-tabs-small] .ui-help-trigger {
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    right: auto;
+    left: 0.75rem;
+    width: 3.5rem; height: 3.5rem;
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .ui-help-trigger { transition: bottom 420ms cubic-bezier(.32, .72, 0, 1), left 420ms cubic-bezier(.32, .72, 0, 1), width 420ms cubic-bezier(.32, .72, 0, 1), height 420ms cubic-bezier(.32, .72, 0, 1), scale var(--t-interaction) var(--ease-interaction); }
+}
 @keyframes phone-sheet-up { from { translate: 0 110%; } }
 @keyframes sheet-dim-in { from { opacity: 0; } }
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
@@ -733,13 +756,56 @@
   }
   .phone-scroll-row::-webkit-scrollbar { display: none; }
   .phone-scroll-row > * { flex-shrink: 0; scroll-snap-align: start; }
-  .phone-table { scrollbar-width: none; }
-  .phone-table::-webkit-scrollbar { display: none; }
-  .phone-table :is(th, td):first-child {
-    position: sticky; left: 0; z-index: 1;
-    background: hsl(var(--card));
-    box-shadow: 1px 0 0 hsl(var(--rule));
+  /* The row fades out at the far edge, so a cut-off chip reads as "more this
+     way" rather than as broken; the end padding lets the last one clear it. */
+  .phone-scroll-row {
+    padding-inline-end: 1.75rem;
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
   }
+}
+
+/* Phones: a table is a stack of rows, never a strip cut off at the edge. Each
+   row is its own soft well; the first cell is its title across the top, and
+   every other cell sits under its column's name (data-label, set by
+   components/ui/table.tsx), two to a line. A cell whose column has no name
+   (row actions) goes to the end of the line. */
+@media (max-width: 639px) {
+  .phone-table { overflow: visible; }
+  .phone-table table, .phone-table tbody { display: block; }
+  .phone-table thead { display: none; }
+  .phone-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.625rem 1rem;
+    margin: 0.5rem;
+    padding: 0.875rem 1rem;
+    border: 0;
+    border-radius: 1.125rem;
+    background: hsl(var(--muted) / 0.5);
+  }
+  .phone-table tbody tr:hover { background: hsl(var(--muted) / 0.7); }
+  .phone-table tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .phone-table tbody td:first-child { grid-column: 1 / -1; font-weight: 600; font-size: 0.9375rem; }
+  .phone-table tbody td:not(:first-child)[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+  .phone-table tbody td[data-label=""]:not(:first-child) { grid-column: 1 / -1; justify-self: end; }
+  .phone-table tbody td[colspan] { grid-column: 1 / -1; text-align: center; }
+  .phone-table tbody td :is(.justify-end, .text-right) { justify-content: flex-start; text-align: left; }
 }
 
 /* ─── PAGE HEAD SHEETS ──────────────────────────────────────────────────
