@@ -2470,3 +2470,52 @@
   .life-line::before { left: 0.6rem; right: 0.6rem; top: 0.6rem; bottom: auto; width: auto; height: 2px; }
   .life-node { left: 0; top: -2.5rem; }
 }
+
+/* ─── CHANGELOG: the timeline rail ─────────────────────────────────────────
+   The one line the design language keeps. Dim and dashed for what is still
+   below you, solid brass down to where you are reading (--read, written by
+   read-rail.tsx). Each release hangs a brass node on it, its date beside the
+   node and its card to the right; a new year sets a big outline numeral. */
+.cl-rail { position: relative; display: grid; gap: 1.25rem; padding-left: 1.75rem; }
+.cl-rail::before,
+.cl-rail::after { content: ""; position: absolute; left: 0.4rem; top: 0.6rem; bottom: 0; width: 2px; border-radius: 2px; }
+.cl-rail::before { background: repeating-linear-gradient(to bottom, hsl(var(--line-dim)) 0 6px, transparent 6px 12px); }
+.cl-rail::after { background: hsl(var(--brass)); transform-origin: top; transform: scaleY(1); }
+.cl-rail[data-live]::after { transform: scaleY(var(--read, 0)); }
+.cl-stop { position: relative; display: grid; gap: 0.5rem; }
+.cl-date { position: relative; display: block; }
+.cl-node { position: absolute; left: calc(-1.75rem + 0.4rem - 5px); top: 0.3rem; width: 12px; height: 12px; border-radius: 999px; background: hsl(var(--brass)); box-shadow: 0 0 0 4px hsl(var(--background)); }
+.cl-card { border-radius: 1.5rem; background: hsl(var(--card)); padding: 1.25rem 1.25rem 1.4rem; box-shadow: var(--elev-1, 0 1px 2px hsl(30 20% 20% / 0.06), 0 12px 32px -16px hsl(30 20% 20% / 0.2)); }
+.cl-year { font-family: var(--font-display); font-weight: 600; font-size: clamp(4.5rem, 16vw, 8rem); line-height: 0.8; letter-spacing: -0.04em; color: transparent; -webkit-text-stroke: 1.5px hsl(var(--ink) / 0.22); margin: 1.5rem 0 0.25rem; grid-column: 1 / -1; }
+@media (min-width: 768px) {
+  .cl-rail { padding-left: 0; gap: 1.75rem; }
+  .cl-rail::before, .cl-rail::after { left: 11rem; }
+  .cl-stop { grid-template-columns: 9.5rem 1fr; column-gap: 3.5rem; align-items: start; }
+  .cl-node { left: calc(11rem - 5px); }
+  .cl-date { grid-column: 1; text-align: right; padding-top: 0.1rem; }
+  .cl-card { grid-column: 2; padding: 1.6rem 1.75rem 1.8rem; }
+  .cl-year { padding-left: 13rem; }
+}
+
+/* ─── ABOUT: four blind tools, three stacking layers ───────────────────────
+   The tools are tiles tipped at their own angles, joined by dashed links that
+   stop short (nothing passes between them). The layers overlap like sheets
+   laid one on another; each arrives as the section enters (ScrollFx). */
+.about-stack { display: grid; gap: 1rem; }
+.about-tool { position: relative; border-radius: 1.75rem; padding: 1.4rem 1.5rem; rotate: var(--tilt); box-shadow: 0 22px 44px -26px hsl(240 50% 4% / 0.7); }
+.about-tool + .about-tool::before { content: ""; position: absolute; left: 50%; top: -1rem; height: 1rem; width: 2px; background: repeating-linear-gradient(to bottom, hsl(0 0% 100% / 0.35) 0 4px, transparent 4px 8px); }
+@media (min-width: 768px) {
+  .about-stack { grid-template-columns: repeat(4, 1fr); gap: 1.5rem; align-items: start; }
+  .about-tool:nth-child(even) { margin-top: 2.5rem; }
+  .about-tool + .about-tool::before { left: -1.5rem; top: 50%; width: 1.5rem; height: 2px; background: repeating-linear-gradient(to right, hsl(0 0% 100% / 0.35) 0 4px, transparent 4px 8px); }
+}
+.about-layers { display: grid; }
+.about-layer { border-radius: 2rem; padding: 1.75rem; box-shadow: 0 22px 44px -26px hsl(30 20% 10% / 0.45); position: relative; z-index: calc(1 + var(--i)); }
+.about-layer + .about-layer { margin-top: -1.25rem; }
+@media (min-width: 768px) {
+  .about-layers { grid-template-columns: repeat(3, 1fr); }
+  .about-layer { padding: 2.25rem; }
+  .about-layer + .about-layer { margin-top: 0; margin-left: -2.5rem; }
+  .about-layer:nth-child(2) { translate: 0 2.5rem; }
+  .about-layer:nth-child(3) { translate: 0 5rem; }
+}
