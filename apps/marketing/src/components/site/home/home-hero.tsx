@@ -74,7 +74,7 @@ function PhoneTiles() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 lg:hidden">
       {PHONE_TILES.map(({ Icon, cls, dy }, i) => (
-        <div key={i} className={`sfx-drift absolute ${cls.split(" ").filter((c) => /^(left|right|top|bottom)-/.test(c)).join(" ")}`} style={{ "--dy": dy } as CSSProperties}>
+        <div key={i} data-hero-tile className={`sfx-drift absolute ${cls.split(" ").filter((c) => /^(left|right|top|bottom)-/.test(c)).join(" ")}`} style={{ "--dy": dy } as CSSProperties}>
           <div
             className={`grid size-12 place-items-center rounded-2xl opacity-90 shadow-e2 ring-1 ring-ink/5 ${cls.split(" ").filter((c) => !/^(left|right|top|bottom)-/.test(c)).join(" ")}`}
           >
