@@ -20,6 +20,49 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: "2026-12-25",
+    title: "Docs that read on a phone, and a footer that plays",
+    changes: [
+      { kind: "Improved", text: "Every code sample in the developer docs is now a curl request that works today, and the samples for sequences, imports and contacts match what the API accepts." },
+      { kind: "Improved", text: "The docs read on a phone. Field tables stack, long responses open on a tap, and the docs map is a pill at the bottom of the screen." },
+      { kind: "Improved", text: "On a phone, dashboard tables become stacked rows and every tab label fits." },
+      { kind: "New", text: "Paper planes fly through the footer and land on the letters of rootmail. Tap one." },
+    ],
+  },
+  {
+    date: "2026-12-24",
+    title: "One plan, priced by what you send",
+    changes: [
+      { kind: "New", text: "Free and Paid replace the old plans. You pay for the emails your product sends, the people you market to and the clients you send for. Every feature is on Free, and Free never expires. Paid plans open later, and nobody is charged during the beta." },
+      { kind: "New", text: "Client domains are included: 3 on Free and 10 on Paid, then $1 a month each, never more than $40 in total." },
+      { kind: "Improved", text: "Workspaces and team members aren't sold separately any more: 1 workspace and 2 members on Free, as many as you need on Paid. The workspace, seat and client packs and the Enterprise plan from June are gone. Paying yearly still costs 10 months." },
+      { kind: "New", text: "The phone dashboard behaves like an app. Sheets drag down to close, and the tab bar follows your finger." },
+      { kind: "Improved", text: "The developer home tells one email's story, from the send to the reply, with far less code on show." },
+      { kind: "Fixed", text: "Beta testers can add client domains." },
+    ],
+  },
+  {
+    date: "2026-12-23",
+    title: "Built for your phone",
+    changes: [
+      { kind: "Improved", text: "rootmail.io was rebuilt phone first, with scenes that play as you scroll and each section designed for the width it's read at." },
+      { kind: "Improved", text: "Every dashboard page was redone, and the dashboard loads 40 to 60% lighter." },
+      { kind: "Improved", text: "An empty page now shows what will arrive there, instead of a blank table." },
+      { kind: "Fixed", text: "The beta seat count now counts only real testers." },
+      { kind: "Fixed", text: "Link previews and slow phones saw \"Invite only\" while signup was open. The site now shows the real status from the first moment." },
+    ],
+  },
+  {
+    date: "2026-12-22",
+    title: "A new look, everywhere",
+    changes: [
+      { kind: "New", text: "One design across rootmail.io, the dashboard, the developer site and the emails Rootmail sends you." },
+      { kind: "New", text: "A homepage you can try from the first screen." },
+      { kind: "New", text: "The dashboard menu is now Home, Inbox, Send, People and Results." },
+      { kind: "New", text: "On a phone, the dashboard works like an app, with a glass tab bar and bottom sheets, and you can add it to your home screen." },
+    ],
+  },
+  {
     date: "2026-06-29",
     title: "A sharper assistant, profiles, and support on tap",
     changes: [

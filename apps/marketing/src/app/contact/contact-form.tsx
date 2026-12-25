@@ -32,8 +32,8 @@ export function ContactForm({ topic }: { topic: ContactTopic }) {
 
   if (state.ok) {
     return (
-      <div className="rounded-2xl border bg-card p-8 text-center shadow-sm">
-        <CheckCircle2 className="mx-auto size-10 text-primary" />
+      <div className="rounded-[2rem] bg-card p-8 text-center shadow-e2">
+        <CheckCircle2 className="mx-auto size-10 text-brass-text" />
         <h2 className="mt-4 text-xl font-semibold">Thanks, we&apos;ve got it.</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
           We&apos;ll reply within one business day. You can start on Free right now,
@@ -44,7 +44,7 @@ export function ContactForm({ topic }: { topic: ContactTopic }) {
   }
 
   return (
-    <form action={action} className="min-w-0 space-y-5 rounded-2xl border bg-card p-4 shadow-sm sm:p-8 [&_input]:min-w-0 [&_input]:min-h-11 [&_input]:text-base [&_select]:min-w-0 [&_select]:min-h-11 [&_select]:text-base [&_textarea]:text-base">
+    <form action={action} className="min-w-0 space-y-5 rounded-[2rem] bg-card p-6 shadow-e2 md:p-9 [&_input]:min-w-0 [&_input]:min-h-11 [&_input]:text-base [&_select]:min-w-0 [&_select]:min-h-11 [&_select]:text-base [&_textarea]:text-base">
       <input type="hidden" name="source" value={topic.source} />
       {/* Honeypot — hidden from humans; bots that fill it are dropped server-side. */}
       <div aria-hidden="true" className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden">

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Aurora } from "@rootmail/design";
 import { withShare } from "@/lib/share-meta";
 import { Navbar } from "@/components/site/navbar";
 import { Footer } from "@/components/site/footer";
 import { cn } from "@/lib/utils";
 import { fmt, MODEL } from "@/lib/plan-model";
 import { ContactForm } from "./contact-form";
+import { CtaButton } from "@/components/site/cta-button";
 
 const AGREED_PLANS = [
   `past ${fmt(MODEL.bigger.emails)} emails a month`,
@@ -73,22 +75,9 @@ export async function generateMetadata({
 }
 
 /**
- * `/contact` — one shape, and it is the right one, so the work here was making
- * it commit.
- *
- * The page's verb is SWITCH: four intents over one form, chosen with real links
- * so the choice survives a page load, a bookmark and a browser with no
- * JavaScript. That is the whole composition and nothing else on the site uses
- * it, which is why the tab strip stays.
- *
- * What changed is everything around it. The left column is now a STICKY RAIL —
- * one thing (who you are writing to, and what happens next) held still against
- * a form that scrolls past it, which is the one place on the site where sticky
- * is honest because the rail is context for the thing beside it rather than
- * content of its own. The `<Badge>` eyebrow is gone; the routing line under the
- * blurb says the same thing as a fact instead of as a label. The enterprise
- * list was six check-marks in tinted circles and is now six mono rows, because
- * the checkmark asserted nothing the words did not already say.
+ * `/contact`: one page with four doors. The topic is a segmented control of
+ * real links (no script), the opening changes with it, and the form sits on a
+ * card that stands off the ground. No rules or underlines anywhere.
  */
 export default async function ContactPage({
   searchParams,
@@ -103,71 +92,50 @@ export default async function ContactPage({
     <>
       <Navbar />
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
-        {/* A plate, like every other section on the site. It had the gutter
-            already but sat on the page ground with nothing under it, so it read
-            as loose text on a large empty sheet rather than as a page. */}
-        <section className="slab settle lit">
-          <div className="container py-12 md:py-20">
-          {/* Switch intent without leaving the page — real links, no script. */}
-          <nav
-            aria-label="What are you writing about"
-            className="mb-10 flex flex-wrap gap-x-6 gap-y-2 border-b border-rule pb-3 font-mono text-[12.5px] uppercase tracking-wide"
-          >
-            {(Object.keys(TOPICS) as TopicKey[]).map((k) => (
-              <a
-                key={k}
-                href={hrefFor(k)}
-                aria-current={k === key ? "page" : undefined}
-                className={cn(
-                  "inline-flex min-h-6 items-center border-b-2 pb-1 transition-colors duration-interaction ease-interaction",
-                  k === key
-                    ? "border-ink text-foreground"
-                    : "border-transparent text-ink-muted hover:text-foreground",
-                )}
-              >
-                {TOPICS[k].label}
-              </a>
-            ))}
-          </nav>
+        <section className="relative isolate -mx-3 -mt-16 overflow-x-clip px-3 pb-16 pt-28 sm:-mx-5 sm:px-5 sm:pt-36 md:pb-24">
+          <Aurora colors={["var(--brass)", "192 70% 60%", "16 95% 70%"]} alpha={0.2} size="70%" className="[mask-image:linear-gradient(black_60%,transparent)]" />
+          <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
+          <div className="container">
+            <nav aria-label="What are you writing about" className="mx-auto flex w-fit max-w-full flex-wrap justify-center gap-1 rounded-[1.6rem] bg-card/70 p-1 shadow-e1">
+              {(Object.keys(TOPICS) as TopicKey[]).map((k) => (
+                <a
+                  key={k}
+                  href={hrefFor(k)}
+                  aria-current={k === key ? "page" : undefined}
+                  className={cn(
+                    "inline-flex h-10 shrink-0 items-center rounded-full px-3 text-[13.5px] font-medium transition-colors duration-interaction sm:px-4 sm:text-[14px]",
+                    k === key ? "bg-foreground text-background shadow-e1" : "text-ink-muted hover:text-foreground",
+                  )}
+                >
+                  {TOPICS[k].label}
+                </a>
+              ))}
+            </nav>
 
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:gap-16">
-            <div className="min-w-0 lg:sticky lg:top-[calc(var(--beta-notice-h,0px)+5.5rem)] lg:self-start">
-              <h1 className="display-l text-balance">{t.title}</h1>
-              <p className="lead mt-5 text-ink-muted">{t.blurb}</p>
-              <p className="mt-5 font-mono text-[12.5px] text-ink-muted" data-fact>
-                {t.fact}
-              </p>
+            <div className="mt-12 grid grid-cols-1 gap-10 lg:mt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
+              <div className="min-w-0 text-center lg:sticky lg:top-28 lg:self-start lg:text-left">
+                <h1 className="display-xl text-balance">{t.title}</h1>
+                <p className="lead mx-auto mt-5 max-w-md text-balance text-ink-muted lg:mx-0">{t.blurb}</p>
 
-              {key === "enterprise" ? (
-                <div className="mt-8">
-                  <p
-                    className="border-b border-rule pb-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted"
-                    data-fact
-                  >
-                    worth a conversation
-                  </p>
-                  <ul className="ruled font-mono text-[12.5px] text-ink-muted">
+                {key === "enterprise" ? (
+                  <ul className="mt-8 flex flex-wrap justify-center gap-2 lg:justify-start">
                     {AGREED_PLANS.map((f) => (
-                      <li key={f} className="py-2.5" data-fact>
+                      <li key={f} className="rounded-full bg-card px-3.5 py-1.5 text-[13.5px] shadow-e1" data-fact>
                         {f}
                       </li>
                     ))}
                   </ul>
+                ) : null}
+
+                <div className="mt-8 flex flex-col items-center gap-3 lg:items-start">
+                  <p className="text-[14.5px] text-ink-muted">Just want to start sending? No card needed.</p>
+                  <CtaButton label="Start free" arrow />
                 </div>
-              ) : null}
+              </div>
 
-              <p className="mt-8 border-t border-rule pt-5 text-sm text-ink-muted">
-                Just want to start sending? Both plans are self-serve.{" "}
-                <a href="/pricing" className="font-medium text-brass-text underline underline-offset-4">
-                  See pricing
-                </a>
-                .
-              </p>
+              <ContactForm topic={{ source: t.source, cta: t.cta, full: t.full }} />
             </div>
-
-            <ContactForm topic={{ source: t.source, cta: t.cta, full: t.full }} />
           </div>
-        </div>
         </section>
       </main>
       <Footer />

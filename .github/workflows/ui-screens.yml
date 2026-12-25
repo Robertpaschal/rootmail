@@ -22,6 +22,7 @@ on:
       - "apps/api/scripts/render-system-mail.ts"
       - "scripts/ui-screens.cjs"
       - "scripts/check-frames.cjs"
+      - "scripts/lib/**"
       - "scripts/share-preview.cjs"
       - "scripts/share-capture.cjs"
       - ".github/workflows/ui-screens.yml"
@@ -102,9 +103,9 @@ jobs:
         run: |
           pnpm --filter @rootmail/api exec tsx src/index.ts > /tmp/api.log 2>&1 &
           pnpm --filter @rootmail/worker exec tsx src/index.ts > /tmp/worker.log 2>&1 &
-          (cd apps/marketing && PORT=3001 pnpm exec next start > /tmp/marketing.log 2>&1 &)
-          (cd apps/dashboard && PORT=3002 pnpm exec next start > /tmp/dashboard.log 2>&1 &)
-          (cd apps/developers && PORT=3003 pnpm exec next start > /tmp/developers.log 2>&1 &)
+          (cd apps/marketing && RM_SCREENS=1 PORT=3001 pnpm exec next start > /tmp/marketing.log 2>&1 &)
+          (cd apps/dashboard && RM_SCREENS=1 PORT=3002 pnpm exec next start > /tmp/dashboard.log 2>&1 &)
+          (cd apps/developers && RM_SCREENS=1 PORT=3003 pnpm exec next start > /tmp/developers.log 2>&1 &)
           (cd apps/admin && PORT=3004 pnpm exec next start > /tmp/admin.log 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://localhost:4000/health >/dev/null && break; sleep 2; done
           for p in 3001 3002 3003 3004; do for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:$p/ && break; sleep 2; done; done

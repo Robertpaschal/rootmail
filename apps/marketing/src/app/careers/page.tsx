@@ -1,9 +1,10 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
+import { Aurora } from "@rootmail/design";
 import { withShare } from "@/lib/share-meta";
 import Link from "next/link";
 import { Footer } from "@/components/site/footer";
 import { Navbar } from "@/components/site/navbar";
-import { Reveal } from "@/components/site/motion";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -15,23 +16,9 @@ export const metadata: Metadata = withShare({
 }, "/careers");
 
 /**
- * `/careers` — four questions, four shapes.
- *
- *  C1  who is asking?      bare page ground, type-led
- *  C2  why does it matter? inverted slab, ONE display line and no lead, with
- *                          three mono facts under it — the shape says the
- *                          claim is short and does not need arguing
- *  C3  how do you work?    a table with a mono head row and no display heading:
- *                          four principles and, in the second column, what each
- *                          one COSTS us. A principle with no cost is a slogan,
- *                          and a table is what makes the pairing unavoidable
- *  C4  can I join?         back on the bare ground, the honest answer first
- *
- * WHAT THIS REPLACES. A centred hero, 120 words of unbroken prose, a centred
- * heading over four bordered cards with tinted icon chips, and a centred
- * bordered box holding a 75-word paragraph — the same five-part shape as
- * `/about`, which is how a reader learns that neither page is worth reading
- * closely.
+ * `/careers`: the opening, the three unsolved problems on the night sheet as
+ * three tipped tiles, how we work with what each costs us, then the honest
+ * answer (no roles open yet) and the one way in.
  */
 
 const principles = [
@@ -53,87 +40,79 @@ const principles = [
   },
 ];
 
+const UNSOLVED = [
+  { what: "Reaching the inbox", why: "Nobody can promise it, so we say what we do instead.", tile: "44 96% 70%", tilt: "-2deg" },
+  { what: "Proving what you sent", why: "Almost no tool does it. Every Rootmail email ends with a signed record.", tile: "262 88% 87%", tilt: "1.5deg" },
+  { what: "Keeping senders apart", why: "Everyone rebuilds it from nothing. We built it once, for everyone.", tile: "192 70% 82%", tilt: "-1deg" },
+];
+
 export default function CareersPage() {
   return (
     <>
       <Navbar />
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
-        {/* ── C1 · bare ground, type-led ─────────────────────────────────── */}
-        <section className="container py-14 md:py-24">
-          <Reveal className="max-w-3xl">
-            <h1 className="display-xl text-balance">Help us rebuild email from the ground up.</h1>
-            <p className="lead mt-6 max-w-xl text-ink-muted">
-              A small, early-stage team making the infrastructure behind every email simple enough
-              to run and trustworthy enough to bet a business on.
+        <section className="relative isolate -mx-3 -mt-16 overflow-x-clip px-3 pb-14 pt-28 sm:-mx-5 sm:px-5 sm:pt-36 md:pb-20">
+          <Aurora colors={["var(--brass)", "14 90% 64%", "262 70% 66%"]} alpha={0.22} size="75%" className="[mask-image:linear-gradient(black_60%,transparent)]" />
+          <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
+          <div className="container text-center">
+            <h1 className="display-xl mx-auto max-w-[14ch] text-balance">
+              Help us rebuild email <em className="block">from the ground up.</em>
+            </h1>
+            <p className="lead mx-auto mt-6 max-w-xl text-balance text-ink-muted">
+              A small, early team making the machinery behind every email simple enough to run and trustworthy enough to bet a business on.
             </p>
-          </Reveal>
+          </div>
         </section>
 
-        {/* ── C2 · inverted slab, one line, no lead ───────────────────────── */}
-        <section className="slab settle ground-ink lit-edge">
+        <section className="ground-ink ground-dusk relative isolate overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]">
+          <Aurora colors={["var(--brass)", "262 70% 62%", "205 75% 55%"]} alpha={0.26} size="60%" />
           <div className="container py-16 md:py-24">
-            <Reveal inView>
-              <h2 className="display-l max-w-3xl text-balance">
-                Most people think email is a solved problem. It is not.
-              </h2>
-              <div className="ruled mt-10 max-w-xl border-y border-rule font-mono text-[12.5px] text-ink-muted">
-                <p className="py-2.5" data-fact>
-                  reaching the inbox · nobody can promise it · unsolved
-                </p>
-                <p className="py-2.5" data-fact>
-                  proving what you sent · almost no tool does it
-                </p>
-                <p className="py-2.5" data-fact>
-                  isolating one sender from another · rebuilt from nothing, every time
-                </p>
-              </div>
-            </Reveal>
+            <h2 className="display-l max-w-[18ch] text-balance">
+              People think email is solved. <em>It isn&apos;t.</em>
+            </h2>
+            <ul className="mt-12 grid gap-4 md:grid-cols-3 md:gap-6">
+              {UNSOLVED.map((u) => (
+                <li key={u.what} className="tile-tone rounded-[1.75rem] p-6 shadow-e3 md:p-7" style={{ "--tile": u.tile, rotate: u.tilt } as CSSProperties}>
+                  <p className="text-[1.45rem] font-semibold tracking-heading">{u.what}</p>
+                  <p className="mt-2 text-[15px] leading-relaxed">{u.why}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        {/* ── C3 · a table, mono head row, no display heading ─────────────── */}
-        <section className="slab settle">
-          <div className="container py-14 md:py-20">
-            <Reveal inView className="overflow-x-auto">
-              <table className="w-full min-w-[34rem] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-rule font-mono text-[12.5px] uppercase tracking-wide text-ink-muted">
-                    <th className="py-2.5 pr-8 font-normal">how we work</th>
-                    <th className="py-2.5 font-normal">what it costs us</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {principles.map((p) => (
-                    <tr key={p.name} className="border-b border-rule align-baseline last:border-0">
-                      <td className="py-4 pr-8">
-                        <span className="display-s">{p.name}</span>
-                      </td>
-                      <td className="py-4 text-[0.9375rem] leading-relaxed text-ink-muted">
-                        {p.cost}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Reveal>
-          </div>
-        </section>
-
-        {/* ── C4 · back on the bare ground, honest answer first ───────────── */}
-        <section className="container flex flex-col items-start gap-6 py-16 md:py-24">
-          <h2 className="display-l max-w-2xl text-balance">
-            Introduce yourself before the roles go up.
+        <section className="container py-16 md:py-24">
+          <h2 className="display-l max-w-[14ch] text-balance">
+            How we work, <em>and what it costs us.</em>
           </h2>
-          <p className="lead max-w-xl text-ink-muted">
-            We are early and deliberate about who joins. Tell us what you have made, and what you
-            would want to make here.
-          </p>
-          <p className="font-mono text-[12.5px] text-ink-muted" data-fact>
-            open roles · 0 · posted here first
-          </p>
-          <Link href="/contact" className={cn(buttonVariants({ size: "lg" }))}>
-            Introduce yourself
-          </Link>
+          <ol className="mt-12 grid gap-4 md:grid-cols-2 md:gap-5">
+            {principles.map((p, i) => (
+              <li key={p.name} className="flex gap-5 rounded-[1.75rem] bg-card p-6 shadow-e2 md:p-7">
+                <span className="display-num text-4xl font-semibold leading-none text-brass-text">{String(i + 1).padStart(2, "0")}</span>
+                <span>
+                  <span className="block text-[1.3rem] font-semibold tracking-heading">{p.name}</span>
+                  <span className="mt-2 block text-[15px] leading-relaxed text-ink-muted">It costs us: {p.cost}.</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="container pb-16 md:pb-24">
+          <div className="ground-linen ground-blush rounded-[2.5rem] px-7 py-12 text-center md:rounded-[3.5rem] md:px-14 md:py-16">
+            <p className="font-mono text-[12.5px] text-ink-muted" data-fact>
+              open roles · 0 · posted here first
+            </p>
+            <h2 className="display-l mx-auto mt-4 max-w-[16ch] text-balance">
+              Introduce yourself <em>before the roles go up.</em>
+            </h2>
+            <p className="lead mx-auto mt-5 max-w-xl text-balance text-ink-muted">
+              Tell us what you&apos;ve made, and what you&apos;d want to make here.
+            </p>
+            <Link href="/contact" className={cn(buttonVariants({ size: "lg" }), "mt-8")}>
+              Introduce yourself
+            </Link>
+          </div>
         </section>
       </main>
       <Footer />
