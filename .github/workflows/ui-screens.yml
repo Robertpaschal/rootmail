@@ -63,7 +63,7 @@ jobs:
     env:
       # A branch can narrow the screenshot run to some groups (marketing,
       # auth, app, onboarding, developers, admin) for a quick check. Empty: all.
-      SCREENS_ONLY: "marketing"
+      SCREENS_ONLY: ""
       DATABASE_URL: postgres://rootmail:rootmail@localhost:5432/rootmail
       REDIS_URL: redis://localhost:6379
       MAIL_PROVIDER: mock
@@ -228,7 +228,7 @@ jobs:
           NODE_PATH: /tmp/pwk/node_modules
           MARKETING_URL: http://localhost:3001
           DEVELOPERS_URL: http://localhost:3003
-          FRAME_PAGES: "marketing:/about"
+          FRAME_PAGES: "marketing:/about,marketing:/check,marketing:/careers,marketing:/blog,marketing:/changelog,marketing:/contact,marketing:/beta,marketing:/no-such-page,marketing:/legal/privacy,marketing:/screens-error,developers:/no-such-page"
           COMPARE_PAGES: ""
           OUT: ui-screens
         run: |
