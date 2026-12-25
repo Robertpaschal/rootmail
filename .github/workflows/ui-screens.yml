@@ -40,6 +40,10 @@ concurrency:
 jobs:
   screens:
     runs-on: ubuntu-latest
+    env:
+      # A branch can narrow the screenshot run to some groups (marketing,
+      # auth, app, onboarding, developers, admin) for a quick check. Empty: all.
+      SCREENS_ONLY: "marketing"
     timeout-minutes: 75
     services:
       postgres:
@@ -165,7 +169,7 @@ jobs:
           EMAIL_DIR: /tmp/system-mail
         run: |
           pnpm --filter @rootmail/api exec tsx scripts/render-system-mail.ts /tmp/system-mail
-          node scripts/ui-screens.cjs
+          ONLY="${SCREENS_ONLY:-}" node scripts/ui-screens.cjs
           # A small GIF of the phone tab bar, for chat apps that won't play webm.
           if [ -f ui-screens/app/phone-tab-bar/tab-bar.webm ] && command -v ffmpeg >/dev/null; then
             ffmpeg -loglevel error -y -i ui-screens/app/phone-tab-bar/tab-bar.webm -vf "fps=15,scale=390:-1:flags=lanczos" ui-screens/app/phone-tab-bar/tab-bar.gif || true
@@ -225,7 +229,7 @@ jobs:
           NODE_PATH: /tmp/pwk/node_modules
           MARKETING_URL: http://localhost:3001
           DEVELOPERS_URL: http://localhost:3003
-          FRAME_PAGES: "marketing:/about,marketing:/check,marketing:/careers,marketing:/blog,marketing:/changelog,marketing:/contact,marketing:/beta,marketing:/no-such-page,marketing:/legal/privacy,marketing:/screens-error,developers:/no-such-page"
+          FRAME_PAGES: "marketing:/about"
           COMPARE_PAGES: ""
           OUT: ui-screens
         run: |

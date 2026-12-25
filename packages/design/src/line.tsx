@@ -296,7 +296,7 @@ function FluidLine({
         const dim = activeIndex !== undefined && i > activeIndex ? 0.4 : 1;
         const hollow = s.state === "inferred";
         return (
-          <span key={s.label + i} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+          <span key={s.label + i} className="flex min-w-0 flex-col items-center gap-1.5 px-0.5 text-center">
             <span className="relative flex w-full items-center justify-center" style={{ height: (node + stroke) * 2 }}>
               {seg(s, i, "left")}
               {seg(s, i, "right")}
@@ -316,9 +316,9 @@ function FluidLine({
                 />
               )}
             </span>
-            <span className={cx("text-[clamp(10.5px,2.9vw,12.5px)] font-medium leading-tight", s.state === "unknown" && "text-muted-foreground", s.state === "stopped" && "text-stopped")}>{s.label}</span>
+            <span className={cx("text-[clamp(10px,2.6vw,12.5px)] font-medium leading-tight", s.state === "unknown" && "text-muted-foreground", s.state === "stopped" && "text-stopped")}>{s.label}</span>
             {s.at ? (
-              <span className="font-mono text-[clamp(10px,2.8vw,12px)] leading-tight text-muted-foreground" data-fact>
+              <span className="font-mono text-[clamp(9.5px,2.5vw,12px)] leading-tight text-muted-foreground" data-fact>
                 {s.at}
               </span>
             ) : null}
