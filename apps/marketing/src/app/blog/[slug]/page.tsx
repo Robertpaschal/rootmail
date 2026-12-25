@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
+import { Aurora } from "@rootmail/design";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -80,6 +82,12 @@ function BlockView({ block }: { block: Block }) {
  *  R3  the close, as a single ruled band on the bare ground — not the centred
  *      bordered box that every other page on the site was also ending with
  */
+const TILE: Record<string, string> = {
+  Company: "44 96% 70%",
+  Guide: "192 70% 82%",
+  "Things we like": "16 95% 83%",
+};
+
 export default async function BlogArticlePage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
   const article = await getPublicArticle(slug);
@@ -89,26 +97,33 @@ export default async function BlogArticlePage({ params }: { params: Promise<Para
     <>
       <Navbar />
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
-        {/* ── R1 · masthead on the bare ground ───────────────────────────── */}
-        <section className="container max-w-3xl py-12 md:py-16">
-          <Link
-            href="/blog"
-            className="inline-flex items-center gap-1.5 font-mono text-[12.5px] text-ink-muted transition-colors duration-interaction ease-interaction hover:text-foreground"
-          >
-            <ArrowLeft className="size-3.5" /> all posts
-          </Link>
-
-          <p className="mt-8 py-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted" data-fact>
-            {article.category} · {formatDate(article.date)} · {article.readingMinutes} min ·{" "}
-            {article.author}
-          </p>
-          <h1 className="display-xl mt-8 text-balance">{article.title}</h1>
-          <p className="lead mt-6 text-ink-muted">{article.description}</p>
+        {/* The masthead: full bleed under the nav, lit in the post's category colour. */}
+        <section className="relative isolate -mx-3 -mt-16 overflow-x-clip px-3 pb-10 pt-28 sm:-mx-5 sm:px-5 sm:pt-36 md:pb-14">
+          <Aurora colors={["var(--brass)", TILE[article.category], "262 70% 66%"]} alpha={0.2} size="70%" className="[mask-image:linear-gradient(black_60%,transparent)]" />
+          <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
+          <div className="container max-w-3xl text-center">
+            <Link
+              href="/blog"
+              className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-card/70 px-3.5 text-[13px] text-ink-muted shadow-e1 transition-colors duration-interaction hover:text-foreground"
+            >
+              <ArrowLeft className="size-3.5" /> All posts
+            </Link>
+            <p className="mt-8 flex flex-wrap items-center justify-center gap-2">
+              <span className="tile-tone rounded-full px-2.5 py-1 font-mono text-[11.5px] font-medium uppercase tracking-wide" style={{ "--tile": TILE[article.category] } as CSSProperties}>
+                {article.category}
+              </span>
+              <span className="font-mono text-[12.5px] text-ink-muted" data-fact>
+                {formatDate(article.date)} · {article.readingMinutes} min · {article.author}
+              </span>
+            </p>
+            <h1 className="display-xl mt-6 text-balance">{article.title}</h1>
+            <p className="lead mx-auto mt-6 max-w-2xl text-balance text-ink-muted">{article.description}</p>
+          </div>
         </section>
 
-        {/* ── R2 · the reading column ────────────────────────────────────── */}
-        <section className="slab settle">
-          <div className="container max-w-3xl py-12 md:py-16">
+        {/* The reading column, on a sheet that stands off the ground. */}
+        <section className="container max-w-[50rem]">
+          <div className="rounded-[2rem] bg-card px-6 py-10 shadow-e2 md:rounded-[2.5rem] md:px-14 md:py-14">
             {article.markdown !== undefined ? (
               <Markdown>{article.markdown}</Markdown>
             ) : (
@@ -121,16 +136,16 @@ export default async function BlogArticlePage({ params }: { params: Promise<Para
           </div>
         </section>
 
-        {/* ── R3 · the close, one ruled band ─────────────────────────────── */}
-        <section className="container max-w-3xl py-12 md:py-16">
-          <div className="flex flex-col items-start justify-between gap-5 py-7 sm:flex-row sm:items-center">
+        {/* The close. */}
+        <section className="container max-w-[50rem] py-12 md:py-16">
+          <div className="tile-tone flex flex-col items-start justify-between gap-5 rounded-[2rem] p-7 sm:flex-row sm:items-center md:p-9" style={{ "--tile": "44 96% 70%" } as CSSProperties}>
             <div>
-              <p className="display-s">Send one and watch the line.</p>
+              <p className="text-[1.45rem] font-semibold tracking-heading">Send your first email and see every step.</p>
               <p className="mt-1.5 font-mono text-[12.5px] text-ink-muted" data-fact>
-                free tier · no card · dashboard and API together
+                3,000 a month free · no card
               </p>
             </div>
-            <CtaButton label="Start sending" className="shrink-0" arrow />
+            <CtaButton label="Start free" className="shrink-0" arrow />
           </div>
         </section>
       </main>

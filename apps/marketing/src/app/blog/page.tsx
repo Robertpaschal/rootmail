@@ -4,7 +4,9 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Navbar } from "@/components/site/navbar";
 import { Footer } from "@/components/site/footer";
-import { getPublicBlog, isArticle, type Post } from "@/lib/blog";
+import type { CSSProperties } from "react";
+import { Aurora } from "@rootmail/design";
+import { getPublicBlog, isArticle, type Post, type PostCategory } from "@/lib/blog";
 
 export const metadata: Metadata = withShare({
   alternates: { canonical: "/blog" },
@@ -14,24 +16,17 @@ export const metadata: Metadata = withShare({
 }, "/blog");
 
 /**
- * `/blog` — four shapes for four different jobs.
- *
- *  G1  bare page ground, type-led, with the shelf counted rather than implied
- *  G2  THE LEAD, as a single full-width figure: hairline above and below, the
- *      title at `display-l`, no card and no border box. One post is being
- *      pointed at, so it gets the whole width and nothing competes with it
- *  G3  THE INDEX, as a ruled table. A blog index is a list of records with
- *      parallel metadata — date, kind, length, destination — which is the
- *      definition of tabular. Cards asserted that twelve posts were twelve
- *      equally-important objects; a table lets the reader scan the column they
- *      care about, which is what anybody actually does on an index
- *  G4  one ruled row for the off-site link, where a dashed callout box was
- *
- * WHAT THIS REPLACES: a `<Badge>` eyebrow, a lead post in a `rounded-3xl`
- * bordered card, a three-across grid of identical bordered cards each with a
- * badge, a date, a title, a 25-word description and a "Read article →" — and a
- * dashed bordered box at the bottom with a tinted icon chip in it.
+ * `/blog`: the newest post lifted onto its own warm sheet, then every other
+ * post as a card that stands off the ground. Cards are not one shape repeated:
+ * each category has its own tile colour, and every third card runs wide with a
+ * larger title, so the index reads as a page of different things.
  */
+
+const TILE: Record<PostCategory, string> = {
+  Company: "44 96% 70%",
+  Guide: "192 70% 82%",
+  "Things we like": "16 95% 83%",
+};
 
 function formatDate(iso: string) {
   return new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", {
@@ -49,134 +44,112 @@ export default async function BlogPage() {
   const [lead, ...rest] = allPosts;
   const articles = allPosts.filter(isArticle).length;
 
+  const Card = ({ post, wide }: { post: Post; wide: boolean }) => {
+    const external = !isArticle(post);
+    const body = (
+      <span className="flex h-full flex-col">
+        <span className="flex items-center gap-2">
+          <span className="tile-tone rounded-full px-2.5 py-1 font-mono text-[11.5px] font-medium uppercase tracking-wide" style={{ "--tile": TILE[post.category] } as CSSProperties}>
+            {post.category}
+          </span>
+          <span className="font-mono text-[12.5px] text-ink-muted" data-fact>
+            {formatDate(post.date)} · {lengthOf(post)}
+          </span>
+        </span>
+        <span className={`mt-5 block text-balance font-semibold tracking-heading group-hover:text-brass-text ${wide ? "text-[1.9rem] leading-tight" : "text-[1.3rem] leading-snug"}`}>
+          {post.title}
+        </span>
+        {post.description ? <span className="mt-3 block text-[15px] leading-relaxed text-ink-muted">{post.description}</span> : null}
+        <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-sm font-medium">
+          {external ? (
+            <>
+              Read on {post.source} <ArrowUpRight className="size-4" />
+            </>
+          ) : (
+            <>
+              Read it <ArrowRight className="size-4" />
+            </>
+          )}
+        </span>
+      </span>
+    );
+    const cls = "press group block h-full rounded-[1.75rem] bg-card p-6 shadow-e2 transition-transform duration-interaction hover:-translate-y-0.5 md:p-7";
+    return external ? (
+      <a href={hrefOf(post)} target="_blank" rel="noreferrer" className={cls}>
+        {body}
+      </a>
+    ) : (
+      <Link href={hrefOf(post)} className={cls}>
+        {body}
+      </Link>
+    );
+  };
+
   return (
     <>
       <Navbar />
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
-        {/* ── G1 · bare ground, type-led ─────────────────────────────────── */}
-        <section className="container py-14 md:py-20">
-          <div className="max-w-3xl">
-            <h1 className="display-xl text-balance">From the rootmail team.</h1>
+        <section className="relative isolate -mx-3 -mt-16 overflow-x-clip px-3 pb-10 pt-28 sm:-mx-5 sm:px-5 sm:pt-36 md:pb-14">
+          <Aurora colors={["var(--brass)", "16 95% 70%", "192 70% 60%"]} alpha={0.2} size="70%" className="[mask-image:linear-gradient(black_60%,transparent)]" />
+          <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
+          <div className="container text-center">
+            <h1 className="display-xl mx-auto max-w-[13ch] text-balance">
+              Notes from <em>the rootmail team.</em>
+            </h1>
             <p className="mt-6 font-mono text-[12.5px] text-ink-muted" data-fact>
               {allPosts.length} posts · {articles} written here · newest first
             </p>
           </div>
-        </section>
 
-        {/* ── G2 · the lead, as one full-width figure ─────────────────────── */}
-        {lead ? (
-          <section className="slab settle lit lit-edge">
-            <div className="container py-14 md:py-20">
+          {lead ? (
+            <div className="container mt-10 md:mt-14">
               <Link
                 href={hrefOf(lead)}
                 {...(isArticle(lead) ? {} : { target: "_blank", rel: "noreferrer" })}
-                className="group block"
+                className="ground-linen ground-blush group relative isolate block overflow-clip rounded-[2.5rem] px-7 py-10 md:rounded-[3.5rem] md:px-14 md:py-16"
               >
-                <p className=" pb-3 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted" data-fact>
-                  {lead.category} · {formatDate(lead.date)} · {lengthOf(lead)}
-                </p>
-                <h2 className="display-l mt-8 max-w-3xl text-balance group-hover:underline group-hover:underline-offset-8">
-                  {lead.title}
-                </h2>
-                {lead.description ? (
-                  <p className="lead mt-6 max-w-2xl text-ink-muted">{lead.description}</p>
-                ) : null}
-                <span className="mt-8 inline-flex items-center gap-1.5 pt-4 text-sm font-medium">
-                  {isArticle(lead) ? (
-                    <>
-                      Read it <ArrowRight className="size-4" />
-                    </>
-                  ) : (
-                    <>
-                      Read on {lead.source} <ArrowUpRight className="size-4" />
-                    </>
-                  )}
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-brass px-3 py-1 text-[12.5px] font-semibold text-brass-ink">Newest</span>
+                  <span className="font-mono text-[12.5px] text-ink-muted" data-fact>
+                    {lead.category} · {formatDate(lead.date)} · {lengthOf(lead)}
+                  </span>
+                </span>
+                <span className="display-l mt-6 block max-w-[20ch] text-balance group-hover:text-brass-text">{lead.title}</span>
+                {lead.description ? <span className="lead mt-5 block max-w-2xl text-ink-muted">{lead.description}</span> : null}
+                <span className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-semibold text-background">
+                  {isArticle(lead) ? "Read it" : `Read on ${lead.source}`}
+                  {isArticle(lead) ? <ArrowRight className="size-4" /> : <ArrowUpRight className="size-4" />}
                 </span>
               </Link>
             </div>
-          </section>
-        ) : null}
+          ) : null}
+        </section>
 
-        {/* ── G3 · the index, as a ruled table ────────────────────────────── */}
         {rest.length > 0 ? (
-          <section className="slab settle">
-            <div className="container py-12 md:py-16">
-              {/* The head row names four columns, and three of them are folded into
-                  the row itself below `sm` — so the head row is hidden there
-                  rather than left labelling columns that are not on screen. */}
-              <div className="hidden pb-2.5 font-mono text-[12.5px] uppercase tracking-wide text-ink-muted sm:grid sm:grid-cols-[6.5rem_1fr_7rem_4.5rem] sm:gap-x-6">
-                <span>date</span>
-                <span>title</span>
-                <span>kind</span>
-                <span className="text-right">length</span>
-              </div>
-
-              <ul className="ruled">
-                {rest.map((post) => {
-                  const external = !isArticle(post);
-                  const inner = (
-                    <span className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1 py-4 sm:grid-cols-[6.5rem_1fr_7rem_4.5rem]">
-                      <span className="hidden font-mono text-[12.5px] text-ink-muted sm:block" data-fact>
-                        {formatDate(post.date)}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="display-s block text-balance group-hover:underline group-hover:underline-offset-4">
-                          {post.title}
-                        </span>
-                        {post.description ? (
-                          <span className="mt-1 block text-[0.9375rem] leading-relaxed text-ink-muted">
-                            {post.description}
-                          </span>
-                        ) : null}
-                        <span className="mt-1 block font-mono text-[12.5px] text-ink-muted sm:hidden" data-fact>
-                          {formatDate(post.date)} · {post.category}
-                        </span>
-                      </span>
-                      <span className="hidden font-mono text-[12.5px] text-ink-muted sm:block" data-fact>
-                        {post.category}
-                      </span>
-                      <span className="text-right font-mono text-[12.5px] text-ink-muted" data-fact>
-                        {lengthOf(post)}
-                      </span>
-                    </span>
-                  );
-                  return (
-                    <li key={post.slug}>
-                      {external ? (
-                        <a
-                          href={hrefOf(post)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="group block"
-                        >
-                          {inner}
-                        </a>
-                      ) : (
-                        <Link href={hrefOf(post)} className="group block">
-                          {inner}
-                        </Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+          <section className="container pb-12 md:pb-16">
+            <ul className="grid gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+              {rest.map((post, i) => {
+                const wide = i % 3 === 0 && rest.length > 2;
+                return (
+                  <li key={post.slug} className={wide ? "md:col-span-2" : undefined}>
+                    <Card post={post} wide={wide} />
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         ) : null}
 
-        {/* ── G4 · one ruled row ─────────────────────────────────────────── */}
-        <section className="container py-12 md:py-16">
-          <div className="flex flex-col items-start justify-between gap-3 py-6 sm:flex-row sm:items-baseline">
-            <p className="max-w-xl text-[0.9375rem] text-ink-muted">
-              Product updates and deliverability notes go out on X first.
-            </p>
+        <section className="container pb-16 md:pb-24">
+          <div className="flex flex-col items-start justify-between gap-4 rounded-[1.75rem] bg-card/60 p-6 sm:flex-row sm:items-center md:p-7">
+            <p className="max-w-xl text-[15.5px]">Product updates and sending notes go out on X first.</p>
             <a
               href="https://x.com/rootmail"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 font-mono text-[12.5px] text-brass-text underline underline-offset-4"
+              className="press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-5 text-sm font-semibold text-background"
             >
-              @rootmail <ArrowUpRight className="size-3.5" />
+              Follow @rootmail <ArrowUpRight className="size-4" />
             </a>
           </div>
         </section>
