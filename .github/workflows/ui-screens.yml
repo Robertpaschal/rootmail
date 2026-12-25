@@ -224,7 +224,7 @@ jobs:
           NODE_PATH: /tmp/pwk/node_modules
           MARKETING_URL: http://localhost:3001
           DEVELOPERS_URL: http://localhost:3003
-          FRAME_PAGES: "developers:/docs,developers:/docs/quickstart,developers:/docs/messages"
+          FRAME_PAGES: "marketing:/pricing,developers:/"
           COMPARE_PAGES: "marketing:/,marketing:/about"
           OUT: ui-screens
         run: |
@@ -246,6 +246,17 @@ jobs:
         run: |
           node scripts/record-footer.cjs
           for f in ui-screens/footer/*.webm; do [ -f "$f" ] && ffmpeg -loglevel error -y -i "$f" -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart "${f%.webm}.mp4" && rm "$f" || true; done
+      - name: Live site, every frame on a phone (WebKit, for comparison)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: https://rootmail.io
+          DEVELOPERS_URL: https://developers.rootmail.io
+          FRAME_PAGES: "marketing:/pricing"
+          COMPARE_PAGES: ""
+          OUT: ui-screens/live
+        run: node scripts/check-frames.cjs
       - name: Summary
         if: always()
         run: |

@@ -268,9 +268,19 @@ time,
 
 /* Keyboard focus is an action signal, not message state. An opaque outline
    remains visible across cards, wells and sticky surfaces in either theme. */
-:where(a, button, input, select, textarea, summary, [tabindex], [contenteditable="true"]):focus-visible {
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]):focus-visible {
   outline: 2px solid hsl(var(--brass-text));
   outline-offset: 3px;
+}
+/* A tabindex="-1" element is a place focus is sent (the skip link sends it to
+   <main>), never a control. Its ring was the full-width yellow line above the
+   footer on an iPhone: a tap on the page focuses <main>, Safari shows the
+   ring, and the ring's bottom edge runs across the page between the last
+   section and the footer (its top edge, under the header, was the faint line
+   at the top of the dark homepage). No ring on these, from us or the browser. */
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 .skip-link {
