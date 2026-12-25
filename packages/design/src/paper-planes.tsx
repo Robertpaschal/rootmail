@@ -417,5 +417,5 @@ export function PaperPlanes() {
     };
   }, []);
 
-  return <canvas ref={ref} data-planes="" aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1]" />;
+  return <canvas ref={ref} data-planes="" aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ zIndex: 1 }} />;
 }
