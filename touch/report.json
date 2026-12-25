@@ -1,0 +1,286 @@
+{
+  "engine": "WebKit 27.2",
+  "viewport": {
+    "width": 393,
+    "height": 852
+  },
+  "routes": {
+    "/overview": {
+      "overflow": null,
+      "targets": [
+        "Deliverability (100×20)",
+        "Analytics (76×20)",
+        "Transactional (104×21)",
+        "Marketing (78×21)",
+        "View all (67×20)",
+        "Manage (51×20)"
+      ],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/messages": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/messages/new": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/compose": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/inbox": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/contacts": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/lists": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": true,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/templates": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/campaigns": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/sequences": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/analytics": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": true,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/deliverability": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/activity": {
+      "overflow": null,
+      "targets": [
+        "Deliverability (101×18)",
+        "Client domains (113×18)",
+        "Proof & compliance (142×18)"
+      ],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/sub-tenants": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/api-keys": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/webhooks": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/settings": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/settings/sender": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/billing": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [
+        "svg",
+        "svg",
+        "svg"
+      ],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/members": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/test-inbox": {
+      "overflow": null,
+      "targets": [
+        "Write one → (77×20)"
+      ],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    },
+    "/assistant": {
+      "overflow": null,
+      "targets": [],
+      "zoom": [],
+      "hover": [],
+      "covered": false,
+      "glass": {
+        ".glass-bar": "blur(16px) saturate(2) brightness(1.06)",
+        ".topbar-island": "blur(16px) saturate(2) brightness(1.06)"
+      }
+    }
+  },
+  "flows": [
+    "light ok: tap Inbox tab",
+    "light ok: drag the lens from Inbox to People",
+    "light ok: scroll down folds the bar, up brings it back",
+    "light ok: More opens a sheet, drag down closes it",
+    "light ok: workspace switcher opens as a sheet and drags closed",
+    "light ok: account menu opens as a sheet and drags closed",
+    "light ok: search opens and closes",
+    "light ok: segmented control drags",
+    "dark ok: tap Inbox tab",
+    "dark ok: drag the lens from Inbox to People",
+    "dark ok: scroll down folds the bar, up brings it back",
+    "dark ok: More opens a sheet, drag down closes it",
+    "dark ok: workspace switcher opens as a sheet and drags closed",
+    "dark ok: account menu opens as a sheet and drags closed",
+    "dark ok: search opens and closes",
+    "dark ok: segmented control drags"
+  ]
+}
