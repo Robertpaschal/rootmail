@@ -33,11 +33,11 @@ export const metadata: Metadata = withShare({
  */
 
 const CHAIN: Station[] = [
-  { label: "You send it", state: "witnessed", at: "09:14:02" },
-  { label: "Provider accepts", state: "witnessed", at: "09:14:03" },
-  { label: "Mailbox has it", state: "witnessed", at: "09:14:05" },
-  { label: "Read, probably", state: "inferred", at: "09:21" },
-  { label: "They reply", state: "witnessed", at: "09:40" },
+  { label: "Sent", state: "witnessed", at: "09:14" },
+  { label: "Accepted", state: "witnessed", at: "09:14" },
+  { label: "Delivered", state: "witnessed", at: "09:14" },
+  { label: "Opened", state: "inferred", at: "09:21" },
+  { label: "Replied", state: "witnessed", at: "09:40" },
 ];
 
 const STACK = [
