@@ -1,10 +1,11 @@
-import { Aurora } from "@rootmail/design";
+import { Aurora, Line } from "@rootmail/design";
 import { Logo } from "@/components/app/logo";
 
 /**
  * The frame every signed-out page shares (§14): the form on the left, and on
  * a wide screen a plum panel on the right that shows what the product is for
- * — one example message, step by step, with guesses labelled as guesses.
+ * — one example message drawn as the product's own line, solid where it
+ * was seen and hollow where it is a guess.
  *
  * The panel is illustration, not data: the inferred step carries a dashed
  * "a guess" chip, never a solid one, exactly as in the product. On a
@@ -12,10 +13,10 @@ import { Logo } from "@/components/app/logo";
  * screen, with the call to action above the fold.
  */
 const STEPS = [
-  { at: "09:14:02", text: "Sent from your address", guess: false },
-  { at: "09:14:06", text: "Accepted by Ana's mail provider", guess: false },
-  { at: "09:41:55", text: "Ana probably opened it", guess: true },
-  { at: "11:47:10", text: "Ana replied", guess: false },
+  { at: "09:14", text: "Sent", guess: false },
+  { at: "09:14", text: "Accepted", guess: false },
+  { at: "09:41", text: "Opened, probably", guess: true },
+  { at: "11:47", text: "Ana replied", guess: false },
 ];
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
@@ -40,10 +41,9 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <div className="absolute -left-24 -top-24 size-[28rem] rounded-full bg-[radial-gradient(closest-side,hsl(var(--brass)/0.22),transparent)]" />
           <div className="absolute -bottom-32 right-0 size-[32rem] rounded-full bg-[radial-gradient(closest-side,hsl(150_40%_55%/0.14),transparent)]" />
-          <div className="absolute right-[-10rem] top-1/3 size-[36rem] rounded-full border border-ink/10" />
         </div>
 
-        <p className="relative inline-flex w-fit items-center gap-2 rounded-full border border-ink/15 px-3 py-1 text-xs font-medium text-ink-muted"><span className="size-1.5 rounded-full bg-brass" aria-hidden="true" /> Beta</p>
+        <p className="relative inline-flex w-fit items-center rounded-full bg-ink/[0.07] px-3 py-1 text-xs font-medium text-ink-muted">Beta</p>
 
         <div className="relative">
           <h2 className="max-w-[14ch] text-[clamp(2.25rem,3.4vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
@@ -59,23 +59,15 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
               <span className="font-medium text-foreground">Your booking is confirmed</span>
               <span>to Ana</span>
             </div>
-            <ol className="mt-4 space-y-2">
-              {STEPS.map((st) => (
-                <li key={st.text} className="flex items-center gap-3 rounded-2xl bg-well px-3.5 py-2.5 text-sm">
-                  <span className="w-16 shrink-0 font-mono text-[11px] text-ink-muted">{st.at}</span>
-                  <span className="min-w-0 flex-1 font-medium">{st.text}</span>
-                  <span
-                    className={
-                      st.guess
-                        ? "shrink-0 rounded-full border border-dashed border-ink/35 px-2 py-0.5 text-[11px] font-semibold text-ink-muted"
-                        : "shrink-0 rounded-full bg-witnessed-tint px-2 py-0.5 text-[11px] font-semibold text-witnessed"
-                    }
-                  >
-                    {st.guess ? "A guess" : "Confirmed"}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <div className="mt-6">
+              <Line
+                scale="page"
+                fluid
+                stations={STEPS.map((st) => ({ label: st.text, state: st.guess ? "inferred" : "witnessed", at: st.at }))}
+                label="Sent, accepted, probably opened (a guess), replied."
+              />
+            </div>
+            <p className="mt-4 text-[13px] text-ink-muted">Solid: seen happening. Hollow: a guess, and labelled as one.</p>
           </figure>
         </div>
 

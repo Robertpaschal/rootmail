@@ -23,6 +23,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { cardEdges } = require("./lib/card-edges.cjs");
 
 const OUT = process.env.OUT || "ui-screens";
 const SIZES = [
@@ -41,11 +42,11 @@ const THEMES = ["light", "dark"];
 const groups = {
   marketing: {
     base: process.env.MARKETING_URL,
-    routes: ["/", "/pricing", "/beta", "/about", "/blog", "/docs", "/changelog", "/contact", "/check", "/careers", "/legal/privacy"],
+    routes: ["/", "/pricing", "/beta", "/about", "/blog", "/docs", "/changelog", "/contact", "/check", "/careers", "/legal/privacy", "/no-such-page", "/screens-error"],
   },
   auth: {
     base: process.env.DASHBOARD_URL,
-    routes: ["/login", "/signup", "/forgot-password"],
+    routes: ["/login", "/signup", "/forgot-password", "/subscribe/none"],
   },
   app: {
     base: process.env.DASHBOARD_URL,
@@ -54,7 +55,7 @@ const groups = {
       "/overview", "/messages", "/messages/new", "/compose", "/inbox", "/contacts",
       "/lists", "/templates", "/campaigns", "/sequences", "/analytics", "/deliverability",
       "/activity", "/sub-tenants", "/api-keys", "/webhooks", "/settings", "/settings/sender",
-      "/billing", "/members", "/test-inbox", "/assistant",
+      "/billing", "/members", "/test-inbox", "/assistant", "/no-such-page", "/screens-error",
     ],
   },
   onboarding: {
@@ -65,7 +66,7 @@ const groups = {
   },
   developers: {
     base: process.env.DEVELOPERS_URL,
-    routes: ["/", "/docs", "/docs/quickstart", "/docs/messages"],
+    routes: ["/", "/docs", "/docs/quickstart", "/docs/messages", "/no-such-page", "/screens-error"],
   },
   admin: {
     base: process.env.ADMIN_URL,
@@ -73,6 +74,10 @@ const groups = {
     routes: ["/", "/orgs", "/leads", "/support", "/analytics", "/staff", "/pricing", "/content"],
   },
 };
+
+// Routes that are meant to fail: the 404 page, and a probe that throws (only
+// when the stack runs with RM_SCREENS=1) so the error page can be photographed.
+const MEANT_TO_FAIL = new Set(["/no-such-page", "/screens-error"]);
 
 const only = (process.env.ONLY || "").split(",").map((s) => s.trim()).filter(Boolean);
 const slug = (r) => (r === "/" ? "home" : r.replace(/^\//, "").replace(/[\/\[\]]+/g, "_"));
@@ -188,9 +193,14 @@ async function shoot() {
             // invisible in a cropped screenshot, so record it.
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
             if (overflow > 1) failures.push(`${group}${route} ${size.name}/${theme}: page is ${overflow}px wider than the screen`);
-            if (res && res.status() >= 400) failures.push(`${group}${route} ${size.name}/${theme}: HTTP ${res.status()}`);
+            if (res && res.status() >= 400 && !MEANT_TO_FAIL.has(route)) failures.push(`${group}${route} ${size.name}/${theme}: HTTP ${res.status()}`);
             if (theme === "light" && size.name === "desktop") {
-              for (const e of [...new Set(pageErrors)]) failures.push(`${group}${route}: page error: ${e}`);
+              // Content past its card's edge or clipped by a scrolling box, at
+            // every size (light only: the geometry is the same in dark).
+            if (theme === "light") {
+              for (const p of await page.evaluate(cardEdges, false)) failures.push(`${group}${route} ${size.name}: ${p}`);
+            }
+            if (!MEANT_TO_FAIL.has(route)) for (const e of [...new Set(pageErrors)]) failures.push(`${group}${route}: page error: ${e}`);
             }
             count++;
           } catch (err) {

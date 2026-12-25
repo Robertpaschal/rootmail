@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CheckCircle2, MailCheck } from "lucide-react";
+import { Aurora } from "@rootmail/design";
 import { SignupForm } from "./signup-form";
 
 const API_URL = process.env.ROOTMAIL_API_URL ?? "http://localhost:4000";
@@ -44,47 +45,52 @@ export default async function HostedSubscribePage({
   const { state } = await searchParams;
   const info = await loadInfo(listId);
 
+  const Done = ({ icon: Icon, title, body }: { icon: typeof MailCheck; title: string; body: string }) => (
+    <div className="text-center">
+      <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-brass text-brass-ink shadow-e2">
+        <Icon className="size-7" strokeWidth={1.8} />
+      </span>
+      <h2 className="mt-5 text-[1.5rem] font-semibold tracking-[-0.02em]">{title}</h2>
+      <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{body}</p>
+    </div>
+  );
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted px-4 py-10">
+    <div className="auth-ground relative isolate flex min-h-screen items-center justify-center px-4 py-10">
+      <Aurora colors={["41 90% 60%", "16 95% 76%", "262 70% 70%"]} alpha={0.26} size="70%" />
       <div className="w-full max-w-md">
         {!info ? (
-          <div className="rounded-lg border border-rule bg-white p-8 text-center shadow-sm">
-            <h1 className="text-lg font-semibold text-foreground">This page isn't available</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+          <div className="rounded-[2rem] bg-card p-8 text-center shadow-e3">
+            <h1 className="text-[1.5rem] font-semibold tracking-[-0.02em]">This page isn&apos;t available</h1>
+            <p className="mt-2 text-[15px] text-muted-foreground">
               This signup link is no longer active. If someone sent it to you, let them know.
             </p>
           </div>
         ) : (
-          <div className="rounded-lg border border-rule bg-white p-8 text-foreground shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{info.org_name}</p>
-            <h1 className="mt-1 text-2xl font-bold">{info.audience_name}</h1>
-            <p className="mb-6 mt-2 text-sm text-muted-foreground">
+          <div className="rounded-[2rem] bg-card p-7 text-foreground shadow-e3 sm:p-9">
+            <p className="text-[13px] font-semibold text-muted-foreground">{info.org_name}</p>
+            <h1 className="mt-1 text-balance text-[2rem] font-semibold leading-[1.08] tracking-[-0.03em]">{info.audience_name}</h1>
+            <p className="mb-7 mt-3 text-[15px] text-muted-foreground">
               {info.double_opt_in
                 ? "Enter your email and confirm from your inbox. Unsubscribe anytime."
                 : "Enter your email to join. Unsubscribe anytime."}
             </p>
 
             {state === "confirm_sent" ? (
-              <div className="text-center">
-                <MailCheck className="mx-auto mb-3 size-10 text-witnessed" />
-                <h2 className="text-lg font-semibold">Check your email</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Click the confirmation link we just sent and you're on the list.</p>
-              </div>
+              <Done icon={MailCheck} title="Check your email" body="Click the confirmation link we just sent and you're on the list." />
             ) : state === "subscribed" || state === "waitlisted" ? (
-              <div className="text-center">
-                <CheckCircle2 className="mx-auto mb-3 size-10 text-witnessed" />
-                <h2 className="text-lg font-semibold">{state === "subscribed" ? "You're subscribed" : "You're on the list"}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {state === "subscribed" ? `Welcome. You'll hear from ${info.org_name} soon.` : `${info.org_name} will finish adding you shortly.`}
-                </p>
-              </div>
+              <Done
+                icon={CheckCircle2}
+                title={state === "subscribed" ? "You're subscribed" : "You're on the list"}
+                body={state === "subscribed" ? `Welcome. You'll hear from ${info.org_name} soon.` : `${info.org_name} will finish adding you shortly.`}
+              />
             ) : (
               <SignupForm listId={info.list_id} orgName={info.org_name} redirectUrl={info.redirect_url} />
             )}
           </div>
         )}
-        <p className="mt-4 text-center text-xs text-muted-foreground">
-          Powered by <span className="font-medium text-muted-foreground">rootmail</span>
+        <p className="mt-5 text-center text-xs text-muted-foreground">
+          Powered by <span className="font-medium">rootmail</span>
         </p>
       </div>
     </div>
