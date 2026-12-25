@@ -40,10 +40,6 @@ concurrency:
 jobs:
   screens:
     runs-on: ubuntu-latest
-    env:
-      # A branch can narrow the screenshot run to some groups (marketing,
-      # auth, app, onboarding, developers, admin) for a quick check. Empty: all.
-      SCREENS_ONLY: "marketing"
     timeout-minutes: 75
     services:
       postgres:
@@ -65,6 +61,9 @@ jobs:
           --health-cmd "valkey-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
+      # A branch can narrow the screenshot run to some groups (marketing,
+      # auth, app, onboarding, developers, admin) for a quick check. Empty: all.
+      SCREENS_ONLY: "marketing"
       DATABASE_URL: postgres://rootmail:rootmail@localhost:5432/rootmail
       REDIS_URL: redis://localhost:6379
       MAIL_PROVIDER: mock
