@@ -5,7 +5,7 @@ import type { Metadata } from "next";
  * page sets its own, so a page with just a title and description shares the
  * home page's title in every chat. This gives each page its own: the same
  * title the tab shows, its own description, and its own address. The picture
- * comes from the page's opengraph-image.tsx.
+ * comes from the page's opengraph-image file (a drawn .tsx, or a .png photographed from the page itself).
  */
 export function withShare(meta: Metadata & { title: string; description: string }, path: string): Metadata {
   const title = `${meta.title} · rootmail`;
