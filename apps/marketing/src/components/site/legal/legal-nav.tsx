@@ -17,14 +17,14 @@ const DOCS = [
 export function LegalSwitch() {
   const path = usePathname();
   return (
-    <nav aria-label="Legal documents" className="mx-auto flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-card/70 p-1 shadow-e1">
+    <nav aria-label="Legal documents" className="mx-auto flex w-fit max-w-full flex-wrap justify-center gap-1 rounded-[1.6rem] bg-card/70 p-1 shadow-e1">
       {DOCS.map((d) => (
         <Link
           key={d.href}
           href={d.href}
           aria-current={path === d.href ? "page" : undefined}
           className={cn(
-            "inline-flex h-10 shrink-0 items-center rounded-full px-4 text-[14px] font-medium transition-colors duration-interaction",
+            "inline-flex h-10 shrink-0 items-center rounded-full px-3 text-[13.5px] font-medium transition-colors duration-interaction sm:px-4 sm:text-[14px]",
             path === d.href ? "bg-foreground text-background shadow-e1" : "text-ink-muted hover:text-foreground",
           )}
         >

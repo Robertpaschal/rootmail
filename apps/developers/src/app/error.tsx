@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { LostPage } from "@/components/site/lost-page";
 import { buttonVariants } from "@/components/ui/button";
@@ -8,6 +9,16 @@ import { cn } from "@/lib/utils";
 // A page that broke while it was being drawn. Stands alone, since the shell
 // may be what broke.
 export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // When a page throws while it is drawn, React draws the root again in the
+  // browser and the theme class set before paint can be lost, so a reader in
+  // dark mode got a light error page. Set it again from the same rule.
+  useEffect(() => {
+    try {
+      const t = localStorage.getItem("theme");
+      document.documentElement.classList.toggle("dark", t !== "light");
+    } catch {}
+  }, []);
+
   return (
     <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
       <LostPage

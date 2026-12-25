@@ -96,14 +96,14 @@ export default async function ContactPage({
           <Aurora colors={["var(--brass)", "192 70% 60%", "16 95% 70%"]} alpha={0.2} size="70%" className="[mask-image:linear-gradient(black_60%,transparent)]" />
           <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
           <div className="container">
-            <nav aria-label="What are you writing about" className="mx-auto flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-card/70 p-1 shadow-e1">
+            <nav aria-label="What are you writing about" className="mx-auto flex w-fit max-w-full flex-wrap justify-center gap-1 rounded-[1.6rem] bg-card/70 p-1 shadow-e1">
               {(Object.keys(TOPICS) as TopicKey[]).map((k) => (
                 <a
                   key={k}
                   href={hrefFor(k)}
                   aria-current={k === key ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-10 shrink-0 items-center rounded-full px-4 text-[14px] font-medium transition-colors duration-interaction",
+                    "inline-flex h-10 shrink-0 items-center rounded-full px-3 text-[13.5px] font-medium transition-colors duration-interaction sm:px-4 sm:text-[14px]",
                     k === key ? "bg-foreground text-background shadow-e1" : "text-ink-muted hover:text-foreground",
                   )}
                 >

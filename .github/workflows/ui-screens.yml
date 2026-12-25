@@ -225,7 +225,7 @@ jobs:
           NODE_PATH: /tmp/pwk/node_modules
           MARKETING_URL: http://localhost:3001
           DEVELOPERS_URL: http://localhost:3003
-          FRAME_PAGES: "marketing:/about,marketing:/check,marketing:/careers,marketing:/blog,marketing:/changelog,marketing:/contact,marketing:/beta,marketing:/no-such-page,developers:/no-such-page"
+          FRAME_PAGES: "marketing:/about,marketing:/check,marketing:/careers,marketing:/blog,marketing:/changelog,marketing:/contact,marketing:/beta,marketing:/no-such-page,marketing:/legal/privacy,marketing:/screens-error,developers:/no-such-page"
           COMPARE_PAGES: ""
           OUT: ui-screens
         run: |

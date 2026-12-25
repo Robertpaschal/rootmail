@@ -54,6 +54,9 @@ function cardEdges(onlyInView) {
     if (!media && !texts.length) continue;
     if (media && el.parentElement && el.parentElement.closest("svg")) continue;
     if (el.closest("[aria-hidden=true], [data-fold], [data-bleed], script, style, noscript, [data-screens-hidden]")) continue;
+    // The body of a closed <details> still has boxes, but nobody sees it.
+    const det = el.closest("details:not([open])");
+    if (det && !el.closest("summary")) continue;
     if (!shown(el)) continue;
     const label = media ? `<${el.tagName.toLowerCase()}>` : `"${texts[0].textContent.trim().slice(0, 36)}"`;
     let rects = [];
@@ -68,8 +71,18 @@ function cardEdges(onlyInView) {
     if (!rects.length) continue;
 
     // 1. Past the card's edge.
+    //    A box between the content and the card that clips or scrolls (a code
+    //    block, a folding panel) owns that content; rule 2 and the clip check
+    //    speak for it.
     let card = el.parentElement;
-    while (card && card !== document.body && !isCard(card)) card = card.parentElement;
+    while (card && card !== document.body && !isCard(card)) {
+      const cs = getComputedStyle(card);
+      if (cs.overflowX !== "visible" || cs.overflowY !== "visible") {
+        card = null;
+        break;
+      }
+      card = card.parentElement;
+    }
     if (card && card !== document.body) {
       const b = card.getBoundingClientRect();
       if (rects.some((r) => r.left < b.left - 2 || r.right > b.right + 2 || r.top < b.top - 2 || r.bottom > b.bottom + 2))
@@ -86,7 +99,9 @@ function cardEdges(onlyInView) {
       if (!sx && !sy) continue;
       const b = a.getBoundingClientRect();
       if (b.height > vh * 0.9) break;
-      const vert = rects.some((r) => r.top < b.top - 1 || r.bottom > b.bottom + 1);
+      // A list that scrolls is not clipped; a box that overflows by a few
+      // pixels because it was only meant to scroll sideways is.
+      const vert = a.scrollHeight - a.clientHeight <= 32 && rects.some((r) => r.top < b.top - 1 || r.bottom > b.bottom + 1);
       const side = (isCard(a) || a.scrollWidth - a.clientWidth < 48) && rects.some((r) => r.left < b.left - 1 || r.right > b.right + 1);
       if (vert || side) push(`${label} is clipped by ${name(a)}, which scrolls`);
       break;

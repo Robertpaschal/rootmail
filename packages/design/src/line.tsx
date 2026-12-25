@@ -316,9 +316,9 @@ function FluidLine({
                 />
               )}
             </span>
-            <span className={cx("text-[12.5px] font-medium leading-tight", s.state === "unknown" && "text-muted-foreground", s.state === "stopped" && "text-stopped")}>{s.label}</span>
+            <span className={cx("text-[clamp(10.5px,2.9vw,12.5px)] font-medium leading-tight", s.state === "unknown" && "text-muted-foreground", s.state === "stopped" && "text-stopped")}>{s.label}</span>
             {s.at ? (
-              <span className="font-mono text-[12px] leading-tight text-muted-foreground" data-fact>
+              <span className="font-mono text-[clamp(10px,2.8vw,12px)] leading-tight text-muted-foreground" data-fact>
                 {s.at}
               </span>
             ) : null}

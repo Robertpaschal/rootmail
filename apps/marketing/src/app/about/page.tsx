@@ -44,7 +44,7 @@ const STACK = [
   { tool: "A service for receipts", blind: "who asked you to stop emailing them", tile: "44 96% 70%", tilt: "-3deg" },
   { tool: "A tool for newsletters", blind: "which addresses bounced yesterday", tile: "262 88% 87%", tilt: "2deg" },
   { tool: "A tool for sales emails", blind: "either of the two above", tile: "192 70% 82%", tilt: "-1.5deg" },
-  { tool: "A spreadsheet of opt-outs", blind: "nothing enforces it when you send", tile: "16 95% 83%", tilt: "3deg" },
+  { tool: "A spreadsheet of opt\u2011outs", blind: "nothing enforces it when you send", tile: "16 95% 83%", tilt: "3deg" },
 ];
 
 const LAYERS = [
