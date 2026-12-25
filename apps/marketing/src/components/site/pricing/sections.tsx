@@ -15,7 +15,7 @@ import { BillBuilder } from "./bill-builder";
  */
 /** The three things you pay for, as three tiles. Shared by the page's opening
  *  and its share card (app/share/pricing), so the card is the same drawing. */
-export function PricingThings({ className = "" }: { className?: string }) {
+export function PricingThings({ className = "", large = false }: { className?: string; large?: boolean }) {
   const things = [
     { icon: Mail, name: "Emails", free: `${fmt(MODEL.free.emailsPerMonth)} a month free`, then: `then ${fmt(MODEL.emails.blockSize)} for $${MODEL.emails.steps[0].price}`, tile: "44 96% 70%" },
     { icon: Users, name: "People", free: `${fmt(MODEL.free.people)} free`, then: `then from $${MODEL.people.steps[0].per1000} per 1,000`, tile: "262 88% 87%" },
@@ -28,9 +28,9 @@ export function PricingThings({ className = "" }: { className?: string }) {
           <span className="grid size-10 place-items-center rounded-2xl bg-white/70">
             <t.icon className="size-5" aria-hidden="true" />
           </span>
-          <p className="mt-6 text-[1.6rem] font-semibold tracking-heading">{t.name}</p>
-          <p className="mt-1 text-[15px] font-medium">{t.free}</p>
-          <p className="text-[14px] text-ink-muted">{t.then}</p>
+          <p className={large ? "mt-5 text-[2.4rem] font-semibold leading-none tracking-heading" : "mt-6 text-[1.6rem] font-semibold tracking-heading"}>{t.name}</p>
+          <p className={large ? "mt-3 text-[1.5rem] font-semibold leading-snug" : "mt-1 text-[15px] font-medium"}>{t.free}</p>
+          <p className={large ? "mt-1 text-[1.2rem] leading-snug text-ink-muted" : "text-[14px] text-ink-muted"}>{t.then}</p>
         </li>
       ))}
     </ol>

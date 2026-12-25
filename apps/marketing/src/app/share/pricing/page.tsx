@@ -13,14 +13,14 @@ export default function SharePricing() {
     <ShareFrame>
       <Aurora colors={["var(--brass)", "262 70% 66%", "192 70% 60%"]} alpha={0.24} size="70%" />
       <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_70%_at_50%_30%,black,transparent)]" />
-      <h1 className="display-xl absolute inset-x-0 top-[108px] text-center !text-[72px] !leading-[0.98]">
+      <h1 className="display-xl absolute inset-x-0 top-[112px] text-center !text-[66px] !leading-[0.98]">
         You pay for three things.
         <br />
         <em>The rest is yours.</em>
       </h1>
-      <div className="absolute inset-x-0 bottom-[44px] flex justify-center">
-        <div className="w-[860px] [zoom:1.25]">
-          <PricingThings />
+      <div className="absolute inset-x-0 bottom-[40px] flex justify-center">
+        <div className="w-[1100px]">
+          <PricingThings large />
         </div>
       </div>
     </ShareFrame>

@@ -30,7 +30,7 @@ export function HomeHero() {
 
       <div className="hero-lift container relative py-4 text-center lg:py-10">
         <h1 className="display-xl mx-auto max-w-[18ch] text-balance">
-          Send your business&apos;s email. <em>See what happens next.</em>
+          Send your business&apos;s email. <em className="block">See what happens next.</em>
         </h1>
         <p className="lead mx-auto mt-6 max-w-xl text-ink-muted">
           Receipts, password resets, newsletters and the replies people send back, from your own address,
