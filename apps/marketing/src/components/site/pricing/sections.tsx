@@ -24,13 +24,13 @@ export function PricingThings({ className = "", large = false }: { className?: s
   return (
     <ol className={`price-things ${className}`}>
       {things.map((t, i) => (
-        <li key={t.name} className="tile-tone price-thing" style={{ "--tile": t.tile, "--i": i } as CSSProperties}>
+        <li key={t.name} className={large ? "tile-tone price-thing !px-6" : "tile-tone price-thing"} style={{ "--tile": t.tile, "--i": i } as CSSProperties}>
           <span className="grid size-10 place-items-center rounded-2xl bg-white/70">
             <t.icon className="size-5" aria-hidden="true" />
           </span>
           <p className={large ? "mt-4 text-[2.6rem] font-semibold leading-none tracking-heading" : "mt-6 text-[1.6rem] font-semibold tracking-heading"}>{t.name}</p>
-          <p className={large ? "mt-3 text-[1.9rem] font-semibold leading-tight" : "mt-1 text-[15px] font-medium"}>{t.free}</p>
-          <p className={large ? "mt-1.5 text-[1.45rem] font-medium leading-snug text-ink-muted" : "text-[14px] text-ink-muted"}>{t.then}</p>
+          <p className={large ? "mt-3 whitespace-nowrap text-[1.7rem] font-semibold leading-tight" : "mt-1 text-[15px] font-medium"}>{t.free}</p>
+          <p className={large ? "mt-1.5 text-balance text-[1.35rem] font-medium leading-snug text-ink-muted" : "text-[14px] text-ink-muted"}>{t.then}</p>
         </li>
       ))}
     </ol>
