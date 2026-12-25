@@ -18,7 +18,6 @@ const LIVE = { marketing: "https://rootmail.io", developers: "https://developers
 const CARDS = [
   { name: "home", site: "marketing", share: "/share/home", page: "/" },
   { name: "pricing", site: "marketing", share: "/share/pricing", page: "/pricing" },
-  { name: "developers", site: "developers", share: "/share/home", page: "/" },
 ];
 const OUT = path.join(process.env.OUT || "ui-screens", "share-cards");
 

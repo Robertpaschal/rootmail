@@ -11,26 +11,35 @@ import { CLEAR, RAW, RibbonPill } from "../home/ribbon";
  * drawn with the hero's own text, pill and ribbon (home/ribbon.tsx), larger,
  * so it reads at the size a chat shows a link.
  *
- * The words on each side are cut at whole words to fit their path exactly:
- * the raw text ends at the pill, the plain sentence starts at it, and neither
- * runs off the card mid-word.
+ * The words on each side are whole replies and whole sentences, fitted to
+ * their path: the raw text ends at the pill, the plain sentence starts just
+ * after it, and nothing is cut by the pill or the card's edge.
  */
-const IN_PATH = "M 70 250 C 230 170, 380 300, 528 214";
-const OUT_PATH = "M 672 214 C 820 150, 960 300, 1150 216";
+const IN_PATH = "M 40 236 C 200 160, 340 280, 492 214";
+const OUT_PATH = "M 708 214 C 850 150, 990 290, 1192 206";
 
-/** The longest run of whole words from `text` that fits `max` px, taken from
- *  the end (`fromEnd`, for text that flows INTO the pill) or the start. */
-function fitWords(probe: SVGTextElement, text: string, max: number, fromEnd: boolean) {
-  const words = text.split(" ").filter(Boolean);
-  let best = "";
-  for (let n = 1; n <= words.length; n++) {
-    const part = (fromEnd ? words.slice(words.length - n) : words.slice(0, n)).join(" ");
-    probe.textContent = part;
-    if (probe.getComputedTextLength() > max) break;
-    best = part;
+/** The most whole pieces of `text` (split on " · ", so whole replies and whole
+ *  sentences) that fit `max` px, taken from the end (`fromEnd`, for text that
+ *  flows INTO the pill) or the start. If not even one piece fits, the type
+ *  steps down a pixel at a time until it does, so no piece is ever cut. */
+function fitPieces(probe: SVGTextElement, target: SVGTextElement, text: string, max: number, fromEnd: boolean) {
+  const pieces = text.split(" · ").map((p) => p.trim()).filter(Boolean);
+  let size = parseFloat(target.style.fontSize);
+  for (; size >= 18; size -= 1) {
+    probe.style.fontSize = `${size}px`;
+    let best = "";
+    for (let n = 1; n <= pieces.length; n++) {
+      const part = (fromEnd ? pieces.slice(pieces.length - n) : pieces.slice(0, n)).join(" · ");
+      probe.textContent = part;
+      if (probe.getComputedTextLength() > max) break;
+      best = part;
+    }
+    if (best) {
+      target.style.fontSize = `${size}px`;
+      return best;
+    }
   }
-  // Never end (or start) on a separator.
-  return best.replace(/^[·\s]+|[·\s]+$/g, "");
+  return "";
 }
 
 export function HomeShareCard() {
@@ -43,12 +52,14 @@ export function HomeShareCard() {
       const outPath = el.querySelector<SVGPathElement>("#share-out")!;
       const rawProbe = el.querySelector<SVGTextElement>("[data-probe=raw]")!;
       const clearProbe = el.querySelector<SVGTextElement>("[data-probe=clear]")!;
-      // Raw: the replies just before "in-reply-to", so the reply is the last
-      // thing to enter the pill; plain: starting with Cara's reply.
+      // Raw: the provider codes that end with the reply's header, so the reply
+      // is the last thing into the pill; plain: starting with Cara's reply.
       const rawSource = RAW.slice(0, RAW.indexOf("in-reply-to")) + "in-reply-to <a9f2@mail>";
       const clearSource = CLEAR.slice(CLEAR.indexOf("Cara replied"));
-      el.querySelector("[data-fit=raw]")!.textContent = fitWords(rawProbe, rawSource, inPath.getTotalLength() - 18, true);
-      el.querySelector("[data-fit=clear]")!.textContent = fitWords(clearProbe, clearSource, outPath.getTotalLength() - 40, false);
+      const rawText = el.querySelector<SVGTextElement>("[data-text=raw]")!;
+      const clearText = el.querySelector<SVGTextElement>("[data-text=clear]")!;
+      el.querySelector("[data-fit=raw]")!.textContent = fitPieces(rawProbe, rawText, rawSource, inPath.getTotalLength() - 24, true);
+      el.querySelector("[data-fit=clear]")!.textContent = fitPieces(clearProbe, clearText, clearSource, outPath.getTotalLength() - 64, false);
       document.documentElement.dataset.shareReady = "";
     };
     document.fonts.ready.then(fit);
@@ -70,16 +81,16 @@ export function HomeShareCard() {
           <path id="share-in" d={IN_PATH} />
           <path id="share-out" d={OUT_PATH} />
         </defs>
-        <text data-probe="raw" opacity="0" style={{ fontSize: 25, fontFamily: "var(--font-mono)" }} />
+        <text data-probe="raw" opacity="0" style={{ fontSize: 23, fontFamily: "var(--font-mono)" }} />
         <text data-probe="clear" opacity="0" style={{ fontSize: 28, fontWeight: 600 }} />
-        <text className="fill-muted-foreground" style={{ fontSize: 25, fontFamily: "var(--font-mono)" }}>
+        <text data-text="raw" className="fill-muted-foreground" style={{ fontSize: 23, fontFamily: "var(--font-mono)" }}>
           <textPath data-fit="raw" href="#share-in" startOffset="100%" textAnchor="end" />
         </text>
         <use href="#share-out" stroke="hsl(var(--plum))" strokeWidth="62" strokeLinecap="round" fill="none" />
-        <text style={{ fontSize: 28, fontWeight: 600, fill: "hsl(40 33% 96%)" }} dy="9.5">
-          <textPath data-fit="clear" href="#share-out" startOffset="22" />
+        <text data-text="clear" style={{ fontSize: 27, fontWeight: 600, fill: "hsl(40 33% 96%)" }} dy="9.5">
+          <textPath data-fit="clear" href="#share-out" startOffset="26" />
         </text>
-        <g transform="translate(600 214) scale(1.55)">
+        <g transform="translate(600 214) scale(1.4)">
           <RibbonPill />
         </g>
       </svg>

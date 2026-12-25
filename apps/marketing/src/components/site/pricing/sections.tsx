@@ -13,12 +13,31 @@ import { BillBuilder } from "./bill-builder";
  * Paid comparison, the four extras, and the life of a bill drawn as a line.
  * Every number comes from lib/plan-model.ts.
  */
-export function PricingHero() {
+/** The three things you pay for, as three tiles. Shared by the page's opening
+ *  and its share card (app/share/pricing), so the card is the same drawing. */
+export function PricingThings({ className = "" }: { className?: string }) {
   const things = [
     { icon: Mail, name: "Emails", free: `${fmt(MODEL.free.emailsPerMonth)} a month free`, then: `then ${fmt(MODEL.emails.blockSize)} for $${MODEL.emails.steps[0].price}`, tile: "44 96% 70%" },
     { icon: Users, name: "People", free: `${fmt(MODEL.free.people)} free`, then: `then from $${MODEL.people.steps[0].per1000} per 1,000`, tile: "262 88% 87%" },
     { icon: Network, name: "Clients", free: `${MODEL.free.clients} free, ${MODEL.paid.clientsIncluded} on Paid`, then: `then $1 each, never past $${MODEL.clients.cap}`, tile: "192 70% 82%" },
   ];
+  return (
+    <ol className={`price-things ${className}`}>
+      {things.map((t, i) => (
+        <li key={t.name} className="tile-tone price-thing" style={{ "--tile": t.tile, "--i": i } as CSSProperties}>
+          <span className="grid size-10 place-items-center rounded-2xl bg-white/70">
+            <t.icon className="size-5" aria-hidden="true" />
+          </span>
+          <p className="mt-6 text-[1.6rem] font-semibold tracking-heading">{t.name}</p>
+          <p className="mt-1 text-[15px] font-medium">{t.free}</p>
+          <p className="text-[14px] text-ink-muted">{t.then}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function PricingHero() {
   return (
     <section className="relative isolate -mx-3 -mt-16 overflow-x-clip px-3 pb-10 pt-28 sm:-mx-5 sm:px-5 sm:pt-36 md:pb-16">
       <Aurora colors={["var(--brass)", "262 70% 66%", "192 70% 60%"]} alpha={0.2} size="70%" />
@@ -30,18 +49,7 @@ export function PricingHero() {
         <p className="lead mx-auto mt-5 max-w-[40ch] text-center text-ink-muted">
           Every feature is on every plan, and Free never ends. What grows your bill is how much you send, who you market to and who you send for.
         </p>
-        <ol className="price-things mt-10">
-          {things.map((t, i) => (
-            <li key={t.name} className="tile-tone price-thing" style={{ "--tile": t.tile, "--i": i } as CSSProperties}>
-              <span className="grid size-10 place-items-center rounded-2xl bg-white/70">
-                <t.icon className="size-5" aria-hidden="true" />
-              </span>
-              <p className="mt-6 text-[1.6rem] font-semibold tracking-heading">{t.name}</p>
-              <p className="mt-1 text-[15px] font-medium">{t.free}</p>
-              <p className="text-[14px] text-ink-muted">{t.then}</p>
-            </li>
-          ))}
-        </ol>
+        <PricingThings className="mt-10" />
         <p className="mx-auto mt-6 flex max-w-xl items-start justify-center gap-2 text-center text-[13.5px] text-ink-muted">
           <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brass" aria-hidden="true" />
           <span>
