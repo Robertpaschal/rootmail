@@ -1,0 +1,6 @@
+390px light: a tile covers "Send your business's email."
+430px light: a tile covers "Send your business's email."
+600px light: a tile covers "Send your business's email."
+390px dark: a tile covers "Send your business's email."
+430px dark: a tile covers "Send your business's email."
+600px dark: a tile covers "Send your business's email."
