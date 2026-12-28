@@ -64,8 +64,11 @@ export function HomeHero() {
  * may touch the buttons: the megaphone sits below them, clear of Start free.
  */
 const PHONE_TILES = [
-  { Icon: ReceiptText, cls: "left-[3%] top-[-0.5rem] -rotate-12 bg-brass text-brass-ink", dy: "-9rem" },
-  { Icon: CornerDownLeft, cls: "right-[4%] top-[1rem] rotate-12 bg-foreground text-background", dy: "-13rem" },
+  // The top two sit in the air above the headline, under the nav: on a phone
+  // the headline's first line can run to the screen's edges (600px wide puts
+  // "Send your business's email." on one line), so beside it they covered it.
+  { Icon: ReceiptText, cls: "left-[3%] top-[-3rem] -rotate-12 bg-brass text-brass-ink", dy: "-9rem" },
+  { Icon: CornerDownLeft, cls: "right-[4%] top-[-2.75rem] rotate-12 bg-foreground text-background", dy: "-13rem" },
   { Icon: Megaphone, cls: "left-[7%] bottom-[-4.25rem] rotate-6 bg-card text-foreground", dy: "-3rem" },
   { Icon: ShieldCheck, cls: "right-[7%] bottom-[4.5rem] -rotate-6 bg-[hsl(262_88%_88%)] text-[hsl(262_40%_24%)]", dy: "-7rem" },
 ];
@@ -74,7 +77,7 @@ function PhoneTiles() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 lg:hidden">
       {PHONE_TILES.map(({ Icon, cls, dy }, i) => (
-        <div key={i} className={`sfx-drift absolute ${cls.split(" ").filter((c) => /^(left|right|top|bottom)-/.test(c)).join(" ")}`} style={{ "--dy": dy } as CSSProperties}>
+        <div key={i} data-hero-tile className={`sfx-drift absolute ${cls.split(" ").filter((c) => /^(left|right|top|bottom)-/.test(c)).join(" ")}`} style={{ "--dy": dy } as CSSProperties}>
           <div
             className={`grid size-12 place-items-center rounded-2xl opacity-90 shadow-e2 ring-1 ring-ink/5 ${cls.split(" ").filter((c) => !/^(left|right|top|bottom)-/.test(c)).join(" ")}`}
           >
