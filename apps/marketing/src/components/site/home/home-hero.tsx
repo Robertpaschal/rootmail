@@ -70,7 +70,9 @@ const PHONE_TILES = [
   { Icon: ReceiptText, cls: "left-[3%] top-[-3rem] -rotate-12 bg-brass text-brass-ink", dy: "-9rem" },
   { Icon: CornerDownLeft, cls: "right-[4%] top-[-2.75rem] rotate-12 bg-foreground text-background", dy: "-13rem" },
   { Icon: Megaphone, cls: "left-[7%] bottom-[-4.25rem] rotate-6 bg-card text-foreground", dy: "-3rem" },
-  { Icon: ShieldCheck, cls: "right-[7%] bottom-[4.5rem] -rotate-6 bg-[hsl(262_88%_88%)] text-[hsl(262_40%_24%)]", dy: "-7rem" },
+  // The shield sits below the buttons, across from the megaphone: beside the
+  // paragraph it covered its last word wherever the lines broke near the edge.
+  { Icon: ShieldCheck, cls: "right-[9%] bottom-[-2.5rem] -rotate-6 bg-[hsl(262_88%_88%)] text-[hsl(262_40%_24%)]", dy: "-7rem" },
 ];
 
 function PhoneTiles() {
