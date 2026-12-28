@@ -18,7 +18,7 @@ const { webkit } = require("playwright");
 
 const BASE = process.env.MARKETING_URL || "http://localhost:3001";
 const OUT = path.join(process.env.OUT || "ui-screens", "hero-widths");
-const WIDTHS = [360, 390, 430, 600, 768, 820, 900, 1024, 1070, 1112, 1180, 1280, 1366, 1400, 1440, 1600];
+const WIDTHS = [320, 360, 375, 390, 414, 430, 460, 480, 500, 540, 600, 640, 700, 768, 820, 900, 960, 1024, 1070, 1112, 1180, 1280, 1366, 1400, 1440, 1600];
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
