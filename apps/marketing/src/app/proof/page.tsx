@@ -84,7 +84,7 @@ export default function ProofPage() {
           <div className="container grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16">
             <div className="text-center lg:text-left">
               <h1 className="display-xl text-balance">
-                “I never got that email.” <em className="block">Yes, they did.</em>
+                “I never got that email.” <em className="block">Here&apos;s the record.</em>
               </h1>
               <p className="lead mx-auto mt-6 max-w-xl text-balance text-ink-muted lg:mx-0">
                 Rootmail keeps a record of every email you send: what it said, when it went, and what their mail server answered. Signed, so

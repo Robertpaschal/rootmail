@@ -7,5 +7,5 @@ export const contentType = "image/png";
 export const alt = "Rootmail: a signed record of every email";
 
 export default function Image() {
-  return new ImageResponse(pageCard({ kicker: "Proof", lead: "“I never got that email.”", accent: "Yes, they did.", tone: "night", domain: "rootmail.io/proof", figure: custodyFigure() }), { ...SHARE_SIZE, fonts: shareFonts() });
+  return new ImageResponse(pageCard({ kicker: "Proof", lead: "“I never got that email.”", accent: "Here's the record.", tone: "night", domain: "rootmail.io/proof", figure: custodyFigure() }), { ...SHARE_SIZE, fonts: shareFonts() });
 }
