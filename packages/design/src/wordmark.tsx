@@ -40,7 +40,12 @@ export function Wordmark() {
     };
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (visible) measure();
+      // The wandering light animates a custom property, which the browser can
+      // only do on the main thread, so it rests while the footer is away.
+      if (visible) {
+        el.dataset.on = "";
+        measure();
+      } else delete el.dataset.on;
     });
     io.observe(el);
     measure();

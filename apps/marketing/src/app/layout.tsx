@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 // Self-hosted (src/fonts, SIL OFL 1.1) so builds never fetch from Google.
 import localFont from "next/font/local";
+import { SITE } from "@/lib/site";
 import "../fonts/fonts.css";
 import "./globals.css";
 
@@ -63,22 +64,13 @@ const mono = localFont({
   ],
 });
 
-
-
-// Both readers, in the order the page argues them. A search result is the first
-// impression for someone who just wants their own email handled AND for a
-// platform sending on behalf of others; a description that only speaks to the
-// second loses the first before they ever arrive.
-const description =
-  "Order confirmations, password resets, newsletters and the replies that come back, in one system with one contact list. Send for your own customers and each gets its own domain, suppression list and score, and the one going wrong is throttled before it costs the others. Keep your provider, or let us deliver.";
-
 export const metadata: Metadata = {
   metadataBase: new URL("https://rootmail.io"),
   title: {
-    default: "rootmail: send your business's email and know what happened to every one",
+    default: SITE.title,
     template: "%s · rootmail",
   },
-  description,
+  description: SITE.description,
   applicationName: "rootmail",
   keywords: [
     "multi-tenant email",
@@ -95,14 +87,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "rootmail",
-    title: "rootmail: send your business's email and know what happened to every one",
-    description,
+    title: SITE.title,
+    description: SITE.description,
     url: "https://rootmail.io",
   },
   twitter: {
     card: "summary_large_image",
     title: "rootmail",
-    description,
+    description: SITE.description,
   },
   robots: { index: true, follow: true },
 };

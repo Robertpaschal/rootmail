@@ -179,3 +179,12 @@ jobs:
             --query '[StandardOutputContent, StandardErrorContent]' --output text || true
           echo "Final status: $status"
           [[ "$status" == Success ]] || { echo "::error::Release of $TARGET at $SHA ended $status"; exit 1; }
+
+      # IndexNow (indexnow.org): tells Bing, and the assistants that read its
+      # index, which public pages to look at again. Free, no account; the key is
+      # public by design and lives in each site's public/ folder. Never fails a
+      # release that is already live.
+      - name: Tell search engines the public pages changed
+        if: inputs.target == 'marketing' || inputs.target == 'developers'
+        continue-on-error: true
+        run: node scripts/indexnow.mjs "$TARGET"

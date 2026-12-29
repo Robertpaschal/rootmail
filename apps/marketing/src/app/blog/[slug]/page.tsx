@@ -4,8 +4,10 @@ import { Aurora } from "@rootmail/design";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { JsonLd } from "@/components/site/json-ld";
 import { Navbar } from "@/components/site/navbar";
 import { Footer } from "@/components/site/footer";
+import { breadcrumbs, graph, ORG } from "@/lib/schema";
 import { getPublicArticle, staticArticleSlugs, type Block } from "@/lib/blog";
 import { Markdown } from "@/components/site/markdown";
 import { CtaButton } from "@/components/site/cta-button";
@@ -31,7 +33,15 @@ export async function generateMetadata({
     title: article.title,
     description: article.description,
     alternates: { canonical: `/blog/${encodeURIComponent(slug)}` },
-    openGraph: { type: "article", title: article.title, description: article.description, url: `/blog/${encodeURIComponent(slug)}` },
+    openGraph: {
+      type: "article",
+      siteName: "rootmail",
+      title: article.title,
+      description: article.description,
+      url: `/blog/${encodeURIComponent(slug)}`,
+      publishedTime: article.date,
+    },
+    twitter: { card: "summary_large_image", title: article.title, description: article.description },
   };
 }
 
@@ -95,6 +105,23 @@ export default async function BlogArticlePage({ params }: { params: Promise<Para
 
   return (
     <>
+      <JsonLd
+        data={graph(
+          {
+            "@type": "BlogPosting",
+            headline: article.title,
+            description: article.description,
+            datePublished: article.date,
+            url: `https://rootmail.io/blog/${encodeURIComponent(slug)}`,
+            mainEntityOfPage: `https://rootmail.io/blog/${encodeURIComponent(slug)}`,
+            image: `https://rootmail.io/blog/${encodeURIComponent(slug)}/opengraph-image`,
+            author: ORG,
+            publisher: ORG,
+            inLanguage: "en",
+          },
+          breadcrumbs({ name: "Blog", path: "/blog" }, { name: article.title, path: `/blog/${encodeURIComponent(slug)}` }),
+        )}
+      />
       <Navbar />
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
         {/* The masthead: full bleed under the nav, lit in the post's category colour. */}
