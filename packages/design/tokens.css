@@ -355,8 +355,9 @@ time,
 /* The light wanders by itself until a pointer takes it over. */
 @media (prefers-reduced-motion: no-preference) {
   .footer-mark[data-live]:not([data-pointer]) {
-    animation: mark-wander 16s ease-in-out infinite alternate;
+    animation: mark-wander 16s ease-in-out infinite alternate paused;
   }
+  .footer-mark[data-live][data-on]:not([data-pointer]) { animation-play-state: running; }
   .footer-mark[data-pointer] {
     transition: --mx 500ms var(--ease-narrative), --my 500ms var(--ease-narrative);
   }

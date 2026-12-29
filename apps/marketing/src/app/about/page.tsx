@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Aurora, Line, ScrollFx, type Station } from "@rootmail/design";
 import { withShare } from "@/lib/share-meta";
+import { PAGES } from "@/lib/site";
 import { Footer } from "@/components/site/footer";
 import { Navbar } from "@/components/site/navbar";
 import { CtaButton } from "@/components/site/cta-button";
@@ -11,9 +12,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = withShare({
   alternates: { canonical: "/about" },
-  title: "About",
-  description:
-    "Why rootmail exists: every email your business sends, from receipts to newsletters, in one place. Simple enough for a non-technical team, deep enough for an engineer.",
+  ...PAGES.about,
 }, "/about");
 
 /**

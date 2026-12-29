@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { Aurora } from "@rootmail/design";
 import { withShare } from "@/lib/share-meta";
+import { PAGES } from "@/lib/site";
 import { Navbar } from "@/components/site/navbar";
 import { Footer } from "@/components/site/footer";
 import { ReadRail } from "@/components/site/changelog/read-rail";
@@ -9,9 +10,7 @@ import { getPublicChangelog, type ChangeKind, type ChangelogEntry } from "@/lib/
 
 export const metadata: Metadata = withShare({
   alternates: { canonical: "/changelog" },
-  title: "Changelog",
-  description:
-    "What's new in rootmail: new capabilities, improvements and fixes for senders and developers, dated and sorted.",
+  ...PAGES.changelog,
 }, "/changelog");
 
 /**

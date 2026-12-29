@@ -1,16 +1,17 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { withShare } from "@/lib/share-meta";
+import { breadcrumbs, graph, ORG } from "@/lib/schema";
+import { PAGES } from "@/lib/site";
 import { Aurora, Line, type Station } from "@rootmail/design";
+import { JsonLd } from "@/components/site/json-ld";
 import { Navbar } from "@/components/site/navbar";
 import { Footer } from "@/components/site/footer";
 import { DomainCheck } from "./domain-check";
 import { LIMITS } from "./rate-limit";
 
 export const metadata: Metadata = withShare({
-  title: "Check a domain",
-  description:
-    "Type your domain and see what public DNS really says about its SPF, DKIM, DMARC and BIMI records, read live, with the records shown word for word. Nothing is sent and your domain isn't kept.",
+  ...PAGES.check,
   // The result has no address of its own, so nobody's DNS posture becomes a
   // public page. `/check` is the only URL, and the one indexed.
   alternates: { canonical: "/check" },
@@ -41,6 +42,20 @@ const PROMISES = [
 export default function CheckPage() {
   return (
     <>
+      <JsonLd data={graph(
+        {
+          "@type": "WebApplication",
+          name: PAGES.check.title,
+          description: PAGES.check.description,
+          url: "https://rootmail.io/check",
+          applicationCategory: "DeveloperApplication",
+          operatingSystem: "Any",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          publisher: ORG,
+        },
+        breadcrumbs({ name: PAGES.check.title, path: "/check" }),
+      )} />
       <Navbar />
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
         <section className="relative isolate -mx-3 -mt-16 overflow-x-clip px-3 pb-14 pt-28 sm:-mx-5 sm:px-5 sm:pt-36 md:pb-20">

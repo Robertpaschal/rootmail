@@ -20,6 +20,8 @@ for (const path of docs) {
   assert.ok(html.includes(`property="og:url" content="https://developers.rootmail.io${path}"`), `Wrong Open Graph URL: ${path}`);
 }
 assert.ok(!sitemap.includes("<lastmod>"), "Do not invent documentation modification dates");
+const llms = await read(`${dev}/server/app/llms.txt.body`);
+for (const path of docs) assert.ok(llms.includes(`https://developers.rootmail.io${path}.md`), `Missing from llms.txt: ${path}`);
 const robots = await read(`${dev}/server/app/robots.txt.body`);
 assert.ok(robots.includes("Sitemap: https://developers.rootmail.io/sitemap.xml"));
 assert.ok(robots.includes("Disallow: /api/"));
@@ -30,5 +32,18 @@ assert.ok(marketing.includes("<loc>https://rootmail.io/beta</loc>"));
 assert.ok(!marketing.includes("<loc>https://rootmail.io/docs</loc>"), "Do not submit redirect URLs");
 for (const entry of marketing.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
   if (!entry[1].includes("/blog/")) assert.ok(!entry[1].includes("<lastmod>"), "Static routes have no observed modification date");
+}
+// Every page on the marketing site says what it is, once, in valid JSON.
+for (const [page, type] of [["index", "SoftwareApplication"], ["pricing", "BreadcrumbList"], ["check", "WebApplication"], ["blog/why-we-built-rootmail", "BlogPosting"]]) {
+  const html = await read(`apps/marketing/.next/server/app/${page}.html`);
+  const data = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1]));
+  assert.equal(data.length, 1, `One JSON-LD block on ${page}`);
+  assert.ok(data[0]["@graph"].some((node) => node["@type"] === type), `${page} needs a ${type}`);
+}
+// The ownership and IndexNow keys must keep being served from both sites.
+for (const app of ["marketing", "developers"]) {
+  const key = (await read("scripts/indexnow.mjs")).match(/KEY = "([0-9a-f]{32})"/)[1];
+  assert.equal(await read(`apps/${app}/public/${key}.txt`), key, `${app} serves the IndexNow key`);
+  assert.match(await read(`apps/${app}/public/google165d9ffb4d201365.html`), /^google-site-verification: /);
 }
 console.log(`Public SEO checks passed: ${docs.length} prerendered docs, canonical URLs, robots and sitemaps.`);

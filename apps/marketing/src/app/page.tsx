@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { JsonLd } from "@/components/site/json-ld";
 import { Navbar } from "@/components/site/navbar";
 import { HomeHero } from "@/components/site/home/home-hero";
 import { EveryEmail } from "@/components/site/home/every-email";
@@ -26,9 +27,10 @@ const jsonLd = {
       logo: "https://rootmail.io/apple-icon.png",
       email: "hello@rootmail.io",
     },
-    { "@type": "WebSite", name: "rootmail", url: "https://rootmail.io", publisher: { "@id": "https://rootmail.io/#org" } },
+    { "@type": "WebSite", "@id": "https://rootmail.io/#website", name: "rootmail", url: "https://rootmail.io", inLanguage: "en", publisher: { "@id": "https://rootmail.io/#org" } },
     {
       "@type": "SoftwareApplication",
+      "@id": "https://rootmail.io/#app",
       name: "rootmail",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
@@ -66,7 +68,7 @@ const jsonLd = {
 export default function HomePage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd data={jsonLd} />
       <Navbar />
       <main id="main-content" tabIndex={-1} className="px-3 pb-4 sm:px-5">
         {/* The hero is plain markup so it is always the first paint. Every

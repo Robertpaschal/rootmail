@@ -8,6 +8,7 @@ import { assistant, clientDomains, compliance, insights, sendingProvider, webhoo
 import { cli, migration, sdk } from "./content/tooling";
 
 export * from "./types";
+export { pageMarkdown } from "./markdown";
 
 /** The docs tree — the single source of truth rendered by BOTH the developers
  * site (developers.rootmail.io/docs) and the in-app dashboard docs. Order here is

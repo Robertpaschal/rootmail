@@ -8,9 +8,34 @@ import { cn } from "@/lib/utils";
 import { SendCard } from "@/components/story/send-card";
 import { Journey } from "@/components/story/journey";
 import { NextDoors, RetryAndClients, Sealed } from "@/components/story/scenes";
+import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
+};
+
+/** What this site is, for search engines. The organization is defined on
+ *  rootmail.io and only named here by its id. */
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://developers.rootmail.io/#website",
+      name: "rootmail developers",
+      url: "https://developers.rootmail.io",
+      inLanguage: "en",
+      publisher: { "@id": "https://rootmail.io/#org" },
+    },
+    {
+      "@type": "WebAPI",
+      name: "rootmail API",
+      description: SITE.description,
+      url: "https://developers.rootmail.io",
+      documentation: "https://developers.rootmail.io/docs",
+      provider: { "@type": "Organization", "@id": "https://rootmail.io/#org", name: "rootmail", url: "https://rootmail.io" },
+    },
+  ],
 };
 
 /**
@@ -31,6 +56,7 @@ export const metadata: Metadata = {
 export default function DevelopersHome() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <DevNavbar />
       <main id="main-content" tabIndex={-1} className="space-y-4 px-3 pb-4 sm:px-5">
         <section className="relative isolate -mx-3 -mt-16 overflow-x-clip px-3 pb-12 pt-28 sm:-mx-5 sm:px-5 sm:pt-36 md:pb-20">
