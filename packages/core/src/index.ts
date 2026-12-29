@@ -6,6 +6,7 @@ export * from "./crypto";
 export * from "./dkim";
 export * from "./dns";
 export * from "./redis";
+export * from "./worker-beat";
 export * from "./queue";
 export * from "./render";
 export * from "./errors";

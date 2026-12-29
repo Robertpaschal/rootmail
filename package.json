@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "rootmail \u2014 unified email infrastructure that scales with who's asking.",
+  "description": "rootmail — unified email infrastructure that scales with who's asking.",
   "packageManager": "pnpm@11.1.2",
   "engines": {
     "node": ">=20"
@@ -46,9 +46,6 @@
       "esbuild",
       "msgpackr-extract",
       "sharp"
-    ],
-    "overrides": {
-      "ioredis": "^5.11.1"
-    }
+    ]
   }
 }

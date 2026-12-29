@@ -1,0 +1,27 @@
+name: Dependencies are safe
+
+# Once a week, asks the npm advisory list about every package the products ship
+# with, and fails (so GitHub emails the owner) if a serious hole has a fix we
+# have not taken. The fix is a pull request that raises the package, or a floor
+# in pnpm-workspace.yaml when another package brings it in.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@v4
+      # GHSA-mrhx-c7xc-m3w5 is fixed only in zod 4 and the API validates with zod 3.
+      # What it needs is an oversized request, and the API refuses bodies over
+      # 5 MB (apps/api/src/server.ts). Drop this line with the move to zod 4.
+      - run: pnpm audit --prod --audit-level high --ignore GHSA-mrhx-c7xc-m3w5

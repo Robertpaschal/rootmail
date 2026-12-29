@@ -1,0 +1,45 @@
+name: Site is up
+
+# Watches rootmail.io, the developer site, the dashboard, the API, the worker
+# and heypascal.me from outside AWS, every ten minutes. GitHub runs it free
+# because this repository is public, and emails the owner when a run fails.
+#
+# One email an hour at most: a run only fails if no run in the last 55 minutes
+# did. The page always shows the true state in its summary.
+# What to do when it fires: docs/deploy-runbook.md, "When the uptime check fires".
+
+on:
+  schedule:
+    - cron: "3,13,23,33,43,53 * * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/uptime.yml", "scripts/uptime.mjs"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: uptime-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - id: check
+        run: node scripts/uptime.mjs
+      - name: Say so, once an hour
+        if: steps.check.outputs.down == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '55 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+          recent=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/uptime.yml/runs?status=failure&event=schedule&created=>=$since" --jq .total_count 2>/dev/null || echo 0)
+          if [ "$recent" -gt 0 ]; then echo "Still down; already reported within the hour."; exit 0; fi
+          exit 1

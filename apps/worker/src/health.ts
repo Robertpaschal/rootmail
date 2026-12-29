@@ -3,8 +3,11 @@ import { rm, writeFile } from "node:fs/promises";
 const HEALTH_FILE = "/tmp/rootmail-worker-health.json";
 type WorkerState = { isRunning(): boolean; client: Promise<{ status: string }> };
 
-/** Local readiness heartbeat: every queue must be running with a ready connection. */
-export function startWorkerHealth(workers: WorkerState[], healthFile = HEALTH_FILE): () => Promise<void> {
+/**
+ * Readiness heartbeat: every queue must be running with a ready connection. The
+ * file is for the container's own check; `onReady` tells the outside.
+ */
+export function startWorkerHealth(workers: WorkerState[], healthFile = HEALTH_FILE, onReady?: () => Promise<void>): () => Promise<void> {
   let stopped = false;
   let pending: Promise<void> | undefined;
   let writing: Promise<void> | undefined;
@@ -15,6 +18,8 @@ export function startWorkerHealth(workers: WorkerState[], healthFile = HEALTH_FI
       const ready = workers.every((worker) => worker.isRunning()) && clients.every((client) => client.status === "ready");
       writing = writeFile(healthFile, JSON.stringify({ ready, updatedAt: Date.now() }));
       await writing;
+      // Only a ready worker reports in, so a stuck one goes quiet and is noticed.
+      if (ready) await onReady?.();
     } catch {
       // A stale or absent heartbeat fails the external check; never claim readiness.
     }

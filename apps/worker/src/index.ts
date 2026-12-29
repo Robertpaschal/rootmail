@@ -20,6 +20,8 @@ import {
   SYSTEM_MAIL_QUEUE,
   type SystemMailJob,
   WEBHOOK_QUEUE,
+  getRedis,
+  writeWorkerBeat,
 } from "@rootmail/core";
 import { betaReplyCaptureAvailable, closeDb } from "@rootmail/db";
 import { processCampaignSend } from "./campaigns";
@@ -181,7 +183,7 @@ reputationWorker.on("error", (err) => console.error("reputation worker error:", 
 const stopHealth = startWorkerHealth([
   worker, webhookWorker, sequenceWorker, campaignWorker, systemMailWorker,
   retentionWorker, lifecycleWorker, reputationWorker,
-]);
+], undefined, () => writeWorkerBeat(getRedis()));
 
 const shutdown = async (signal: string) => {
   await stopHealth();

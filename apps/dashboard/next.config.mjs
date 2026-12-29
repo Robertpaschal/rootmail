@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { withSecurityHeaders } from "@rootmail/design/security-headers";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -6,6 +7,7 @@ const nextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
   reactStrictMode: true,
   poweredByHeader: false,
+  headers: withSecurityHeaders,
   // Metadata goes in the <head> of the first byte for every visitor, not
   // streamed into the body after it: link previews, Lighthouse and older
   // crawlers read only the head. Every page here has static metadata (one

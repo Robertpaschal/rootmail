@@ -322,3 +322,24 @@ Anything the *running app* does needs the **`rootmail-app` EC2 role**. Anything
 run from the CLI needs the **`claude-depoy` user**. Both S3 (`GetObject` for
 inbound mail) and SES (`GetEmailIdentity`) were granted to the wrong one first,
 and both failed in ways that looked like working code.
+
+## When the uptime check fires
+
+`.github/workflows/uptime.yml` looks at both sites, the dashboard, the API, the
+worker and the certificates from outside AWS every ten minutes. GitHub emails the
+owner "Run failed: Site is up", at most once an hour while something is down. The
+run's summary names what is down.
+
+| It says | Look at | Usual fix |
+| --- | --- | --- |
+| Every rootmail.io address is down | EC2 status checks, then Caddy on the host | Start Caddy; reboot the instance if its status check fails |
+| One site is down | That container's state and logs over SSM | Redeploy its last good tag through the deploy workflow |
+| API status `degraded` | Which of `postgres` or `redis` is `error` | RDS status, or the `rootmail-queue` project |
+| The worker has gone quiet | Worker logs | Restart the worker; queued mail is kept and sent |
+| A certificate runs out soon | Caddy's log for renewal errors | Fix what blocks renewal (DNS, port 80), reload Caddy |
+
+After a release the check is safe to ignore for one run: it already waits out a
+container swap (three tries, twenty seconds apart).
+
+`.github/workflows/dependencies.yml` does the same for packages, weekly: it fails
+when a serious hole in something we ship has a fix we have not taken.
