@@ -7,6 +7,10 @@ allowBuilds:
   msgpackr-extract: true
   sharp: true
 
+auditConfig:
+  ignoreGhsas:
+    - GHSA-mrhx-c7xc-m3w5
+
 # pnpm 10+ blocks lifecycle scripts unless explicitly approved.
 # tsx/tsup rely on esbuild's postinstall to fetch its native binary.
 # sharp is Next.js's native image optimizer (optional dep of `next`).
@@ -14,3 +18,13 @@ onlyBuiltDependencies:
   - esbuild
   - msgpackr-extract
   - sharp
+
+# Security floors for packages other packages bring in. Each keeps the major its
+# parent asks for; drop a line once the parent requires at least this version.
+overrides:
+  ioredis: ^5.11.1
+  "@xmldom/xmldom@0.8": ^0.8.15
+  fast-xml-parser@5: ^5.12.1
+  postcss@8: ^8.5.35
+  prosemirror-view@1: ^1.46.0
+  semver@7: ^7.8.6

@@ -1,5 +1,5 @@
 import { connect, type Socket } from "node:net";
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import { resolveSmtpTarget, SMTP_TIMEOUTS, smtpErrorReason, smtpTransportOptions, SmtpGuardError, type SmtpTestHooks } from "./smtp-guard";
 
 /**
@@ -22,7 +22,7 @@ export interface SmtpLogin {
  * deadline: nodemailer's timeouts are per-step and per-inactivity, and a server
  * that trickles bytes could otherwise hold a worker slot or API request forever.
  */
-async function withTransport<T>(login: SmtpLogin, hooks: SmtpTestHooks, fn: (t: nodemailer.Transporter) => Promise<T>): Promise<T> {
+async function withTransport<T>(login: SmtpLogin, hooks: SmtpTestHooks, fn: (t: Transporter) => Promise<T>): Promise<T> {
   const deadlineMs = hooks.deadlineMs ?? SMTP_TIMEOUTS.total;
   const startedAt = Date.now();
   const target = await resolveSmtpTarget(login.host, login.port, hooks);
