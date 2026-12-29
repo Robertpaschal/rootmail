@@ -10,7 +10,7 @@ import { getPublicBlog, isArticle, type Post, type PostCategory } from "@/lib/bl
 
 export const metadata: Metadata = withShare({
   alternates: { canonical: "/blog" },
-  title: "Blog",
+  title: "Blog: notes on sending email",
   description:
     "Stories from the rootmail team, practical guides to the product, and things worth reading.",
 }, "/blog");
@@ -106,7 +106,7 @@ export default async function BlogPage() {
               <Link
                 href={hrefOf(lead)}
                 {...(isArticle(lead) ? {} : { target: "_blank", rel: "noreferrer" })}
-                className="ground-linen ground-blush group relative isolate block overflow-clip rounded-[2.5rem] px-7 py-10 md:rounded-[3.5rem] md:px-14 md:py-16"
+                className="slab ground-linen ground-blush group relative isolate block overflow-clip rounded-[2.5rem] px-7 py-10 md:rounded-[3.5rem] md:px-14 md:py-16"
               >
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-brass px-3 py-1 text-[12.5px] font-semibold text-brass-ink">Newest</span>

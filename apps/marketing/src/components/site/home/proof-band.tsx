@@ -71,8 +71,8 @@ export function ProofBand() {
                 Check the seal <span className="text-ink-muted group-open:hidden">· what this proves</span>
               </summary>
               <p className="mt-2 leading-relaxed text-ink-muted">
-                It was sealed the moment it was sent, so nobody, including us, can change it afterwards. Their lawyer,
-                auditor or bank can check the signature themselves.
+                Its fingerprint is taken the moment it&apos;s sent, so a changed copy stops matching. Their lawyer, auditor
+                or bank can check the signature themselves.
               </p>
             </details>
           </div>

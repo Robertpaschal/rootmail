@@ -99,7 +99,7 @@ export default function CareersPage() {
         </section>
 
         <section className="container pb-16 md:pb-24">
-          <div className="ground-linen ground-blush rounded-[2.5rem] px-7 py-12 text-center md:rounded-[3.5rem] md:px-14 md:py-16">
+          <div className="slab ground-linen ground-blush rounded-[2.5rem] px-7 py-12 text-center md:rounded-[3.5rem] md:px-14 md:py-16">
             <p className="font-mono text-[12.5px] text-ink-muted" data-fact>
               open roles · 0 · posted here first
             </p>

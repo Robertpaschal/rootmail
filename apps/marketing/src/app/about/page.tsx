@@ -43,7 +43,7 @@ const STACK = [
   { tool: "A service for receipts", blind: "who asked you to stop emailing them", tile: "44 96% 70%", tilt: "-3deg" },
   { tool: "A tool for newsletters", blind: "which addresses bounced yesterday", tile: "262 88% 87%", tilt: "2deg" },
   { tool: "A tool for sales emails", blind: "either of the two above", tile: "192 70% 82%", tilt: "-1.5deg" },
-  { tool: "A spreadsheet of opt\u2011outs", blind: "nothing enforces it when you send", tile: "16 95% 83%", tilt: "3deg" },
+  { tool: "A spreadsheet of opt\u2011outs", blind: "whether anybody checks it before a send", tile: "16 95% 83%", tilt: "3deg" },
 ];
 
 const LAYERS = [
@@ -132,7 +132,7 @@ export default function AboutPage() {
 
         {/* 4 · two front doors */}
         <section className="grid gap-3 md:grid-cols-2">
-          <div className="ground-linen ground-blush rounded-[2.5rem] px-7 py-12 md:rounded-[3.5rem] md:px-12 md:py-16">
+          <div className="slab ground-linen ground-blush rounded-[2.5rem] px-7 py-12 md:rounded-[3.5rem] md:px-12 md:py-16">
             <p className="font-mono text-[12.5px] uppercase tracking-wide text-ink-muted">Front door one</p>
             <h2 className="display-m mt-3 max-w-[16ch] text-balance">For people who want to reach <em>their people.</em></h2>
             <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-ink-muted">
@@ -143,7 +143,7 @@ export default function AboutPage() {
               <p className="mt-1 text-[15px] font-semibold">1,204 sent · 38 replies in your inbox</p>
             </div>
           </div>
-          <div className="ground-linen ground-sky rounded-[2.5rem] px-7 py-12 md:rounded-[3.5rem] md:px-12 md:py-16">
+          <div className="slab ground-linen ground-sky rounded-[2.5rem] px-7 py-12 md:rounded-[3.5rem] md:px-12 md:py-16">
             <p className="font-mono text-[12.5px] uppercase tracking-wide text-ink-muted">Front door two</p>
             <h2 className="display-m mt-3 max-w-[16ch] text-balance">For developers who&apos;d rather not <em>run email.</em></h2>
             <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-ink-muted">
