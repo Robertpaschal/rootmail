@@ -34,6 +34,7 @@ async function api() {
   if (body.status !== "ok") throw new Error(`status ${body.status}: ${JSON.stringify(body.checks)}`);
   // "unknown" means a worker from before it reported itself; only a silence is a fault.
   if (body.worker === "stale") throw new Error("the worker has gone quiet: mail is accepted but not being sent");
+  if (body.faults === "high") throw new Error("many unexpected errors in the last twenty minutes: read the API and worker logs");
   return `ok, worker ${body.worker ?? "not reported"}`;
 }
 
