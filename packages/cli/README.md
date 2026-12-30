@@ -6,7 +6,7 @@ ask the assistant from your terminal or CI.
 ```bash
 npm i -g @rootmail/cli
 export ROOTMAIL_API_KEY=rm_live_…          # required
-export ROOTMAIL_API_URL=https://api.rootmail.io   # optional (default http://localhost:4000)
+export ROOTMAIL_API_URL=https://api.rootmail.io   # optional (default https://api.rootmail.io)
 ```
 
 ## Commands

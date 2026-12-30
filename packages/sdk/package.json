@@ -1,8 +1,28 @@
 {
   "name": "@rootmail/node",
   "version": "0.2.0",
-  "description": "Official Node.js SDK for rootmail — unified email infrastructure for transactional, marketing, and sales mail with sub-tenancy and full audit trails.",
+  "description": "Node.js client for Rootmail: send your product's email and see what happened to every one.",
   "license": "MIT",
+  "author": "Robert Nnamani (https://heypascal.me)",
+  "homepage": "https://developers.rootmail.io/docs/sdk",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Robertpaschal/rootmail.git",
+    "directory": "packages/sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/Robertpaschal/rootmail/issues"
+  },
+  "keywords": [
+    "email",
+    "transactional-email",
+    "email-api",
+    "multi-tenant",
+    "rootmail"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -15,14 +35,20 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist", "README.md"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=18"
   },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepack": "tsup",
+    "test": "tsup && node --test \"test/*.test.mjs\""
   },
   "devDependencies": {
     "@types/node": "^22.10.5",
