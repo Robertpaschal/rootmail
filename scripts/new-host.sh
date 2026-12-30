@@ -100,7 +100,7 @@ say "starting the api and worker"
 start api worker
 say "starting the four sites"
 start marketing developers dashboard admin
-dc ps --format 'table {{.Service}}\t{{.Status}}'
+dc ps --format 'table {{.Service}}\t{{.Status}}' 2>/dev/null
 curl -fsS http://127.0.0.1:4000/health; echo
 for port in 3000 3001 3002 3004; do
   curl -s -o /dev/null -w "port $port answers %{http_code}\n" "http://127.0.0.1:$port/"

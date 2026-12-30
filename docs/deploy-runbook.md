@@ -312,7 +312,8 @@ only on the host: without a copy elsewhere, a lost disk also loses
 can recreate those. It stops before Caddy and prints the last steps.
 
 `--practice` does the same with throwaway settings, an empty database of its own
-and no mail. Run it on a server with no IAM role, no inbound rules and
+and no mail. A practice on a `t4g.small` had all six services healthy in under
+five minutes. Run it on a server with no IAM role, no inbound rules and
 `--instance-initiated-shutdown-behavior terminate`, so it can't reach production
 and removes itself.
 
