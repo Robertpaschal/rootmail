@@ -306,10 +306,14 @@ never use a volume/system prune: the queue lives in a volume.
 
 `scripts/new-host.sh` builds a production host from an empty Ubuntu 24.04 ARM
 server, with the host layout kept in `infra/host/`. It needs the four env files
-(`.env.prod`, `.env.api.prod`, `.env.worker.prod`, `.env.queue.prod`), which exist
-only on the host: without a copy elsewhere, a lost disk also loses
-`ENCRYPTION_KEY`, `PROVIDER_CREDENTIALS_KEY` and `PROOF_SIGNING_KEY`, and nothing
-can recreate those. It stops before Caddy and prints the last steps.
+(`.env.prod`, `.env.api.prod`, `.env.worker.prod`, `.env.queue.prod`) first. It
+stops before Caddy and prints the last steps.
+
+`scripts/aws/host-settings.sh` keeps an encrypted copy of those files in AWS
+(Systems Manager parameters under `/rootmail/host/`, free tier) and puts them on
+a new host. Run it in CloudShell as the account owner: `save <instance>` after
+any change to an env file, `check <instance>` to compare without showing a value,
+`restore <instance>` on a new host. The host's own role can't read the copy.
 
 `--practice` does the same with throwaway settings, an empty database of its own
 and no mail. A practice on a `t4g.small` had all six services healthy in under
