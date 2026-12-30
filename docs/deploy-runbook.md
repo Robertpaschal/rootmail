@@ -336,6 +336,7 @@ run's summary names what is down.
 | One site is down | That container's state and logs over SSM | Redeploy its last good tag through the deploy workflow |
 | API status `degraded` | Which of `postgres` or `redis` is `error` | RDS status, or the `rootmail-queue` project |
 | The worker has gone quiet | Worker logs | Restart the worker; queued mail is kept and sent |
+| Many unexpected errors | API logs for `"level":50`, worker logs for failed system mail | Fix or roll back the last release |
 | A certificate runs out soon | Caddy's log for renewal errors | Fix what blocks renewal (DNS, port 80), reload Caddy |
 
 After a release the check is safe to ignore for one run: it already waits out a

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { getRedis, readWorkerBeat, type WorkerBeat } from "@rootmail/core";
+import { faultLevel, getRedis, readWorkerBeat, type WorkerBeat } from "@rootmail/core";
 import { betaInviteAutomationStatus, sql } from "@rootmail/db";
 import { betaInviteRequired } from "../lib/beta";
 
@@ -50,6 +50,7 @@ export async function healthRoutes(app: FastifyInstance): Promise<void> {
     // container is fit to serve, and it is, even while the worker is replaced.
     // The outside uptime check (.github/workflows/uptime.yml) reads this word.
     const worker: WorkerBeat = await readWorkerBeat(getRedis()).catch(() => "unknown" as const);
+    const faults = await faultLevel(getRedis()).catch(() => "unknown" as const);
 
     const healthy = Object.values(checks).every((v) => v === "ok");
     return {
@@ -57,6 +58,7 @@ export async function healthRoutes(app: FastifyInstance): Promise<void> {
       service: "rootmail-api",
       checks,
       worker,
+      faults,
       // One coarse word, public: whether a verified beta tester would get an
       // invite. Detail lives behind staff auth at /v1/admin/beta/automation.
       ...(betaInviteRequired() ? { beta_invites: await betaInvites() } : {}),

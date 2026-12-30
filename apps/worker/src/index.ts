@@ -21,6 +21,7 @@ import {
   type SystemMailJob,
   WEBHOOK_QUEUE,
   getRedis,
+  noteFault,
   writeWorkerBeat,
 } from "@rootmail/core";
 import { betaReplyCaptureAvailable, closeDb } from "@rootmail/db";
@@ -123,6 +124,10 @@ const systemMailWorker = new Worker<SystemMailJob>(
 systemMailWorker.on("ready", () =>
   console.log(`rootmail system-mail worker ready — queue "${SYSTEM_MAIL_QUEUE}"`),
 );
+// Verification and reset emails are how someone gets in. Giving up on one is ours.
+systemMailWorker.on("failed", (job) => {
+  if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) void noteFault(getRedis());
+});
 systemMailWorker.on("error", (err) => console.error("system-mail worker error:", err.message));
 
 // Data retention: a repeatable daily sweep redacts/deletes messages past each
