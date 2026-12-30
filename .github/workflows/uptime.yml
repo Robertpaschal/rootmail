@@ -10,7 +10,7 @@ name: Site is up
 
 on:
   schedule:
-    - cron: "3,13,23,33,43,53 * * * *"
+    - cron: "7-59/10 * * * *"
   workflow_dispatch:
   pull_request:
     paths: [".github/workflows/uptime.yml", "scripts/uptime.mjs"]
