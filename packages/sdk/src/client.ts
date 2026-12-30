@@ -21,7 +21,7 @@ import type { Message, SendParams } from "./types";
 
 export interface RootMailOptions {
   apiKey: string;
-  /** API base URL. Defaults to http://localhost:4000. */
+  /** API base URL. Defaults to https://api.rootmail.io. */
   baseUrl?: string;
   /** Scope every request to this sub-tenant (sets the X-Rootmail-Subtenant header). */
   subTenantId?: string;
@@ -75,7 +75,7 @@ export class RootMail {
   constructor(options: RootMailOptions) {
     if (!options.apiKey) throw new Error("rootmail: `apiKey` is required");
     this.apiKey = options.apiKey;
-    this.baseUrl = (options.baseUrl ?? "http://localhost:4000").replace(/\/+$/, "");
+    this.baseUrl = (options.baseUrl ?? "https://api.rootmail.io").replace(/\/+$/, "");
     this.subTenantId = options.subTenantId;
 
     const fetchImpl = options.fetch ?? globalThis.fetch;

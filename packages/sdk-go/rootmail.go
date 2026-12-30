@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-const defaultBaseURL = "http://localhost:4000"
+const defaultBaseURL = "https://api.rootmail.io"
 
 // Client talks to the rootmail API. Create one with New.
 type Client struct {
@@ -46,7 +46,7 @@ type Client struct {
 // Option configures a Client.
 type Option func(*Client)
 
-// WithBaseURL sets the API base URL (default http://localhost:4000).
+// WithBaseURL sets the API base URL (default https://api.rootmail.io).
 func WithBaseURL(u string) Option { return func(c *Client) { c.baseURL = strings.TrimRight(u, "/") } }
 
 // WithSubTenant scopes every request to a sub-tenant (X-Rootmail-Subtenant).

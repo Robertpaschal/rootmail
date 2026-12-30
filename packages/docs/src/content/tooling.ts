@@ -5,7 +5,7 @@ export const sdk: DocPage = {
   title: "Node SDK",
   summary: "@rootmail/node, the typed Node client. Not on npm yet.",
   blocks: [
-    p("The official Node client wraps every endpoint with end-to-end TypeScript types, maps snake_case JSON to camelCase, normalizes errors into one ", c("RootMailError"), ", and adds sub-tenant scoping."),
+    p("The official Node client covers sending, client domains, contacts, campaigns, webhooks and the rest of the public API with TypeScript types, maps snake_case JSON to camelCase, normalizes errors into one ", c("RootMailError"), ", and adds sub-tenant scoping."),
     callout("note", "The Node SDK isn't published to npm yet, so installing it won't work today. Until it is, call the API over HTTPS: see the ", a("Quickstart", "quickstart"), ". This page shows how the client will work."),
     code(
       "ts",
