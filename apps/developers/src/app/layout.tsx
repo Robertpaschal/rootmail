@@ -1,3 +1,4 @@
+import { visitCounter } from "@rootmail/design/visit-counter";
 import type { Metadata } from "next";
 // Self-hosted (src/fonts, SIL OFL 1.1) so builds never fetch from Google.
 import localFont from "next/font/local";
@@ -117,6 +118,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen font-sans antialiased">
         <a className="skip-link" href="#main-content">Skip to content</a>
         {children}
+        <script dangerouslySetInnerHTML={{ __html: visitCounter }} />
       </body>
     </html>
   );
