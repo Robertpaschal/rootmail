@@ -209,10 +209,13 @@ const EnvSchema = z.object({
   MAILGUN_WEBHOOK_SIGNING_KEY: z.string().optional(),
 
   // --- Bring your own provider (beta) -----------------------------------------
-  // Global kill switch. Effective only together with organizations.byo_provider.
+  // Global kill switch. Effective together with BYO_OPEN or organizations.byo_provider.
   // Anything other than "true" means OFF: every BYO path is skipped and the
   // existing behaviour is unchanged.
   BYO_PROVIDER_ENABLED: z.string().optional(),
+  // "true" opens it to every org; anything else keeps it to flagged ones. Set in
+  // docker-compose.prod.yml, so closing it again is one line and a backend release.
+  BYO_OPEN: z.string().optional(),
   // Key-encryption key for tenant provider credentials (envelope encryption).
   // 32+ random bytes, e.g. `openssl rand -base64 32`. Required to SAVE a
   // credential for a flagged org; never logged.

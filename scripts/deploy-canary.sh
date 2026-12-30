@@ -352,6 +352,11 @@ journey_ok() {
   code="$(http POST "$base/v1/sub-tenants" '{"name":"Client check","sending_domain":"not a domain"}' session)"
   [[ "$code" == 422 ]] || { log "stranger check: adding a client domain answered HTTP $code $(field message)"; return 1; }
   log "stranger check: the plan has room for clients; paid plans are $status"
+  # Said, not required: whether a stranger may connect their own SES, Mailgun or SMTP.
+  status="for flagged accounts only"
+  code="$(http GET "$base/v1/sending-provider" "" session)"
+  [[ "$code" == 200 ]] && grep -q '"byo":true' "$TMP/body" && status="open"
+  log "stranger check: connecting your own sender is $status"
 
   # 6. They can delete the account, and it is gone.
   code="$(http DELETE "$base/v1/account" "{\"confirm\":\"$org\"}" session)"

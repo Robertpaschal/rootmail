@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { byoEffective, byoGloballyEnabled, env, testRecipientFor } from "@rootmail/core";
+import { byoEffective, byoGloballyEnabled, env, isPreByoConnection, testRecipientFor } from "@rootmail/core";
 import { db } from "./client";
 import { organizations, orgSendingProviders, verifiedRecipients, workspaces } from "./schema";
 
@@ -45,6 +45,7 @@ export async function byoStateForOrg(organizationId: string): Promise<{
   if (!byoEffective(org?.flag)) return { flagged: false, connection: null };
   const [connection] = await db.select().from(orgSendingProviders)
     .where(eq(orgSendingProviders.organizationId, organizationId)).limit(1);
+  if (isPreByoConnection(org?.flag, connection)) return { flagged: false, connection: null };
   return { flagged: true, connection: connection ?? null };
 }
 
