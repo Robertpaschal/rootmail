@@ -8,7 +8,7 @@ import { loadOrg } from "../lib/features";
 import { assertEmailVerified, assertRoomForPeople, assertRoomToSend } from "../lib/limits";
 import { messageFunnel } from "../lib/funnel";
 import { requirePermission } from "../lib/permissions";
-import { parse } from "../lib/validate";
+import { parse, utcTime } from "../lib/validate";
 import { unverifiedSendRecipients, RECIPIENT_VERIFICATION_REQUIRED } from "@rootmail/db";
 
 /** Validate that referenced list/template(s) belong to the workspace — so a bad
@@ -549,7 +549,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
       await assertRoomForPeople(liveOrg);
     }
     const { id } = req.params as { id: string };
-    const body = parse(z.object({ scheduled_at: z.string().datetime().optional() }), req.body ?? {});
+    const body = parse(z.object({ scheduled_at: utcTime().optional() }), req.body ?? {});
     const c = await getScoped(req, id);
     if (!c.listId || !c.templateId) {
       throw Errors.badRequest("A campaign needs both a list and a template before sending.");

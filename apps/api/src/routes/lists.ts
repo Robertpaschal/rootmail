@@ -103,7 +103,7 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
    */
   app.post("/v1/lists/preview-segment", async (req) => {
     await requirePermission(req, "read");
-    const body = parse(z.object({ filter: z.record(z.unknown()) }), req.body);
+    const body = parse(z.object({ filter: z.record(z.string(), z.unknown()) }), req.body);
     let filter;
     try {
       filter = validateSegmentFilter(body.filter);
@@ -127,7 +127,7 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
         from_tag: z.string().min(1).max(80).optional(),
         // A live rule instead of a membership. Validated below before it is
         // stored, so a bad rule fails here rather than at send time.
-        filter: z.record(z.unknown()).optional(),
+        filter: z.record(z.string(), z.unknown()).optional(),
       }),
       req.body,
     );
@@ -194,7 +194,7 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
         double_opt_in: z.boolean().optional(),
         signup_tag: z.string().trim().max(60).nullable().optional(),
         signup_redirect_url: z.string().url().max(500).nullable().optional(),
-        filter: z.record(z.unknown()).nullable().optional(),
+        filter: z.record(z.string(), z.unknown()).nullable().optional(),
       }),
       req.body,
     );

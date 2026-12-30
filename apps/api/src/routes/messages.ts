@@ -60,7 +60,7 @@ import { requirePermission } from "../lib/permissions";
 import { assertByoFromAllowed, assertSenderAllowed, defaultSenderFor } from "../lib/senders";
 import { addSuppression, findContact, isSuppressed, loadTemplate } from "../lib/queries";
 import { serializeAudit, serializeMessage } from "../lib/serialize";
-import { parse } from "../lib/validate";
+import { parse, utcTime } from "../lib/validate";
 
 const emailAddress = z.object({ email: z.string().email(), name: z.string().optional() });
 
@@ -72,13 +72,13 @@ const sendBody = z.object({
   subject: z.string().optional(),
   template: z.string().optional(),
   template_id: z.string().optional(),
-  variables: z.record(z.unknown()).default({}),
+  variables: z.record(z.string(), z.unknown()).default({}),
   html: z.string().optional(),
   text: z.string().optional(),
-  send_at: z.string().datetime().optional(),
+  send_at: utcTime().optional(),
   priority: z.enum(PRIORITIES).default("normal"),
   tags: z.array(z.string()).default([]),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   idempotency_key: z.string().min(1).optional(),
   sub_tenant_id: z.string().optional(),
   // File attachments — each references an uploaded asset (POST /v1/assets) by id.

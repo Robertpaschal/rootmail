@@ -16,7 +16,7 @@ const upsertBody = z.object({
   name: z.string().optional(),
   phone: z.string().optional(),
   tags: z.array(z.string()).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
   status: z.enum(CONTACT_STATUSES).optional(),
 });
 
@@ -436,7 +436,7 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
         name: z.string().trim().max(120).nullable().optional(),
         phone: z.string().trim().max(40).nullable().optional(),
         tags: z.array(z.string().trim().min(1).max(60)).max(50).optional(),
-        metadata: z.record(z.unknown()).optional(),
+        metadata: z.record(z.string(), z.unknown()).optional(),
         status: z.enum(["active", "unsubscribed"]).optional(),
         stage: z.enum(CONTACT_STAGES).optional(),
       }),

@@ -13,7 +13,7 @@ import {
   rgb,
   verifyLiveImageToken,
 } from "@rootmail/core";
-import { parse } from "../lib/validate";
+import { parse, utcTime } from "../lib/validate";
 
 // PUBLIC. Renders a live-at-open image for an <img> inside a sent email — the
 // only way to put content in an email that is current at fetch time, since no
@@ -165,7 +165,7 @@ export async function liveImageRoutes(app: FastifyInstance): Promise<void> {
   // lives here, not in the dashboard, so LINK_SIGNING_SECRET never leaves the
   // API — the dashboard calls this server-side like every other endpoint.
   const signBody = z.object({
-    deadline: z.string().datetime(),
+    deadline: utcTime(),
     expired_label: z.string().max(40).optional(),
     bg: z.string().max(9).optional(),
     tile: z.string().max(9).optional(),

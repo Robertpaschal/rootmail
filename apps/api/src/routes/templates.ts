@@ -16,8 +16,8 @@ const createBody = z.object({
   subject: z.string().min(1),
   html: z.string().min(1),
   text: z.string().optional(),
-  blocks: z.record(z.unknown()).nullish(),
-  variables_schema: z.record(z.unknown()).optional(),
+  blocks: z.record(z.string(), z.unknown()).nullish(),
+  variables_schema: z.record(z.string(), z.unknown()).optional(),
 });
 
 const updateBody = z.object({
@@ -27,8 +27,8 @@ const updateBody = z.object({
   subject: z.string().min(1).optional(),
   html: z.string().min(1).optional(),
   text: z.string().nullable().optional(),
-  blocks: z.record(z.unknown()).nullish(),
-  variables_schema: z.record(z.unknown()).optional(),
+  blocks: z.record(z.string(), z.unknown()).nullish(),
+  variables_schema: z.record(z.string(), z.unknown()).optional(),
 });
 
 /** Templates are workspace-scoped, with an optional sub-tenant override (via the

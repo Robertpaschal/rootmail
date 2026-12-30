@@ -5,15 +5,15 @@ import { Errors, signProof } from "@rootmail/core";
 import { auditEntries, db, messages } from "@rootmail/db";
 import { requireExtra } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
-import { parse } from "../lib/validate";
+import { parse, utcTime } from "../lib/validate";
 
 // A single signed export is bounded so the bundle stays verifiable in one piece;
 // larger histories are exported in narrower ranges.
 const MAX_MESSAGES = 5000;
 
 const query = z.object({
-  from: z.string().datetime(),
-  to: z.string().datetime().optional(),
+  from: utcTime(),
+  to: utcTime().optional(),
   sub_tenant_id: z.string().optional(),
 });
 
