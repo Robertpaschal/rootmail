@@ -1,0 +1,21 @@
+# The public HTTPS entry point, at /home/ubuntu/caddy/Caddyfile on the host.
+rootmail.io, www.rootmail.io {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+app.rootmail.io {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3001
+}
+developers.rootmail.io {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3004
+}
+internal.rootmail.io {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3002
+}
+api.rootmail.io {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:4000
+}

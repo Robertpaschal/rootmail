@@ -1,0 +1,29 @@
+# Host-local production overlay, kept beside docker-compose.prod.yml on the host.
+# Releases never replace the host's copy: change both together.
+# Only Caddy accepts public traffic; application ports stay loopback-only.
+services:
+  api:
+    env_file: !override [.env.api.prod]
+    networks: [default, queue]
+    ports: !override ["127.0.0.1:4000:4000"]
+  worker:
+    env_file: !override [.env.worker.prod]
+    networks: [default, queue]
+  marketing:
+    ports: !override ["127.0.0.1:3000:3000"]
+    environment:
+      ROOTMAIL_API_URL: http://api:4000
+  dashboard:
+    ports: !override ["127.0.0.1:3001:3000"]
+    environment:
+      ROOTMAIL_API_URL: http://api:4000
+  admin:
+    ports: !override ["127.0.0.1:3002:3000"]
+    environment:
+      ROOTMAIL_API_URL: http://api:4000
+  developers:
+    ports: !override ["127.0.0.1:3004:3000"]
+networks:
+  queue:
+    external: true
+    name: rootmail-queue

@@ -302,6 +302,21 @@ never use a volume/system prune: the queue lives in a volume.
 | old worker (retired) | `i-07f1f375578886933` | terminated after encrypted snapshot |
 | old web (retired) | `i-05b681a056fa42fc3` | terminated after encrypted snapshot |
 
+### A lost host
+
+`scripts/new-host.sh` builds a production host from an empty Ubuntu 24.04 ARM
+server, with the host layout kept in `infra/host/`. It needs the four env files
+(`.env.prod`, `.env.api.prod`, `.env.worker.prod`, `.env.queue.prod`), which exist
+only on the host: without a copy elsewhere, a lost disk also loses
+`ENCRYPTION_KEY`, `PROVIDER_CREDENTIALS_KEY` and `PROOF_SIGNING_KEY`, and nothing
+can recreate those. It stops before Caddy and prints the last steps.
+
+`--practice` does the same with throwaway settings, an empty database of its own
+and no mail. A practice on a `t4g.small` had all six services healthy in under
+five minutes. Run it on a server with no IAM role, no inbound rules and
+`--instance-initiated-shutdown-behavior terminate`, so it can't reach production
+and removes itself.
+
 ### Recovery after retirement
 
 Application-image rollback remains available through the guarded deploy script
