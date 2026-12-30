@@ -4,7 +4,7 @@ import { verifyProof } from "@rootmail/core";
 import { parse } from "../lib/validate";
 
 const verifyBody = z.object({
-  bundle: z.record(z.unknown()),
+  bundle: z.record(z.string(), z.unknown()),
   signature: z.string().min(1),
 });
 

@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { utcTime } from "../lib/validate";
 import { AppError, AUTH_CONTENT_POLICY, AUTH_SUBJECT, assertAuthLifetime, authRequestFingerprint,
   authScopeEnabled, checkAndCount, enqueueSend, env, Errors, getAuthContentVault, newId, ORG_SENDS_PER_MINUTE,
   scanContent, sha256Hex, testRecipientFor } from "@rootmail/core";
@@ -19,7 +20,7 @@ const bodySchema = z.object({
   reply_to: z.string().email().max(254).optional(),
   html: z.string().min(1).max(64_000),
   text: z.string().max(32_000),
-  expires_at: z.string().datetime(),
+  expires_at: utcTime(),
   idempotency_key: z.string().regex(/^[A-Za-z0-9_-]{16,160}$/),
 }).strict();
 

@@ -45,10 +45,8 @@ const contactsBody = z.object({
    * an affirmation nobody can look up later is not a control.
    */
   permission_confirmed: z.literal(true, {
-    errorMap: () => ({
-      message:
-        "Set permission_confirmed to true to confirm every address on this list gave you permission to email them. We can't accept purchased, rented or scraped lists.",
-    }),
+    error:
+      "Set permission_confirmed to true to confirm every address on this list gave you permission to email them. We can't accept purchased, rented or scraped lists.",
   }),
   entries: z
     .array(z.object({ email: z.string(), name: z.string().optional(), tags: z.array(z.string()).optional() }))

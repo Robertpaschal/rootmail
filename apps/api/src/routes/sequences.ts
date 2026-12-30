@@ -33,15 +33,24 @@ const triggerSchema = z.object({
   tag: z.string().optional(),
 });
 
-const createBody = z.object({
+const fields = z.object({
   name: z.string().min(1).max(120),
-  status: z.enum(["active", "paused"]).default("active"),
-  trigger: triggerSchema.default({ type: "manual" }),
-  steps: z.array(stepSchema).max(MAX_SEQUENCE_STEPS).default([]),
-  exit_on: z.array(z.enum(["replied", "unsubscribed"])).default(["replied", "unsubscribed"]),
+  status: z.enum(["active", "paused"]),
+  trigger: triggerSchema,
+  steps: z.array(stepSchema).max(MAX_SEQUENCE_STEPS),
+  exit_on: z.array(z.enum(["replied", "unsubscribed"])),
 });
 
-const updateBody = createBody.partial();
+const createBody = fields.extend({
+  status: fields.shape.status.default("active"),
+  trigger: fields.shape.trigger.default({ type: "manual" }),
+  steps: fields.shape.steps.default([]),
+  exit_on: fields.shape.exit_on.default(["replied", "unsubscribed"]),
+});
+
+// Built from the fields without defaults: a partial of createBody would fill
+// them in, so renaming a sequence would empty its steps.
+export const updateBody = fields.partial();
 
 function scopeOf(req: FastifyRequest): string | null {
   return req.auth.subTenant?.id ?? null;
