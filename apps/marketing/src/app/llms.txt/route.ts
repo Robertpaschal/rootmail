@@ -12,7 +12,7 @@ export async function GET() {
   const body = [
     "# rootmail",
     `> ${SITE.description}`,
-    ["## Pages", "", line(PAGES.pricing.title, "/pricing", PAGES.pricing.description), line(PAGES.check.title, "/check", PAGES.check.description), line(PAGES.about.title, "/about", PAGES.about.description), line(PAGES.changelog.title, "/changelog", PAGES.changelog.description)].join("\n"),
+    ["## Pages", "", line(PAGES.pricing.title, "/pricing", PAGES.pricing.description), line(PAGES.check.title, "/check", PAGES.check.description), line(PAGES.proof.title, "/proof", PAGES.proof.description), line(PAGES.about.title, "/about", PAGES.about.description), line(PAGES.changelog.title, "/changelog", PAGES.changelog.description)].join("\n"),
     ["## Developers", "", "- [Documentation](https://developers.rootmail.io/llms.txt): the API reference, page by page"].join("\n"),
     ["## Blog", "", ...posts.map((p) => line(p.title, `/blog/${encodeURIComponent(p.slug)}`, p.description))].join("\n"),
   ].join("\n\n");

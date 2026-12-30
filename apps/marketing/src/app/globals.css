@@ -2503,3 +2503,11 @@
   .about-layer:nth-child(2) { translate: 0 2.5rem; }
   .about-layer:nth-child(3) { translate: 0 5rem; }
 }
+
+/* ─── PROOF: the seal you can break ────────────────────────────────────────
+   One stamp. Whole while the words match, tipped, cracked and red the moment
+   they don't. */
+.seal-mark { position: relative; rotate: -12deg; color: hsl(var(--brass-text)); border-color: hsl(var(--brass-text) / 0.7); transition: rotate 700ms var(--ease-spring), color 100ms, border-color 100ms; }
+.seal-mark[data-intact="false"] { rotate: 9deg; color: hsl(var(--stopped)); border-color: hsl(var(--stopped) / 0.8); border-style: dashed; }
+.seal-mark[data-intact="false"]::after { content: ""; position: absolute; inset: 0.55rem 48%; width: 2px; border-radius: 2px; background: hsl(var(--stopped)); rotate: 24deg; }
+@media (prefers-reduced-motion: reduce) { .seal-mark { transition: none; } }

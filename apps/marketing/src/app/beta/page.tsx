@@ -9,7 +9,7 @@ import { WaitlistForm } from "./waitlist-form";
 
 const title = "Join the rootmail beta";
 const description =
-  "Every email your business sends, from receipts to newsletters, in one place. rootmail is in closed beta: ask for an invite and get everything unlocked.";
+  "rootmail is in open beta. Start free without an invite, or ask for a beta seat and send more each day.";
 
 /**
  * The link we hand out.

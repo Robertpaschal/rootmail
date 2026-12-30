@@ -35,6 +35,7 @@ const GROUPS: FooterGroup[] = [
     links: [
       { href: "/pricing", label: "Pricing" },
       { href: "/check", label: "Check a domain" },
+      { href: "/proof", label: "Proof of sending" },
       { href: "/changelog", label: "Changelog" },
       { href: "/docs", label: "Docs" },
     ],
