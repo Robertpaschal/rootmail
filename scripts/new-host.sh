@@ -80,13 +80,26 @@ fi
 
 say "pulling the six images"
 dc config --quiet
-dc pull --quiet
+dc pull --quiet 2>/dev/null
 if [[ "$MODE" == --practice ]]; then
   say "building an empty database"
   dc run --rm --no-deps -T api pnpm db:migrate 2>&1 | tail -3
 fi
-say "starting the six services"
-dc up -d --wait --wait-timeout 240 --pull never
+# One group at a time: six services starting together on two small cores can
+# leave the worker short of time to report in.
+start() {
+  dc up -d --wait --wait-timeout 240 --pull never "$@" 2>&1 | grep -iE 'healthy|error|exited' || true
+  for svc in "$@"; do
+    [[ "$(docker inspect -f '{{.State.Health.Status}}' "rootmail-$svc-1")" == healthy ]] || {
+      echo "$svc did not become healthy:"; dc logs --tail 40 "$svc"
+      docker inspect -f '{{json .State}}' "rootmail-$svc-1" | cut -c1-1200; exit 1
+    }
+  done
+}
+say "starting the api and worker"
+start api worker
+say "starting the four sites"
+start marketing developers dashboard admin
 dc ps --format 'table {{.Service}}\t{{.Status}}'
 curl -fsS http://127.0.0.1:4000/health; echo
 for port in 3000 3001 3002 3004; do
