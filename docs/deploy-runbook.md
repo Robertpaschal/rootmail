@@ -313,7 +313,9 @@ stops before Caddy and prints the last steps.
 (Systems Manager parameters under `/rootmail/host/`, free tier) and puts them on
 a new host. Run it in CloudShell as the account owner: `save <instance>` after
 any change to an env file, `check <instance>` to compare without showing a value,
-`restore <instance>` on a new host. The host's own role can't read the copy.
+`restore <instance>` on a new host. The host's own role
+is denied the copy by `infra/host/deny-host-settings.json`, and `save` checks that
+first.
 
 `--practice` does the same with throwaway settings, an empty database of its own
 and no mail. A practice on a `t4g.small` had all six services healthy in under

@@ -18,6 +18,9 @@ case "$2" in
   get-command-invocation) if [[ $(arg --query "$@") == Status ]]; then cat "$FAKE/status"; else cat "$FAKE/out"; echo; fi ;;
   put-parameter) f=$FAKE/params$(arg --name "$@"); mkdir -p "$(dirname "$f")"; v=$(arg --value "$@"); cat "\${v#file://}" > "$f" ;;
   get-parameter) cat "$FAKE/params$(arg --name "$@")"; echo ;;
+  describe-instances) echo arn:aws:iam::1:instance-profile/app ;;
+  get-instance-profile) echo arn:aws:iam::1:role/app ;;
+  simulate-principal-policy) cat "$FAKE/decision" ;;
   *) exit 9 ;;
 esac
 `;
@@ -27,6 +30,7 @@ function setup(t, size = 40) {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'bin')); mkdirSync(join(dir, 'old')); 
   writeFileSync(join(dir, 'bin/aws'), fakeAws, { mode: 0o755 });
+  writeFileSync(join(dir, 'decision'), 'explicitDeny\texplicitDeny\n');
   const secrets = {};
   for (const f of FILES) {
     secrets[f] = randomBytes(size).toString('hex');
@@ -73,5 +77,14 @@ test('stops before the paid tier', t => {
   const r = run('save', 'old');
   assert.equal(r.status, 1);
   assert.match(r.stderr, /too large for the free tier/);
+  assert.ok(!existsSync(join(dir, 'params')));
+});
+
+test('saves nothing while the host could read its own copy', t => {
+  const { dir, run } = setup(t);
+  writeFileSync(join(dir, 'decision'), 'allowed\tallowed\n');
+  const r = run('save', 'old');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /deny-host-settings/);
   assert.ok(!existsSync(join(dir, 'params')));
 });

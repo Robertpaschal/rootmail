@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "HostCannotReadItsSavedSettings",
+      "Effect": "Deny",
+      "Action": "ssm:*",
+      "Resource": "arn:aws:ssm:*:*:parameter/rootmail/host/*"
+    }
+  ]
+}

@@ -7,7 +7,9 @@
 #   ./host-settings.sh restore <instance>   put them on a new host
 #
 # The copy is four SecureString parameters under /rootmail/host/, standard tier,
-# which is free. The host's own role can't read or write them. Values cross
+# which is free. The host's own role is denied them, because AWS's managed policy
+# for Systems Manager would otherwise let it read every parameter; save refuses to
+# run until infra/host/deny-host-settings.json is on that role. Values cross
 # Systems Manager only encrypted to a key made for that one run, so its command
 # history holds nothing readable. Nothing here prints a value.
 set -euo pipefail
@@ -49,6 +51,21 @@ if [[ "$MODE" == restore ]]; then
   done
   on_host "cd $ROOT && rm -f .restore.key .restore.pem"
   exit
+fi
+
+if [[ "$MODE" == save ]]; then
+  profile=$(aws ec2 describe-instances --instance-ids "$HOST" --query 'Reservations[0].Instances[0].IamInstanceProfile.Arn' --output text)
+  role=$(aws iam get-instance-profile --instance-profile-name "${profile##*/}" --query 'InstanceProfile.Roles[0].Arn' --output text)
+  account=$(cut -d: -f5 <<<"$role")
+  for f in "${FILES[@]}"; do
+    decision=$(aws iam simulate-principal-policy --policy-source-arn "$role" --action-names ssm:GetParameter ssm:GetParameters \
+      --resource-arns "arn:aws:ssm:${AWS_REGION:-us-east-1}:$account:parameter$PREFIX/$f" --query 'EvaluationResults[].EvalDecision' --output text)
+    [[ "$decision" == explicitDeny*explicitDeny ]] || {
+      echo "The host could read its own copy. Put the deny on its role first:" >&2
+      echo "  aws iam put-role-policy --role-name ${role##*/} --policy-name deny-host-settings --policy-document file://infra/host/deny-host-settings.json" >&2
+      exit 1
+    }
+  done
 fi
 
 key_pair "$W/key.pem" "$W/cert.pem"
