@@ -7,6 +7,7 @@ export * from "./dkim";
 export * from "./dns";
 export * from "./redis";
 export * from "./worker-beat";
+export * from "./faults";
 export * from "./queue";
 export * from "./render";
 export * from "./errors";
