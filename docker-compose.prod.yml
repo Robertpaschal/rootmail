@@ -41,6 +41,7 @@ services:
     env_file: [.env.prod] # backend: the full env surface (DB, Redis, SES, Stripe, signing…)
     environment:
       NODE_ENV: production
+      BYO_OPEN: "true" # every customer may connect their own sender; "false" closes it again
       API_HOST: 0.0.0.0
       TRUST_PROXY: "1" # behind nginx/ALB
     ports: ["4000:4000"]
@@ -63,6 +64,7 @@ services:
     env_file: [.env.prod] # backend: same store/queue/provider/signing env as the API
     environment:
       NODE_ENV: production
+      BYO_OPEN: "true" # must match the api
     stop_grace_period: 2m
     healthcheck:
       test: ["CMD", "node", "-e", "try{const h=JSON.parse(require('fs').readFileSync('/tmp/rootmail-worker-health.json','utf8'));process.exit(h.ready&&Date.now()-h.updatedAt<30000?0:1)}catch{process.exit(1)}"]

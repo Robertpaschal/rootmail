@@ -4,7 +4,7 @@ import { after, before, describe, it, mock } from "node:test";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
 import { and, eq } from "drizzle-orm";
 import { closeQueues, closeRedis, encryptSecret, env, isEnvelope, newId, sealCredentials } from "@rootmail/core";
-import { byoActiveForOrg, closeDb, db, entitlementsFor, messages, organizations, orgSendingProviders, suppressions, users } from "@rootmail/db";
+import { byoActiveForOrg, byoStateForOrg, closeDb, db, entitlementsFor, messages, organizations, orgSendingProviders, suppressions, users } from "@rootmail/db";
 import { createSession, provisionAccount } from "../lib/auth";
 import { buildServer } from "../server";
 import { processSend } from "../../../worker/src/pipeline";
@@ -304,5 +304,34 @@ describe("flag ON", () => {
       .where(eq(orgSendingProviders.organizationId, a.organizationId));
     forgetOrgProvider(a.organizationId);
     assert.equal(await byoActiveForOrg(a.organizationId), true);
+  });
+});
+
+describe("open to every org, without a flag", () => {
+  before(async () => {
+    env.BYO_PROVIDER_ENABLED = "true";
+    env.BYO_OPEN = "true";
+    await flagOrg(b.organizationId, false);
+    await db.delete(orgSendingProviders).where(eq(orgSendingProviders.organizationId, b.organizationId));
+  });
+  after(() => {
+    env.BYO_PROVIDER_ENABLED = undefined;
+    env.BYO_OPEN = undefined;
+  });
+
+  it("an unflagged org is in, and closing it takes effect at once", async () => {
+    assert.equal((await byoStateForOrg(b.organizationId)).flagged, true);
+    env.BYO_OPEN = "false";
+    assert.equal((await byoStateForOrg(b.organizationId)).flagged, false);
+    env.BYO_OPEN = "true";
+  });
+
+  it("a connection saved before BYO keeps its old path", async () => {
+    await db.insert(orgSendingProviders).values({
+      id: newId("sendingProvider"), organizationId: b.organizationId, provider: "mailgun", credentials: "enc:v1:x", status: "active",
+    });
+    assert.equal((await byoStateForOrg(b.organizationId)).flagged, false);
+    assert.equal(await byoActiveForOrg(b.organizationId), false);
+    await db.delete(orgSendingProviders).where(eq(orgSendingProviders.organizationId, b.organizationId));
   });
 });

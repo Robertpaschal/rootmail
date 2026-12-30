@@ -192,7 +192,7 @@ export const insights: DocPage = {
 export const sendingProvider: DocPage = {
   slug: "sending-provider",
   title: "Your own sending account",
-  summary: "Send through your own Amazon SES or Mailgun instead of rootmail's.",
+  summary: "Send through your own Amazon SES, Mailgun or mail server instead of rootmail's.",
   blocks: [
     p("rootmail can deliver your mail, or you can keep the provider you already use. Connect your own account and messages send on your credentials, your IPs and your reputation. Rootmail stays the layer above it: per-client domains, per-client reputation scoring, suppression, threading and proof."),
     p("This is usually the right choice if you already send email at any scale. Your deliverability history is an asset; there is no reason to start a new one."),
@@ -200,8 +200,8 @@ export const sendingProvider: DocPage = {
     endpoint("POST", "/v1/sending-provider", "Connect an account. Credentials are checked before they're stored."),
     endpoint("DELETE", "/v1/sending-provider", "Disconnect. Sending returns to rootmail's account."),
     curl("POST", "/v1/sending-provider", {
-      comment: "Amazon SES. The key needs ses:SendEmail and ses:GetAccount.\nFor Mailgun send provider, api_key, domain (already verified there) and region.",
-      body: { provider: "ses", access_key_id: "AKIA…", secret_access_key: "…", region: "us-east-1" },
+      comment: "Amazon SES. The key needs ses:SendEmail, ses:GetAccount and ses:ListEmailIdentities.\nFor Mailgun send provider, api_key, domain, region and webhook_signing_key.\nFor a mail server send provider: smtp, host, port, username, password and sending_domains.",
+      body: { provider: "ses", access_key_id: "AKIA…", secret_access_key: "…", region: "us-east-1", sns_topic_arn: "arn:aws:sns:us-east-1:…:ses-feedback" },
       label: "Connect your own provider",
     }),
     callout(
@@ -212,8 +212,10 @@ export const sendingProvider: DocPage = {
       "warn",
       "A connected SES account that is still in its own sandbox can only reach addresses it has verified. We check for that when you connect and say so, rather than letting you find out on a campaign.",
     ),
+    h("Bounces have to reach us"),
+    p("Rootmail keeps your suppression list, so a connected account has to report bounces and complaints. Amazon SES does it through an SNS topic, and sending starts once that topic confirms the address we give you. Mailgun does it through its webhooks. A mail server has no such report: its bounces go to your own mailbox, and it is held to 500 emails a day."),
     h("What stays on rootmail"),
-    p("Sandbox sends never leave, whoever is connected, and our reserved test addresses always take the real path so a bounce test is a real bounce. If a connected account's credentials stop working we fall back to rootmail's own sending rather than failing your messages, and report it on the settings page."),
+    p("Sandbox sends never leave, whoever is connected, and our reserved test addresses always take the real path so a bounce test is a real bounce. If a connected account stops accepting mail, the message fails with the reason and nothing leaves through rootmail's account instead. The settings page says what to fix."),
   ],
 };
 

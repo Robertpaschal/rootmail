@@ -10,9 +10,34 @@ export function byoGloballyEnabled(value: string | undefined = env.BYO_PROVIDER_
   return value === "true";
 }
 
-/** BYO is in effect for an org only when BOTH the global switch and the org flag are on. */
-export function byoEffective(orgFlag: boolean | null | undefined, global = byoGloballyEnabled()): boolean {
-  return global && orgFlag === true;
+/**
+ * Every org may connect its own provider, flagged or not. Only the exact string
+ * "true" opens it, and only where credentials can be sealed: without that key
+ * nobody could save a connection, so the old path stays.
+ */
+export function byoOpenToAll(value: string | undefined = env.BYO_OPEN, key: string | undefined = env.PROVIDER_CREDENTIALS_KEY): boolean {
+  return value === "true" && Boolean(key);
+}
+
+/** BYO is in effect when the global switch is on AND it is open to all or this org is flagged. */
+export function byoEffective(
+  orgFlag: boolean | null | undefined,
+  global = byoGloballyEnabled(),
+  open = byoOpenToAll(),
+): boolean {
+  return global && (open || orgFlag === true);
+}
+
+/**
+ * A connection saved before BYO has no webhook token and no verified identities.
+ * Opening BYO to everyone must not change how it sends, so it keeps the old
+ * path until its owner reconnects it (or the org itself is flagged).
+ */
+export function isPreByoConnection(
+  orgFlag: boolean | null | undefined,
+  connection: { webhookToken: string | null } | null | undefined,
+): boolean {
+  return Boolean(connection && !connection.webhookToken && orgFlag !== true);
 }
 
 /** An SES connection saved but whose SNS topic has not confirmed its subscription yet. */
