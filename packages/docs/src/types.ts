@@ -102,8 +102,8 @@ export function slugify(s: string): string {
 }
 
 /**
- * A request as you'd type it in a terminal. The SDK and CLI aren't on npm,
- * so every sample in the reference is plain HTTP that works today. `body` is
+ * A request as you'd type it in a terminal. Every sample in the
+ * reference is plain HTTP, so it works from any language. `body` is
  * a JSON object; it is pretty-printed into the -d argument.
  */
 export const curl = (

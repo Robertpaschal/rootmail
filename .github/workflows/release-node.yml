@@ -1,0 +1,45 @@
+name: Release the Node package
+
+# Publishes packages/sdk to npm as @rootmail/node when a tag like node-v0.3.0 is
+# pushed. npm trusted publishing (OIDC) is used, so no npm token is stored: npm
+# checks that the publish comes from this repository and this file.
+# Steps and the one-time npm setting: packages/sdk/RELEASING.md
+
+on:
+  push:
+    tags: ["node-v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release-node
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The tag must match the version and be on main
+        run: |
+          version="node-v$(node -p "require('./packages/sdk/package.json').version")"
+          [ "$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match $version" >&2; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "The tagged commit is not on main" >&2; exit 1; }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.1.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile --filter @rootmail/node
+      - run: pnpm --filter @rootmail/node typecheck
+      - run: pnpm --filter @rootmail/node test
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - run: npm install -g npm@^11.5.1
+      - run: npm publish --access public
+        working-directory: packages/sdk

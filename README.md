@@ -176,6 +176,10 @@ See `.env.example` for the full set (AWS, Stripe, Anthropic, OAuth, proof signin
 
 ## SDK
 
+```bash
+npm install @rootmail/node
+```
+
 ```ts
 import { RootMail } from "@rootmail/node";
 
