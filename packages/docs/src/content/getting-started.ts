@@ -53,7 +53,7 @@ export const quickstart: DocPage = {
 const message = await res.json(); // 202, with the message id`,
       "send.ts",
     ),
-    callout("note", "The Node SDK and the CLI aren't on npm yet, so ", c("npm install @rootmail/node"), " won't find them. Use the HTTP API as above until they are."),
+    callout("note", "Prefer a typed client? Run ", c("npm install @rootmail/node"), " and see the ", a("Node SDK", "sdk"), ". The CLI isn't on npm yet."),
     h("What next"),
     list([
       [a("Authentication", "authentication"), ": keys, environments, and scoping."],

@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
  * code dims, an envelope lifts out of the card, drops onto the line under it,
  * and the API's answer writes itself beside it. Run again replays it.
  *
- * The call is the real API route, sent with plain fetch (the SDK isn't on
- * npm yet), and the answer is the real shape: HTTP 202 with a message id. Under reduced motion the card opens on
+ * The call is the real API route, sent with plain fetch so it reads the same in
+ * any stack, and the answer is the real shape: HTTP 202 with a message id. Under reduced motion the card opens on
  * the finished state.
  */
 const CODE: { t: string; c?: string }[][] = [

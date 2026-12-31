@@ -16,7 +16,7 @@ export const SECTION_META: Record<string, { ground: Ground; line: string }> = {
   Audience: { ground: "sky", line: "The people you email and how they arrive." },
   Marketing: { ground: "blush", line: "Campaigns, sequences and the replies that come back." },
   Platform: { ground: "sage", line: "Client domains, webhooks, proof and the assistant." },
-  Tooling: { ground: "linen", line: "Moving over from another sender, and the SDK and CLI to come." },
+  Tooling: { ground: "linen", line: "The Node SDK, moving over from another sender, and the CLI to come." },
 };
 
 export function groundFor(label?: string): Ground {

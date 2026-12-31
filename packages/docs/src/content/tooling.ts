@@ -3,10 +3,12 @@ import { a, b, c, callout, code, DocPage, h, list, p, params } from "../types";
 export const sdk: DocPage = {
   slug: "sdk",
   title: "Node SDK",
-  summary: "@rootmail/node, the typed Node client. Not on npm yet.",
+  summary: "@rootmail/node, the typed Node client.",
   blocks: [
     p("The official Node client covers sending, client domains, contacts, campaigns, webhooks and the rest of the public API with TypeScript types, maps snake_case JSON to camelCase, normalizes errors into one ", c("RootMailError"), ", and adds sub-tenant scoping."),
-    callout("note", "The Node SDK isn't published to npm yet, so installing it won't work today. Until it is, call the API over HTTPS: see the ", a("Quickstart", "quickstart"), ". This page shows how the client will work."),
+    h("Install"),
+    code("bash", "npm install @rootmail/node", "terminal"),
+    p("It needs Node 18 or newer and has no dependencies. Create a client with your API key:"),
     code(
       "ts",
       `import { RootMail } from "@rootmail/node";
@@ -21,8 +23,8 @@ const mail = new RootMail({
     p("Each API area is a resource on the client:"),
     params([
       { name: "mail.messages", type: "resource", desc: ["create, get, list, audit, proof, recordEvent"] },
-      { name: "mail.templates", type: "resource", desc: ["create, get, list, update, remove"] },
-      { name: "mail.contacts", type: "resource", desc: ["create, get, unsubscribe"] },
+      { name: "mail.templates", type: "resource", desc: ["create, get, list, update, delete"] },
+      { name: "mail.contacts", type: "resource", desc: ["upsert, get, unsubscribe, isSuppressed"] },
       { name: "mail.lists", type: "resource", desc: ["audiences + membership"] },
       { name: "mail.campaigns", type: "resource", desc: ["create, send, analytics"] },
       { name: "mail.sequences", type: "resource", desc: ["create, enroll, enrollments, analytics"] },
@@ -31,7 +33,8 @@ const mail = new RootMail({
       { name: "mail.webhooks", type: "resource", desc: ["endpoints + deliveries"] },
       { name: "mail.deliverability / mail.analytics", type: "resource", desc: ["reputation + the funnel"] },
       { name: "mail.suppressions / mail.imports", type: "resource", desc: ["do-not-send list + migration"] },
-      { name: "mail.compliance / mail.retention", type: "resource", desc: ["proof + retention"] },
+      { name: "mail.privacy / mail.retention", type: "resource", desc: ["data requests + how long mail is kept"] },
+      { name: "mail.exports / mail.sendingProvider", type: "resource", desc: ["a signed export of what you sent + your own sender"] },
       { name: "mail.assistant", type: "resource", desc: ["the AI agent"] },
     ]),
     h("Sub-tenant scoping"),
