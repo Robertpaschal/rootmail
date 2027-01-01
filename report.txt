@@ -1,0 +1,9 @@
+480 screenshots
+developers/ phone: runs past the screen: nav.doors.container.grid -4..362
+developers/ phone: runs past the screen: a.door-card.tile-tone.group -4..257
+developers/ phone: runs past the screen: a.door-card.tile-tone.group 269..529
+developers/ phone: runs past the screen: span.mt-4.block.text-base 289..509
+developers/ phone: runs past the screen: span.mt-1.block.text-[14px] 289..509
+developers/ phone: runs past the screen: a.door-card.tile-tone.group 541..802
+developers/ phone: runs past the screen: span.door-icon 561..597
+developers/ phone: runs past the screen: span.mt-4.block.text-base 561..782

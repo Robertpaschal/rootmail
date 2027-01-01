@@ -1,0 +1,1 @@
+No tile covers the headline, the paragraph or a button at any width.
