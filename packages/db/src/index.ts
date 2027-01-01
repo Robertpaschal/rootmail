@@ -5,6 +5,7 @@ export * from "./schema";
 export * from "./conversations";
 export * from "./sequence-triggers";
 export * from "./growth";
+export * from "./waiting-signups";
 export * from "./internal-org";
 export * from "./segments";
 export * from "./customer-sync";

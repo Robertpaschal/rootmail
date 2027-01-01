@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   env,
   Errors,
+  subscribeConfirmEmail,
   subscribeConfirmUrl,
   verifySubscribeConfirmToken,
   SUBSCRIBE_ADDRESS_COOLDOWN_SEC,
@@ -12,15 +13,17 @@ import {
 } from "@rootmail/core";
 import {
   admitSubscriber,
+  confirmationBlocked,
   db,
   emitContactEvent,
   lists,
+  markConfirmation,
   organizations,
+  signupSender,
+  waitingSignups,
   workspaces,
-  defaultFromFor,
-  sendsThrough,
 } from "@rootmail/db";
-import { assertCanSend } from "../lib/limits";
+import { ownerVerified } from "../lib/limits";
 import { dispatchMessage } from "../lib/dispatch";
 import { unsubPage } from "../lib/unsub-page";
 import { parse } from "../lib/validate";
@@ -57,19 +60,6 @@ async function loadListContext(listId: string): Promise<ListContext | null> {
     .where(eq(lists.id, listId))
     .limit(1);
   return row ?? null;
-}
-
-/** The branded double opt-in email — from the org's own verified sender. */
-function confirmEmailHtml(orgName: string, audienceName: string, confirmUrl: string): string {
-  const safeOrg = escapeHtml(orgName);
-  const safeAud = escapeHtml(audienceName);
-  return `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:28px 20px;color:#111">
-  <h2 style="margin:0 0 4px">${safeOrg}</h2>
-  <p style="margin:0 0 20px;color:#555;font-size:14px">Please confirm your subscription</p>
-  <p style="font-size:15px;line-height:1.6">You (or someone using this address) asked to join <strong>${safeAud}</strong> from ${safeOrg}. Confirm below, or ignore this email.</p>
-  <p style="margin:24px 0"><a href="${confirmUrl}" style="background:#111;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600">Confirm subscription</a></p>
-  <p style="color:#888;font-size:12px;border-top:1px solid #eee;padding-top:14px;margin-top:26px">Sent by ${safeOrg} via rootmail. If you didn't request this, you won't be subscribed.</p>
-</div>`;
 }
 
 type SubscribeState = "confirm_sent" | "subscribed" | "waitlisted";
@@ -111,7 +101,11 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
         const base = env.DASHBOARD_URL.replace(/\/$/, "");
         return reply.redirect(`${base}/subscribe/${encodeURIComponent(body.list_id)}?state=${state}`, 303);
       }
-      return reply.send({ object: "subscription", state });
+      return reply.send({
+        object: "subscription",
+        state,
+        ...(state === "waitlisted" ? { message: "Your place is saved. The confirmation email will come as soon as it can be sent." } : {}),
+      });
     };
 
     // Honeypot tripped — pretend success, change nothing.
@@ -132,46 +126,55 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       1,
       SUBSCRIBE_ADDRESS_COOLDOWN_SEC,
     );
-    if (!perAddress.allowed) return finish("confirm_sent");
+    if (!perAddress.allowed) {
+      const waits = (await waitingSignups(ctx.list.id)).some((w) => w.email === email);
+      return finish(waits ? "waitlisted" : "confirm_sent");
+    }
 
     const perList = await checkAndCount(`sub:list:${ctx.list.id}`, SUBSCRIBE_LIST_HOURLY_CAP, 3600);
     if (!perList.allowed) return finish("confirm_sent");
 
     if (ctx.list.doubleOptIn) {
-      // Ask first, add on confirm. The pending signup is recorded as an event so
-      // the audience's growth panel can show it; no contact exists yet.
-      const confirmUrl = subscribeConfirmUrl({ w: ctx.workspace.id, l: ctx.list.id, e: email, ...(name ? { n: name } : {}) });
+      // Ask first, add on confirm. The person is written down before anything is
+      // sent: if the email can't go out now they wait, and the worker sends it when
+      // it can. Never added without confirming, and never told to check their inbox
+      // for a message that didn't leave.
+      const from = await signupSender(ctx.org, ctx.list.subTenantId);
+      let waiting = await confirmationBlocked(ctx.org, ctx.workspace, ctx.list.subTenantId, from.email, email);
+      if (!waiting && !(await ownerVerified(ctx.org.id))) waiting = "sending_stopped";
+      await emitContactEvent({
+        workspaceId: ctx.workspace.id,
+        subTenantId: ctx.list.subTenantId,
+        listId: ctx.list.id,
+        email,
+        kind: "subscribed",
+        metadata: { source: "form", pending_confirmation: true, confirmation: "waiting", reason: waiting ?? "not_sent", ...(name ? { name } : {}) },
+      });
+      if (waiting) return finish("waitlisted");
       try {
-        const sender = await defaultFromFor(ctx.org.id);
-        const fromEmail = sender?.email ?? `no-reply@${env.ROOTMAIL_DOMAIN}`;
-        await assertCanSend(ctx.org, "transactional", await sendsThrough(ctx.org.id, fromEmail, ctx.list.subTenantId));
         await dispatchMessage({
           workspace: ctx.workspace,
           subTenantId: ctx.list.subTenantId,
           org: ctx.org,
-          mode: "live",
+          mode: ctx.workspace.environment,
           type: "transactional",
           to: email,
-          fromEmail,
-          fromName: sender?.displayName ?? ctx.org.name,
-          subject: `Confirm your subscription to ${ctx.org.name}`,
-          html: confirmEmailHtml(ctx.org.name, ctx.list.name, confirmUrl),
+          fromEmail: from.email,
+          fromName: from.name,
+          ...subscribeConfirmEmail({
+            orgName: from.name,
+            audienceName: ctx.list.name,
+            confirmUrl: subscribeConfirmUrl({ w: ctx.workspace.id, l: ctx.list.id, e: email, ...(name ? { n: name } : {}) }),
+          }),
           actor: { actor: "system", actorId: null },
           ip: req.ip,
         });
-        await emitContactEvent({
-          workspaceId: ctx.workspace.id,
-          subTenantId: ctx.list.subTenantId,
-          listId: ctx.list.id,
-          email,
-          kind: "subscribed",
-          metadata: { source: "form", pending_confirmation: true, ...(name ? { name } : {}) },
-        });
-        return finish("confirm_sent");
-      } catch {
-        // Can't send the confirmation (e.g. send quota exhausted) — degrade to
-        // single opt-in rather than silently losing the subscriber.
+      } catch (err) {
+        req.log.warn({ err }, "signup confirmation not sent");
+        return finish("waitlisted");
       }
+      await markConfirmation(ctx.list.id, email, "sent");
+      return finish("confirm_sent");
     }
 
     const res = await admitSubscriber({

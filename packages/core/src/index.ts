@@ -34,6 +34,7 @@ export * from "./provider-rejections";
 export * from "./lifecycle-email";
 export * from "./billing-email";
 export * from "./house-email";
+export * from "./subscribe-email";
 export * from "./envelope";
 export * from "./byo";
 export * from "./smtp-guard";
