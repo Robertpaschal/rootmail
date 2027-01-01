@@ -87,7 +87,7 @@ export const metadata: Metadata = {
     default: "rootmail",
     template: "%s · rootmail",
   },
-  description: "Send your business's email from your own address and see what happened to every one.",
+  description: "Send email for each of your customers from their own domain, and see what happened to every one.",
   openGraph: { siteName: "rootmail", type: "website", locale: "en" },
   twitter: { card: "summary_large_image" },
   // Signed-in pages and one-off flows stay out of search; sign in and sign

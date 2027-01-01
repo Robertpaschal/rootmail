@@ -3,12 +3,12 @@ import { a, b, c, callout, code, DocPage, endpoint, h, list, p, params } from ".
 export const quickstart: DocPage = {
   slug: "quickstart",
   title: "Quickstart",
-  summary: "From zero to your first send in two steps, over HTTPS from any language.",
+  summary: "From zero to your first send, then a send for one of your customers, over HTTPS from any language.",
   blocks: [
     p(
-      "rootmail is one email platform with four front doors: the ",
+      "rootmail sends email for software that emails on behalf of its customers. It has two front doors: the ",
       a("web dashboard", "https://app.rootmail.io"),
-      " and the REST API. Everything the dashboard does is available in code, and everything you build in code stays editable in the dashboard. This guide sends your first email in two steps.",
+      " and the REST API. Everything the dashboard does is available in code, and everything you build in code stays editable in the dashboard. This guide sends your first email, then sends one for a customer.",
     ),
     h("1. Get an API key"),
     p(
@@ -54,8 +54,39 @@ const message = await res.json(); // 202, with the message id`,
       "send.ts",
     ),
     callout("note", "Prefer a typed client? Run ", c("npm install @rootmail/node"), " and see the ", a("Node SDK", "sdk"), ". The CLI isn't on npm yet."),
+    h("3. Send for one of your customers"),
+    p(
+      "Each customer is a client domain with its own results, do-not-send list and pause. Add one with the domain they own, and pass them the DNS records in the answer:",
+    ),
+    code(
+      "bash",
+      `curl https://api.rootmail.io/v1/sub-tenants \\
+  -H "Authorization: Bearer $ROOTMAIL_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "name": "Sunset Villas", "sending_domain": "sunsetvillas.com" }'`,
+      "terminal",
+    ),
+    p(
+      "Once the domain is verified, add their id to any request and it is sent as them:",
+    ),
+    code(
+      "bash",
+      `curl https://api.rootmail.io/v1/messages \\
+  -H "Authorization: Bearer $ROOTMAIL_API_KEY" \\
+  -H "X-Rootmail-Subtenant: $CUSTOMER_ID" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "from": "bookings@sunsetvillas.com",
+    "to": "ana@example.com",
+    "subject": "Your booking is confirmed",
+    "html": "<p>See you on the 14th.</p>"
+  }'`,
+      "terminal",
+    ),
+    callout("tip", "Already on Amazon SES? ", a("Connect your own account", "sending-provider"), " first, and every customer's email goes through it."),
     h("What next"),
     list([
+      [a("Client domains", "client-domains"), ": verify, pause and resume a customer, and read their results."],
       [a("Authentication", "authentication"), ": keys, environments, and scoping."],
       [a("Send a template", "messages"), ": author reusable templates, send by slug with variables."],
       [a("Webhooks", "webhooks"), ": get delivery, open, click, bounce, and inbound-reply events."],

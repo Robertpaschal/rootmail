@@ -74,9 +74,9 @@ export function HomeShareCard() {
       <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(70%_60%_at_50%_30%,black,transparent)]" />
 
       <h1 className="display-xl absolute inset-x-0 top-[122px] text-center !text-[70px] !leading-[0.98]">
-        Send your business&apos;s email.
+        Send email for every customer.
         <br />
-        <em>See what happens next.</em>
+        <em>See what happens to each.</em>
       </h1>
 
       <svg ref={svg} viewBox="0 0 1200 360" className="absolute inset-x-0 bottom-[26px] h-[360px] w-[1200px] overflow-visible" aria-hidden="true">

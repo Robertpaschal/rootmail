@@ -171,7 +171,7 @@ export function homeCard() {
     <Frame tone="night">
       <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 44 }}>
-          <Headline lead="Send your business's email." accent="See what happens next." size={50} width={700} />
+          <Headline lead="Send email for every customer." accent="See what happens to each." size={50} width={700} />
           <StationLine
             dark
             width={500}

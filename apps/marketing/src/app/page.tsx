@@ -35,7 +35,7 @@ const jsonLd = {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: "https://rootmail.io",
-      description: "Send your business's email and know what happened to every one: transactional and marketing email, one record per message.",
+      description: "Email for software that sends on behalf of its customers: each customer has their own domain, results and pause, through your own Amazon SES account or rootmail's.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free: 3,000 emails a month and 500 contacts" },
       publisher: { "@id": "https://rootmail.io/#org" },
     },
@@ -48,12 +48,12 @@ const jsonLd = {
  * the true product." Each section answers a stranger's question by letting
  * them do something, not by explaining:
  *
- *   1. HomeHero     What is this?          write an email, press send, watch it
- *                                          arrive and what rootmail tells you
+ *   1. HomeHero     What is this?          send for one of three customers and
+ *                                          watch what rootmail tells you
  *   2. EveryEmail   What can I send?       one sentence of tappable email types
- *   3. TwoTuesdays  Why not what I use?    the same email, the usual way vs ours
+ *   3. TwoTuesdays  Why not what I use?    one bad list, the usual way vs ours
  *   4. HandsOn      How does it behave?    four small working demos
- *   5. WhoCards     Is it for me?          five postcards of real senders
+ *   5. WhoCards     Is it for me?          five kinds of platform
  *   6. ProofBand    Can I trust it?        the house rule, and a sealed record
  *   7. Pricing      What does it cost?
  *   8. Faq          What am I still worried about?

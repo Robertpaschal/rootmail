@@ -1,6 +1,6 @@
 /** How the developer site describes itself: metadata, search data and /llms.txt read these words. */
 export const SITE = {
-  title: "Rootmail for developers: outsource your email layer",
+  title: "Rootmail for developers: send for each of your customers",
   description:
-    "Stop rebuilding email inside your product. One integration gives you sending, templates, audiences, webhooks, deliverability, and signed proof. Everything the dashboard does, the API does. Change email behavior without redeploying.",
+    "Your product emails for its customers. One API gives each of them their own domain, results, do-not-send list and pause, through your own Amazon SES account or Rootmail's. Everything the dashboard does, the API does.",
 };

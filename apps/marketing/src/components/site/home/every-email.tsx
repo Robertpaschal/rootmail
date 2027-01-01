@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * One sentence that IS the feature list. Each noun is a chip you can press,
- * and pressing it shows that email, as your customer would get it. Text that
+ * and pressing it shows that email, as your customer's customer would get it. Text that
  * does something, rather than a wall of it.
  */
 const CHIPS = {
@@ -17,7 +17,7 @@ const CHIPS = {
     from: "orders@ridgeline.shop",
     subject: "Order #4821 is on its way",
     body: "Your parcel left our warehouse this morning. Track it any time from your account.",
-    note: "Sent by your website through one API call, the moment the order ships.",
+    note: "Sent by your product through one API call, the moment the order ships.",
   },
   newsletter: {
     Icon: Megaphone,
@@ -25,7 +25,7 @@ const CHIPS = {
     from: "news@northlakegym.com",
     subject: "New classes this spring",
     body: "Three new evening classes start Monday. Here's the timetable and how to book.",
-    note: "Designed by dragging blocks, no code, and sent to the list you already keep.",
+    note: "Designed by dragging blocks, no code, and sent to the gym's own list.",
   },
   reset: {
     Icon: KeyRound,
@@ -33,7 +33,7 @@ const CHIPS = {
     from: "security@harbourclinic.com",
     subject: "Reset your password",
     body: "Use the button below to choose a new password. It works for 30 minutes.",
-    note: "Still delivered to people who unsubscribed from your newsletter. It's a different kind of mail.",
+    note: "Still delivered to people who left the clinic's newsletter. It's a different kind of mail.",
   },
   invite: {
     Icon: UserPlus,
@@ -41,7 +41,7 @@ const CHIPS = {
     from: "team@lakeshore.co",
     subject: "Dana invited you to Lakeshore",
     body: "Join the workspace to see the schedule and reply to customers together.",
-    note: "Sent from your own address, so it doesn't look like spam from somebody else.",
+    note: "Sent from your customer's own address, so nobody wonders who it's from.",
   },
   replies: {
     Icon: CornerDownLeft,
@@ -49,7 +49,7 @@ const CHIPS = {
     from: "ana@sunsetvillas.com",
     subject: "Re: Your booking is confirmed",
     body: "Lovely, thank you! Could we get a late checkout on the 17th?",
-    note: "Lands in one inbox your team shares, with your original underneath.",
+    note: "Lands in one inbox, filed under the customer it was for.",
   },
 } as const;
 type Key = keyof typeof CHIPS;
@@ -75,6 +75,8 @@ function Chip({ k, active, onPick }: { k: Key; active: boolean; onPick: (k: Key)
 type Piece = string | { chip: Key; after?: string } | { brand: true; after?: string };
 const SENTENCE: Piece[] = [
   "Send",
+  "each",
+  "customer's",
   { chip: "receipt", after: "," },
   { chip: "newsletter", after: "," },
   { chip: "reset" },
@@ -89,7 +91,7 @@ const SENTENCE: Piece[] = [
   "one",
   "place.",
 ];
-const TAIL = "One account, one contact list, one record of everything.".split(" ");
+const TAIL = "One account for you, a separate record for each of them.".split(" ");
 const ORDER: Key[] = ["receipt", "newsletter", "reset", "invite", "replies"];
 
 export function EveryEmail() {
@@ -136,7 +138,7 @@ export function EveryEmail() {
         <Chip k={piece.chip} active={k === piece.chip} onPick={pick} />
       ) : (
         <span className="ml-1 inline-flex translate-y-[-0.06em] items-center gap-[0.3em] rounded-[0.5em] bg-brass px-[0.35em] py-[0.05em] align-middle text-[0.86em] font-semibold leading-tight text-brass-ink">
-          <AtSign className="size-[0.85em]" aria-hidden="true" /> your own address
+          <AtSign className="size-[0.85em]" aria-hidden="true" /> their own domain
         </span>
       );
     return (

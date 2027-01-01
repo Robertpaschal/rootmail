@@ -24,6 +24,13 @@ export const webhooks: DocPage = {
       { name: "message.failed", type: "event", desc: ["Could not be sent."] },
       { name: "message.suppressed", type: "event", desc: ["Skipped because the address was on the suppression list."] },
       { name: "message.received", type: "event", desc: ["An inbound reply arrived (threaded)."] },
+      { name: "tenant.warned", type: "event", desc: ["A client passed 5% bounced or 0.1% complaints."] },
+      { name: "tenant.throttled", type: "event", desc: ["A client passed 8% bounced or 0.3% complaints and is slowed to 60 an hour."] },
+      { name: "tenant.paused", type: "event", desc: ["A client was paused: past 10% bounced or 0.5% complaints, by Amazon, or by a person."] },
+      { name: "tenant.resumed", type: "event", desc: ["A client is sending again."] },
+      { name: "tenant.dns_drifted", type: "event", desc: ["A client's DNS record changed or disappeared. Email still goes out for now."] },
+      { name: "tenant.dns_suspended", type: "event", desc: ["A client's records stayed missing, so their email is held."] },
+      { name: "tenant.dns_recovered", type: "event", desc: ["A client's records are back."] },
     ]),
     h("Payloads"),
     p(

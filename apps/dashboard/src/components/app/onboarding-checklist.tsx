@@ -33,9 +33,13 @@ export async function OnboardingChecklist() {
   let replyDecided = false;
   let needsRecipient = false;
   let hasRecipient = false;
-  let org: { postal_address?: string | null; reply_mode?: string } | null = null;
+  let platform = false;
+  let customers = 0;
+  let ownAccount = false;
+  let canConnect = false;
+  let org: { postal_address?: string | null; reply_mode?: string; business_types?: string[] } | null = null;
   try {
-    const [me, snd, l, t, m, organization, threads] = await Promise.all([
+    const [me, snd, l, t, m, organization, threads, clients, provider] = await Promise.all([
       api.me(),
       api.listSenders(),
       api.listLists(),
@@ -43,6 +47,8 @@ export async function OnboardingChecklist() {
       api.listMessages({ limit: 100 }),
       api.getOrganization().catch(() => null),
       api.listThreads().catch(() => ({ data: [] })),
+      api.listSubTenants().catch(() => ({ data: [] })),
+      api.getSendingProvider().catch(() => null),
     ]);
     emailVerified = me.user.email_verified;
     const access = await api.sendingAccess().catch(() => null);
@@ -57,6 +63,13 @@ export async function OnboardingChecklist() {
     // "Done" once they've either chosen to handle replies in their own mailbox or
     // actually have a conversation flowing into the inbox.
     org = organization;
+    customers = clients.data.length;
+    // Someone who sends for others: they said so when they joined, or they
+    // already have a customer here. Their steps are a different list.
+    platform = customers > 0 || Boolean(org?.business_types?.some((x) => x === "platform" || x === "agency"));
+    canConnect = provider?.byo === true;
+    ownAccount = canConnect && (provider?.status === "active" || provider?.status === "awaiting_feedback");
+    if (platform && clients.data.some((c) => c.verified_at)) hasVerifiedSender = true;
     replyDecided = org?.reply_mode === "own_mailbox" || threads.data.length > 0;
   } catch {
     return null;
@@ -93,7 +106,22 @@ export async function OnboardingChecklist() {
       href: null,
       minutes: 1,
     },
-    ...(needsRecipient ? [{
+    ...(platform && canConnect ? [{
+      done: ownAccount,
+      label: "Connect the account you send from",
+      desc: "Your own Amazon SES takes one pasted command. Mailgun and SMTP work too.",
+      href: "/settings/sender",
+      minutes: 5,
+    }] : []),
+    ...(platform ? [{
+      done: customers > 0,
+      label: "Add your first customer",
+      desc: "Give us their domain and we give you the DNS records to pass on.",
+      href: "/sub-tenants/new",
+      minutes: 2,
+      crucial: true,
+    }] : []),
+    ...(needsRecipient && !ownAccount ? [{
       done: hasRecipient,
       label: "Confirm an inbox to test with",
       desc: "During the beta, AWS asks each recipient to confirm their inbox once.",
@@ -101,7 +129,14 @@ export async function OnboardingChecklist() {
       minutes: 2,
       crucial: true,
     }] : []),
-    {
+    platform ? {
+      done: hasVerifiedSender,
+      label: "Verify your customer's domain",
+      desc: "They add the DNS records at the company where they bought it. We keep checking until they're in.",
+      href: customers > 0 ? "/sub-tenants" : "/sub-tenants/new",
+      minutes: 5,
+      crucial: customers > 0,
+    } : {
       done: hasVerifiedSender,
       label: "Set up a sending address",
       desc: "Choose your authenticated beta address or verify an address of your own before sending.",
@@ -116,7 +151,7 @@ export async function OnboardingChecklist() {
     {
       done: messages > 0,
       label: "Send an email and follow its record",
-      desc: "Send to a confirmed test inbox, then open its message record.",
+      desc: ownAccount ? "Send one, then open its message record." : "Send to a confirmed test inbox, then open its message record.",
       href: "/messages/new",
       minutes: 2,
     },
@@ -127,13 +162,13 @@ export async function OnboardingChecklist() {
       href: onboarded ? "/settings" : "/onboarding",
       minutes: 2,
     },
-    {
+    ...(platform ? [] : [{
       done: lists > 0,
       label: "Build your audience",
       desc: "Import or add the people you want to reach.",
       href: "/contacts?add=import",
       minutes: 3,
-    },
+    }]),
     {
       done: templates > 0,
       label: "Design an email",
@@ -141,13 +176,13 @@ export async function OnboardingChecklist() {
       href: "/templates/new",
       minutes: 5,
     },
-    {
+    ...(platform ? [] : [{
       done: growthOn,
       label: "Turn on audience growth",
       desc: "Let people subscribe through a signup page or an embedded form.",
       href: "/contacts?tab=audiences",
       minutes: 2,
-    },
+    }]),
     {
       done: replyDecided,
       label: "Choose where replies arrive",

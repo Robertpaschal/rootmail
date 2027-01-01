@@ -10,6 +10,7 @@ import {
   Check,
   HeartHandshake,
   Loader2,
+  Network,
   Newspaper,
   Rocket,
   Send,
@@ -29,8 +30,9 @@ import { completeOnboarding } from "./actions";
 // Step data
 
 const BUSINESS_TYPES = [
+  { id: "platform", label: "A platform: my software emails for its customers", desc: "Each customer gets their own domain, results and pause", icon: Network },
   { id: "ecommerce", label: "E-commerce & retail", desc: "Receipts, shipping updates, promotions", icon: ShoppingBag },
-  { id: "saas", label: "SaaS or app", desc: "Transactional email from your product via API", icon: AppWindow },
+  { id: "saas", label: "SaaS or app", desc: "Your own product's receipts, resets and alerts", icon: AppWindow },
   { id: "agency", label: "Agency: I send for clients", desc: "Each client gets their own sending domain", icon: Briefcase },
   { id: "newsletter", label: "Newsletter & media", desc: "Editions, digests, and subscriber growth", icon: Newspaper },
   { id: "community", label: "Community & nonprofit", desc: "Member updates, events, and appeals", icon: HeartHandshake },
@@ -38,6 +40,7 @@ const BUSINESS_TYPES = [
 ] as const;
 
 const PROVIDERS = [
+  { id: "ses", label: "Amazon SES" },
   { id: "sendgrid", label: "SendGrid" },
   { id: "mailgun", label: "Mailgun" },
   { id: "postmark", label: "Postmark" },
@@ -151,7 +154,9 @@ export function OnboardingWizard({
 
   // It ends on a sent email, not on a price. Someone who has watched one message
   // arrive can judge a plan; before that it is only a gate.
-  const steps = ["Your business", "What you do", "How you send", "Send your first email"];
+  // A platform has two things to put in place before its first real send.
+  const sendsForOthers = types.includes("platform") || types.includes("agency");
+  const steps = ["Your business", "What you do", "How you send", sendsForOthers ? "Your first customer" : "Send your first email"];
 
   return (
     <div>
@@ -269,6 +274,7 @@ export function OnboardingWizard({
                   onClick={() => toggleType(t.id)}
                   className={cn(
                     "flex items-start gap-3 rounded-lg border p-4 text-left transition-colors",
+                    t.id === "platform" && "sm:col-span-2",
                     active ? "border-primary bg-primary/5" : "hover:border-muted-foreground/40",
                   )}
                 >
@@ -319,7 +325,7 @@ export function OnboardingWizard({
             export.
           </p>
 
-          <div className="mt-8 grid gap-3 sm:grid-cols-3">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {PROVIDERS.map((p) => {
               const active = provider === p.id;
               return (
@@ -329,6 +335,7 @@ export function OnboardingWizard({
                   onClick={() => setProvider(p.id)}
                   className={cn(
                     "rounded-lg border p-4 text-left font-medium transition-colors",
+                    p.id === "none" && "col-span-2 sm:col-span-3",
                     active ? "border-primary bg-primary/5" : "hover:border-muted-foreground/40",
                   )}
                 >
@@ -343,8 +350,8 @@ export function OnboardingWizard({
 
           {byoAvailable && provider && provider !== "none" ? (
             <p className="mt-4 text-sm text-muted-foreground">
-              You can send through your own Amazon SES or Mailgun account instead of the beta&apos;s
-              shared one, with no daily cap. Set it up in Settings → Sending.
+              You can keep sending through your own Amazon SES, Mailgun or SMTP account, with its
+              own limit. We&apos;ll take you there next.
             </p>
           ) : null}
           {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
@@ -360,7 +367,8 @@ export function OnboardingWizard({
         </section>
       ) : null}
 
-      {step === 3 ? <FirstSend router={router} onSizePlan={() => router.push("/billing/change")} note={sendNote} /> : null}
+      {step === 3 && sendsForOthers ? <PlatformStart router={router} byoAvailable={byoAvailable} /> : null}
+      {step === 3 && !sendsForOthers ? <FirstSend router={router} onSizePlan={() => router.push("/billing/change")} note={sendNote} /> : null}
 
     </div>
   );
@@ -495,6 +503,50 @@ function FirstSend({
         <p className="text-xs text-muted-foreground">
           Free covers 3,000 emails and 500 people a month.
         </p>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Step 4 for a platform or agency: the three things between here and a
+ * customer's first email, in order, each opening the page that does it.
+ */
+function PlatformStart({ router, byoAvailable }: { router: ReturnType<typeof useRouter>; byoAvailable: boolean }) {
+  const next = [
+    ...(byoAvailable
+      ? [{ title: "Connect the account you send from", body: "Your own Amazon SES takes one pasted command. No keys change hands.", href: "/settings/sender" }]
+      : []),
+    { title: "Add your first customer", body: "Give us their domain and we give you the DNS records to pass on.", href: "/sub-tenants/new" },
+    { title: "Send for them", body: "Then follow the email from sent to delivered to answered.", href: "/messages/new" },
+  ];
+  return (
+    <section className="mx-auto max-w-2xl">
+      <h1 className="text-2xl font-semibold tracking-tight">
+        Three steps to <em className="accent">their first email.</em>
+      </h1>
+      <ol className="mt-8 space-y-3">
+        {next.map((n, i) => (
+          <li key={n.href} className="flex items-start gap-4 rounded-2xl bg-well p-4 sm:p-5">
+            <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold", i === 0 ? "bg-brass text-brass-ink" : "bg-card text-foreground")}>{i + 1}</span>
+            <span className="min-w-0">
+              <span className="block font-medium">{n.title}</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">{n.body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
+        <Button type="button" size="lg" className="w-full sm:w-auto" onClick={() => router.push(next[0].href)}>
+          {next[0].title} <ArrowRight className="size-4" />
+        </Button>
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center rounded px-3 text-sm font-medium text-muted-foreground underline transition-colors duration-interaction ease-interaction hover:text-foreground"
+          onClick={() => router.push("/")}
+        >
+          Take me to the dashboard
+        </button>
       </div>
     </section>
   );

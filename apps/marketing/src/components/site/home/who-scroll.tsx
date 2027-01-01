@@ -24,10 +24,11 @@ import {
  * Who it's for, told as a journey you scroll through sideways.
  *
  * On a wide screen the section pins and five scenes slide past from right to
- * left as you scroll down, the background changing with each: a shop's warm
- * counter, a software company's code, an agency's wall of client marks, a
- * builder's terminal, a school's noticeboard. Each scene shows the first
- * emails that sender would send and what they'd set up. Icons in each scene
+ * left as you scroll down, the background changing with each: a shop
+ * builder's warm counter, back-office software's code, an agency's wall of
+ * client marks, a team's own Amazon terminal, a membership tool's noticeboard.
+ * Each scene shows emails from three of that platform's customers and what the
+ * platform gets. Icons in each scene
  * drift at their own speed (parallax).
  *
  * On phones, and under reduced motion, it is a row you swipe, snapping one
@@ -53,8 +54,8 @@ type Scene = {
 const SCENES: Scene[] = [
   {
     id: "shop",
-    who: "Shops and brands",
-    line: "Announce the drop, and let your site send its own order emails.",
+    who: "Shop builders",
+    line: "Every shop on your platform sends its own order emails, as itself.",
     Icon: ShoppingBag,
     bg: "bg-[hsl(41_90%_60%)]",
     fg: "text-[hsl(30_40%_10%)]",
@@ -68,16 +69,16 @@ const SCENES: Scene[] = [
       { Icon: Package, x: "46%", y: "84%", depth: 40, size: "size-12", rot: "rotate-3" },
     ],
     mail: [
-      { from: "orders@yourshop.com", subject: "Order #4821 is confirmed" },
-      { from: "orders@yourshop.com", subject: "Your parcel is on its way" },
-      { from: "hello@yourshop.com", subject: "The winter drop is live" },
+      { from: "orders@ridgeline.shop", subject: "Order #4821 is confirmed" },
+      { from: "hello@juniperandsalt.com", subject: "Your parcel is on its way" },
+      { from: "news@fieldhouse.supply", subject: "The winter drop is live" },
     ],
-    setup: ["Your own address, like orders@yourshop.com", "Order emails sent by your site through the API", "A newsletter to everyone who has bought"],
+    setup: ["Each shop sends from its own domain", "Order emails go out through one API", "Each shop's newsletter goes to its own list"],
   },
   {
     id: "saas",
-    who: "Software that emails for its customers",
-    line: "Every customer sends from their own domain, with their own score.",
+    who: "Billing and back-office software",
+    line: "The invoice comes from your customer, not from you.",
     Icon: Building2,
     bg: "bg-[hsl(30_8%_9%)]",
     fg: "text-[hsl(40_33%_96%)]",
@@ -96,7 +97,7 @@ const SCENES: Scene[] = [
       { from: "team@bloom.co", subject: "Welcome to Bloom" },
       { from: "no-reply@northgate.io", subject: "Reset your password" },
     ],
-    setup: ["Each customer sends from their own domain", "Each customer has their own sending score", "One bad list stops only that customer"],
+    setup: ["Add a customer and their domain with one call", "Each customer has their own sending score", "See which invoice arrived, and who wrote back"],
   },
   {
     id: "agency",
@@ -124,31 +125,31 @@ const SCENES: Scene[] = [
   },
   {
     id: "builder",
-    who: "People building products",
-    line: "One API key and a POST. Retries never send twice.",
+    who: "Teams already on Amazon SES",
+    line: "Keep your account and your sending limit. We put the controls around it.",
     Icon: Terminal,
     bg: "bg-[hsl(222_20%_12%)]",
     fg: "text-[hsl(40_33%_96%)]",
     sub: "text-[hsl(220_15%_80%/0.85)]",
     card: "bg-[hsl(222_16%_17%)] text-[hsl(40_33%_96%)] ring-1 ring-white/10",
     props: [
-      { text: "$ curl -X POST https://api.rootmail.io/v1/emails", x: "4%", y: "10%", depth: 60, size: "text-sm", rot: "" },
-      { text: "202 Accepted  ·  status: queued", x: "8%", y: "16%", depth: 60, size: "text-sm", rot: "" },
-      { text: "Idempotency-Key: signup-8f21c4", x: "58%", y: "82%", depth: 120, size: "text-sm", rot: "" },
+      { text: "$ aws iam create-role --role-name rootmail", x: "4%", y: "10%", depth: 60, size: "text-sm", rot: "" },
+      { text: "connected  ·  your account, your limit", x: "8%", y: "16%", depth: 60, size: "text-sm", rot: "" },
+      { text: "acme.com  ·  paused by Amazon  ·  the rest sending", x: "58%", y: "82%", depth: 120, size: "text-sm", rot: "" },
       { Icon: Terminal, x: "82%", y: "10%", depth: 140, size: "size-16", rot: "-rotate-6" },
       { Icon: Code2, x: "6%", y: "74%", depth: 90, size: "size-16", rot: "rotate-6" },
     ],
     mail: [
-      { from: "hi@yourapp.dev", subject: "Confirm your email address" },
-      { from: "hi@yourapp.dev", subject: "Your sign-in code" },
-      { from: "hi@yourapp.dev", subject: "Someone replied to your post" },
+      { from: "hi@lumenhq.dev", subject: "Confirm your email address" },
+      { from: "team@parcelroute.io", subject: "Your sign-in code" },
+      { from: "alerts@tidewater.app", subject: "Someone replied to your post" },
     ],
-    setup: ["One API key and a POST to send", "Retries never send twice", "Templates you can still edit in the dashboard"],
+    setup: ["Paste one command to connect, no keys to hand over", "Each customer is kept apart inside your account", "If Amazon pauses one, you see which and why"],
   },
   {
     id: "school",
-    who: "Schools, clubs and small teams",
-    line: "The term dates, the fixture change, the email every parent has to get.",
+    who: "Club, class and membership software",
+    line: "Every school and club writes to its own people, from its own address.",
     Icon: School,
     bg: "bg-[hsl(14_80%_62%)]",
     fg: "text-[hsl(14_50%_10%)]",
@@ -163,9 +164,9 @@ const SCENES: Scene[] = [
     mail: [
       { from: "office@stmarys.school", subject: "Term starts on Monday" },
       { from: "coach@riversidefc.org", subject: "Saturday's match has moved" },
-      { from: "office@stmarys.school", subject: "Parents' evening: pick a time" },
+      { from: "hello@northlakegym.com", subject: "Your membership renews in May" },
     ],
-    setup: ["A list for each class or team", "Replies from parents in one shared inbox", "Unsubscribes handled for you"],
+    setup: ["A separate list for every school and club", "Replies filed under the right one", "Unsubscribes handled for you"],
   },
 ];
 
@@ -259,9 +260,9 @@ export function WhoScroll() {
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
               <h2 className="display-l text-balance">
-                If somebody is waiting on your email, <em>it fits.</em>
+                If your product emails for other people, <em>it fits.</em>
               </h2>
-              <p className={`lead mt-4 text-ink-muted ${pinned ? "max-sm:hidden" : ""}`}>Five very different senders, one product underneath.</p>
+              <p className={`lead mt-4 text-ink-muted ${pinned ? "max-sm:hidden" : ""}`}>Five kinds of platform, one product underneath.</p>
             </div>
             {/* Where you are in the journey. */}
             <ol aria-hidden="true" className={pinned ? "flex gap-1.5" : "hidden"}>
@@ -365,7 +366,7 @@ function SceneCard({ s, pinned }: { s: Scene; pinned: boolean }) {
           </ul>
         </div>
         <div className={`${s.card} rounded-3xl p-4 shadow-e2 sm:p-5`}>
-          <p className="px-1 text-sm font-semibold">Your first three emails</p>
+          <p className="px-1 text-sm font-semibold">Three customers, one platform</p>
           <ul className="mt-3 space-y-2">
             {s.mail.map((m) => (
               <li key={m.subject} data-mail="" className="who-mail flex items-center gap-3 rounded-2xl tint-current-4 px-3 py-3 ring-1 ring-current/10">
