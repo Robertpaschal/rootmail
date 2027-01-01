@@ -257,6 +257,19 @@ export async function assertEmailVerified(org: Pick<Organization, "id">): Promis
 }
 
 /**
+ * Marketing mail has to carry the sender's postal address by law, and the worker
+ * won't send it without one. Said here, before a campaign or an enrollment is
+ * used up finding that out.
+ */
+export function assertPostalAddress(org: Pick<Organization, "postalAddress">): void {
+  if (org.postalAddress?.trim()) return;
+  throw Errors.badRequest(
+    "Add your postal address first. The law requires one on marketing email, so nothing was sent. Set it under Settings → Sending, or with PATCH /v1/organization { postal_address }.",
+    { missing: "postal_address", fix_url: dashboardUrl("/settings/sender") },
+  );
+}
+
+/**
  * A workspace's own mail, stopped because of its own bounces or complaints.
  * Mail sent as a client is not touched: that client has its own numbers.
  */

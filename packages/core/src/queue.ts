@@ -182,7 +182,18 @@ export function getCampaignQueue(): Queue<CampaignJob> {
   return campaignQueue;
 }
 
+/** Take a campaign that hasn't started off the queue. */
+export async function unqueueCampaignSend(campaignId: string): Promise<void> {
+  await getCampaignQueue().remove(campaignId);
+}
+
+/**
+ * Queue a campaign, moving it if it was already queued. The id below allows one
+ * fan-out per campaign, and adding a second job under it does nothing at all, so
+ * without taking the old one off first a new time would be saved and ignored.
+ */
 export async function enqueueCampaignSend(data: CampaignJob, opts: { delayMs?: number } = {}): Promise<void> {
+  await unqueueCampaignSend(data.campaignId);
   await getCampaignQueue().add("send", data, {
     delay: opts.delayMs && opts.delayMs > 0 ? opts.delayMs : undefined,
     attempts: 3,
