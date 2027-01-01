@@ -2,7 +2,7 @@ import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
 import sensible from "@fastify/sensible";
 import Fastify, { type FastifyInstance } from "fastify";
-import { assertProofSigningKey, closeAuthContentVault, createRedis, env } from "@rootmail/core";
+import { API_REQUESTS_PER_MINUTE, assertProofSigningKey, closeAuthContentVault, createRedis, DASHBOARD_REQUESTS_PER_MINUTE, env } from "@rootmail/core";
 import { authMessageRoutes } from "./routes/auth-messages";
 import "./context";
 import { registerAuth } from "./plugins/auth";
@@ -117,10 +117,10 @@ export async function buildServer(): Promise<FastifyInstance> {
   });
 
   await app.register(rateLimit, {
-    max: 300,
+    max: (req) => (/^bearer rms_/i.test(req.headers.authorization ?? "") ? DASHBOARD_REQUESTS_PER_MINUTE : API_REQUESTS_PER_MINUTE),
     timeWindow: "1 minute",
     // SHARED store, not per-process. The default in-memory store meant the real
-    // ceiling was replicas × 300, and it reset on every deploy — so the number
+    // ceiling was replicas × this, and it reset on every deploy — so the number
     // in the config was never the number in force.
     redis: rateLimitRedis,
     // Deliberately still keyed on the credential, NOT the resolved account:
