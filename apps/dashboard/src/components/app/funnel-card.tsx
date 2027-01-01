@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { readMethod } from "@rootmail/design";
 import type { MessageFunnelStats } from "@/lib/types";
 
 // The engagement funnel for one campaign/sequence: sent → delivered → opened →
@@ -54,9 +55,9 @@ export function FunnelCard({
                   <div key={s.key}>
                     <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
                       <span className="font-medium">{s.label}</span>
-                      <span className="truncate font-mono text-[12px] text-muted-foreground" data-fact>
-                        {s.method}
-                        {s.inferred ? " · inferred" : ""}
+                      <span className="text-xs text-muted-foreground">
+                        {s.inferred ? "inferred, " : ""}
+                        {readMethod(s.method)}
                       </span>
                       <span
                         className={`ml-auto tabular-nums ${s.inferred ? "text-ink-muted" : "text-muted-foreground"}`}

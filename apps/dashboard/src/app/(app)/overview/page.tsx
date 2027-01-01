@@ -32,6 +32,7 @@ import { recentWorkspaceActions } from "@/lib/notification-items";
 import { api } from "@/lib/rootmail";
 import { cn } from "@/lib/utils";
 import { RelativeTime } from "@/components/app/local-time";
+import { CAMPAIGN_STATUS } from "../campaigns/phase";
 
 // Tolerate a missing number: the dashboard and API deploy separately, so a
 // newer page must never white-screen against a field an older API hasn't
@@ -366,8 +367,8 @@ export default async function OverviewPage() {
           secondary={usage ? today(usage.emails_today, limits?.emails_per_day) : null}
           headlineEmpty="Usage appears here once you start sending."
           stats={[
-            { label: "delivery rate · 30d · provider confirmation", value: txStats ? pct(txDelivery) : "—" },
-            { label: "sent · 30d · api+worker", value: fmt(txSent30) },
+            { label: "Delivered", note: "Last 30 days, from provider confirmation", value: txStats ? pct(txDelivery) : "—" },
+            { label: "Sent", note: "Last 30 days, counted as we send", value: fmt(txSent30) },
           ]}
           recent={
             lastMessage ? (
@@ -404,9 +405,10 @@ export default async function OverviewPage() {
           stats={[
             // An open rate is a tracking pixel firing. It says so, at the same
             // size as the number, forever.
-            { label: "open rate · 30d · tracking pixel · inferred", value: mkStats ? pct(mkOpen) : "—", inferred: true },
+            { label: "Opened, inferred", note: "Last 30 days, from a tracking pixel", value: mkStats ? pct(mkOpen) : "—", inferred: true },
             {
-              label: "people · now · in your audiences",
+              label: "People",
+              note: "In your audiences now",
               value: usage ? `${fmt(usage.people)}${limits?.people ? ` / ${fmt(limits.people)}` : ""}` : fmt(0),
             },
           ]}
@@ -418,7 +420,7 @@ export default async function OverviewPage() {
               >
                 <Megaphone className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1 break-words">{lastCampaign.name}</span>
-                <span className="ml-auto shrink-0 text-xs capitalize">{lastCampaign.status}</span>
+                <span className="ml-auto shrink-0 text-xs">{CAMPAIGN_STATUS[lastCampaign.status].label}</span>
               </Link>
             ) : null
           }
@@ -551,7 +553,7 @@ export default async function OverviewPage() {
   );
 }
 
-type WingStat = { label: string; value: string; inferred?: boolean };
+type WingStat = { label: string; note: string; value: string; inferred?: boolean };
 
 function WingCard({
   icon: Icon,
@@ -635,16 +637,15 @@ function WingCard({
 
         <div className="grid grid-cols-2 gap-3">
           {stats.map((s) => (
-            <div key={s.label} className="rounded-md border bg-secondary/30 p-3">
+            <div key={s.label} className="rounded-xl bg-muted/50 p-3">
               <div
                 className={cn("text-xl font-semibold tabular-nums", s.inferred && "text-ink-muted")}
                 data-fact
               >
                 {s.value}
               </div>
-              <div className="font-mono text-[12.5px] leading-snug text-muted-foreground">
-                {s.label}
-              </div>
+              <div className="mt-0.5 text-sm font-medium">{s.label}</div>
+              <div className="text-xs leading-snug text-muted-foreground">{s.note}</div>
             </div>
           ))}
         </div>

@@ -72,8 +72,10 @@
 
 /* Writing editor (TipTap) — styles for the editable surface only.
    The stored email HTML is rendered separately by lib/email-doc.ts. */
-.prose-email:focus {
-  outline: none;
+/* The box around it carries the focus ring (the composer and the studio both draw one). */
+.prose-email:focus,
+.prose-email.ProseMirror:focus-visible {
+  outline: none !important;
 }
 .prose-email h1 {
   font-size: 1.6rem;
@@ -228,6 +230,8 @@
 .help-message p { line-height: 1.65; }
 .help-surface .overflow-y-auto { scrollbar-width: thin; scrollbar-color: hsl(var(--ink-muted) / .45) transparent; }
 .dark .help-surface { color-scheme: dark; }
+/* The browser draws its own calendar button; without this it is black on near-black. */
+.dark :is(input[type="datetime-local"], input[type="date"], select) { color-scheme: dark; }
 .help-dialog:not([open]) { display: none; }
 .help-dialog::backdrop { background: hsl(var(--background) / .72); backdrop-filter: blur(4px); }
 .help-dialog button[aria-label] { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; }
