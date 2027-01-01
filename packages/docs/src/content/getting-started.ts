@@ -3,12 +3,12 @@ import { a, b, c, callout, code, curl, DocPage, endpoint, h, list, p, params } f
 export const quickstart: DocPage = {
   slug: "quickstart",
   title: "Quickstart",
-  summary: "Your first send in two steps, over HTTPS from any language.",
+  summary: "Your first email, over HTTPS from any language.",
   blocks: [
     p(
       "rootmail is one place for the email your product sends, its own and its customers'. It has two front doors: the ",
       a("web dashboard", "https://app.rootmail.io"),
-      " and the REST API. Everything the dashboard does is available in code, and everything you build in code stays editable in the dashboard. This guide sends your first email in two steps, and shows how to send for a customer.",
+      " and the REST API. Both work on the same account, so what you make in one is there in the other. This guide sends your first email, then one to a real inbox, and shows how to send for a customer.",
     ),
     h("1. Get an API key"),
     p(
