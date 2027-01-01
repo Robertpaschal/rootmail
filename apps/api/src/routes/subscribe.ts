@@ -18,6 +18,7 @@ import {
   organizations,
   workspaces,
   defaultFromFor,
+  sendsThrough,
 } from "@rootmail/db";
 import { assertCanSend } from "../lib/limits";
 import { dispatchMessage } from "../lib/dispatch";
@@ -141,8 +142,9 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       // the audience's growth panel can show it; no contact exists yet.
       const confirmUrl = subscribeConfirmUrl({ w: ctx.workspace.id, l: ctx.list.id, e: email, ...(name ? { n: name } : {}) });
       try {
-        await assertCanSend(ctx.org);
         const sender = await defaultFromFor(ctx.org.id);
+        const fromEmail = sender?.email ?? `no-reply@${env.ROOTMAIL_DOMAIN}`;
+        await assertCanSend(ctx.org, "transactional", await sendsThrough(ctx.org.id, fromEmail, ctx.list.subTenantId));
         await dispatchMessage({
           workspace: ctx.workspace,
           subTenantId: ctx.list.subTenantId,
@@ -150,7 +152,7 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
           mode: "live",
           type: "transactional",
           to: email,
-          fromEmail: sender?.email ?? `no-reply@${env.ROOTMAIL_DOMAIN}`,
+          fromEmail,
           fromName: sender?.displayName ?? ctx.org.name,
           subject: `Confirm your subscription to ${ctx.org.name}`,
           html: confirmEmailHtml(ctx.org.name, ctx.list.name, confirmUrl),

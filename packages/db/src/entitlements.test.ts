@@ -38,6 +38,8 @@ const used = (u: Partial<Usage> = {}): Usage => ({
   emailsToday: 0,
   marketing: 0,
   marketingToday: 0,
+  emailsRootmailToday: 0,
+  marketingRootmailToday: 0,
   questions: 0,
   ...u,
 });
@@ -192,14 +194,14 @@ describe("limits that belong to who delivers", () => {
 describe("which ceiling stops a send", () => {
   const free = resolveEntitlements(org(), { now: NOW });
   it("names the month before the day", () => {
-    assert.equal(blockedBy(free, used({ emails: 2_999 }), "emails"), null);
-    assert.equal(blockedBy(free, used({ emails: 3_000, emailsToday: 500 }), "emails"), "month");
-    assert.equal(blockedBy(free, used({ emails: 900, emailsToday: 500 }), "emails"), "day");
-    assert.equal(blockedBy(free, used({ marketing: 600 }), "marketing", 401), "month");
+    assert.equal(blockedBy(free, used({ emails: 2_999 }), "emails", 1, "rootmail"), null);
+    assert.equal(blockedBy(free, used({ emails: 3_000, emailsToday: 500 }), "emails", 1, "rootmail"), "month");
+    assert.equal(blockedBy(free, used({ emails: 900, emailsToday: 500 }), "emails", 1, "rootmail"), "day");
+    assert.equal(blockedBy(free, used({ marketing: 600 }), "marketing", 401, "rootmail"), "month");
   });
   it("counts extra emails as room", () => {
     const paid = resolveEntitlements(org({ transactionalBlocks: 1 }), { now: NOW });
-    assert.equal(blockedBy(paid, used({ emails: 44_999 }), "emails"), null);
-    assert.equal(blockedBy(paid, used({ emails: 45_000 }), "emails"), "month");
+    assert.equal(blockedBy(paid, used({ emails: 44_999 }), "emails", 1, "rootmail"), null);
+    assert.equal(blockedBy(paid, used({ emails: 45_000 }), "emails", 1, "rootmail"), "month");
   });
 });

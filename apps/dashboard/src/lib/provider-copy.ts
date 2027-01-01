@@ -16,7 +16,7 @@ export function operatorReason(raw: string | null | undefined): string | null {
 
   // Bring-your-own-provider failures are already written for the customer and
   // name THEIR account; rewriting them would blame ours.
-  if (/^Not sent: your /.test(text) || /isn't verified at your provider/.test(text) || /^The beta\+ address belongs to Rootmail/.test(text)) {
+  if (/^Not sent: your /.test(text) || /isn't verified at your provider/.test(text)) {
     return text;
   }
 

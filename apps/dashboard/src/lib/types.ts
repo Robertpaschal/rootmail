@@ -133,6 +133,8 @@ export interface SubTenant {
   /** False: left out of a smaller plan. It keeps everything and can't send. */
   active_on_plan: boolean;
   inherits_templates: boolean;
+  /** "own": the connected account. "rootmail": kept on Rootmail's setup. */
+  sends_through: "own" | "rootmail";
   dkim_selector: string;
   verified_at: string | null;
   last_checked_at: string | null;
@@ -320,6 +322,10 @@ export interface SendingAccess {
   sandbox: boolean;
   provider: string;
   own_provider: boolean;
+  /** Mail through Rootmail's setup only reaches confirmed inboxes, whatever else is connected. */
+  rootmail_required: boolean;
+  /** Emails a day through Rootmail's setup. Null: no limit of its own. */
+  rootmail_daily_limit: number | null;
   data: TestInbox[];
 }
 
@@ -331,6 +337,8 @@ export interface SenderIdentity {
   display_name: string | null;
   status: "pending" | "verified";
   is_default: boolean;
+  /** "own": the connected account. "rootmail": kept on Rootmail's setup. */
+  sends_through: "own" | "rootmail";
   created_at: string;
   verified_at: string | null;
 }

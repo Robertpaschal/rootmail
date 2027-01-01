@@ -75,6 +75,8 @@ export interface CreateSubTenantParams {
   externalId?: string;
   sendingDomain: string;
   inheritsTemplatesFrom?: "parent" | "none";
+  /** "own" (the default) follows your connected account. "rootmail" keeps this client on rootmail's setup. */
+  sendsThrough?: "own" | "rootmail";
 }
 
 export interface DnsRecord {
@@ -94,6 +96,8 @@ export interface SubTenant {
   dns_records?: DnsRecord[];
   /** Where the domain is set up: your own account, or rootmail's. */
   sending_account?: "rootmail" | "ses" | "mailgun" | "smtp";
+  /** The choice behind it: "own" follows your connected account, "rootmail" stays on rootmail's setup. */
+  sends_through?: "own" | "rootmail";
   reputation?: {
     state: "ok" | "warn" | "throttled" | "paused";
     score: number | null;

@@ -1,7 +1,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { betaSenderAddress, env, Errors, newId } from "@rootmail/core";
+import { betaSenderAddress, env, Errors, newId, SENDS_THROUGH } from "@rootmail/core";
 import { betaSenderDomain, db, isPlatformBetaFrom, senderIdentities, sendingAccess, threadReplyAddress, type SenderIdentity } from "@rootmail/db";
 import { loadOrg } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
@@ -20,6 +20,7 @@ function serialize(s: SenderIdentity) {
     display_name: s.displayName,
     status: s.status as "pending" | "verified",
     is_default: s.isDefault,
+    sends_through: isPlatformBetaFrom(s.email) ? ("rootmail" as const) : s.sendsThrough,
     created_at: s.createdAt.toISOString(),
     verified_at: s.verifiedAt?.toISOString() ?? null,
   };
@@ -28,15 +29,18 @@ function serialize(s: SenderIdentity) {
 const createBody = z.object({
   email: z.string().trim().toLowerCase().email(),
   display_name: z.string().trim().max(120).optional(),
+  /** "own" follows the connected account; "rootmail" keeps this address on Rootmail's setup. */
+  sends_through: z.enum(SENDS_THROUGH).default("own"),
 });
+const updateBody = z.object({ sends_through: z.enum(SENDS_THROUGH) });
 
 export async function senderRoutes(app: FastifyInstance): Promise<void> {
   app.post("/v1/senders/beta", async (req) => {
     await requirePermission(req, "billing.manage");
     const org = await loadOrg(req);
     const access = await sendingAccess(req.auth.workspace.id);
-    if (!org.isBeta || access.own_provider || access.provider !== "ses" || access.sandbox) {
-      throw Errors.forbidden("The beta address is available in a beta account's Production workspace using Rootmail's SES sending account.");
+    if (!org.isBeta || env.MAIL_PROVIDER !== "ses" || access.sandbox) {
+      throw Errors.forbidden("The beta address is available in a beta account's Production workspace, through Rootmail's setup.");
     }
     if (!threadReplyAddress("beta-readiness")) {
       throw Errors.validation("Rootmail's beta reply service is not configured. Contact support; no address was activated.");
@@ -104,7 +108,7 @@ export async function senderRoutes(app: FastifyInstance): Promise<void> {
 
     // Through the org's own account its provider has already vouched for the
     // address, or it hasn't and this says so. No confirmation mail from us.
-    const ownAccount = await assertByoFromAllowed(org.id, b.email);
+    const ownAccount = b.sends_through === "own" && (await assertByoFromAllowed(org.id, b.email, null, "own"));
     if (!ownAccount) await startIdentityVerification(b.email);
     const [row] = await db
       .insert(senderIdentities)
@@ -113,6 +117,7 @@ export async function senderRoutes(app: FastifyInstance): Promise<void> {
         organizationId: org.id,
         email: b.email,
         displayName: b.display_name ?? null,
+        sendsThrough: b.sends_through,
         ...(ownAccount ? { status: "verified" as const, verifiedAt: new Date() } : {}),
       })
       .returning();
@@ -122,6 +127,34 @@ export async function senderRoutes(app: FastifyInstance): Promise<void> {
       return reply.status(201).send(serialize(fresh ?? row));
     }
     return reply.status(201).send(serialize(row));
+  });
+
+  // Move one address between the connected account and Rootmail's setup. Each has
+  // to know the address for itself: theirs already does or refuses, and ours
+  // writes to the mailbox once.
+  app.patch("/v1/senders/:id", async (req) => {
+    await requirePermission(req, "billing.manage");
+    const org = await loadOrg(req);
+    const { id } = req.params as { id: string };
+    const b = parse(updateBody, req.body);
+    const [row] = await db.select().from(senderIdentities).where(eq(senderIdentities.id, id)).limit(1);
+    if (!row || row.organizationId !== org.id) throw Errors.notFound("Sender not found");
+    if (isPlatformBetaFrom(row.email)) throw Errors.badRequest("The beta address is Rootmail's, so it always sends through Rootmail's setup.");
+    if (b.sends_through === row.sendsThrough) return serialize(row);
+
+    const ownAccount = b.sends_through === "own" && (await assertByoFromAllowed(org.id, row.email, null, "own"));
+    if (!ownAccount) await startIdentityVerification(row.email);
+    const ready = ownAccount || (await identityVerified(row.email));
+    await db
+      .update(senderIdentities)
+      .set({
+        sendsThrough: b.sends_through,
+        ...(ready ? { status: "verified", verifiedAt: row.verifiedAt ?? new Date() } : { status: "pending", verifiedAt: null, isDefault: false }),
+      })
+      .where(eq(senderIdentities.id, row.id));
+    await ensureDefaultSender(org.id);
+    const [fresh] = await db.select().from(senderIdentities).where(eq(senderIdentities.id, row.id)).limit(1);
+    return serialize(fresh ?? row);
   });
 
   // Refresh verification status from SES (the user clicks the link in the email

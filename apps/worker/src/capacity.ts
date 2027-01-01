@@ -1,3 +1,4 @@
+import type { SendsThrough } from "@rootmail/core";
 import {
   blockedBy,
   entitlementsForId,
@@ -20,15 +21,15 @@ export interface CapacityVerdict {
   reason?: string;
 }
 
-/** Can this account send one more email of `type` right now? */
-export async function checkSendCapacity(organizationId: string, type: string): Promise<CapacityVerdict> {
+/** Can this account send one more email of `type` right now, through this setup? */
+export async function checkSendCapacity(organizationId: string, type: string, through: SendsThrough): Promise<CapacityVerdict> {
   const found = await entitlementsForId(organizationId);
   if (!found) return { ok: true }; // no account to meter against
   const meter = meterFor(type);
   const used = await usageForOrg(organizationId);
-  const blocked = blockedBy(found.entitlements, used, meter);
+  const blocked = blockedBy(found.entitlements, used, meter, 1, through);
   if (!blocked) return { ok: true };
-  return blocked === "day"
+  return blocked !== "month"
     ? { ok: false, retryAt: nextUtcDay(), reason: `${meter} daily limit reached` }
     : { ok: false, retryAt: nextUtcMonth(), reason: `${meter} for the month are used up` };
 }

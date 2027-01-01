@@ -64,6 +64,8 @@ export interface Entitlements {
   /** Emails past that before the spending limit stops them. */
   extraEmails: number | null;
   emailsPerDay: number | null;
+  /** The part of a day that may leave through Rootmail's setup while an own account is connected. */
+  rootmailPerDay: number | null;
   people: number | null;
   marketingEmails: number | null;
   marketingPerDay: number | null;
@@ -114,7 +116,7 @@ export function resolveEntitlements(org: EntitledOrg, facts: EntitlementFacts = 
   const extras = facts.extras ?? {};
   const ownProviderActive = Boolean(facts.ownProvider);
   const route = org.billingRoute ?? "rootmail";
-  const base = { route, ownProviderActive, extras };
+  const base = { route, ownProviderActive, extras, rootmailPerDay: null as number | null };
 
   // Our own account is not a customer: we count what we send and never stop it.
   // One live workspace is a choice about how we reach customers, not a limit
@@ -216,14 +218,18 @@ export function resolveEntitlements(org: EntitledOrg, facts: EntitlementFacts = 
   }
 
   // Limits that belong to who is delivering, not to the plan.
-  const daily = ownProviderActive
-    ? null
-    : org.isBeta
-      ? { cap: env.BETA_DAILY_SEND_CAP, reason: "beta" as const }
-      : (() => {
-          const cap = openTryDailyCap({ isBeta: false, isInternal: false, byoActive: false });
-          return cap === null ? null : { cap, reason: "open_try" as const };
-        })();
+  const ours = org.isBeta
+    ? { cap: env.BETA_DAILY_SEND_CAP, reason: "beta" as const }
+    : (() => {
+        const cap = openTryDailyCap({ isBeta: false, isInternal: false, byoActive: false });
+        return cap === null ? null : { cap, reason: "open_try" as const };
+      })();
+  // With an account of their own connected, only what they send through us by
+  // choice is held to our limit. The half price doesn't buy our delivery either.
+  if (ownProviderActive) {
+    e.rootmailPerDay = ours?.cap ?? (e.standing === "paid" && route === "own" ? FREE_LIMITS.emailsPerDay : null);
+  }
+  const daily = ownProviderActive ? null : ours;
   if (daily) {
     e.emailsPerDay = smaller(e.emailsPerDay, daily.cap);
     e.marketingPerDay = smaller(e.marketingPerDay, daily.cap);

@@ -25,7 +25,7 @@ import {
   users,
   workspaces,
 } from "@rootmail/db";
-import { ownAccountForWorkspace, setClientSendingAtAmazon } from "@rootmail/db/own-account";
+import { ownAccountForClient, setClientSendingAtAmazon } from "@rootmail/db/own-account";
 
 // The enforcement loop.
 //
@@ -224,7 +224,7 @@ export async function evaluateTenant(tenant: SubTenant): Promise<boolean> {
   // mail it sends outside Rootmail stops with it.
   if (to === "paused" && tenant.sesTenantArn) {
     const [ws] = await db.select().from(workspaces).where(eq(workspaces.id, tenant.workspaceId)).limit(1);
-    if (ws) await setClientSendingAtAmazon(await ownAccountForWorkspace(ws), tenant, false);
+    if (ws) await setClientSendingAtAmazon(await ownAccountForClient(ws, tenant), tenant, false);
   }
 
   // Leaving `throttled` must drop the meter, or the tenant stays metered by a

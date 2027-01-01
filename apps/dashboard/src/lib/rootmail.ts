@@ -247,11 +247,11 @@ export const api = {
     }),
   cancelSubTenantDkimRotation: (id: string) =>
     rmFetch<SubTenant>(`/v1/sub-tenants/${id}/dkim/rotate/cancel`, { method: "POST" }),
-  createSubTenant: (body: { name: string; sending_domain: string; external_id?: string }) =>
+  createSubTenant: (body: { name: string; sending_domain: string; external_id?: string; sends_through?: "own" | "rootmail" }) =>
     rmFetch<SubTenant>("/v1/sub-tenants", { method: "POST", body }),
   verifySubTenant: (id: string) =>
     rmFetch<VerifyResult>(`/v1/sub-tenants/${id}/verify`, { method: "POST" }),
-  updateSubTenant: (id: string, body: { name?: string; external_id?: string | null; active_on_plan?: boolean }) =>
+  updateSubTenant: (id: string, body: { name?: string; external_id?: string | null; active_on_plan?: boolean; sends_through?: "own" | "rootmail" }) =>
     rmFetch<SubTenant>(`/v1/sub-tenants/${id}`, { method: "PATCH", body }),
   deleteSubTenant: (id: string) =>
     rmFetch<{ deleted: boolean }>(`/v1/sub-tenants/${id}`, { method: "DELETE" }),
@@ -666,8 +666,10 @@ export const api = {
   // Own from-addresses (SES email-identity verification).
   listSenders: () => rmFetch<ListResponse<SenderIdentity>>("/v1/senders"),
   activateBetaSender: () => rmFetch<SenderIdentity>("/v1/senders/beta", { method: "POST" }),
-  addSender: (body: { email: string; display_name?: string }) =>
+  addSender: (body: { email: string; display_name?: string; sends_through?: "own" | "rootmail" }) =>
     rmFetch<SenderIdentity>("/v1/senders", { method: "POST", body }),
+  moveSender: (id: string, sends_through: "own" | "rootmail") =>
+    rmFetch<SenderIdentity>(`/v1/senders/${id}`, { method: "PATCH", body: { sends_through } }),
   checkSender: (id: string) =>
     rmFetch<SenderIdentity>(`/v1/senders/${id}/check`, { method: "POST" }),
   setDefaultSender: (id: string) =>

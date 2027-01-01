@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { LocalTime } from "@/components/app/local-time";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { EmailAuthReport, ReputationReport, SubTenant } from "@/lib/types";
+import { ourSetup } from "@/lib/our-setup";
 import { sendingProviderLabel } from "@/lib/provider-copy";
 import { cn } from "@/lib/utils";
 import { ManageSubTenant } from "./manage";
@@ -49,12 +50,19 @@ export default async function SubTenantDetailPage({
   // tenant record itself already carries the state, reason and metrics, so a
   // failure here costs the history and nothing else.
   let reputation: ReputationReport | null = null;
+  let connected: string | null = null;
+  let ours = ourSetup(null);
   try {
-    [st, auth, reputation] = await Promise.all([
+    const [client, audit, history, provider, access] = await Promise.all([
       api.getSubTenant(id),
       api.getSubTenantAuth(id).catch(() => null),
       api.getSubTenantReputation(id).catch(() => null),
+      api.getSendingProvider().catch(() => null),
+      api.sendingAccess().catch(() => null),
     ]);
+    [st, auth, reputation] = [client, audit, history];
+    connected = provider?.byo && provider.id ? sendingProviderLabel(provider.provider) : null;
+    ours = ourSetup(access);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) notFound();
     return (
@@ -208,7 +216,7 @@ export default async function SubTenantDetailPage({
 
         {/* Rename / remove — the rest of this resource's life, which until now
             simply didn't exist (no PATCH, no DELETE). */}
-        <ManageSubTenant id={st.id} name={st.name} domain={st.sending_domain} paused={st.reputation.state === "paused"} />
+        <ManageSubTenant id={st.id} name={st.name} domain={st.sending_domain} paused={st.reputation.state === "paused"} through={st.sends_through} ownAccount={connected} ours={ours} />
 
         {/* Identifiers and dates — the deeper layer, on request. */}
         <details className="group rounded-lg border bg-card">

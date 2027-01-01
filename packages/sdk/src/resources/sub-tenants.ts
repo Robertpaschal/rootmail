@@ -13,6 +13,7 @@ export class SubTenants {
         external_id: params.externalId,
         sending_domain: params.sendingDomain,
         inherits_templates_from: params.inheritsTemplatesFrom,
+        sends_through: params.sendsThrough,
       },
     });
   }

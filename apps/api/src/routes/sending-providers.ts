@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
@@ -18,7 +18,7 @@ import {
   SMTP_FEEDBACK_LIMITATION,
   smtpAccountKey,
 } from "@rootmail/core";
-import { betaSenderDomain, byoStateForOrg, db, isPlatformBetaFrom, messages, orgSendingProviders, senderIdentities, workspaces } from "@rootmail/db";
+import { betaSenderDomain, byoStateForOrg, db, isPlatformBetaFrom, messages, orgSendingProviders, senderIdentities, subTenants, workspaces } from "@rootmail/db";
 import { openOwnAccount, releaseClientsFromAccount, syncOwnClients } from "@rootmail/db/own-account";
 import { requirePermission } from "../lib/permissions";
 import { checkSendingCredentials, checkSesRole, checkSmtpCredentials, listSesVerifiedIdentities, type CredentialCheck } from "../lib/provider-check";
@@ -318,7 +318,7 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
             byo: true,
             assume_role: assumeRoleSetup(req.auth.workspace.organizationId),
             permissions_policy: ownAccountPermissions(),
-            note: "Your mail sends through Rootmail's account, inside its beta limits. Connect your own provider to send on your domain, without the daily cap or the confirmed-recipients rule.",
+            note: "Your mail sends through Rootmail's setup, inside its beta limits. Connect your own account to send without them. You can use both: each address and each client can stay on Rootmail's setup.",
           };
     }
     const [row] = await db
@@ -509,8 +509,14 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
       await db
         .update(messages)
         .set({ status: "failed", error: BYO_DISCONNECTED_ERROR, updatedAt: new Date() })
-        .where(and(eq(messages.status, "queued"), inArray(messages.workspaceId,
-          db.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.organizationId, orgId)))));
+        .where(and(
+          eq(messages.status, "queued"),
+          inArray(messages.workspaceId, db.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.organizationId, orgId))),
+          // What was set to leave through Rootmail was counted there and carries on.
+          notInArray(sql`lower(${messages.fromEmail})`, db.select({ e: sql`lower(${senderIdentities.email})` }).from(senderIdentities)
+            .where(and(eq(senderIdentities.organizationId, orgId), eq(senderIdentities.sendsThrough, "rootmail")))),
+          or(isNull(messages.subTenantId), notInArray(messages.subTenantId, db.select({ id: subTenants.id }).from(subTenants).where(eq(subTenants.sendsThrough, "rootmail")))),
+        ));
     }
     await announceProviderChange(orgId);
     return {

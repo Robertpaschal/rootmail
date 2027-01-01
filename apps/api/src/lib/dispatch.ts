@@ -7,7 +7,7 @@ import {
   render,
   sha256Hex,
 } from "@rootmail/core";
-import { db, entitlementsFor, type Message, messages, type Organization, type Workspace } from "@rootmail/db";
+import { db, entitlementsFor, type Message, messages, type Organization, sendsThrough, type Workspace } from "@rootmail/db";
 import type { AuthContext } from "../context";
 import { writeAudit } from "./audit";
 import { releaseSend, reserveOrRefuse } from "./limits";
@@ -85,7 +85,8 @@ export async function dispatchMessage(
   const id = newId("message");
 
   const counted = input.mode === "live" && !suppressed ? input.org : null;
-  if (counted) await reserveOrRefuse(counted, await entitlementsFor(counted), input.type);
+  const through = counted ? await sendsThrough(counted.id, input.fromEmail, input.subTenantId) : "rootmail";
+  if (counted) await reserveOrRefuse(counted, await entitlementsFor(counted), input.type, through);
 
   const [message] = await db
     .insert(messages)
@@ -119,7 +120,7 @@ export async function dispatchMessage(
     })
     .returning()
     .catch(async (err) => {
-      if (counted) await releaseSend(counted, input.type);
+      if (counted) await releaseSend(counted, input.type, through);
       throw err;
     });
 

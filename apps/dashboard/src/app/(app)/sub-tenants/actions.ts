@@ -76,6 +76,7 @@ export async function createSubTenantStaged(input: {
   name: string;
   sending_domain: string;
   external_id?: string;
+  sends_through?: "own" | "rootmail";
 }): Promise<StagedCreateState> {
   const name = input.name.trim();
   const sending_domain = input.sending_domain.trim().toLowerCase();
@@ -91,6 +92,7 @@ export async function createSubTenantStaged(input: {
       name,
       sending_domain,
       external_id: external_id || undefined,
+      sends_through: input.sends_through,
     });
     revalidatePath("/sub-tenants");
     return { subTenant: st };
@@ -131,6 +133,18 @@ export async function renameSubTenant(id: string, name: string): Promise<{ error
   }
   revalidatePath("/sub-tenants");
   revalidatePath(`/sub-tenants/${id}`);
+  return {};
+}
+
+/** Move a client between the connected account and Rootmail's setup. Its domain is proved again there. */
+export async function moveSubTenant(id: string, sends_through: "own" | "rootmail"): Promise<{ error?: string }> {
+  try {
+    await api.updateSubTenant(id, { sends_through });
+  } catch (err) {
+    if (err instanceof ConnectionError || err instanceof ApiError) return { error: err.message };
+    return { error: "Couldn't change how this client sends." };
+  }
+  revalidatePath("/sub-tenants");
   return {};
 }
 
