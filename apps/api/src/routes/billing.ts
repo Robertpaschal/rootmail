@@ -145,7 +145,11 @@ function changeResponse(r: ChangeResult) {
 
 export async function billingRoutes(app: FastifyInstance): Promise<void> {
   // The price list, for anyone (no auth, see PUBLIC_PREFIXES).
-  app.get("/v1/pricing", async () => ({ object: "pricing" as const, ...publicPriceList(), beta: betaLimits() }));
+  app.get("/v1/pricing", async (_req, reply) => {
+    // The developers site asks from the browser. Public, and holds no secrets.
+    reply.header("access-control-allow-origin", "*");
+    return { object: "pricing" as const, ...publicPriceList(), beta: betaLimits() };
+  });
 
   app.get("/v1/billing", async (req) => billingPayload(await loadOrg(req)));
 

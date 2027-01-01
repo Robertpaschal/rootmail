@@ -26,6 +26,14 @@ const addBody = z.object({
   label: z.string().max(80).optional(),
 });
 
+const serialize = (r: typeof verifiedRecipients.$inferSelect) => ({
+  id: r.id,
+  email: r.email,
+  label: r.label,
+  status: r.status,
+  verified_at: r.verifiedAt?.toISOString() ?? null,
+});
+
 export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/testing/recipients", async (req) => {
     const access = await sendingAccess(req.auth.workspace.id);
@@ -57,13 +65,7 @@ export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<voi
           .set({ status, verifiedAt: new Date(), updatedAt: new Date() })
           .where(eq(verifiedRecipients.id, r.id));
       }
-      out.push({
-        id: r.id,
-        email: r.email,
-        label: r.label,
-        status,
-        verified_at: status === "verified" ? (r.verifiedAt ?? new Date()) : null,
-      });
+      out.push(serialize({ ...r, status, verifiedAt: status === "verified" ? (r.verifiedAt ?? new Date()) : null }));
     }
 
     return {
@@ -117,7 +119,7 @@ export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<voi
         })
         .where(eq(verifiedRecipients.id, existing.id))
         .returning();
-      return { object: "verified_recipient", ...updated };
+      return { object: "verified_recipient", ...serialize(updated!) };
     }
 
     const [row] = await db
@@ -134,7 +136,7 @@ export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<voi
 
     return {
       object: "verified_recipient",
-      ...row,
+      ...serialize(row!),
       note:
         status === "verified"
           ? "Already confirmed. You can send to them now."

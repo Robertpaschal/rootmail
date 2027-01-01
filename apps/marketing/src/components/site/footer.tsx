@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CtaButton } from "./cta-button";
+import { getBetaLimits } from "@/lib/pricing";
+import { BetaCapLine } from "./beta-cap";
 import { Logo } from "./logo";
 import { SiteFooter, type FooterGroup } from "@rootmail/design";
 import { ThemeToggle } from "./theme-toggle";
@@ -61,13 +63,18 @@ const GROUPS: FooterGroup[] = [
 
 const [PRODUCT, COMPANY, LEGAL] = GROUPS;
 
-export function Footer() {
+export async function Footer() {
   return (
     <SiteFooter
       linkAs={Link}
       title={<>Send your first email <em>today.</em></>}
       figure={FREE_SENDS_A_MONTH}
-      figureLine={<>sends a month, free. {FREE_CONTACTS} contacts. No card.</>}
+      figureLine={
+        <>
+          sends a month, free. {FREE_CONTACTS} contacts. No card.
+          <BetaCapLine as="span" beta={await getBetaLimits()} className="mx-auto mt-2 block max-w-md text-[15px] font-normal text-ink-muted" />
+        </>
+      }
       actions={
         <>
           <CtaButton label="Start free" size="lg" arrow className="w-full sm:w-auto" />

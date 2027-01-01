@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { DOCS } from "@rootmail/docs";
-import { groundFor, pageFacts, SECTION_META } from "@/lib/doc-sections";
+import { endpointCount, groundFor, SECTION_META } from "@/lib/doc-sections";
 
 export const metadata: Metadata = {
   title: "Documentation",
@@ -34,7 +34,7 @@ const ROUTE: { label: string; stop: string; verb: string }[] = [
 export default function DocsHome() {
   const bySection = new Map(DOCS.map((s) => [s.label, s]));
   const pages = DOCS.reduce((n, s) => n + s.pages.length, 0);
-  const endpoints = DOCS.flatMap((s) => s.pages).reduce((n, p) => n + pageFacts(p).endpoints, 0);
+  const endpoints = endpointCount(DOCS.flatMap((s) => s.pages));
   const shelf = DOCS.filter((s) => !ROUTE.some((r) => r.label === s.label));
 
   return (

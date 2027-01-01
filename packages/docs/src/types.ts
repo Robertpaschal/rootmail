@@ -123,6 +123,7 @@ export const curl = (
           .split("\n")
           .map((l, i) => (i === 0 ? l : `    ${l}`))
           .join("\n")
+          .replaceAll("'", "'\\''") // it sits inside single quotes
       : null;
   hdrs.forEach((h, i) => {
     const last = i === hdrs.length - 1 && json === null;

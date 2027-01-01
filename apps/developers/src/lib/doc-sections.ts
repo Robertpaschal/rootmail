@@ -41,12 +41,17 @@ function textOf(block: DocBlock): string {
   }
 }
 
+/** How many endpoints these pages cover. One shown twice, or on two pages, is still one. */
+export function endpointCount(pages: DocPage[]): number {
+  return new Set(pages.flatMap((p) => p.blocks.flatMap((b) => (b.kind === "endpoint" ? [`${b.method} ${b.path.split("?")[0]}`] : [])))).size;
+}
+
 /** Facts shown under a page title: reading time and how many endpoints it covers. */
 export function pageFacts(page: DocPage): { minutes: number; endpoints: number; samples: number } {
   const words = page.blocks.map(textOf).join(" ").split(/\s+/).filter(Boolean).length;
   return {
     minutes: Math.max(1, Math.round(words / 200)),
-    endpoints: page.blocks.filter((b) => b.kind === "endpoint").length,
+    endpoints: endpointCount([page]),
     samples: page.blocks.filter((b) => b.kind === "code").length,
   };
 }

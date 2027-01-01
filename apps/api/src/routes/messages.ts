@@ -301,6 +301,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     if (org) {
       const burst = await checkAndCount(`send:${org.id}`, ORG_SENDS_PER_MINUTE, 60);
       if (!burst.allowed) {
+        void reply.header("retry-after", burst.retryInSec);
         throw Errors.rateLimited(
           `You're sending faster than ${ORG_SENDS_PER_MINUTE} messages a minute. Retry in ${burst.retryInSec}s. This is about speed, not your daily allowance.`,
         );
