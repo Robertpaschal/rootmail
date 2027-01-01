@@ -468,7 +468,11 @@ describe("closed beta — a verified inbox, a reusable audience and honest sendi
     await db.insert(orgSendingProviders).values({ id: newId("sendingProvider"), organizationId: account.organizationId, provider: "mailgun", status: "active", credentials: "unused-test-value" });
     assert.equal((await request("GET", "/v1/testing/recipients")).json().required, false);
     assert.deepEqual(await unverifiedSendRecipients(account.production.id, ["any@example.test"]), []);
-    assert.equal((await request("POST", "/v1/testing/recipients", { email: "any@example.test" })).statusCode, 400);
-    assert.equal((await request("POST", "/v1/senders/beta", {})).statusCode, 403);
+    // An inbox can still be confirmed, for the addresses that go through Rootmail's setup.
+    assert.equal((await request("POST", "/v1/testing/recipients", { email: "any@example.test" })).statusCode, 200);
+    // So can the address Rootmail gives you: it goes through Rootmail's setup, not their account.
+    const ours = await request("POST", "/v1/senders/beta", {});
+    assert.equal(ours.statusCode, 200);
+    assert.equal(ours.json().sends_through, "rootmail");
   });
 });
