@@ -59,7 +59,7 @@ export function canRetryMessage(m: RetryCandidate): RetryVerdict {
       return {
         retryable: false,
         reason:
-          "This recipient is on your suppression list. Remove them from it first — retrying would override a deliberate opt-out.",
+          "This recipient is on your suppression list. Remove them from it first. Retrying would override a deliberate opt-out.",
       };
     case "bounced":
     case "complained":
@@ -70,7 +70,7 @@ export function canRetryMessage(m: RetryCandidate): RetryVerdict {
       };
     case "queued":
     case "sending":
-      return { retryable: false, reason: "This message is still on its way — give it a moment." };
+      return { retryable: false, reason: "This message is still on its way. Give it a moment." };
     case "sent":
     case "delivered":
       return { retryable: false, reason: "This message was sent." };

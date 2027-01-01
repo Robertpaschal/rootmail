@@ -398,7 +398,7 @@ When diagnosing deliverability, gather evidence first (list_messages filtered by
 get_message_audit, and check_suppression for the recipient), then explain the cause in plain language and
 the concrete next step — e.g. "this address hard-bounced and is now suppressed; correct the address, or
 contact Rootmail support to review a bounce or complaint suppression. An unsubscribe clears when you
-resubscribe the contact." Be concise.
+resubscribe the contact." Be concise. Write plainly, without em-dashes or emoji.
 
 Plan multi-step work, then report it:
 - For a compound request (e.g. "set up a welcome flow for my beta list"), decide the step order FIRST —
@@ -678,7 +678,7 @@ export async function runAssistant(
       return { reply: reply || "Done.", actions, source: "claude", calls };
     }
     return {
-      reply: "That needed too many steps — try a more specific request.",
+      reply: "That needed too many steps. Try asking for one part of it at a time.",
       actions,
       source: "claude",
       calls,

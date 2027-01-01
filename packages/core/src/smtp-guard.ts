@@ -162,7 +162,7 @@ export function normalizeSmtpHost(host: string): string {
   const h = host.trim().toLowerCase().replace(/\.$/, "");
   if (!h || h.length > 253) throw new SmtpGuardError("enter your SMTP server's hostname");
   if (isIP(h.replace(/^\[|\]$/g, ""))) {
-    throw new SmtpGuardError("use your SMTP server's hostname, not an IP address — TLS needs a name to check the certificate against");
+    throw new SmtpGuardError("use your SMTP server's hostname, not an IP address. TLS needs a name to check the certificate against");
   }
   if (!/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(h)) {
     throw new SmtpGuardError(`"${host}" isn't a valid hostname`);
@@ -175,7 +175,7 @@ export function normalizeSmtpHost(host: string): string {
 
 export function assertSmtpPort(port: number): SmtpPort {
   if (!(SMTP_ALLOWED_PORTS as readonly number[]).includes(port)) {
-    throw new SmtpGuardError(`port ${port} isn't allowed — use 587 or 465 (2525 also works)`);
+    throw new SmtpGuardError(`port ${port} isn't allowed. Use 587 or 465 (2525 also works)`);
   }
   return port as SmtpPort;
 }

@@ -123,7 +123,7 @@ export function evaluateReputation(
     // Not enough evidence to act on — and not enough to CLEAR on either, or a
     // throttled tenant would escape simply by going quiet for a week.
     return stay(
-      `Only ${sample.verdicts} judged send(s) in the last ${REPUTATION_WINDOW_DAYS} days — ` +
+      `Only ${sample.verdicts} judged send(s) in the last ${REPUTATION_WINDOW_DAYS} days, ` +
         `below the ${REPUTATION_MIN_VERDICTS} needed to judge a tenant.`,
     );
   }
@@ -154,7 +154,7 @@ export function evaluateReputation(
       state: "ok",
       reason:
         `Bounce ${pct(sample.bounceRate)}, complaint ${pct(sample.complaintRate)} over ` +
-        `${sample.verdicts} judged sends — within limits.`,
+        `${sample.verdicts} judged sends, within limits.`,
       changed: current !== "ok",
       crossed: null,
     };

@@ -241,8 +241,8 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
 
     // Both are nullable (ON DELETE SET NULL), so a campaign whose template or
     // audience was deleted can't be previewed — say which, plainly.
-    if (!c.templateId) throw Errors.badRequest("This campaign has no template — pick one before reviewing it.");
-    if (!c.listId) throw Errors.badRequest("This campaign has no audience — pick one before reviewing it.");
+    if (!c.templateId) throw Errors.badRequest("This campaign has no template. Pick one before reviewing it.");
+    if (!c.listId) throw Errors.badRequest("This campaign has no audience. Pick one before reviewing it.");
 
     const members = await campaignPeople(c);
     const copyFor = await campaignCopy(c);
@@ -292,7 +292,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     await requirePermission(req, "content.manage");
     const c = await getScoped(req, id);
     if (c.status !== "draft" && c.status !== "scheduled") {
-      throw Errors.badRequest("This campaign has already gone out — its recipients' copies can't be changed.");
+      throw Errors.badRequest("This campaign has already gone out, so its recipients' copies can't be changed.");
     }
     const body = parse(overrideBody, req.body);
     if (body.subject === undefined && body.html === undefined) {
@@ -556,7 +556,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     if (c.status === "sent" || c.status === "cancelled") {
       throw Errors.badRequest(
         c.status === "sent"
-          ? "This campaign has finished sending — there is nothing left to stop."
+          ? "This campaign has finished sending, so there is nothing left to stop."
           : "This campaign is already cancelled.",
       );
     }

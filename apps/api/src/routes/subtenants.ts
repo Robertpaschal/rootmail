@@ -438,7 +438,7 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
         type: "TXT",
         host: `${selector}._domainkey.${st.sendingDomain}`,
         value: keypair.dnsValue,
-        note: "Add this alongside your existing signing record — do not remove the old one yet.",
+        note: "Add this alongside your existing signing record. Do not remove the old one yet.",
       },
     };
   });
@@ -612,7 +612,7 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
       );
     if (st.reputationSource !== "person" && recentResumes >= MAX_SELF_RESUMES) {
       throw Errors.badRequest(
-        `${st.name} has been resumed ${recentResumes} times in the last ${RESUME_WINDOW_DAYS} days and has been paused again each time. We can't keep clearing it from here — the list itself needs fixing. Contact support and we'll go through the numbers with you.`,
+        `${st.name} has been resumed ${recentResumes} times in the last ${RESUME_WINDOW_DAYS} days and has been paused again each time. We can't keep clearing it from here. The list itself needs fixing. Contact support and we'll go through the numbers with you.`,
       );
     }
 

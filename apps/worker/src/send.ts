@@ -111,7 +111,7 @@ export async function automationSend(
     // silent legal violation carried by every message in the campaign.
     if (!postalAddress?.trim()) {
       throw new Error(
-        "Missing business postal address — marketing and sales email must carry one by law. Set it under Settings → Sending.",
+        "No postal address is set. Marketing email must carry one by law. Set it under Settings → Sending.",
       );
     }
     rendered = {

@@ -355,7 +355,7 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
       : {
           object: "sending_provider",
           connected: false,
-          note: "Your mail is sending through rootmail's own account. Connect your own provider and it will send from yours instead — your domains, your reputation, your limits.",
+          note: "Your mail is sending through rootmail's own account. Connect your own provider and it will send from yours instead, with your domains, your reputation and your limits.",
         };
   });
 
@@ -470,7 +470,7 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
     await announceProviderChange(orgId);
     return {
       ...serialize(row),
-      note: `Connected. New mail sends through your own ${body.provider === "ses" ? "Amazon SES" : "Mailgun"} account — on your reputation and your limits, not ours.`,
+      note: `Connected. New mail sends through your own ${body.provider === "ses" ? "Amazon SES" : "Mailgun"} account, on your reputation and your limits, not ours.`,
     };
   });
 

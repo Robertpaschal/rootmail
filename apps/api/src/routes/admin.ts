@@ -309,7 +309,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     }
     const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(staffUsers);
     if (n > 0) {
-      throw Errors.conflict("Staff already exist — bootstrap is closed. Ask a superadmin to add you.");
+      throw Errors.conflict("Staff already exist, so this is closed. Ask a superadmin to add you.");
     }
     const [staff] = await db
       .insert(staffUsers)
@@ -1449,7 +1449,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       req.body,
     );
     if (b.suspended && !b.reason?.trim()) {
-      throw Errors.validation("Give a reason for the suspension — it is shown to the customer and kept on the record.");
+      throw Errors.validation("Give a reason for the suspension. It is shown to the customer and kept on the record.");
     }
 
     const [org] = await db.select().from(organizations).where(eq(organizations.id, id)).limit(1);
@@ -1959,7 +1959,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         leadId: b.lead_id,
         staffUserId: staff.id,
         kind: "system",
-        body: `Converted to customer — custom plan "${b.name}" created for ${org.name}.`,
+        body: `Converted to customer: custom plan "${b.name}" created for ${org.name}.`,
       });
     }
 
@@ -2378,7 +2378,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         throw new AppError(
           503,
           "provider_unavailable",
-          "Couldn't check with Amazon SES whether this address can receive mail. Nothing was sent — try again in a minute.",
+          "Couldn't check with Amazon SES whether this address can receive mail. Nothing was sent. Try again in a minute.",
         );
       }
       if (!verified) {
@@ -2423,8 +2423,8 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
           code: null,
           verification: requested.ok ? "requested" : "request_failed",
           message: requested.ok
-            ? "Admitted — nothing has been sent yet. Their address hasn't confirmed with Amazon SES, and while we're in the SES sandbox we can't email it. Amazon has been asked to send them a confirmation link (it isn't re-sent if one is already pending); their invite goes out automatically within a couple of minutes of them clicking it."
-            : "Admitted — nothing has been sent. Asking Amazon SES to send them a confirmation link failed (see the API log). Their invite goes out automatically once their address is confirmed; retry admit later.",
+            ? "Admitted. Nothing has been sent yet. Their address hasn't confirmed with Amazon SES, and while we're in the SES sandbox we can't email it. Amazon has been asked to send them a confirmation link (it isn't re-sent if one is already pending); their invite goes out automatically within a couple of minutes of them clicking it."
+            : "Admitted. Nothing has been sent. Asking Amazon SES to send them a confirmation link failed (see the API log). Their invite goes out automatically once their address is confirmed; retry admit later.",
         });
       }
     }
