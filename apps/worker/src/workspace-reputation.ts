@@ -44,9 +44,11 @@ const STATE_EVENT = {
 export async function evaluateWorkspace(ws: Workspace): Promise<boolean> {
   const snapshot = await reputationSnapshotInput({
     workspaceId: ws.id,
-    // No sub-tenant: this is the workspace's OWN sending, and the query already
-    // aggregates every message in it.
+    // The workspace's OWN mail. Its clients are judged one by one in
+    // reputation.ts, and a client's numbers never stop the platform or its
+    // other clients.
     subTenantId: null,
+    ownMailOnly: true,
     windowDays: REPUTATION_WINDOW_DAYS,
     since: ws.reputationResumedAt,
     realSendsOnly: true,
@@ -137,13 +139,13 @@ export async function evaluateWorkspace(ws: Workspace): Promise<boolean> {
 
   await sendTenantAlert({
     workspaceId: ws.id,
-    tenantId: ws.id,
     tenantName: ws.name,
+    path: "/deliverability",
     headline,
     reason: decision.reason,
     next:
       to === "paused"
-        ? "New sends are being rejected. Clean the list that caused this, then contact us to resume — a pause is not self-clearing."
+        ? "Mail you send as yourself is being refused. Your clients keep sending. Clean the list that caused this, then start sending again from the notice at the top of your dashboard. It doesn't clear by itself."
         : to === "throttled"
           ? `Sends are limited to ${REPUTATION_THROTTLE_PER_HOUR} an hour until the numbers recover. Nothing is being dropped.`
           : to === "warn"

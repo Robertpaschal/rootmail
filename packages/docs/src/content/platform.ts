@@ -104,7 +104,7 @@ export const webhooks: DocPage = {
     p(
       "Every delivery carries a ",
       c("Rootmail-Signature"),
-      " header: a timestamp and an HMAC-SHA256 of ",
+      " header: a timestamp and a base64url HMAC-SHA256 of ",
       c("`${timestamp}.${rawBody}`"),
       " keyed with your endpoint's signing secret. Verify it before trusting a payload, and reject stale timestamps to stop replays.",
     ),
@@ -112,14 +112,16 @@ export const webhooks: DocPage = {
       "ts",
       `import crypto from "node:crypto";
 
-// header: "Rootmail-Signature: t=1718531200,v1=<hex>"
+// header: "Rootmail-Signature: t=1718531200,v1=<base64url>"
 export function verify(raw: string, header: string, secret: string): boolean {
   const parts = Object.fromEntries(header.split(",").map((kv) => kv.split("=")));
   const expected = crypto
     .createHmac("sha256", secret)
     .update(\`\${parts.t}.\${raw}\`)
-    .digest("hex");
-  const ok = crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(parts.v1 ?? ""));
+    .digest("base64url");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(parts.v1 ?? "");
+  const ok = a.length === b.length && crypto.timingSafeEqual(a, b);
   const fresh = Math.abs(Date.now() / 1000 - Number(parts.t)) < 300; // 5 min
   return ok && fresh;
 }`,
@@ -144,6 +146,7 @@ export const clientDomains: DocPage = {
     endpoint("POST", "/v1/sub-tenants/:id/verify", "Check DNS live and mark the client verified."),
     endpoint("POST", "/v1/sub-tenants/:id/pause", "Stop one client. An optional reason is kept on its history."),
     endpoint("POST", "/v1/sub-tenants/:id/resume", "Let a paused client send again."),
+    endpoint("POST", "/v1/workspaces/:id/resume", "Start your own mail again after a pause."),
     h("Send as a client"),
     p(
       "Scope any request to a client with the ",
@@ -180,6 +183,11 @@ export const clientDomains: DocPage = {
       " for the reputation policy on your AWS account, or ",
       c("amazon"),
       " for Amazon's own team. We send tenant.paused and tenant.resumed to your webhooks each time.",
+    ),
+    p(
+      "Mail you send as yourself is judged on its own, and no client's numbers count towards it. If your own list is what goes wrong, only your own mail stops: fix the list, then start again from the dashboard or with ",
+      c("POST /v1/workspaces/:id/resume"),
+      ".",
     ),
     list([
       ["Each client's bounces and complaints are scored on their own, so a reputation problem points at the client causing it."],

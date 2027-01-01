@@ -57,6 +57,7 @@ import type {
   UploadedAsset,
   ListResponse,
   LoginResult,
+  InvitationPreview,
   MeResult,
   MfaActivated,
   OnboardingInput,
@@ -533,7 +534,7 @@ export const api = {
     rmFetch<{ object: "membership"; id: string }>(`/v1/members/${id}`, { method: "PATCH", body }),
   getMembers: () => rmFetch<MembersResult>("/v1/members"),
   invite: (email: string, role = "member", customRoleId?: string) =>
-    rmFetch<{ id: string; email: string; accept_url: string }>("/v1/invitations", {
+    rmFetch<{ id: string; email: string; accept_url: string; emailed: boolean }>("/v1/invitations", {
       method: "POST",
       body: { email, role, custom_role_id: customRoleId },
     }),
@@ -542,6 +543,13 @@ export const api = {
   createRole: (body: { name: string; permissions: string[] }) =>
     rmFetch<Role>("/v1/roles", { method: "POST", body }),
   deleteRole: (id: string) => rmFetch<{ deleted: boolean }>(`/v1/roles/${id}`, { method: "DELETE" }),
+  newInviteLink: (id: string) =>
+    rmFetch<{ id: string; email: string; accept_url: string }>(`/v1/invitations/${id}/link`, { method: "POST", body: {} }),
+  previewInvitation: (token: string) =>
+    rmFetch<InvitationPreview>("/v1/invitations/preview", { method: "POST", body: { token }, noAuth: true }),
+  acceptInvitation: (token: string) =>
+    rmFetch<{ accepted: boolean; workspace_id: string | null }>("/v1/invitations/accept", { method: "POST", body: { token } }),
+  resumeWorkspace: (id: string) => rmFetch<Workspace>(`/v1/workspaces/${id}/resume`, { method: "POST", body: {} }),
   revokeInvite: (id: string) =>
     rmFetch<{ deleted: boolean }>(`/v1/invitations/${id}`, { method: "DELETE" }),
 
@@ -585,7 +593,7 @@ export const api = {
   resendVerification: () =>
     rmFetch<{ sent?: boolean; verified?: boolean }>("/v1/auth/verify-email/resend", { method: "POST", body: {} }),
   forgotPassword: (email: string) =>
-    rmFetch<{ ok: boolean }>("/v1/auth/forgot-password", { method: "POST", body: { email }, noAuth: true }),
+    rmFetch<{ ok: boolean; confirm_first?: boolean }>("/v1/auth/forgot-password", { method: "POST", body: { email }, noAuth: true }),
   resetPassword: (body: { token: string; password: string }) =>
     rmFetch<{ reset: boolean }>("/v1/auth/reset-password", { method: "POST", body, noAuth: true }),
   me: () => rmFetch<MeResult>("/v1/auth/me"),

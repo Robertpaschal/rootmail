@@ -24,7 +24,10 @@ export async function Topbar() {
   try {
     const [me, ws] = await Promise.all([api.me(), api.listWorkspaces()]);
     activeId = me.active_workspace?.id ?? me.workspaces[0]?.id ?? null;
-    workspaces = ws.data;
+    // Every team this person is on, not only the one they're looking at: the
+    // list endpoint answers for one organization, and someone invited into a
+    // second had no way to reach it.
+    workspaces = me.workspaces;
     limit = ws.workspaces_limit;
     identity = {
       email: me.user.email,

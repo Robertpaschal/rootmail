@@ -6,7 +6,8 @@ import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 
 export interface InviteState {
   error?: string;
-  ok?: string;
+  /** The invitation just made, with the link to pass on. Shown once: only its hash is kept. */
+  invited?: { email: string; link: string; emailed: boolean };
 }
 
 export async function inviteMember(
@@ -20,14 +21,29 @@ export async function inviteMember(
   const isCustom = roleValue.startsWith("custom:");
   const role = isCustom ? "member" : roleValue;
   const customRoleId = isCustom ? roleValue.slice("custom:".length) : undefined;
+  let invited: InviteState["invited"];
   try {
-    await api.invite(email, role, customRoleId);
+    const made = await api.invite(email, role, customRoleId);
+    invited = { email: made.email, link: made.accept_url, emailed: made.emailed };
   } catch (err) {
     if (err instanceof ApiError || err instanceof ConnectionError) return { error: err.message };
     return { error: "Failed to send the invitation." };
   }
-  revalidatePath("/members");
-  return { ok: `Invitation sent to ${email}.` };
+  // The list is refreshed when they close the link, not now: the invitation can
+  // fill the last place, and a refresh would take the form away with the link in it.
+  return { invited };
+}
+
+/** A fresh link for someone still invited. The one before it stops working. */
+export async function newInviteLink(_prev: InviteState | null, formData: FormData): Promise<InviteState> {
+  const id = String(formData.get("id") ?? "");
+  try {
+    const made = await api.newInviteLink(id);
+    return { invited: { email: made.email, link: made.accept_url, emailed: false } };
+  } catch (err) {
+    if (err instanceof ApiError || err instanceof ConnectionError) return { error: err.message };
+    return { error: "Couldn't make a link just now." };
+  }
 }
 
 export async function revokeInvite(

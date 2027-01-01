@@ -10,7 +10,7 @@ import {
 import { db, entitlementsFor, type Message, messages, type Organization, sendsThrough, type Workspace } from "@rootmail/db";
 import type { AuthContext } from "../context";
 import { writeAudit } from "./audit";
-import { releaseSend, reserveOrRefuse } from "./limits";
+import { assertWorkspaceCanSend, releaseSend, reserveOrRefuse } from "./limits";
 import { findContact, isSuppressed } from "./queries";
 
 /** Who's acting on a request — for audit actor attribution. */
@@ -72,6 +72,8 @@ export async function dispatchMessage(
         : "Sending is suspended for this account. Contact support to resolve it.",
     );
   }
+
+  if (input.mode === "live") assertWorkspaceCanSend(input.workspace, input.subTenantId);
 
   const rendered = render({
     subject: input.subject,

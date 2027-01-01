@@ -123,8 +123,10 @@ async function isSuppressedAtSend(message: Message): Promise<boolean> {
   return isSuppressed(rows, { type: message.type, subTenantId: message.subTenantId });
 }
 
-const PAUSED_ERROR =
-  "Sending is paused for this client because of its reputation. The parent workspace can resume it from the dashboard.";
+const CLIENT_PAUSED_ERROR =
+  "Sending is paused for this client because of its bounces or complaints. You can resume it from its page in the dashboard.";
+const WORKSPACE_PAUSED_ERROR =
+  "Your own sending is paused because of its bounces or complaints. Your clients aren't affected. Start it again from the notice at the top of your dashboard.";
 
 const SUSPENDED_ERROR =
   "Sending is suspended for this account. Contact support to resolve it.";
@@ -293,7 +295,7 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
   if (gate !== "ok") {
     const reason =
       gate === "paused"
-        ? PAUSED_ERROR
+        ? message.subTenantId ? CLIENT_PAUSED_ERROR : WORKSPACE_PAUSED_ERROR
         : gate === "suspended"
           ? SUSPENDED_ERROR
           : gate === "off_plan"

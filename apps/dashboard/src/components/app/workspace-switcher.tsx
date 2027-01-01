@@ -46,8 +46,14 @@ export function WorkspaceSwitcher({
   const active = workspaces.find((w) => w.id === activeId) ?? workspaces[0] ?? null;
   const inSandbox = active?.environment === "test";
   // Live workspaces only — plus the sandbox itself when that's where you are.
-  const listed = workspaces.filter((w) => w.environment === "live" || w.id === active?.id);
-  const firstLive = workspaces.find((w) => w.environment === "live") ?? null;
+  const activeOrg = active?.organization?.id;
+  const mine = (w: Workspace) => w.organization?.id === activeOrg;
+  // The team being looked at comes first, then the others under their own names.
+  const listed = workspaces
+    .filter((w) => w.environment === "live" || w.id === active?.id)
+    .sort((x, y) => Number(mine(y)) - Number(mine(x)) || (x.organization?.name ?? "").localeCompare(y.organization?.name ?? ""));
+  const severalTeams = new Set(listed.map((w) => w.organization?.id)).size > 1;
+  const firstLive = workspaces.find((w) => w.environment === "live" && mine(w)) ?? null;
   const canCreate = limit?.can_create ?? false;
   // A paid account has more room than it will use, so only a small limit is worth showing.
   const unlimited = (limit?.capacity ?? -1) === -1 || (limit?.capacity ?? 0) > 5;
@@ -148,8 +154,9 @@ export function WorkspaceSwitcher({
   }
 
   // The sandbox and your only live workspace can't be deleted (the API enforces this too).
-  const liveCount = workspaces.filter((w) => w.environment === "live").length;
-  const canDelete = (w: Workspace) => w.environment !== "test" && liveCount > 1;
+  // Another team's workspaces are changed from inside that team.
+  const liveCount = workspaces.filter((w) => w.environment === "live" && mine(w)).length;
+  const canDelete = (w: Workspace) => w.environment !== "test" && mine(w) && liveCount > 1;
 
   if (!active) return null;
 
@@ -270,7 +277,12 @@ export function WorkspaceSwitcher({
                       )}
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="truncate">{w.name}</span>
+                        <span className="min-w-0 text-left">
+                          <span className="block truncate">{w.name}</span>
+                          {severalTeams && w.organization?.name ? (
+                            <span className="block truncate text-[12.5px] text-muted-foreground">{w.organization.name}</span>
+                          ) : null}
+                        </span>
                         {w.environment === "test" ? (
                           <span className="rounded bg-acted/15 px-1 py-0.5 text-[12px] font-medium text-acted">
                             sandbox
@@ -279,6 +291,7 @@ export function WorkspaceSwitcher({
                       </span>
                       {w.id === active.id ? <Check className="size-4 shrink-0 text-brass-text" /> : null}
                     </button>
+                    {mine(w) ? (
                     <button
                       type="button"
                       disabled={pending}
@@ -289,6 +302,7 @@ export function WorkspaceSwitcher({
                     >
                       <Pencil className="size-3.5" />
                     </button>
+                    ) : null}
                     {canDelete(w) ? (
                       <button
                         type="button"

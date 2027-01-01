@@ -4,6 +4,7 @@ import { AuthShell } from "@/components/app/auth-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OAuthButtons } from "../oauth-buttons";
 import { signupGate } from "@/lib/signup-gate";
+import { pendingInvite } from "@/lib/pending-invite";
 import { SignupForm } from "./signup-form";
 
 // Render per-request so OAuth provider buttons reflect runtime env (the OAuth
@@ -32,6 +33,7 @@ export default async function SignupPage({
   const { invite_code: inviteCode, error, add } = await searchParams;
   const adding = add === "1";
   const { inviteRequired, amazonEmail } = await signupGate();
+  const invite = await pendingInvite();
   return (
     <AuthShell>
         <Card>
@@ -40,7 +42,9 @@ export default async function SignupPage({
               {adding ? "Create another account" : "Create your account"}
             </CardTitle>
             <CardDescription>
-              Free to start, with a live workspace and a sandbox for testing.
+              {invite
+                ? `Use ${invite.email} to join ${invite.organization_name}.`
+                : "Free to start, with a live workspace and a sandbox for testing."}
               {adding
                 ? " Your current account stays signed in. Switch between them from the top bar."
                 : null}
@@ -53,7 +57,7 @@ export default async function SignupPage({
               </p>
             ) : null}
             <OAuthButtons inviteCode={inviteCode} add={adding} />
-            <SignupForm inviteCode={inviteCode} add={adding} inviteRequired={inviteRequired} />
+            <SignupForm inviteCode={inviteCode} add={adding} inviteRequired={inviteRequired} joining={invite?.email} />
             {/* Someone arriving straight from an invite link never saw
                 rootmail.io/beta, so this is their only warning that an
                 unfamiliar email from Amazon is coming — and until they click

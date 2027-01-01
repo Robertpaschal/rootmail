@@ -14,7 +14,7 @@ import { relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { MembersResult } from "@/lib/types";
-import { InviteForm, RevokeInvite } from "./invite-form";
+import { InviteForm, NewInviteLink, RevokeInvite } from "./invite-form";
 import { RolesSection } from "./roles-section";
 import { SsoSection } from "./sso-section";
 
@@ -119,8 +119,8 @@ async function PeopleSection() {
               <UserPlus className="size-4" /> Get room for more people
             </a>
           ) : (
-            <InlineReveal triggerLabel="Invite teammate">
-              <div className="mt-4 rounded-2xl bg-ink/[0.035] p-4">
+            <InlineReveal triggerLabel="Invite teammate" panelClassName="basis-full">
+              <div className="mt-2 rounded-2xl bg-ink/[0.035] p-4">
                 <InviteForm customRoles={customRoles} />
               </div>
             </InlineReveal>
@@ -173,22 +173,21 @@ async function PeopleSection() {
             <CardTitle className="text-base">Pending invitations</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
-              <TableBody>
-                {invitations.map((i) => (
-                  <TableRow key={i.id}>
-                    <TableCell className="font-medium">{i.email}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{i.role}</Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">expires {relativeTime(i.expires_at)}</TableCell>
-                    <TableCell className="text-right">
-                      <RevokeInvite id={i.id} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <ul>
+              {invitations.map((i) => (
+                <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="truncate font-medium">{i.email}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {i.role}, open until{" "}
+                      {new Date(i.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    </p>
+                  </div>
+                  <NewInviteLink id={i.id} />
+                  <RevokeInvite id={i.id} />
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
       ) : null}

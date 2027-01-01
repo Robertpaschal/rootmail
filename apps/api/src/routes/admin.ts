@@ -99,6 +99,7 @@ import {
 import { CONFIRMATION_REQUESTED_AT } from "../lib/beta-resend";
 import { platformRecipientsRestricted } from "../lib/platform-recipients";
 import { ensureTesterIdentity, isTesterVerified } from "../lib/ses-provisioning";
+import { resumeWorkspace } from "../lib/workspace-resume";
 import { betaInviteAutomationStatus, hasBetaInviteEnrollment, realSendsOnly, testSendsOnly } from "@rootmail/db";
 import { parse } from "../lib/validate";
 import { SYSTEM_MAIL_PREVIEW_KINDS, sendSystemMailPreview } from "../lib/system-mail-preview";
@@ -1474,6 +1475,24 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     });
 
     return { object: "organization", id, sending_suspended: b.suspended, reason: b.reason ?? null };
+  });
+
+  // A third pause in a month is ours to lift, after looking at the list with them.
+  app.post("/v1/admin/workspaces/:id/resume", async (req) => {
+    const staff = await requireStaff(req);
+    requireStaffPermission(staff, "support.manage");
+    const { id } = req.params as { id: string };
+    const [ws] = await db.select().from(workspaces).where(eq(workspaces.id, id)).limit(1);
+    if (!ws) throw Errors.notFound("Workspace not found");
+    await resumeWorkspace(ws, { actor: "staff", actorId: staff.id });
+    await writeStaffAudit({
+      staffUserId: staff.id,
+      action: "workspace.sending_resumed",
+      targetType: "workspace",
+      targetId: id,
+      metadata: { previous_reason: ws.reputationReason },
+    });
+    return { object: "workspace", id, reputation: { state: "ok" } };
   });
 
   // Staff-triggered dedicated-IP provisioning.

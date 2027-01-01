@@ -8,6 +8,7 @@ import { workspacesFull } from "../lib/limits";
 import { requirePermission } from "../lib/permissions";
 import { serializeWorkspace } from "../lib/serialize";
 import { parse } from "../lib/validate";
+import { resumeWorkspace } from "../lib/workspace-resume";
 
 const createBody = z.object({ name: z.string().min(1).max(120) });
 
@@ -130,6 +131,24 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
       .where(eq(workspaces.id, id))
       .returning();
     return reply.send(serializeWorkspace(updated));
+  });
+
+  // --- Start sending again after a pause -----------------------------------
+  app.post("/v1/workspaces/:id/resume", async (req) => {
+    const org = await loadOrg(req);
+    await requirePermission(req, "domains.manage");
+    const { id } = req.params as { id: string };
+    const [ws] = await db
+      .select()
+      .from(workspaces)
+      .where(and(eq(workspaces.id, id), eq(workspaces.organizationId, org.id)))
+      .limit(1);
+    if (!ws) throw Errors.notFound("Workspace not found");
+    const updated = await resumeWorkspace(ws, {
+      actor: req.auth.user ? "user" : "api_key",
+      actorId: req.auth.user?.id ?? req.auth.apiKey?.id ?? null,
+    });
+    return serializeWorkspace(updated);
   });
 
   // --- Delete a workspace (cascades its data) — guarded ----------------------

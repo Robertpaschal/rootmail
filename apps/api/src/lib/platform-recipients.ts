@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { platformMailSandboxed, RECIPIENT_UNCONFIRMED } from "@rootmail/core";
-import { db, ensureInternalAccount, messages } from "@rootmail/db";
+import { getRedis, platformMailSandboxed, RECIPIENT_UNCONFIRMED, sha256Hex } from "@rootmail/core";
+import { db, ensureInternalAccount, messages, senderIdentities } from "@rootmail/db";
+import { ensureTesterIdentity, isPlatformAddress, recreateTesterIdentity, TESTER_LINK_TTL_MS, testerIdentityState } from "./ses-provisioning";
 
 /**
  * Is OUR platform mail limited to recipients who have confirmed their address
@@ -48,4 +49,46 @@ export async function verificationMailRefused(email: string): Promise<boolean> {
     .orderBy(desc(messages.createdAt))
     .limit(1);
   return last?.status === "failed" && (last.error ?? "").startsWith(RECIPIENT_UNCONFIRMED);
+}
+
+const askedKey = (email: string) => `platform-mail:asked:${sha256Hex(email)}`;
+
+/** Remember that Amazon was just asked to confirm this address, so its link gets its day to work. */
+export async function noteConfirmationAsked(email: string): Promise<void> {
+  await getRedis().set(askedKey(email.trim().toLowerCase()), "1", "PX", TESTER_LINK_TTL_MS);
+}
+
+/**
+ * Can our own mail reach this address right now? If not, make sure Amazon's
+ * confirmation is on its way to it: a first one for an address Amazon has never
+ * seen, a new one when the last link has run out (Amazon never re-sends those by
+ * itself, so without this someone who missed it could never be mailed again).
+ *
+ * When Amazon can't be asked the answer is yes: a refused send is recorded and
+ * explained, which beats refusing everyone because of an outage.
+ */
+export async function canMailNow(email: string): Promise<boolean> {
+  if (!platformRecipientsRestricted()) return true;
+  const addr = email.trim().toLowerCase();
+  const state = await testerIdentityState(addr);
+  if (!state.ok || state.value === "verified" || state.value === "not_a_tester") return true;
+
+  if (state.value === "missing") {
+    const made = await ensureTesterIdentity(addr);
+    if (!made.ok) throw new Error(`address confirmation failed: ${made.reason}`);
+    await noteConfirmationAsked(addr);
+    return false;
+  }
+  // A customer's sender address is an identity too. Asking again would reset it.
+  const [sender] = await db
+    .select({ id: senderIdentities.id })
+    .from(senderIdentities)
+    .where(sql`lower(${senderIdentities.email}) = ${addr}`)
+    .limit(1);
+  if (sender || isPlatformAddress(addr)) return false;
+  // One new link a day, however often the button is pressed.
+  if ((await getRedis().set(askedKey(addr), "1", "PX", TESTER_LINK_TTL_MS, "NX")) === null) return false;
+  const again = await recreateTesterIdentity(addr);
+  if (!again.ok) throw new Error(`address confirmation failed: ${again.reason}`);
+  return false;
 }

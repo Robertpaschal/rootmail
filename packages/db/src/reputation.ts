@@ -1,4 +1,4 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import {
   MESSAGE_STATUSES,
   type MessageStatus,
@@ -42,6 +42,14 @@ export interface CountOptions {
    * the bounce scenario would be indefensible.
    */
   realSendsOnly?: boolean;
+  /**
+   * Only mail the workspace sent as itself, none of its clients'.
+   *
+   * Each client is judged and stopped on its own numbers. Counting their mail
+   * here too would stop the platform, and through it every other client, for
+   * one client's bad list.
+   */
+  ownMailOnly?: boolean;
 }
 
 /** Message outcomes for a tenant in the window, grouped by status. */
@@ -58,6 +66,7 @@ export async function outcomeCounts(opts: CountOptions): Promise<OutcomeCounts> 
     ...realSendsOnly(),
   ];
   if (opts.subTenantId) conds.push(eq(messages.subTenantId, opts.subTenantId));
+  else if (opts.ownMailOnly) conds.push(isNull(messages.subTenantId));
   if (opts.realSendsOnly) conds.push(eq(messages.sandbox, false));
 
   const rows = await db

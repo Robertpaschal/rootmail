@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AuthShell } from "@/components/app/auth-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OAuthButtons } from "../oauth-buttons";
+import { pendingInvite } from "@/lib/pending-invite";
 import { LoginForm } from "./login-form";
 
 // Render per-request so OAuth buttons reflect runtime env (creds injected at
@@ -43,13 +44,16 @@ export default async function LoginPage({
   // The social/SAML doors can only discover a refusal AFTER the provider has
   // vouched, so they revoke the session they minted and send the reason here.
   const refusal = REFUSALS[refused ?? ""] ?? null;
+  const invite = await pendingInvite();
   return (
     <AuthShell>
         <Card>
           <CardHeader>
             <CardTitle className="text-[1.75rem] leading-tight tracking-[-0.03em]">{adding ? "Add another account" : "Sign in"}</CardTitle>
             <CardDescription>
-              {adding
+              {invite
+                ? `Use ${invite.email} to join ${invite.organization_name}.`
+                : adding
                 ? "Sign in with a different email. Your current account stays signed in, and you can switch from the top bar."
                 : "Welcome back. Sign in to your rootmail workspace."}
             </CardDescription>
@@ -71,7 +75,7 @@ export default async function LoginPage({
               </p>
             ) : null}
             <OAuthButtons add={adding} />
-            <LoginForm add={adding} />
+            <LoginForm add={adding} email={invite?.email} />
             <div className="mt-5 text-center">
               <Link
                 href={adding ? "/sso?add=1" : "/sso"}

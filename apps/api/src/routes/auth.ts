@@ -23,7 +23,7 @@ import {
 // `workspaces` is aliased: two functions in this file already bind a local
 // `workspaces` (the user's list), and a shadowed table import is the kind of
 // thing that reads fine and compiles fine right up until someone moves a query.
-import { db, impersonationGrants, organizations, sessions, setPlatformOptOut, ssoConnections, type User, users, workspaces as workspacesTable } from "@rootmail/db";
+import { db, impersonationGrants, organizations, sessions, setPlatformOptOut, ssoConnections, type User, users, type Workspace, workspaces as workspacesTable } from "@rootmail/db";
 import {
   createSession,
   defaultWorkspaceForUser,
@@ -39,8 +39,8 @@ import { consumeAuthToken, createAuthToken } from "../lib/auth-tokens";
 import { passwordChangedEmail, passwordResetEmail, verificationEmail, welcomeEmail } from "../lib/emails";
 import { clearAuthFailures, isLockedOut, recordAuthFailure } from "../lib/login-throttle";
 import { betaInviteRequired, redeemBetaInvite } from "../lib/beta";
-import { platformRecipientsRestricted, UNCONFIRMED_ADDRESS_COPY, verificationMailRefused } from "../lib/platform-recipients";
-import { ensureTesterIdentity, isTesterVerified } from "../lib/ses-provisioning";
+import { canMailNow, noteConfirmationAsked, platformRecipientsRestricted, UNCONFIRMED_ADDRESS_COPY, verificationMailRefused } from "../lib/platform-recipients";
+import { ensureTesterIdentity } from "../lib/ses-provisioning";
 import { signupAllowed } from "../lib/signup-limit";
 import { serializeUser, serializeWorkspace } from "../lib/serialize";
 import { storage } from "../lib/storage";
@@ -151,6 +151,20 @@ async function sessionResponse(
   };
 }
 
+/**
+ * Email a reset link, or ask Amazon to confirm the address first when our
+ * provider would refuse it. A link we can't deliver is not sent: it would only
+ * be recorded as refused, and the person would be told it was on its way.
+ */
+async function sendPasswordReset(user: User): Promise<void> {
+  if (!(await canMailNow(user.email))) return;
+  const token = await createAuthToken(user.id, "password_reset", PASSWORD_RESET_TTL_MS);
+  const mail = passwordResetEmail(token, user.name);
+  // security: if a suppression could stop this, one spam-click would be a
+  // permanent, unrecoverable account lockout.
+  await sendSystemEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text, cls: "security" });
+}
+
 /** Issue an email-verification token and enqueue the verification email. */
 async function sendVerificationEmail(user: { id: string; email: string; name: string | null }): Promise<void> {
   const token = await createAuthToken(user.id, "email_verify", EMAIL_VERIFY_TTL_MS);
@@ -217,6 +231,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       void ensureTesterIdentity(email)
         .then((r) => {
           if (!r.ok) req.log.error({ email, reason: r.reason }, "tester verification failed at signup");
+          else return noteConfirmationAsked(email);
         })
         .catch((err) => req.log.error({ err }, "tester verification threw at signup"));
     }
@@ -403,10 +418,19 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       internal = org?.isInternal ?? false;
       beta = org?.isBeta ?? false;
     }
+    // Someone on two teams has two sets of workspaces, often with the same names.
+    const orgIds = [...new Set(workspaces.map((w) => w.organizationId))];
+    const orgs = orgIds.length
+      ? await db.select({ id: organizations.id, name: organizations.name }).from(organizations).where(inArray(organizations.id, orgIds))
+      : [];
+    const withOrg = (w: Workspace) => ({
+      ...serializeWorkspace(w),
+      organization: { id: w.organizationId, name: orgs.find((o) => o.id === w.organizationId)?.name ?? null },
+    });
     return {
       user: serializeUser(user),
-      workspaces: workspaces.map(serializeWorkspace),
-      active_workspace: active ? serializeWorkspace(active) : null,
+      workspaces: workspaces.map(withOrg),
+      active_workspace: active ? withOrg(active) : null,
       impersonating: session.impersonatedByStaffId != null,
       internal,
       beta,
@@ -740,22 +764,12 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post("/v1/auth/verify-email/resend", async (req) => {
     const { user } = await requireSession(req);
     if (user.emailVerifiedAt) return { verified: true };
-    if (platformRecipientsRestricted()) {
-      // Don't enqueue mail the provider is certain to refuse and then answer
-      // "sent". If SES can't be asked, send anyway: a refusal is recorded and
-      // surfaced, which is no worse than before.
-      let confirmed = true;
-      try {
-        confirmed = await isTesterVerified(user.email, { throwOnUnavailable: true });
-      } catch {
-        /* provider unavailable — fall through and try */
-      }
-      if (!confirmed) {
-        const requested = await ensureTesterIdentity(user.email);
-        if (!requested.ok) req.log.error({ email: user.email, reason: requested.reason }, "tester verification failed on resend");
-        throw new AppError(409, RECIPIENT_UNCONFIRMED, UNCONFIRMED_ADDRESS_COPY);
-      }
-    }
+    // Don't enqueue mail the provider is certain to refuse and then answer "sent".
+    const ready = await canMailNow(user.email).catch((err) => {
+      req.log.error({ err }, "tester verification failed on resend");
+      return false;
+    });
+    if (!ready) throw new AppError(409, RECIPIENT_UNCONFIRMED, UNCONFIRMED_ADDRESS_COPY);
     await sendVerificationEmail(user);
     return { sent: true };
   });
@@ -765,16 +779,15 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     const body = parse(forgotPasswordBody, req.body);
     const email = body.email.toLowerCase();
     const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
-    // Send only when the account exists with a password, but always return ok so
-    // the endpoint can't be used to discover which emails are registered.
+    // Everything about THIS account happens after the answer, which is the same
+    // for every address: neither its words nor how long it takes say who has an
+    // account here.
     if (user?.passwordHash) {
-      const token = await createAuthToken(user.id, "password_reset", PASSWORD_RESET_TTL_MS);
-      const mail = passwordResetEmail(token, user.name);
-      // security: if a suppression could stop this, one spam-click would be a
-      // permanent, unrecoverable account lockout.
-      await sendSystemEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text, cls: "security" });
+      void sendPasswordReset(user).catch((err) => req.log.error({ err }, "password reset mail failed"));
     }
-    return { ok: true };
+    // While our provider only delivers to addresses that have confirmed with it,
+    // someone new to us gets Amazon's email first and has to ask again after it.
+    return { ok: true, confirm_first: platformRecipientsRestricted() };
   });
 
   app.post("/v1/auth/reset-password", async (req) => {

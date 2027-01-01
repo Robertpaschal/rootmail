@@ -11,10 +11,25 @@ import {
 // real client keeps sending, so every band and both escape hatches are pinned here.
 
 const enough = REPUTATION_MIN_VERDICTS * 5;
-const at = (bounceRate: number, complaintRate = 0, verdicts = enough) => ({
+const at = (bounceRate: number, complaintRate = 0, verdicts = enough, complaints = 10) => ({
   verdicts,
   bounceRate,
   complaintRate,
+  complaints,
+});
+
+describe("evaluateReputation: how many people complained", () => {
+  // 40 emails and one person pressing "spam" is 2.5%, five times the pause line.
+  const small = (complained: number) =>
+    evaluateReputation(sampleFromCounts({ delivered: 40, bounced: 0, complained }), "ok").state;
+
+  it("one complaint in forty is a warning, not a stop", () => assert.equal(small(1), "warn"));
+  it("two slow it down", () => assert.equal(small(2), "throttled"));
+  it("three stop it", () => assert.equal(small(3), "paused"));
+  it("changes nothing at volume, where the rate decides", () => {
+    const d = evaluateReputation(sampleFromCounts({ delivered: 10_000, bounced: 0, complained: 60 }), "ok");
+    assert.equal(d.state, "paused");
+  });
 });
 
 describe("evaluateReputation — bands", () => {
@@ -70,14 +85,14 @@ describe("evaluateReputation — the low-volume floor", () => {
   it("does not act on a handful of sends, however bad they look", () => {
     // One bounce out of three is 33%, six times the pause threshold. A new client
     // on their first afternoon must not be paused for it.
-    const d = evaluateReputation({ verdicts: 3, bounceRate: 0.33, complaintRate: 0.33 }, "ok");
+    const d = evaluateReputation({ verdicts: 3, bounceRate: 0.33, complaintRate: 0.33, complaints: 1 }, "ok");
     assert.equal(d.state, "ok");
     assert.equal(d.changed, false);
   });
 
   it("acts as soon as there is exactly enough evidence", () => {
     const d = evaluateReputation(
-      { verdicts: REPUTATION_MIN_VERDICTS, bounceRate: 0.5, complaintRate: 0 },
+      { verdicts: REPUTATION_MIN_VERDICTS, bounceRate: 0.5, complaintRate: 0, complaints: 1 },
       "ok",
     );
     assert.equal(d.state, "paused");
@@ -86,8 +101,8 @@ describe("evaluateReputation — the low-volume floor", () => {
   it("does not let a restricted tenant escape by going quiet", () => {
     // Falling under the floor must HOLD the current state, never clear it —
     // otherwise stopping sending for a week is a way to reset your record.
-    assert.equal(evaluateReputation({ verdicts: 0, bounceRate: 0, complaintRate: 0 }, "throttled").state, "throttled");
-    assert.equal(evaluateReputation({ verdicts: 2, bounceRate: 0, complaintRate: 0 }, "warn").state, "warn");
+    assert.equal(evaluateReputation({ verdicts: 0, bounceRate: 0, complaintRate: 0, complaints: 1 }, "throttled").state, "throttled");
+    assert.equal(evaluateReputation({ verdicts: 2, bounceRate: 0, complaintRate: 0, complaints: 1 }, "warn").state, "warn");
   });
 });
 
