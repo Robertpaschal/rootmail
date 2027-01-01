@@ -88,10 +88,10 @@ const REPUTATION_VERB: Record<string, { verb: string; tone: ChangeTone }> = {
 };
 
 const CONSEQUENCE: Record<string, string> = {
-  tenant_warned: `Nothing is restricted yet. Rates are judged over a rolling ${REPUTATION_WINDOW_DAYS} days, so a cleaned list shows up in the score within the week.`,
+  tenant_warned: `Nothing is restricted yet. We look at the last ${REPUTATION_WINDOW_DAYS} days, so a cleaned list shows within the week.`,
   tenant_throttled: `Their mail is metered to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour, queued rather than dropped. Every other client keeps sending at full rate.`,
   tenant_paused: "Their sends are rejected until someone resumes them, which protects your other clients from a provider suspension.",
-  tenant_resumed: "They are sending normally again, judged only on mail sent since the resume.",
+  tenant_resumed: "They are sending normally again, and only mail sent since then counts.",
 };
 
 /** A reputation transition out of the append-only trail, as a change. */
@@ -186,7 +186,7 @@ function fromDeliverability(d: Deliverability): Change[] {
         value: d.score != null ? `${d.score}/100` : "no score",
         label: "sender score",
         window: windowLabel,
-        method: "from bounces, complaints and your do-not-send list",
+        method: "bounces, complaints and your do-not-send list",
         threshold: d.confidence === "high" ? undefined : `${d.confidence} confidence`,
       },
       action: { href: "/deliverability", label: "Deliverability" },
@@ -394,6 +394,6 @@ export const loadChanges = cache(async (limit = 12): Promise<ChangesResult> => {
  */
 export function quietSentence(sending: boolean): string {
   return sending
-    ? `Nothing crossed a line today. DNS is re-checked hourly, and bounce and complaint rates over a rolling ${REPUTATION_WINDOW_DAYS} days.`
-    : `Nothing to report yet. Enforcement starts after ${REPUTATION_MIN_VERDICTS} judged sends per client.`;
+    ? `Nothing crossed a line today. We check domain records every hour, and bounces and complaints over the last ${REPUTATION_WINDOW_DAYS} days.`
+    : `Nothing to report yet. A client is scored once ${REPUTATION_MIN_VERDICTS} of their emails have arrived, bounced or been reported.`;
 }

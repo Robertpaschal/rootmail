@@ -427,9 +427,9 @@ export default async function DeliverabilityPage({
                 <Stat label="Total" value={d.volume.total} />
                 <Stat label="Delivered" value={d.volume.delivered} />
                 <Stat label="Bounced" value={d.volume.bounced} />
-                <Stat label="Complained" value={d.volume.complained} />
+                <Stat label="Marked spam" value={d.volume.complained} />
                 <Stat label="Failed" value={d.volume.failed} />
-                <Stat label="In flight" value={d.volume.in_flight} />
+                <Stat label="On the way" value={d.volume.in_flight} />
               </div>
             </CardContent>
           </Card>

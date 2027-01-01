@@ -114,7 +114,7 @@ export default async function ListDetailPage({
               <div>
                 <p className="text-2xl font-bold tabular-nums">{totalMembers.toLocaleString("en-US")}</p>
                 <p className="text-sm text-muted-foreground">
-                  {totalMembers === 1 ? "contact" : "contacts"} in this audience
+                  {totalMembers === 1 ? "person" : "people"} in this audience
                   {list.signup_enabled ? <span className="ml-1 text-foreground">· growing</span> : null}
                 </p>
               </div>

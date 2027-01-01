@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { SendActivity } from "@/components/app/send-activity";
 import { Textarea } from "@/components/ui/textarea";
 import { relativeTime } from "@/lib/format";
+import { statusWord } from "@/lib/status-words";
 import { cn } from "@/lib/utils";
 import { headerIdentity, isOtherReplyAddress, senderLine } from "@/lib/reply-identity";
 import type { Thread, ThreadMessage, ThreadMessageKind } from "@/lib/types";
@@ -195,7 +196,7 @@ function EmailCard({
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {m.status ? (
               <span className={cn("rounded-full px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide", STATUS_TONE[m.status] ?? "bg-muted text-muted-foreground")}>
-                {m.status}
+                {statusWord(m.status)}
               </span>
             ) : null}
             {m.opened_at ? (

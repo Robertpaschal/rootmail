@@ -284,7 +284,7 @@ export default async function OverviewPage() {
                     value={`${deliver.score}/100`}
                     label={deliver.status.replace("_", " ")}
                     window={`${deliver.window_days}d`}
-                    method="from bounces, complaints and your do-not-send list"
+                    method="bounces, complaints and your do-not-send list"
                     threshold={deliver.confidence === "high" ? undefined : `${deliver.confidence} confidence`}
                   />
                 </>

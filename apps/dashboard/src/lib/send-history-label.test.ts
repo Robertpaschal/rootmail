@@ -6,13 +6,12 @@ test("a send blocked by the suppression list reads as not sent", () => {
   assert.equal(sendHistoryLabel("suppressed"), "Not sent (on your do-not-send list)");
 });
 
-test("characterization: real outcomes keep their previous wording", () => {
-  // Previously rendered as the raw status with CSS `capitalize`.
+test("real outcomes read as they do everywhere else", () => {
   assert.equal(sendHistoryLabel("bounced"), "Bounced");
-  assert.equal(sendHistoryLabel("complained"), "Complained");
+  assert.equal(sendHistoryLabel("complained"), "Marked as spam");
   assert.equal(sendHistoryLabel("delivered"), "Delivered");
   assert.equal(sendHistoryLabel("sent"), "Sent");
-  assert.equal(sendHistoryLabel("failed"), "Failed");
+  assert.equal(sendHistoryLabel("failed"), "Couldn't send");
   assert.equal(sendHistoryLabel("queued"), "Queued");
   assert.equal(sendHistoryLabel(""), "");
 });

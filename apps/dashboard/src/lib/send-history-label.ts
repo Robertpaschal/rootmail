@@ -1,4 +1,5 @@
 import { sendingProviderLabel } from "./provider-copy";
+import { statusWord } from "./status-words";
 
 /**
  * The label for one row of a recipient's send history ("More to …" on the
@@ -9,8 +10,7 @@ import { sendingProviderLabel } from "./provider-copy";
  * printed "Suppressed" next to rows that really bounced — and read as one more
  * failed delivery. It never reached a provider, so it says so.
  *
- * Every other status keeps its previous wording exactly (capitalised raw value),
- * so real bounces still read "Bounced".
+ * Every other status reads as it does everywhere else.
  */
 const OVERRIDES: Record<string, string> = {
   suppressed: "Not sent (on your do-not-send list)",
@@ -20,7 +20,7 @@ export function sendHistoryLabel(status: string): string {
   const override = OVERRIDES[status];
   if (override) return override;
   if (!status) return status;
-  return status.charAt(0).toUpperCase() + status.slice(1);
+  return statusWord(status);
 }
 
 /**

@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { statusWord } from "@/lib/status-words";
 import { REPUTATION_VISUAL } from "@/lib/reputation";
 import type {
   ContactStatus,
@@ -22,7 +23,7 @@ const messageVariant: Record<MessageStatus, Variant> = {
 };
 
 export function MessageStatusBadge({ status }: { status: MessageStatus }) {
-  return <Badge variant={messageVariant[status] ?? "secondary"}>{status}</Badge>;
+  return <Badge variant={messageVariant[status] ?? "secondary"}>{statusWord(status)}</Badge>;
 }
 
 const subTenantVariant: Record<SubTenantStatus, Variant> = {
@@ -34,7 +35,7 @@ const subTenantVariant: Record<SubTenantStatus, Variant> = {
 };
 
 export function SubTenantStatusBadge({ status }: { status: SubTenantStatus }) {
-  return <Badge variant={subTenantVariant[status] ?? "secondary"}>{status.replace(/_/g, " ")}</Badge>;
+  return <Badge variant={subTenantVariant[status] ?? "secondary"}>{status === "failed" ? "Not verified" : statusWord(status)}</Badge>;
 }
 
 /**
@@ -70,7 +71,7 @@ const contactVariant: Record<ContactStatus, Variant> = {
 };
 
 export function ContactStatusBadge({ status }: { status: ContactStatus }) {
-  return <Badge variant={contactVariant[status] ?? "secondary"}>{status}</Badge>;
+  return <Badge variant={contactVariant[status] ?? "secondary"}>{statusWord(status)}</Badge>;
 }
 
 export function ThreadStatusBadge({ status }: { status: ThreadStatus }) {

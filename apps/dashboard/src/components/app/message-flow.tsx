@@ -1,3 +1,4 @@
+import { statusWord } from "@/lib/status-words";
 import { Line, messageStations, type Station } from "@rootmail/design";
 import { operatorReason } from "@/lib/provider-copy";
 import type { Message } from "@/lib/types";
@@ -38,13 +39,6 @@ const HANDED_OVER = new Set(["sent", "delivered", "bounced", "complained"]);
 /** Truthy marker meaning "this happened", used where no timestamp is available. */
 const SEEN = "y";
 
-const STOP_LABEL: Record<string, string> = {
-  bounced: "Bounced",
-  complained: "Marked spam",
-  failed: "Couldn't send",
-  suppressed: "Not sent",
-};
-
 /**
  * A `Message` as the line's stations. Exported because the detail page and any
  * other page-scale surface must draw the SAME stations as the row that led
@@ -80,7 +74,7 @@ export function stationsFor(
     // `messageStations` title-cases the raw status for the severed station;
     // "Complained" and "Suppressed" are our words, not the operator's.
     return cleaned.state === "stopped"
-      ? { ...cleaned, label: STOP_LABEL[m.status] ?? cleaned.label }
+      ? { ...cleaned, label: statusWord(m.status) }
       : cleaned;
   });
 

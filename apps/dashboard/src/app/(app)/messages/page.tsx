@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Message, MessageStatus } from "@/lib/types";
+import { statusWord } from "@/lib/status-words";
 import { cn } from "@/lib/utils";
 import { MessagesTable } from "./messages-table";
 
@@ -105,13 +106,13 @@ export default async function MessagesPage({
               href={pageHref(s)}
               aria-current={active === s ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-10 items-center rounded-md border px-3 py-2 text-sm font-medium capitalize transition-colors duration-interaction ease-interaction",
+                "inline-flex min-h-10 items-center rounded-md border px-3 py-2 text-sm font-medium transition-colors duration-interaction ease-interaction",
                 active === s
                   ? "border-brass-text bg-brass-tint text-brass-text"
                   : "border-border bg-card text-muted-foreground hover:border-ink-muted hover:text-foreground",
               )}
             >
-              {s}
+              {s === "all" ? "All" : statusWord(s)}
             </Link>
           </Fragment>
         ))}

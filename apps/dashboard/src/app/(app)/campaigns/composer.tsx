@@ -220,7 +220,7 @@ export function CampaignComposer({
                       <span className={cn("text-xs", l.contacts === 0 ? "text-acted" : "text-muted-foreground")}>
                         {l.contacts === 0
                           ? "empty"
-                          : `${l.contacts.toLocaleString("en-US")} contact${l.contacts === 1 ? "" : "s"}`}
+                          : `${l.contacts.toLocaleString("en-US")} ${l.contacts === 1 ? "person" : "people"}`}
                       </span>
                     </span>
                     {active ? <Check className="size-4 shrink-0 text-brass-text" /> : null}

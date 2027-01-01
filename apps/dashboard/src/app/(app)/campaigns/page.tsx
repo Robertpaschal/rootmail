@@ -153,7 +153,7 @@ export default async function CampaignsPage() {
                           ? `${c.stats.sent} sent${c.stats.suppressed ? ` · ${c.stats.suppressed} skipped` : ""}`
                           : c.stats.recipients
                             ? `${c.stats.recipients} recipients`
-                            : "—"}
+                            : null}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-xs text-muted-foreground"><RelativeTime iso={c.created_at} /></TableCell>
                       <TableCell className="text-right">
