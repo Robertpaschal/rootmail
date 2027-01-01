@@ -2383,9 +2383,13 @@
 @media (prefers-reduced-motion: no-preference) {
   .road-plane.replay-a { animation: road-fly 620ms var(--ease-narrative) both; }
   .road-plane.replay-b { animation: road-fly 620ms 560ms var(--ease-narrative) both; }
-  .replay-row { animation: rise 420ms 1050ms var(--ease-narrative) both; }
+  /* Only the words arrive. The row holds its place, so the card keeps its
+     padding for the whole of the change. */
+  .replay-row > * { animation: row-in 420ms 1050ms var(--ease-narrative) both; }
+  .row-in { animation: row-in 420ms var(--ease-narrative) both; }
 }
 @media (prefers-reduced-motion: reduce) { .road-plane { opacity: 0; } }
+@keyframes row-in { from { opacity: 0; } }
 @keyframes road-fly { 0% { offset-distance: 0%; opacity: 0; } 8%, 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
 
 /* Two Tuesdays, with depth: the rootmail card starts tipped back and lies

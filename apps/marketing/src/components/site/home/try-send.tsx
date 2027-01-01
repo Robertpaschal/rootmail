@@ -257,7 +257,7 @@ export function TrySend() {
               </div>
               <div className="mt-6 min-h-[8.5rem] lg:min-h-[16rem]">
                 {arrived ? (
-                  <div className="animate-fade-rise rounded-2xl bg-[hsl(40_33%_98%/0.92)] p-3 text-[hsl(30_10%_12%)] shadow-e2 backdrop-blur">
+                  <div className="row-in rounded-2xl bg-[hsl(40_33%_98%/0.92)] p-3 text-[hsl(30_10%_12%)] shadow-e2 backdrop-blur">
                     <div className="flex items-center gap-2 text-[11px] text-[hsl(30_5%_37%)]">
                       <span className="grid size-5 place-items-center rounded-md bg-brass text-brass-ink">
                         <Mail className="size-3" aria-hidden="true" />
@@ -275,7 +275,7 @@ export function TrySend() {
                   </div>
                 )}
                 {replied ? (
-                  <div className="ml-6 mt-3 animate-fade-rise rounded-2xl rounded-br-md bg-[hsl(30_8%_9%)] px-3 py-2 text-xs leading-relaxed text-[hsl(40_33%_96%)] shadow-e1">
+                  <div className="ml-6 mt-3 row-in rounded-2xl rounded-br-md bg-[hsl(30_8%_9%)] px-3 py-2 text-xs leading-relaxed text-[hsl(40_33%_96%)] shadow-e1">
                     <span className="mb-0.5 flex items-center gap-1 font-semibold">
                       <CornerDownLeft className="size-3" aria-hidden="true" /> {who} replied
                     </span>
@@ -300,7 +300,7 @@ export function TrySend() {
             ) : (
               <ol className="mt-3 space-y-2.5">
                 {k.steps.slice(0, shown).map((s, i) => (
-                  <li key={`${kind}-${i}`} className="animate-fade-rise rounded-2xl bg-card px-3.5 py-3 shadow-e1">
+                  <li key={`${kind}-${i}`} className="row-in rounded-2xl bg-card px-3.5 py-3 shadow-e1">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                       <span className="font-mono text-[11px] text-ink-muted">{s.at}</span>
                       <span className="order-last basis-full text-sm font-medium lg:order-none lg:basis-auto">{s.text(who)}</span>

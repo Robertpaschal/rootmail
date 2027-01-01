@@ -29,7 +29,7 @@ export function CustomersAndRetry() {
                 { d: "harbourclinic.com", score: 0.88, state: "sending" },
                 { d: "northlakegym.com", score: 0.21, state: "paused, 11% bounced" },
               ].map((c, i) => (
-                <li key={c.d} className="clients-branch sfx-step" style={{ "--t": 0.25 + i * 0.18, "--k": 6 } as CSSProperties}>
+                <li key={c.d} className="clients-branch sfx-step" style={{ "--rise": "0rem", "--t": 0.25 + i * 0.18, "--k": 6 } as CSSProperties}>
                   <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="font-mono text-[13px]" data-fact>{c.d}</span>
                     <span className={c.state === "sending" ? "text-[12.5px] text-ink-muted" : "text-[12.5px] font-semibold text-[hsl(8_68%_38%)]"}>{c.state}</span>

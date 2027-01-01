@@ -125,7 +125,7 @@ export function TwoTuesdays() {
                   <svg viewBox="-30 -30 60 60" className="ml-0.5 size-7 -translate-y-1/2 overflow-visible"><g transform="rotate(90)"><Plane tone="brass" /></g></svg>
                 </span>
                 {OURS.map((r, i) => (
-                  <li key={i} className="sfx-step tt-step relative flex gap-4" style={v({ "--t": T[i] - 0.06, "--t2": i < OURS.length - 1 ? T[i + 1] - 0.06 : 2 })}>
+                  <li key={i} className="sfx-step tt-step relative flex gap-4" style={v({ "--rise": "0rem", "--t": T[i] - 0.06, "--t2": i < OURS.length - 1 ? T[i + 1] - 0.06 : 2 })}>
                     <span
                       className={
                         r.kind === "confirmed"
