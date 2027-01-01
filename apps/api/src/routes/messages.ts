@@ -43,6 +43,7 @@ import {
   entitlementsFor,
   organizations,
   resolveReplyTo,
+  savedSenderName,
   subTenants,
   type SubTenant,
   type Workspace,
@@ -50,6 +51,7 @@ import {
   RECIPIENT_VERIFICATION_REQUIRED,
   defaultFromFor,
   sendsThrough,
+  workspaceSenderName,
 } from "@rootmail/db";
 import { writeAudit } from "../lib/audit";
 import {
@@ -120,14 +122,16 @@ async function resolveFrom(
   subTenant: SubTenant | null,
   workspace: Workspace,
 ): Promise<{ email: string; name?: string }> {
-  if (typeof from === "string") return { email: from };
-  if (from) return { email: from.email, name: from.name };
+  // An address saved as a sender brings its own name, unless this request gives one.
+  const saved = async (email: string) => (await savedSenderName(workspace.organizationId, email)) ?? undefined;
+  if (typeof from === "string") return { email: from, name: await saved(from) };
+  if (from) return { email: from.email, name: from.name ?? (await saved(from.email)) };
   if (subTenant) return { email: `no-reply@${subTenant.sendingDomain}`, name: subTenant.name };
   // No address named → send from the org's own verified sender if it set one up
   // (the whole point of "send from your own email"); else the rootmail no-reply.
   const own = await defaultFromFor(workspace.organizationId);
-  if (own) return { email: own.email, name: own.displayName ?? workspace.name };
-  return { email: `no-reply@${env.ROOTMAIL_DOMAIN}`, name: workspace.name };
+  if (own) return { email: own.email, name: own.displayName ?? (await workspaceSenderName(workspace)) };
+  return { email: `no-reply@${env.ROOTMAIL_DOMAIN}`, name: await workspaceSenderName(workspace) };
 }
 
 /**

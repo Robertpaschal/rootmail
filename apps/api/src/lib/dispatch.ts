@@ -1,13 +1,13 @@
 import {
   Errors,
   enqueueSend,
+  htmlToText,
   type MessageType,
   newId,
   type Priority,
-  render,
   sha256Hex,
 } from "@rootmail/core";
-import { db, entitlementsFor, type Message, messages, type Organization, sendsThrough, type Workspace } from "@rootmail/db";
+import { db, entitlementsFor, type Message, messages, type Organization, RECIPIENT_VERIFICATION_REQUIRED, sendsThrough, unverifiedSendRecipients, type Workspace } from "@rootmail/db";
 import type { AuthContext } from "../context";
 import { writeAudit } from "./audit";
 import { assertWorkspaceCanSend, releaseSend, reserveOrRefuse } from "./limits";
@@ -33,7 +33,6 @@ export interface DispatchInput {
   subject: string;
   html: string;
   text?: string | null;
-  variables?: Record<string, unknown>;
   templateId?: string | null;
   templateVersion?: number | null;
   priority?: Priority;
@@ -50,7 +49,7 @@ export interface DispatchInput {
 }
 
 /**
- * Render, persist, meter, audit and enqueue an outbound message — the shared
+ * Persist, meter, audit and enqueue an outbound message — the shared
  * mechanics behind a direct send and a thread reply. (The /v1/messages route
  * keeps its own idempotency handling; this path is for non-idempotent sends
  * like replies.)
@@ -75,12 +74,8 @@ export async function dispatchMessage(
 
   if (input.mode === "live") assertWorkspaceCanSend(input.workspace, input.subTenantId);
 
-  const rendered = render({
-    subject: input.subject,
-    html: input.html,
-    text: input.text ?? null,
-    variables: input.variables ?? {},
-  });
+  // What a person typed in a reply is what goes out. Only a template is a template.
+  const rendered = { subject: input.subject, html: input.html, text: input.text ?? htmlToText(input.html) };
   const contentHash = sha256Hex(rendered.html);
   const contact = await findContact(input.workspace.id, input.subTenantId, input.to);
   const suppressed = await isSuppressed(input.workspace.id, input.subTenantId, input.to, input.type);
@@ -88,6 +83,9 @@ export async function dispatchMessage(
 
   const counted = input.mode === "live" && !suppressed ? input.org : null;
   const through = counted ? await sendsThrough(counted.id, input.fromEmail, input.subTenantId) : "rootmail";
+  if (counted && (await unverifiedSendRecipients(input.workspace.id, [input.to], through)).length) {
+    throw Errors.badRequest(`${input.to} is not confirmed. ${RECIPIENT_VERIFICATION_REQUIRED}`);
+  }
   if (counted) await reserveOrRefuse(counted, await entitlementsFor(counted), input.type, through);
 
   const [message] = await db
@@ -105,7 +103,6 @@ export async function dispatchMessage(
       subject: rendered.subject,
       templateId: input.templateId ?? null,
       templateVersion: input.templateVersion ?? null,
-      variables: input.variables ?? {},
       renderedHtml: rendered.html,
       renderedText: rendered.text,
       contentHash,
