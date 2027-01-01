@@ -24,6 +24,9 @@ export async function inviteMember(
   const customRoleId = isCustom ? roleValue.slice("custom:".length) : undefined;
   let invited: InviteState["invited"];
   try {
+    // An invitation holds a place on the plan, so one for somebody already here wastes it.
+    const { members } = await api.getMembers();
+    if (members.some((m) => m.email.toLowerCase() === email.toLowerCase())) return { error: `${email} is already on the team.` };
     const made = await api.invite(email, role, customRoleId);
     invited = { email: made.email, link: made.accept_url, emailed: made.emailed };
   } catch (err) {

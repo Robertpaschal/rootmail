@@ -3,6 +3,7 @@
 import { useActionState, useRef, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { askConfirm } from "@/components/app/ask-dialog";
+import { keepTyped } from "@/lib/keep-typed";
 import { cn } from "@/lib/utils";
 
 /**
@@ -47,17 +48,12 @@ export function ActionForm({
   const agreed = useRef(false);
   const [state, formAction, pending] = useActionState<ActionState | null, FormData>(action, null);
 
-  const refused = useRef(false);
-  refused.current = Boolean(state?.error);
-
   return (
     <div className={cn("inline-block", className)}>
       <form
         action={formAction}
         aria-busy={pending}
-        onReset={(e) => {
-          if (refused.current) e.preventDefault(); // keep what they typed
-        }}
+        {...(state?.error ? keepTyped : {})}
         onSubmit={(e) => {
           if (!confirm || agreed.current) {
             agreed.current = false;

@@ -18,10 +18,6 @@ export function InviteForm({ customRoles = [] }: { customRoles?: { id: string; n
   const closeReveal = useRevealClose();
   const router = useRouter();
 
-  useEffect(() => {
-    if (state?.error) toast.error(state.error);
-  }, [state]);
-
   if (state?.invited) {
     const { email, link, emailed } = state.invited;
     return (
@@ -65,6 +61,11 @@ export function InviteForm({ customRoles = [] }: { customRoles?: { id: string; n
         {pending ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />}
         Invite
       </Button>
+      {state?.error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {state.error}
+        </p>
+      ) : null}
     </form>
   );
 }
