@@ -21,6 +21,21 @@ export function openTryEnabled(): boolean {
   return String(env.OPEN_TRY ?? "").toLowerCase() === "true";
 }
 
+/** Which provider rootmail's own mail (verification, resets, receipts) leaves through. */
+export function platformMailProvider(): "mock" | "ses" | "mailgun" | "sendgrid" {
+  return env.PLATFORM_MAIL_PROVIDER ?? env.MAIL_PROVIDER;
+}
+
+/**
+ * Is rootmail's OWN mail limited to recipients who confirmed with the provider?
+ * True only while that mail leaves through our sandboxed SES account. With
+ * PLATFORM_MAIL_PROVIDER=mailgun it is false even though customer mail on our
+ * route is still sandboxed (that is ownRouteSandboxed below).
+ */
+export function platformMailSandboxed(): boolean {
+  return platformMailProvider() === "ses" && env.SES_SANDBOX_MODE !== "false";
+}
+
 /** True while rootmail's own SES account only delivers to confirmed recipients. */
 export function ownRouteSandboxed(): boolean {
   return env.MAIL_PROVIDER === "ses" && env.SES_SANDBOX_MODE !== "false";
