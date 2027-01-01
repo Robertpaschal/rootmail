@@ -25,24 +25,24 @@ export function BadList() {
     <div className="space-y-3">
       <ul className="mt-3 space-y-2 text-sm">
         {others.map((o) => (
-          <li key={o.name} className="rounded-xl bg-card px-3 py-2.5 shadow-e1">
-            <div className="flex items-center gap-3">
+          <li key={o.name} className="rounded-xl bg-card px-2.5 py-2.5 shadow-e1 sm:px-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <span className="size-2 shrink-0 rounded-full bg-foreground/30" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate font-medium">{o.name}</span>
-              <span className="shrink-0 font-mono text-xs text-ink-muted">{o.rate} bounced</span>
+              <span className="shrink-0 font-mono text-[11px] max-sm:tracking-tight sm:text-xs text-ink-muted">{o.rate}<span className="max-[380px]:hidden"> bounced</span></span>
             </div>
-            <p className="mt-1 pl-5 text-xs text-ink-muted">Sending normally</p>
+            <p className="who-fine mt-1 pl-4 text-xs text-ink-muted sm:pl-5">Sending normally</p>
           </li>
         ))}
         <li
           className={cn(
-            "rounded-xl px-3 py-2.5 shadow-e1 transition-colors duration-interaction",
+            "rounded-xl px-2.5 py-2.5 shadow-e1 transition-colors duration-interaction sm:px-3",
             s.tone === "ok" && "bg-card",
             s.tone === "warn" && "bg-acted-tint",
             s.tone === "stop" && "bg-stopped-tint",
           )}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <span
               className={cn(
                 "size-2 shrink-0 rounded-full",
@@ -51,15 +51,15 @@ export function BadList() {
               aria-hidden="true"
             />
             <span className="min-w-0 flex-1 truncate font-medium">northlakegym.com</span>
-            <span className="shrink-0 font-mono text-xs">{s.rate.toFixed(1)}% bounced</span>
+            <span className="shrink-0 font-mono text-[11px] max-sm:tracking-tight sm:text-xs">{s.rate.toFixed(1)}%<span className="max-[380px]:hidden"> bounced</span></span>
           </div>
-          <p aria-live="polite" className="mt-1 pl-5 text-xs font-medium">{s.state}</p>
+          <p aria-live="polite" className="mt-1 pl-4 text-xs sm:pl-5 font-medium">{s.state}</p>
         </li>
       </ul>
       <button
         type="button"
         onClick={() => setStep((v) => (v + 1) % STAGES.length)}
-        className="press inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full border border-ink/15 bg-card text-sm font-semibold hover:border-ink/30"
+        className="press inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full border border-ink/15 bg-card text-[13px] font-semibold hover:border-ink/30 sm:text-sm"
       >
         {step === STAGES.length - 1 ? (
           <><RotateCcw className="size-4" aria-hidden="true" /> Start again</>

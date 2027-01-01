@@ -37,7 +37,7 @@ const AIR = 0.86;
 const WIDE: Route[] = [
   {
     from: [690, 96],
-    curves: [[[560, 20], [330, 84], [205, -44]], [[100, -150], [40, -330], [130, -392]], [[214, -440], [236, -284], [136, -262]], [[10, -236], [-60, -420], [-110, -520]]],
+    curves: [[[560, 20], [330, 84], [186, -44]], [[86, -150], [40, -330], [122, -392]], [[192, -440], [214, -284], [128, -262]], [[10, -236], [-60, -420], [-110, -520]]],
     tag: "Mailgun", back: true, turn: 15, at: 0.36,
   },
   {
@@ -95,6 +95,13 @@ function pose({ pts, len }: ReturnType<typeof along>, f: number) {
 }
 const seen = (f: number) => Math.max(0, Math.min(1, f * 14, (1 - f) * 10));
 const n = (v: number) => Number(v.toFixed(2));
+/** A plane fades before the name it carries would be cut by the side of the
+ *  screen. Names keep their size while the drawing shrinks, so the widest
+ *  drawing allows for the narrowest screen it is used on. */
+const clear = (r: Route, x: number, width: number, size: number) => {
+  const half = (r.tag ? (r.beside ? r.tag.length * 7 + 20 + size : r.tag.length * 3.6 + 12) : size * 0.6) * (width > 1000 ? 1.35 : 1);
+  return Math.max(0, Math.min(1, (Math.min(x - half, width - x - (r.beside ? size * 0.6 : half)) - 4) / 26));
+};
 
 function Squadron({ routes, width, size, className }: { routes: Route[]; width: number; size: number; className: string }) {
   const box = useRef<HTMLDivElement>(null);
@@ -120,7 +127,7 @@ function Squadron({ routes, width, size, className }: { routes: Route[]; width: 
           if (last !== null) turn += Math.round((last - p.deg) / 360) * 360 - turn;
           const deg = p.deg + turn;
           last = deg;
-          move.push({ offset: f * AIR, transform: `translate3d(${place(p.x)}, ${place(p.y)}, 0)`, opacity: n(seen(f)) });
+          move.push({ offset: f * AIR, transform: `translate3d(${place(p.x)}, ${place(p.y)}, 0)`, opacity: n(seen(f) * clear(r, p.x, width, size)) });
           lean.push({ offset: f * AIR, transform: `rotate(${n(deg)}deg)` });
         }
         move.push({ ...move[steps], offset: 1 });
@@ -130,17 +137,55 @@ function Squadron({ routes, width, size, className }: { routes: Route[]; width: 
       });
     }, 350);
     // Nothing moves that nobody can see.
-    const io = new IntersectionObserver(([e]) => running.forEach((a) => (e.isIntersecting ? a.play() : a.pause())));
+    let visible = false;
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      running.forEach((a) => (visible ? a.play() : a.pause()));
+    });
     io.observe(el);
+    // Scrolling hurries them along, as it does the words on the ribbon, and they
+    // ease off when it stops. One shared pace, so they keep their distance.
+    let pace = 1;
+    let easing = 0;
+    const setPace = (v: number) => {
+      if (v === pace) return;
+      pace = v;
+      running.forEach((a) => a.updatePlaybackRate(v));
+    };
+    const ease = () => {
+      setPace(pace > 1.3 ? n(1 + (pace - 1) * 0.6) : 1);
+      easing = pace > 1 ? window.setTimeout(ease, 90) : 0;
+    };
+    const onScroll = () => {
+      if (!visible) return;
+      setPace(2.6);
+      window.clearTimeout(easing);
+      easing = window.setTimeout(ease, 120);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    // They lean a little towards a mouse, and the pill hides where they join it.
+    let frame = 0;
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        el.style.transform = `translate3d(${n((e.clientX / window.innerWidth - 0.5) * 18)}px, ${n((e.clientY / window.innerHeight - 0.5) * 12)}px, 0)`;
+      });
+    };
+    const mouse = window.matchMedia("(hover: hover) and (min-width: 1024px)").matches;
+    if (mouse) window.addEventListener("pointermove", onMove, { passive: true });
     return () => {
       window.clearTimeout(start);
+      window.clearTimeout(easing);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onMove);
       io.disconnect();
       running.forEach((a) => a.cancel());
     };
-  }, [routes, width]);
+  }, [routes, width, size]);
 
   return (
-    <div ref={box} aria-hidden="true" className={`pointer-events-none absolute inset-x-0 -z-10 [container-type:inline-size] ${className}`}>
+    <div ref={box} aria-hidden="true" className={`pointer-events-none absolute inset-x-0 -z-10 [container-type:inline-size] lg:transition-transform lg:duration-700 lg:ease-out ${className}`}>
       <svg viewBox={`0 0 ${width} 100`} className="absolute inset-x-0 top-0 h-auto w-full overflow-visible">
         {routes.map((r, i) => (
           <path
@@ -162,7 +207,7 @@ function Squadron({ routes, width, size, className }: { routes: Route[]; width: 
             key={i}
             data-plane
             className="absolute left-0 top-0 will-change-transform"
-            style={{ transform: `translate3d(${place(p.x)}, ${place(p.y)}, 0)`, opacity: f > 1 ? 0 : n(seen(f)) } as CSSProperties}
+            style={{ transform: `translate3d(${place(p.x)}, ${place(p.y)}, 0)`, opacity: f > 1 ? 0 : n(seen(f) * clear(r, p.x, width, size)) } as CSSProperties}
           >
             <div data-lean className="absolute left-0 top-0" style={{ transform: `rotate(${n(p.deg)}deg)` }}>
               <svg viewBox="-30 -30 60 60" width={size * 1.5} height={size * 1.5} className="absolute -translate-x-1/2 -translate-y-1/2 overflow-visible">
@@ -173,6 +218,7 @@ function Squadron({ routes, width, size, className }: { routes: Route[]; width: 
             </div>
             {r.tag ? (
               <span
+                data-plane-tag
                 className={`absolute ${r.beside ? "right-0 -translate-y-1/2" : "left-0 -translate-x-1/2"} whitespace-nowrap rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold leading-none md:text-xs md:leading-none ${r.tone === "brass" ? "bg-brass text-brass-ink" : "bg-[#1B1714] text-[#FBF6EC] dark:bg-[#FBF6EC] dark:text-[#1B1714]"}`}
                 style={r.beside ? { top: 0, marginRight: size * 0.75 } : { top: size * (r.above ? -1.05 : 0.62) }}
               >
@@ -201,8 +247,8 @@ export function HeroPlanes() {
 export function PhoneSky() {
   return (
     <>
-      <Squadron routes={PHONE_TOP} width={390} size={32} className="-top-12 md:hidden" />
-      <Squadron routes={TABLET_TOP} width={820} size={38} className="-top-14 hidden md:block lg:hidden" />
+      <Squadron routes={PHONE_TOP} width={390} size={32} className="-top-9 md:hidden" />
+      <Squadron routes={TABLET_TOP} width={820} size={38} className="-top-12 hidden md:block lg:hidden" />
     </>
   );
 }

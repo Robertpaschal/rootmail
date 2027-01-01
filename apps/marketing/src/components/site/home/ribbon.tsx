@@ -38,30 +38,37 @@ export function Ribbon() {
     const el = box.current;
     if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // Only the drawing that is showing moves.
-    const [phone, wide] = Array.from(el.querySelectorAll("svg"), (d) =>
-      Array.from(d.querySelectorAll<SVGTextPathElement>("textPath[data-range]")),
-    );
+    // Only the drawing that is showing moves. Each is asked for by name: the
+    // planes in the same box are drawings too.
+    const words = (width: "phone" | "wide") => Array.from(el.querySelectorAll<SVGTextPathElement>(`[data-ribbon="${width}"] textPath`));
+    const phone = words("phone");
+    const wide = words("wide");
     const mq = window.matchMedia("(min-width: 768px)");
     let frame = 0;
     let visible = false;
     let last = 0;
+    // Counted from the first move, so the words set off from where they were
+    // drawn instead of jumping.
+    let from: { now: number; y: number } | null = null;
     const tick = (now: number) => {
       if (now - last < 32) {
         frame = visible ? requestAnimationFrame(tick) : 0;
         return;
       }
       last = now;
-      const y = window.scrollY;
+      from ??= { now, y: window.scrollY };
+      const t = (now - from.now) / 1000;
+      const y = window.scrollY - from.y;
       for (const tp of mq.matches ? wide : phone) {
         const range = Number(tp.dataset.range);
-        const m = ((now / 1000) * Number(tp.dataset.rate) + y * Number(tp.dataset.scroll)) % range;
+        const moved = t * Number(tp.dataset.rate) + y * Number(tp.dataset.scroll) + (tp.dataset.dir === "in" ? range / 2 : 0);
+        const m = ((moved % range) + range) % range;
         tp.setAttribute("startOffset", (tp.dataset.dir === "in" ? m - range : -m).toFixed(1));
       }
       frame = visible ? requestAnimationFrame(tick) : 0;
     };
     // The loop starts once the page has settled (the first touch, scroll or
-    // key, or a few idle seconds after load), so it never competes with the
+    // key, or a moment after load), so it never competes with the
     // first paint and hydration on a slow phone. Until then the words rest
     // where they were drawn.
     let ready = false;
@@ -77,7 +84,7 @@ export function Ribbon() {
     };
     const events = ["pointerdown", "scroll", "keydown", "wheel", "touchstart"] as const;
     events.forEach((e) => window.addEventListener(e, start, { once: true, passive: true }));
-    const idle = window.setTimeout(start, 4500);
+    const idle = window.setTimeout(start, 1200);
     return () => {
       io.disconnect();
       cancelAnimationFrame(frame);
@@ -90,7 +97,7 @@ export function Ribbon() {
     <div ref={box} aria-hidden="true" className="relative">
       <HeroPlanes />
       <div className="relative mx-auto -mb-4 mt-8 aspect-[390/250] w-full md:hidden">
-        <svg viewBox="0 0 390 250" className="h-auto w-full overflow-visible will-change-transform">
+        <svg data-ribbon="phone" viewBox="0 0 390 250" className="h-auto w-full overflow-visible will-change-transform">
           <defs>
             <path id="rm-in-p" d="M -60 92 C 30 70, 90 132, 160 124" />
             <path id="rm-out-p" d="M 232 124 C 300 116, 330 184, 450 176" />
@@ -112,7 +119,7 @@ export function Ribbon() {
         </svg>
       </div>
       <div className="relative mx-auto -mb-6 mt-10 hidden aspect-[1440/220] max-w-[90rem] md:block">
-        <svg viewBox="0 0 1440 220" className="h-auto w-full overflow-visible will-change-transform">
+        <svg data-ribbon="wide" viewBox="0 0 1440 220" className="h-auto w-full overflow-visible will-change-transform">
           <defs>
             <path id="rm-in" d="M -40 170 C 220 40, 420 210, 690 118" />
             <path id="rm-out" d="M 750 118 C 980 30, 1160 210, 1480 70" />

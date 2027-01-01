@@ -72,7 +72,7 @@ const KINDS: Record<
       { at: "22:41:08", tag: "confirmed", text: (n) => `Sent the moment ${n} asked` },
       { at: "22:41:10", tag: "confirmed", text: (n) => `Accepted by ${n}'s mail provider`, detail: () => "2.1 seconds after the request." },
       { at: "22:41:10", tag: "rootmail", text: () => "Sent even though they unsubscribed", detail: (n) => `${n} left your newsletter last month. A reset is a different kind of mail, so it still goes.` },
-      { at: "—", tag: "guess", text: () => "Not opened yet, as far as we can tell", detail: () => "If we can't see it, we don't pretend we did." },
+      { at: "so far", tag: "guess", text: () => "Not opened yet, as far as we can tell", detail: () => "If we can't see it, we don't pretend we did." },
     ],
   },
 };
@@ -171,7 +171,7 @@ export function TrySend() {
 
       <div className="grid gap-4 rounded-[2rem] border border-ink/10 bg-card/80 p-3 shadow-e3 backdrop-blur-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         {/* ── Compose ───────────────────────────────────────────── */}
-        <section aria-label="Write an email" className="rounded-[1.5rem] bg-paper p-5 sm:p-6">
+        <section aria-label="Write an email" className="flex flex-col rounded-[1.5rem] bg-paper p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-semibold">Send an email</p>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted"><span className="size-1.5 rounded-full bg-brass motion-safe:animate-pulse" />Live preview</span>
@@ -195,7 +195,8 @@ export function TrySend() {
             ))}
           </div>
 
-          <div className="mt-5 overflow-hidden rounded-2xl border border-ink/10 bg-card">
+          {/* The letter takes the height the other side grows to, so the button stays at the bottom. */}
+          <div className="mt-5 flex flex-1 flex-col overflow-hidden rounded-2xl border border-ink/10 bg-card">
             <div className="flex items-center gap-3 border-b border-ink/10 px-4 py-3 text-sm">
               <span className="w-14 shrink-0 text-ink-muted">From</span>
               <span className="truncate font-medium">{k.from}</span>
@@ -216,7 +217,8 @@ export function TrySend() {
               <span className="w-14 shrink-0 text-ink-muted">Subject</span>
               <span className="truncate font-medium">{k.subject}</span>
             </div>
-            <p className="px-4 py-4 text-sm leading-relaxed text-ink-muted">{k.body(who)}</p>
+            <p className="px-4 pb-3 pt-4 text-sm leading-relaxed text-ink-muted">{k.body(who)}</p>
+            <p className="mt-auto px-4 pb-4 text-sm font-medium">{k.sender}</p>
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -299,7 +301,7 @@ export function TrySend() {
                   <li key={`${kind}-${i}`} className="animate-fade-rise rounded-2xl bg-card px-3.5 py-3 shadow-e1">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                       <span className="font-mono text-[11px] text-ink-muted">{s.at}</span>
-                      <span className="text-sm font-medium">{s.text(who)}</span>
+                      <span className="order-last basis-full text-sm font-medium lg:order-none lg:basis-auto">{s.text(who)}</span>
                       <span className="ml-auto"><TagChip tag={s.tag} /></span>
                     </div>
                     {s.detail ? <p className="mt-1 text-xs leading-relaxed text-ink-muted">{s.detail(who)}</p> : null}

@@ -12,7 +12,7 @@ export function WhoCards() {
     <section className="relative isolate overflow-x-clip py-16 md:py-24">
       <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-10 opacity-60 [mask-image:linear-gradient(transparent,black_15%,black_85%,transparent)]" />
       <WhoScroll />
-      <p className="container mt-10 text-center text-sm text-ink-muted">
+      <p className="container mt-10 text-balance text-center text-sm text-ink-muted">
         None of these? A council office sending twelve emails a week fits too.{" "}
         <Link href="/pricing" className="font-medium text-foreground underline underline-offset-4">The free plan is sized for it.</Link>
       </p>

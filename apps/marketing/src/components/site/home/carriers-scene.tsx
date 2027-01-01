@@ -72,13 +72,15 @@ export function CarriersScene({ cap, freeMonthly }: { cap: number | null; freeMo
             aria-pressed={held === i}
             onClick={() => setHeld(i)}
             className={cn(
-              "press rounded-[1.5rem] bg-card p-4 text-left shadow-e2 transition-shadow lg:self-center",
+              "press flex flex-col justify-between rounded-[1.5rem] bg-card p-4 text-left shadow-e2 transition-shadow lg:min-h-[8.75rem] lg:self-center",
               held === i ? "ring-2 ring-foreground" : "ring-1 ring-ink/5 hover:shadow-e3",
             )}
           >
             <span className={cn("grid size-9 place-items-center rounded-xl transition-colors", held === i ? "bg-foreground text-background" : "bg-well")}><Icon className="size-[1.15rem]" aria-hidden="true" /></span>
-            <span className="mt-3 block text-[15px] font-semibold leading-snug">{subject}</span>
-            <span className="mt-0.5 block text-xs text-ink-muted">{to}</span>
+            <span className="mt-3 block">
+              <span className="block text-[15px] font-semibold leading-snug">{subject}</span>
+              <span className="mt-0.5 block text-xs text-ink-muted">{to}</span>
+            </span>
           </button>
         ))}
       </div>
@@ -95,17 +97,17 @@ export function CarriersScene({ cap, freeMonthly }: { cap: number | null; freeMo
               aria-pressed={on}
               onClick={() => carry(c)}
               className={cn(
-                "press flex items-center gap-2.5 rounded-[1.5rem] p-3 text-left shadow-e2 transition-colors duration-interaction sm:flex-col sm:items-start sm:gap-2 sm:p-4 lg:flex-row lg:items-center lg:gap-3.5 lg:px-5 lg:py-3",
+                "press flex items-center gap-2 rounded-[1.25rem] p-2.5 max-[380px]:gap-1.5 max-[380px]:p-2 text-left shadow-e2 transition-colors duration-interaction sm:flex-col sm:items-start sm:rounded-[1.5rem] sm:p-4 lg:flex-row lg:items-center lg:gap-3.5 lg:px-5 lg:py-3",
                 on ? "bg-brass text-brass-ink" : "bg-card ring-1 ring-ink/5 hover:shadow-e3",
               )}
             >
-              <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", on ? "bg-brass-ink/10" : "bg-well")}>
+              <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl max-[380px]:size-7 sm:size-9", on ? "bg-brass-ink/10" : "bg-well")}>
                 {c === "rootmail" ? (
                   <svg viewBox="0 0 20 20" className="size-[1.15rem]" aria-hidden="true"><path d="M3 5 L10 11 L17 5 M3 5 V15 H17 V5" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinejoin="round" /></svg>
                 ) : c === "ses" ? <Cloud className="size-[1.15rem]" aria-hidden="true" /> : c === "mailgun" ? <Mail className="size-[1.15rem]" aria-hidden="true" /> : <Server className="size-[1.15rem]" aria-hidden="true" />}
               </span>
               <span className="min-w-0">
-                <span className="block text-[15px] font-semibold leading-snug">{NAME[c]}</span>
+                <span className="block text-sm font-semibold leading-snug sm:text-[15px]">{c === "smtp" ? <>Your <span className="hidden sm:inline">mail </span>server</> : NAME[c]}</span>
                 <span className={cn("mt-0.5 hidden text-[13px] leading-snug sm:block", on ? "text-brass-ink/80" : "text-ink-muted")}>{about[c]}</span>
               </span>
             </button>
@@ -124,8 +126,8 @@ export function CarriersScene({ cap, freeMonthly }: { cap: number | null; freeMo
             const [what, how] = said(i);
             return (
               <li key={`${id}-${presses[i]}`} className={cn("rounded-2xl px-3.5 py-3", over(i) ? "bg-stopped-tint" : "bg-well", presses[i] > 0 && "replay-row")}>
-                <div className={touched ? undefined : "sfx-step"} style={v({ "--t": `calc(${T[i].row} + var(--wait))` })}>
-                  <p className="pl-[1.65rem] text-xs text-ink-muted">{subject}</p>
+                <p className="pl-[1.65rem] text-xs text-ink-muted">{subject}</p>
+                <div className={touched ? undefined : "sfx-step"} style={v({ "--t": `calc(${T[i].row} + var(--wait))`, "--rise": "0rem" })}>
                   <p className="mt-0.5 flex items-start gap-2 text-sm font-medium leading-snug">
                     <span className={cn("mt-px grid size-[1.15rem] shrink-0 place-items-center rounded-full", over(i) ? "bg-stopped text-card" : "bg-foreground text-background")}>
                       {over(i) ? <Ban className="size-3" aria-hidden="true" /> : <Check className="size-3" aria-hidden="true" />}

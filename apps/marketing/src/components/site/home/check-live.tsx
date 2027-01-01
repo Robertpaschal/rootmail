@@ -6,7 +6,7 @@ import { Check, Minus } from "lucide-react";
 const DOMAIN = "yourbusiness.com";
 const RECORDS = [
   { name: "SPF", what: "Who may send as you", state: "found", value: "v=spf1 include:amazonses.com ~all" },
-  { name: "DKIM", what: "Your signature on every email", state: "found", value: "rm._domainkey · 2048-bit" },
+  { name: "DKIM", what: "Your signature", state: "found", value: "rm._domainkey · 2048-bit" },
   { name: "DMARC", what: "What to do with fakes", state: "weak", value: "p=none · watching only" },
   { name: "BIMI", what: "Your logo in the inbox", state: "missing", value: "not published" },
 ] as const;
@@ -68,7 +68,7 @@ export function CheckLive() {
             <li
               key={r.name}
               className="grid grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-3 py-2.5 transition-[opacity,transform,background-color] duration-narrative"
-              style={{ opacity: on ? 1 : 0.35, transform: on ? "none" : "translateY(6px)", backgroundColor: on ? "hsl(var(--well) / 0.6)" : "transparent" }}
+              style={{ opacity: on ? 1 : 0.35, backgroundColor: on ? "hsl(var(--well) / 0.6)" : "transparent" }}
             >
               <span className="font-mono text-sm font-semibold">{r.name}</span>
               <span className="min-w-0">
@@ -83,7 +83,7 @@ export function CheckLive() {
               </span>
               <span
                 className={`grid size-8 place-items-center rounded-full transition-transform duration-narrative ${r.state === "found" ? "bg-foreground text-background" : r.state === "weak" ? "bg-brass/30 text-brass-text" : "bg-muted text-ink-muted"}`}
-                style={{ transform: on ? "scale(1)" : "scale(0.4)" }}
+                style={{ transform: on ? "scale(1)" : "scale(0)" }}
               >
                 {r.state === "found" ? <Check className="size-4" /> : <Minus className="size-4" />}
               </span>
@@ -92,11 +92,11 @@ export function CheckLive() {
         })}
       </ul>
       <div
-        className="mt-3 flex items-center justify-between rounded-2xl bg-foreground px-4 py-3 text-sm font-semibold text-background transition-[opacity,transform] duration-narrative"
-        style={{ opacity: done ? 1 : 0, transform: done ? "none" : "translateY(8px)" }}
+        // Always there, so the card is never half empty while it works.
+        className={`mt-3 flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold transition-colors duration-narrative ${done ? "bg-foreground text-background" : "bg-well text-ink-muted"}`}
       >
-        <span>{found} of 4 in place</span>
-        <span className="font-mono text-xs opacity-80">DMARC next</span>
+        <span>{done ? `${found} of 4 in place` : `${shown} of 4 checked`}</span>
+        <span className={`font-mono text-xs transition-opacity duration-narrative ${done ? "opacity-80" : "opacity-0"}`}>DMARC next</span>
       </div>
     </div>
   );

@@ -12,8 +12,8 @@ import { useEffect, useRef } from "react";
  * empty sheet and you throw a new one from there. On a desktop, planes swerve
  * round the pointer.
  *
- * It draws on one canvas under the footer's words, so links stay easy to read
- * and tap (the canvas never takes the pointer; taps are read from the footer
+ * It draws on one canvas under the footer's words and fades out behind each of
+ * them, so links stay easy to read and tap (the canvas never takes the pointer; taps are read from the footer
  * and ignored when they land on a link or button). It runs only while the
  * footer is on screen, keeps to a handful of planes on a phone, and under
  * reduced motion draws one still picture: two planes resting on the letters
@@ -103,7 +103,7 @@ function drawSpeed(ctx: CanvasRenderingContext2D, p: Plane) {
   ctx.restore();
 }
 
-function drawTrail(ctx: CanvasRenderingContext2D, p: Plane) {
+function drawTrail(ctx: CanvasRenderingContext2D, p: Plane, room: (x: number, y: number, pad: number) => number) {
   if (p.trail.length < 2) return;
   ctx.save();
   ctx.setLineDash([p.s * 0.22, p.s * 0.3]);
@@ -112,7 +112,7 @@ function drawTrail(ctx: CanvasRenderingContext2D, p: Plane) {
   for (let i = 1; i < p.trail.length; i++) {
     const a = p.trail[i - 1];
     const b = p.trail[i];
-    ctx.strokeStyle = `rgba(242,184,71,${(0.5 * i) / p.trail.length})`;
+    ctx.strokeStyle = `rgba(242,184,71,${((0.5 * i) / p.trail.length) * room(b.x, b.y, 2)})`;
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
@@ -176,7 +176,26 @@ export function PaperPlanes() {
       };
     };
 
+    // Where the words are. A plane and its trail thin out to nothing as they
+    // come to one, as if passing behind it, so nothing is ever drawn through a
+    // link or the headline. The letters are left out: landing there is the point.
+    let words: { l: number; t: number; r: number; b: number }[] = [];
+    const readWords = () => {
+      const h = host.getBoundingClientRect();
+      words = Array.from(host.querySelectorAll<HTMLElement>("a,button,h2,h2 ~ p,nav p,p")).flatMap((el) => {
+        if (el.closest(".footer-mark")) return [];
+        const r = el.getBoundingClientRect();
+        return r.width ? [{ l: r.left - h.left, t: r.top - h.top, r: r.right - h.left, b: r.bottom - h.top }] : [];
+      });
+    };
+    const room = (x: number, y: number, pad: number) => {
+      let near = Infinity;
+      for (const w of words) near = Math.min(near, Math.hypot(Math.max(w.l - x, 0, x - w.r), Math.max(w.t - y, 0, y - w.b)));
+      return Math.max(0, Math.min(1, (near - pad) / 22));
+    };
+
     const resize = () => {
+      readWords();
       const r = host.getBoundingClientRect();
       W = r.width;
       H = r.height;
@@ -219,7 +238,7 @@ export function PaperPlanes() {
       for (let i = 0; i < 26; i++) f.trail.push({ x: f.x - (26 - i) * 9, y: f.y + Math.sin(i / 4) * 14 + (26 - i) * 2.2 });
       pics.push(f);
       pics.forEach((p) => {
-        drawTrail(ctx, p);
+        drawTrail(ctx, p, room);
         drawPlane(ctx, p);
       });
     };
@@ -329,12 +348,16 @@ export function PaperPlanes() {
 
     const draw = () => {
       ctx.clearRect(0, 0, W, H);
-      for (const p of planes) drawTrail(ctx, p);
+      for (const p of planes) drawTrail(ctx, p, room);
       const t = performance.now() / 1000;
       for (const p of planes) {
+        const a = p.mode === "rest" ? 1 : room(p.x, p.y, p.s * 0.55);
+        if (!a) continue;
+        ctx.globalAlpha = a;
         drawSpeed(ctx, p);
         drawPlane(ctx, p, p.mode === "rest" ? Math.sin(t * 3 + p.seed) * 0.8 : 0);
       }
+      ctx.globalAlpha = 1;
     };
 
     const loop = (now: number) => {
@@ -350,6 +373,8 @@ export function PaperPlanes() {
       if (running || reduced) return;
       running = true;
       last = 0;
+      // The words settle into place as the footer arrives.
+      readWords();
       raf = requestAnimationFrame(loop);
     };
     const stop = () => {

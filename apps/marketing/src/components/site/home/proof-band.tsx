@@ -21,18 +21,15 @@ export function ProofBand() {
           </h2>
           <p className="mt-6 max-w-xl text-lg leading-[1.75] text-ink-muted md:text-xl md:leading-[1.75]">
             If the provider told us, it says{" "}
-            <span style={v({ "--t": 0.35 })} className="sfx-step inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-[hsl(186_70%_72%)] px-2.5 py-0.5 align-middle text-[0.85em] font-semibold text-[hsl(192_60%_10%)]">
+            <span style={v({ "--t": 0.35, "--rise": "0.2em" })} className="sfx-step inline-block whitespace-nowrap"><span className="inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-[hsl(186_70%_72%)] px-2.5 py-0.5 align-middle text-[0.85em] font-semibold text-[hsl(192_60%_10%)]">
               <Check className="size-[0.9em]" aria-hidden="true" /> confirmed
-            </span>
-            . If we&apos;re guessing, it says{" "}
-            <span style={v({ "--t": 0.55 })} className="sfx-step inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl border border-dashed border-ink/50 px-2.5 py-0.5 align-middle text-[0.85em] font-semibold text-foreground">
+            </span>.</span> If we&apos;re guessing, it says{" "}
+            <span style={v({ "--t": 0.55, "--rise": "0.2em" })} className="sfx-step inline-block whitespace-nowrap"><span className="inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl border border-dashed border-ink/50 px-2.5 py-0.5 align-middle text-[0.85em] font-semibold text-foreground">
               <HelpCircle className="size-[0.9em]" aria-hidden="true" /> a guess
-            </span>
-            . If nobody knows, it&apos;s{" "}
-            <span style={v({ "--t": 0.75 })} className="sfx-step inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-white/10 px-2.5 py-0.5 align-middle text-[0.85em] font-semibold text-foreground">
+            </span>.</span> If nobody knows, it&apos;s{" "}
+            <span style={v({ "--t": 0.75, "--rise": "0.2em" })} className="sfx-step inline-block whitespace-nowrap"><span className="inline-flex translate-y-[-0.08em] items-center gap-1.5 rounded-xl bg-white/10 px-2.5 py-0.5 align-middle text-[0.85em] font-semibold text-foreground">
               <Minus className="size-[0.9em]" aria-hidden="true" /> left blank
-            </span>
-            .
+            </span>.</span>
           </p>
           <ul className="mt-8 grid max-w-xl gap-3 sm:grid-cols-2">
             {[
@@ -60,7 +57,7 @@ export function ProofBand() {
                 <p className="text-sm text-ink-muted">Three months later, someone asks.</p>
               </div>
               {/* The postmark. */}
-              <span data-depth style={{ ["--d" as string]: 60 }} className="sfx-stamp grid size-16 shrink-0 -rotate-12 place-items-center rounded-full border-2 border-brass-text/70 text-center text-[9px] font-bold uppercase leading-tight tracking-wider text-brass-text">
+              <span data-depth style={{ ["--d" as string]: 20 }} className="sfx-stamp grid size-16 shrink-0 -rotate-12 place-items-center rounded-full border-2 border-brass-text/70 text-center text-[9px] font-bold uppercase leading-tight tracking-wider text-brass-text">
                 <span><Stamp className="mx-auto mb-0.5 size-4" aria-hidden="true" />sealed<br />09:14</span>
               </span>
             </div>

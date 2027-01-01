@@ -215,7 +215,7 @@ export function WhoScroll() {
       data-who={pinned ? "" : undefined}
       style={pinned ? { height: `${SCENES.length * 80}vh` } : undefined}
     >
-      <div className={pinned ? "sticky top-[calc(var(--beta-notice-h,0px)+4rem)] flex h-[calc(100svh-var(--beta-notice-h,0px)-4rem)] flex-col justify-center overflow-hidden" : ""}>
+      <div className={pinned ? "who-stage sticky top-[calc(var(--beta-notice-h,0px)+4rem)] flex h-[calc(100svh-var(--beta-notice-h,0px)-4rem)] flex-col justify-center overflow-hidden" : ""}>
         {/* The backdrop takes on each sender's colour as their card arrives. */}
         {pinned ? (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
@@ -230,14 +230,14 @@ export function WhoScroll() {
         ) : null}
         <div className="container">
           <div className="flex flex-wrap items-end justify-between gap-6">
-            <div className="max-w-2xl">
+            <div className="who-head max-w-2xl">
               <h2 className="display-l text-balance">
                 If somebody is waiting on your email, <em>it fits.</em>
               </h2>
               <p className={`lead mt-4 text-ink-muted ${pinned ? "max-sm:hidden" : ""}`}>Four very different senders, each with a record of their own.</p>
             </div>
             {/* Where you are in the journey. */}
-            <ol aria-hidden="true" className={pinned ? "flex gap-1.5" : "hidden"}>
+            <ol aria-hidden="true" className={pinned ? "who-dots flex gap-1.5" : "hidden"}>
               {SCENES.map((s, i) => (
                 <li
                   key={s.id}
@@ -252,7 +252,7 @@ export function WhoScroll() {
           ref={track}
           className={
             pinned
-              ? "mt-6 flex gap-4 pl-4 will-change-transform sm:mt-10 sm:gap-6 sm:pl-[max(1.5rem,calc((100vw-72rem)/2))]"
+              ? "who-track mt-6 flex gap-4 pl-4 will-change-transform sm:mt-10 sm:gap-6 sm:pl-[max(1.5rem,calc((100vw-72rem)/2))]"
               : "mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:px-6"
           }
         >
@@ -268,7 +268,7 @@ export function WhoScroll() {
 /**
  * Where every moving part of the stage is at progress `p`. The card in the
  * middle is full size and level; the ones arriving and leaving are smaller,
- * tipped and dimmer, a card's three emails drop in one after another as it
+ * tipped and dimmer, a card's three emails light up one after another as it
  * reaches the centre, and its background props drift at their own depth.
  *
  * Written straight onto the parts that move. Handing `p` down as a CSS
@@ -285,7 +285,7 @@ function pose(track: HTMLElement, p: number) {
     card.querySelectorAll<HTMLElement>("[data-mail]").forEach((mail, j) => {
       const s = Math.min(1, Math.max(0, 1.5 - away * 2.2 - j * 0.22));
       mail.style.opacity = s.toFixed(3);
-      mail.style.transform = `translate3d(0,${((1 - s) * 18).toFixed(2)}px,0)`;
+      mail.style.transform = `scale(${(0.97 + s * 0.03).toFixed(4)})`;
     });
     card.querySelectorAll<HTMLElement>("[data-depth]").forEach((prop) => {
       prop.style.transform = `translate3d(${(d * -Number(prop.dataset.depth)).toFixed(1)}px,0,0)`;
@@ -297,7 +297,7 @@ function SceneCard({ s, pinned }: { s: Scene; pinned: boolean }) {
   return (
     <article
       data-card=""
-      className={`who-card ${s.bg} ${s.fg} relative isolate flex w-[84vw] shrink-0 snap-center overflow-hidden rounded-[2rem] p-5 shadow-e3 sm:w-[34rem] sm:p-8 lg:h-[min(34rem,70vh)] lg:w-[min(64rem,78vw)] lg:rounded-[2.5rem] lg:p-12`}
+      className={`who-card ${s.bg} ${s.fg} relative isolate flex w-[84vw] shrink-0 snap-center overflow-hidden rounded-[2rem] p-5 shadow-e3 sm:w-[34rem] sm:p-8 lg:h-[var(--card-h,34rem)] lg:w-[min(64rem,78vw)] lg:rounded-[2.5rem] lg:p-12`}
     >
       {/* Drifting props: each moves at its own rate as the section scrolls. */}
       {/* Phones skip the drifting props entirely: they are decoration, and a
@@ -310,7 +310,7 @@ function SceneCard({ s, pinned }: { s: Scene; pinned: boolean }) {
             data-depth={p.depth}
             // Below the two-column width the words run the full card, so only the icon in the
             // top right corner has room; the rest would sit behind them.
-            className={`absolute ${p.rot} opacity-25 ${p.Icon && parseInt(p.x) > 75 && parseInt(p.y) < 20 ? "max-lg:!top-5" : "max-lg:hidden"}`}
+            className={`absolute ${parseInt(p.y) > 60 && parseInt(p.x) < 55 ? "who-low " : ""}${p.rot} opacity-25 ${p.Icon && parseInt(p.x) > 75 && parseInt(p.y) < 20 ? "max-lg:!top-5" : "max-lg:hidden"}`}
             style={{ left: p.x, top: p.y }}
           >
             {p.Icon ? (
@@ -327,12 +327,12 @@ function SceneCard({ s, pinned }: { s: Scene; pinned: boolean }) {
 
       <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
         <div>
-          <span className="grid size-12 place-items-center rounded-2xl sm:size-14 tint-current-10 ring-1 ring-current/15">
+          <span className="who-icon grid size-12 place-items-center rounded-2xl sm:size-14 tint-current-10 ring-1 ring-current/15">
             <s.Icon className="size-7" aria-hidden="true" />
           </span>
           <h3 className="mt-4 text-2xl font-semibold sm:mt-6 sm:text-3xl leading-tight tracking-heading lg:text-4xl">{s.who}</h3>
           <p className={`mt-3 text-base leading-relaxed sm:text-lg ${s.sub}`}>{s.line}</p>
-          <ul className={`mt-6 space-y-2.5 ${pinned ? "max-sm:hidden" : ""}`}>
+          <ul className={`who-setup mt-4 sm:mt-6 [&>li+li]:mt-2 sm:[&>li+li]:mt-2.5 ${pinned && s.id === "others" ? "max-sm:hidden" : ""}`}>
             {s.setup.map((x) => (
               <li key={x} className="flex items-start gap-2.5 text-[15px]">
                 <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

@@ -439,7 +439,9 @@ time,
 
    .sfx-pin    a tall section whose .sfx-stage holds still under the header
                while scrolling plays it; its height comes from --pin-h.
-   .sfx-step   appears when --p passes its --t (0–1), rising into place.
+   .sfx-step   appears when --p passes its --t (0–1), rising into place by
+               --rise. Inside a card or a line of text set --rise to 0, or the
+               half-way state crosses the card's own padding.
    .sfx-fade   fades from 1 toward --to as --p passes its --t.
    .sfx-drift  moves by --dy (and --dx) across the whole of --p: parallax.
    .sfx-settle tilts back and rises as it arrives, then sits flat (enter).
@@ -457,7 +459,7 @@ time,
 [data-live] .sfx-step {
   --s: clamp(0, calc((var(--p) - var(--t, 0)) * var(--k, 9)), 1);
   opacity: var(--s);
-  transform: translate3d(0, calc((1 - var(--s)) * 1.5rem), 0) scale(calc(0.96 + var(--s) * 0.04));
+  transform: translate3d(0, calc((1 - var(--s)) * var(--rise, 1.5rem)), 0) scale(calc(0.96 + var(--s) * 0.04));
 }
 [data-live] .sfx-fade {
   --f: clamp(0, calc((var(--p) - var(--t, 0)) * var(--k, 5)), 1);

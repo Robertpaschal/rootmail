@@ -30,20 +30,20 @@ type Leg = {
 
 const LEGS = {
   leaves: {
-    wide: "M 90 78 C 250 10, 380 200, 560 138 S 700 14, 770 84 S 700 168, 660 112 S 860 60, 1120 148",
-    phone: "M 24 34 C 90 0, 130 118, 205 76 S 262 6, 236 50 S 300 96, 366 74",
+    wide: "M 110 78 C 250 10, 380 200, 560 138 S 700 14, 770 84 S 700 168, 660 112 S 860 60, 1100 148",
+    phone: "M 44 34 C 90 0, 130 118, 205 76 S 262 6, 236 50 S 292 96, 330 74",
     tag: "09:14:02",
   },
   reply: {
-    wide: "M 1120 168 C 960 60, 860 200, 690 116 S 560 44, 520 112 S 640 172, 600 112 S 300 80, 80 150",
-    phone: "M 368 92 C 300 10, 250 120, 190 62 S 150 8, 140 50 S 90 90, 24 52",
+    wide: "M 1120 168 C 960 60, 860 200, 690 116 S 560 44, 520 112 S 640 172, 600 112 S 330 80, 150 150",
+    phone: "M 368 92 C 300 10, 250 120, 190 62 S 150 8, 140 50 S 104 90, 76 52",
     tone: "brass",
     back: true,
     tag: "11:47, a reply",
   },
   home: {
     wide: "M 110 30 C 320 150, 480 10, 640 80 S 930 190, 1090 100",
-    phone: "M 26 26 C 110 110, 170 6, 230 60 S 320 116, 364 80",
+    phone: "M 26 26 C 110 110, 170 6, 230 60 S 310 116, 344 80",
   },
 } satisfies Record<string, Leg>;
 
@@ -132,8 +132,8 @@ function Bounce({ id, out, back, hit, tray, box, size, className }: {
         })}
       </g>
       {/* The tray it lands in. */}
-      <g transform={`translate(${tray[0]} ${tray[1]}) scale(${s})`}>
-        <path d="M -46 -10 C -44 14, 44 14, 46 -10" fill="hsl(41 90% 58%)" stroke="#1B1714" strokeWidth="2.6" strokeLinecap="round" />
+      <g className="bounce-tray" transform={`translate(${tray[0]} ${tray[1]}) scale(${s})`}>
+        <path d="M -40 -14 H -30 L -24 -2 H 24 L 30 -14 H 40 V 8 A 9 9 0 0 1 31 17 H -31 A 9 9 0 0 1 -40 8 Z" fill="hsl(41 90% 58%)" stroke="#1B1714" strokeWidth="2.6" strokeLinejoin="round" />
       </g>
       <g className="flight-plane bounce-go" style={v({ "--path": `path("${out}")` })}><Plane size={size} /></g>
       <g className="flight-plane bounce-fall" style={v({ "--path": `path("${back}")` })}>

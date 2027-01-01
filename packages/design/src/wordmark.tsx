@@ -74,8 +74,8 @@ export function Wordmark() {
   }, []);
 
   return (
-    <div ref={root} aria-hidden="true" className="footer-mark relative -mb-[0.2em] select-none overflow-hidden px-2 pt-10 text-center">
-      <span className="relative inline-flex font-sans text-[clamp(5rem,24vw,22rem)] font-bold leading-[0.78] tracking-[-0.065em]">
+    <div ref={root} aria-hidden="true" className="footer-mark relative -mb-[0.1em] select-none md:-mb-[0.2em] overflow-hidden px-2 pt-10 text-center">
+      <span className="relative inline-flex font-sans text-[22.5vw] md:text-[clamp(5rem,24vw,22rem)] font-bold leading-[0.78] tracking-[-0.065em] [margin-right:0.09em]">
         {LETTERS.map((ch, i) => (
           <span key={i} className="footer-mark-letter" style={{ "--i": i, "--n": LETTERS.length } as CSSProperties}>
             {ch}

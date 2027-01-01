@@ -99,7 +99,7 @@ export function SiteFooter({
             </div>
           </ScrollFx>
 
-          <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:col-span-7 lg:pl-10">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-[1fr_1fr_auto] lg:col-span-7 xl:pl-10">
             {groups.map((g) => (
               <nav key={g.title} aria-label={g.title} className="flex flex-col">
                 <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">{g.title}</p>
@@ -107,7 +107,7 @@ export function SiteFooter({
                   <L
                     key={l.href}
                     l={l}
-                    className="group inline-flex min-h-11 items-center gap-2 text-[19px] font-semibold tracking-[-0.01em] transition-colors duration-interaction md:text-lg"
+                    className="group inline-flex min-h-11 items-center gap-2 whitespace-nowrap text-[17px] font-semibold tracking-[-0.01em] transition-colors duration-interaction md:text-lg"
                   >
                     <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_2px] bg-left-bottom bg-no-repeat pb-0.5 transition-[background-size] duration-interaction group-hover:bg-[length:100%_2px]">
                       {l.label}
@@ -133,7 +133,7 @@ export function SiteFooter({
               <div className="flex flex-wrap items-center gap-3">
                 <a
                   href={`mailto:${email}`}
-                  className="press inline-flex h-11 items-center gap-2 rounded-full bg-card/60 px-4 text-sm font-medium transition-colors duration-interaction hover:bg-card"
+                  className="press inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-card/60 px-4 text-sm font-medium transition-colors duration-interaction hover:bg-card"
                 >
                   <MailIcon className="size-4 text-brass-text" /> {email}
                 </a>

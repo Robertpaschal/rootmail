@@ -2364,6 +2364,8 @@
 /* The one that comes back: out for the first half, then the knock, then the fall. */
 .flight .bounce-go { opacity: 0; }
 .bounce-knock { opacity: 0; }
+/* The tray slides out for it, so it is never an unexplained shape in the gap. */
+.flight[data-live] .bounce-tray { opacity: clamp(0, calc((var(--f) - 0.38) * 14), 1); }
 .flight[data-live] .bounce-out { stroke-dashoffset: calc(1 - clamp(0, calc(var(--f) * 1.9), 1)); }
 .flight[data-live] .bounce-go { offset-distance: calc(clamp(0, calc(var(--f) * 1.9), 1) * 100%); opacity: calc(clamp(0, calc(var(--f) * 40), 1) * clamp(0, calc((0.54 - var(--f)) * 60), 1)); }
 .flight[data-live] .bounce-knock { opacity: calc(clamp(0, calc((var(--f) - 0.5) * 30), 1) * clamp(0, calc((0.72 - var(--f)) * 10), 1)); transform: scale(calc(0.6 + clamp(0, calc((var(--f) - 0.5) * 6), 1) * 0.6)); }
@@ -2401,8 +2403,86 @@
   --after: clamp(0, calc((var(--p) - var(--t2, 2)) * 9), 1);
   rotate: x calc((1 - var(--s)) * -55deg);
   transform-origin: 50% 0;
-  opacity: calc(var(--s) * (1 - var(--after) * 0.4));
+  opacity: var(--s);
 }
+/* Only the words step back. The marks stay solid, so the plane passes behind them. */
+[data-live] .tt-said { opacity: calc(1 - var(--after) * 0.4); }
+
+/* The line and its plane run on past the last event, so the plane comes to
+   rest under it and not on top of its words. */
+.tt-ours { padding-bottom: 1.5rem; }
+.tt-list > li + li { margin-top: 0.75rem; }
+@media (min-width: 768px) { .tt-list > li + li { margin-top: 1.25rem; } }
+/* The scene holds still under the header, so it has to fit the screen that is
+   left. On a laptop it gives up air first, then the small print. */
+@media (min-width: 768px) and (max-height: 930px) {
+  .tt-room { padding-block: 1.5rem; }
+  .tt-cards { margin-top: 1.5rem; }
+  .tt-pad { padding: 1.5rem; }
+  .tt-list { margin-top: 1.25rem; }
+  .tt-list > li + li { margin-top: 0.875rem; }
+  .tt-ours { padding-bottom: 1.25rem; }
+  .tt-num { font-size: 3.25rem; }
+  .who-head .lead { margin-top: 0.75rem; }
+}
+@media (min-width: 1024px) and (max-height: 930px) {
+  .tt-head, .who-head { max-width: none; }
+  .tt-head h2, .who-head h2 { font-size: clamp(2.125rem, 3.5vw, 2.9rem); white-space: nowrap; }
+}
+@media (min-width: 768px) and (max-height: 760px) {
+  .tt-head .lead, .who-head .lead, .tt-note { display: none; }
+  .tt-room { padding-block: 0.75rem; }
+  .tt-cards { margin-top: 1rem; }
+  .tt-pad { padding: 1.25rem 1.5rem; }
+  .tt-num { font-size: 2.5rem; }
+  .tt-list { margin-top: 1rem; }
+  .tt-list > li + li { margin-top: 0.625rem; }
+}
+@media (max-width: 767px) and (max-height: 760px) {
+  .tt-room { padding-block: 1rem; }
+  .tt-cards { margin-top: 1rem; }
+  .tt-short { display: none; }
+  .tt-pad { padding: 1rem; }
+  .tt-list { margin-top: 1rem; }
+  .tt-list > li + li { margin-top: 0.5rem; }
+  .tt-said p + p { font-size: 0.875rem; line-height: 1.35; }
+}
+@media (max-width: 767px) and (max-height: 655px) {
+  .tt-room { padding-block: 0.625rem; }
+  .tt-head h2 { font-size: 1.7rem; }
+  .tt-cards { margin-top: 0.75rem; gap: 0.5rem; }
+  .tt-pad { padding-block: 0.75rem; }
+  .tt-list { margin-top: 0.75rem; }
+  .tt-list > li + li { margin-top: 0.25rem; }
+}
+/* On a phone the heading takes two lines, never three: the cards need the room. */
+@media (max-width: 639px) { .who-head h2 { font-size: min(1.75rem, 7.4vw); } }
+/* A phone with its browser bars showing: the cards keep their words and lose
+   the air and the list that the rest of the page covers. */
+@media (max-width: 639px) and (max-height: 760px) {
+  .who-setup, .who-dots, .who-fine { display: none; }
+  .who-track { margin-top: 1rem; }
+  .who-card { padding: 1rem; }
+  .who-card .who-icon { width: 2.5rem; height: 2.5rem; }
+  .who-card h3 { margin-top: 0.75rem; font-size: 1.25rem; }
+  .who-card h3 + p { margin-top: 0.375rem; font-size: 0.9375rem; line-height: 1.45; }
+}
+/* A laptop: two columns in a shorter card, so the words come down a size and
+   the props that would sit behind them go. */
+@media (min-width: 1024px) and (max-height: 860px), (min-width: 1024px) and (max-width: 1199px) {
+  .who-card { padding: 2.25rem; }
+  .who-card .who-icon { width: 2.75rem; height: 2.75rem; }
+  .who-card h3 { margin-top: 1rem; font-size: 1.75rem; }
+  .who-card h3 + p { margin-top: 0.5rem; font-size: 1rem; }
+  .who-setup { margin-top: 1rem; }
+  .who-setup > li + li { margin-top: 0.375rem; }
+  .who-setup > li { font-size: 0.875rem; }
+  .who-low { display: none; }
+}
+/* The same for the cards that slide past: what is left under the heading. */
+.who-stage { --card-h: min(34rem, calc(100svh - 21.5rem)); }
+@media (max-height: 930px) { .who-stage { --card-h: min(34rem, calc(100svh - 16rem)); } }
+@media (max-height: 760px) { .who-stage { --card-h: min(34rem, calc(100svh - 13.5rem)); } }
 
 /* Decorative type drawn as a pseudo-element, so it is never read or measured
    as text. */
