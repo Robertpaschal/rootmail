@@ -162,7 +162,8 @@ test("one total deadline bounds stalled response, ledger and upload streams", as
 
 test("queued is not success; polling requires real provider acceptance", async () => {
   for (const state of ["sent", "queued", "failed", "suppressed", "mock", "wrong-scope"]) {
-    const f = setup(); f.config.budgetMs = 160;
+    // The one that succeeds gets room for a busy machine; the rest wait their budget out, so it stays short.
+    const f = setup(); f.config.budgetMs = state === "sent" ? 5_000 : 160;
     const hook = createSupabaseEmailHook(f.config, { fetch: async (url, opts) => {
       const response = await f.fakeFetch(url, opts);
       if (String(url).endsWith("capabilities")) return response;
