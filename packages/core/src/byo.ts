@@ -156,7 +156,7 @@ export function ownFromAllowed(input: {
 }
 
 export function byoFromIsAClients(fromEmail: string): string {
-  return `${domainOf(fromEmail)} is set up for one of your clients, so only that client's messages can use it. Send it as that client (sub_tenant_id), or use an address on a domain of your own.`;
+  return `${domainOf(fromEmail)} is set up for one of your clients, so only that client's messages can use it. Send it as that client (X-Rootmail-Subtenant), or use an address on a domain of your own.`;
 }
 
 /** SNS TopicArn must be exactly the one the tenant registered. */

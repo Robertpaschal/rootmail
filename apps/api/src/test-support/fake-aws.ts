@@ -1,3 +1,4 @@
+import { createSign, generateKeyPairSync, randomUUID } from "node:crypto";
 import { mock } from "node:test";
 import { SESv2Client, SNSClient, STSClient } from "@rootmail/core/own-ses";
 
@@ -35,6 +36,10 @@ export class FakeAws {
   /** Actions this account's policy leaves out, e.g. "ses:CreateTenant". */
   denied = new Set<string>();
 
+  /** Set to have SNS post signed messages to subscribers, the way Amazon does. */
+  post: ((url: string, message: Record<string, string>) => Promise<unknown>) | null = null;
+  private readonly keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+
   constructor(readonly accountId = "111122223333") {}
 
   addIdentity(name: string, verified = true): this {
@@ -55,6 +60,44 @@ export class FakeAws {
     mock.method(SESv2Client.prototype, "send", answer("ses") as never);
     mock.method(SNSClient.prototype, "send", answer("sns") as never);
     mock.method(STSClient.prototype, "send", answer("sts") as never);
+    // The signing certificate, and the link that confirms a subscription.
+    const real = globalThis.fetch;
+    mock.method(globalThis, "fetch", async (url: string | URL | Request, init?: RequestInit) => {
+      const host = new URL(url instanceof Request ? url.url : String(url)).hostname;
+      if (/^sns\..*\.amazonaws\.com$/.test(host)) return new Response(this.keys.publicKey.export({ type: "spki", format: "pem" }));
+      return real(url, init);
+    });
+  }
+
+  /** One SNS message, signed, to one subscriber. */
+  async publish(topicArn: string, endpoint: string, message: string, type = "Notification"): Promise<void> {
+    const at = `https://sns.${this.region}.amazonaws.com`;
+    const m: Record<string, string> = {
+      Type: type,
+      MessageId: randomUUID(),
+      TopicArn: topicArn,
+      Message: message,
+      Timestamp: new Date().toISOString(),
+      SignatureVersion: "2",
+      SigningCertURL: `${at}/cert.pem`,
+      ...(type === "Notification" ? {} : { Token: "token", SubscribeURL: `${at}/?Action=ConfirmSubscription` }),
+    };
+    const signed = type === "Notification" ? ["Message", "MessageId", "Timestamp", "TopicArn", "Type"] : ["Message", "MessageId", "SubscribeURL", "Timestamp", "Token", "TopicArn", "Type"];
+    m.Signature = createSign("RSA-SHA256").update(signed.map((f) => `${f}\n${m[f]}\n`).join("")).sign(this.keys.privateKey, "base64");
+    await this.post?.(endpoint, m);
+  }
+
+  /** What became of one message, sent to everyone listening to the set it used. */
+  private async report(messageId: string, to: string, configurationSet: string | undefined): Promise<void> {
+    const topic = configurationSet ? this.destinations.get(configurationSet) : undefined;
+    const mail = { messageId, destination: [to] };
+    const recipients = [{ emailAddress: to, diagnosticCode: "smtp; 550 5.1.1 User unknown" }];
+    const event = to.startsWith("bounce")
+      ? { eventType: "Bounce", mail, bounce: { bounceType: "Permanent", bouncedRecipients: recipients } }
+      : to.startsWith("complain")
+        ? { eventType: "Complaint", mail, complaint: { complainedRecipients: recipients } }
+        : { eventType: "Delivery", mail, delivery: { recipients: [to] } };
+    for (const s of this.subscriptions) if (s.topicArn === topic) await this.publish(s.topicArn, s.endpoint, JSON.stringify(event));
   }
 
   private tenant(name: string) {
@@ -132,7 +175,10 @@ export class FakeAws {
         return { TopicArn };
       }
       case "Subscribe":
-        this.subscriptions.push({ topicArn: i.TopicArn, endpoint: i.Endpoint });
+        if (!this.subscriptions.some((s) => s.topicArn === i.TopicArn && s.endpoint === i.Endpoint)) {
+          this.subscriptions.push({ topicArn: i.TopicArn, endpoint: i.Endpoint });
+          if (this.post) setTimeout(() => void this.publish(i.TopicArn, i.Endpoint, "confirm", "SubscriptionConfirmation"), 50);
+        }
         return { SubscriptionArn: "pending confirmation" };
       case "CreateTenant": {
         if (this.tenants.has(i.TenantName)) throw new AwsError("AlreadyExistsException", "exists");
@@ -176,6 +222,9 @@ export class FakeAws {
       if (this.entity(t).SendingStatusAggregate === "DISABLED") throw new AwsError("SendingPausedException", `Sending is disabled for tenant ${i.TenantName}`);
     }
     this.sent.push({ from, to: i.Destination.ToAddresses[0], tenant: i.TenantName ?? null, configurationSet: i.ConfigurationSetName ?? null });
-    return { MessageId: `ses-${Date.now()}-${this.sent.length}` };
+    const MessageId = `ses-${Date.now()}-${this.sent.length}`;
+    // Long enough for the sender to have stored the id.
+    if (this.post) setTimeout(() => void this.report(MessageId, i.Destination.ToAddresses[0], i.ConfigurationSetName), 300);
+    return { MessageId };
   }
 }

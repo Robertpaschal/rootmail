@@ -141,7 +141,7 @@ describe("clients", () => {
       assert.equal(m.status, "failed");
       assert.match(m.error ?? "", /one of your clients/);
     }
-    const refused = await call("POST", "/v1/messages", { to: "x@example.test", from: "hi@one.example", subject: "s", html: "x" }, { "x-sub-tenant": two });
+    const refused = await call("POST", "/v1/messages", { to: "x@example.test", from: "hi@one.example", subject: "s", html: "x" }, { "x-rootmail-subtenant": two });
     assert.equal(refused.status, 400, JSON.stringify(refused.body));
   });
 

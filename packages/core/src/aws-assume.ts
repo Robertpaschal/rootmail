@@ -172,8 +172,13 @@ export function roleSetupCommand(externalId: string, assumer: string | undefined
   const p = tenantPolicies(externalId, assumer);
   return [
     `aws iam create-role --role-name ${OWN_ROLE_NAME} --assume-role-policy-document '${JSON.stringify(p.trust)}' --query Role.Arn --output text`,
-    `aws iam put-role-policy --role-name ${OWN_ROLE_NAME} --policy-name rootmail --policy-document '${JSON.stringify(p.permissions)}'`,
+    rolePermissionsCommand(),
   ].join(" && \\\n");
+}
+
+/** Bring a role that already exists up to what Rootmail needs now. Safe to run again. */
+export function rolePermissionsCommand(roleName: string = OWN_ROLE_NAME): string {
+  return `aws iam put-role-policy --role-name ${roleName} --policy-name rootmail --policy-document '${JSON.stringify(ownAccountPermissions())}'`;
 }
 
 /** Callers use this object, so DB-backed tests can stub STS with mock.method. */

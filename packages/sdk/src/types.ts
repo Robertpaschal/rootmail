@@ -92,6 +92,15 @@ export interface SubTenant {
   sending_domain: string;
   status: string;
   dns_records?: DnsRecord[];
+  /** Where the domain is set up: your own account, or rootmail's. */
+  sending_account?: "rootmail" | "ses" | "mailgun" | "smtp";
+  reputation?: {
+    state: "ok" | "warn" | "throttled" | "paused";
+    score: number | null;
+    reason: string | null;
+    paused_by: "rootmail" | "person" | "amazon_policy" | "amazon" | null;
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
 }
 
@@ -408,9 +417,15 @@ export interface SendingProviderInfo {
   object: "sending_provider";
   id?: string;
   connected?: false;
-  provider?: "ses" | "mailgun";
+  provider?: "ses" | "mailgun" | "smtp";
   sending_domain?: string | null;
-  status?: "pending" | "active" | "failed";
+  status?: "pending" | "active" | "failed" | "awaiting_feedback";
+  /** Domains and addresses the account may send from. */
+  sending_domains?: string[];
+  /** What to create in AWS before connecting with a role. */
+  assume_role?: { external_id: string; setup_command: string; permissions_command: string; trust_policy: unknown; permissions_policy: unknown } | null;
+  /** Amazon only: whether clients are kept apart there, and what is missing if not. */
+  clients?: { separate: boolean; missing_permissions: string[]; sandbox: boolean } | null;
   last_error?: string | null;
   verified_at?: string | null;
   note?: string;

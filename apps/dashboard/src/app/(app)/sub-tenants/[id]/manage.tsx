@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, Loader2, Pencil, Trash2 } from "lucide-react";
-import { removeSubTenant, renameSubTenant } from "../actions";
+import { useRouter } from "next/navigation";
+import { Check, Loader2, PauseCircle, Pencil, Trash2 } from "lucide-react";
+import { pauseSubTenant, removeSubTenant, renameSubTenant } from "../actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -19,7 +20,10 @@ import { Input } from "@/components/ui/input";
  * record are bound to it, so "changing" it really means removing this one and
  * adding the right one. The copy says that rather than hiding it.
  */
-export function ManageSubTenant({ id, name, domain }: { id: string; name: string; domain: string }) {
+export function ManageSubTenant({ id, name, domain, paused }: { id: string; name: string; domain: string; paused: boolean }) {
+  const router = useRouter();
+  const [pausing, setPausing] = useState(false);
+  const [why, setWhy] = useState("");
   const reduce = useReducedMotion();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
@@ -36,6 +40,16 @@ export function ManageSubTenant({ id, name, domain }: { id: string; name: string
       setEditing(false);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
+    });
+
+  const pause = () =>
+    start(async () => {
+      setError(null);
+      const res = await pauseSubTenant(id, why);
+      if (res.error) return setError(res.error);
+      setPausing(false);
+      setWhy("");
+      router.refresh();
     });
 
   const remove = () =>
@@ -117,6 +131,52 @@ export function ManageSubTenant({ id, name, domain }: { id: string; name: string
           </Button>
         ) : null}
       </div>
+
+      {paused ? null : (
+        <div className="flex flex-wrap items-start justify-between gap-3 border-t px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">Pause this client</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Mail for {domain} is refused until you resume it. Your other clients carry on.
+            </p>
+            {pausing ? (
+              <form
+                className="mt-3 flex flex-wrap items-center gap-2 animate-in fade-in-0"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  pause();
+                }}
+              >
+                <Input
+                  value={why}
+                  onChange={(e) => setWhy(e.target.value)}
+                  maxLength={300}
+                  placeholder="Why, for your team (optional)"
+                  aria-label="Why"
+                  className="max-w-xs"
+                  autoFocus
+                />
+                <Button type="submit" size="sm" variant="destructive" disabled={pending}>
+                  {pending ? <Loader2 className="size-4 animate-spin" /> : <PauseCircle className="size-3.5" />}
+                  Pause {name}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setPausing(false)}
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Keep sending
+                </button>
+              </form>
+            ) : null}
+          </div>
+          {pausing ? null : (
+            <Button type="button" size="sm" variant="outline" onClick={() => setPausing(true)}>
+              <PauseCircle className="size-3.5" /> Pause
+            </Button>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4">
         <div className="min-w-0 flex-1">

@@ -17,7 +17,7 @@ import { addSenderAction, checkSenderAction, deleteSenderAction, setDefaultSende
 // compose's From menu — and replies go straight to the real inbox. The DEFAULT
 // address is what campaigns and quick composes send from when none is named.
 // The beta address is offered at the top of the page (beta-lead.tsx), not here.
-export function SendersManager({ senders: initialSenders }: { senders: SenderIdentity[] }) {
+export function SendersManager({ senders: initialSenders, ownAccount = false }: { senders: SenderIdentity[]; /** Mail leaves through their own provider, which has already verified its domains. */ ownAccount?: boolean }) {
   const [senders, setSenders] = useState(initialSenders);
   useEffect(() => setSenders(initialSenders), [initialSenders]);
   const [state, action] = useActionState<SenderState, FormData>(addSenderAction, {});
@@ -66,7 +66,7 @@ export function SendersManager({ senders: initialSenders }: { senders: SenderIde
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">Verifying an email address confirms ownership, not domain authentication. For branded sending, configure DKIM on a domain you own through <Link href="/sub-tenants" className="text-foreground underline underline-offset-4">Client domains</Link> or your connected provider.</p>
+      {ownAccount ? null : <p className="text-sm text-muted-foreground">Verifying an email address confirms ownership, not domain authentication. For branded sending, configure DKIM on a domain you own through <Link href="/sub-tenants" className="text-foreground underline underline-offset-4">Client domains</Link> or your connected provider.</p>}
       {senders.some(s => isPublicMailboxSender(s.email)) || isPublicMailboxSender(email) ? <p role="note" className="rounded-lg border p-3 text-sm">{PUBLIC_MAILBOX_SENDER_WARNING}</p> : null}
       {senders.length > 0 ? (
         <ul className="divide-y rounded-lg border">
@@ -175,7 +175,7 @@ export function SendersManager({ senders: initialSenders }: { senders: SenderIde
       {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
       {state.ok ? (
         <p className="text-sm text-witnessed">
-          Added. A confirmation email is on its way.
+          {ownAccount ? "Added. It's ready to use." : "Added. A confirmation email is on its way."}
         </p>
       ) : null}
     </div>

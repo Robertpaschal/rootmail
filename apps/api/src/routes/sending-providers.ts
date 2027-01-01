@@ -22,7 +22,7 @@ import { betaSenderDomain, byoStateForOrg, db, isPlatformBetaFrom, messages, org
 import { openOwnAccount, releaseClientsFromAccount, syncOwnClients } from "@rootmail/db/own-account";
 import { requirePermission } from "../lib/permissions";
 import { checkSendingCredentials, checkSesRole, checkSmtpCredentials, listSesVerifiedIdentities, type CredentialCheck } from "../lib/provider-check";
-import { assumeRoleAvailable, externalIdFor, ownAccountPermissions, ROLE_HINT_PREFIX, ROLE_ARN_RE, roleSetupCommand, tenantPolicies } from "@rootmail/core/aws-assume";
+import { assumeRoleAvailable, externalIdFor, ownAccountPermissions, ROLE_HINT_PREFIX, ROLE_ARN_RE, rolePermissionsCommand, roleSetupCommand, tenantPolicies } from "@rootmail/core/aws-assume";
 import { missingPermission } from "@rootmail/core/own-ses";
 import { ownAws } from "../lib/own-aws";
 import { ensureDefaultSender, identityVerified } from "../lib/senders";
@@ -84,7 +84,7 @@ const SMTP_NOT_AVAILABLE = "SMTP isn't available for this organization.";
 const ROLE_NOT_AVAILABLE = "Connecting with an IAM role isn't available for this organization.";
 
 /** What a flagged tenant needs to create the role: our assumer, their external id, the two policies. */
-function assumeRoleSetup(orgId: string) {
+function assumeRoleSetup(orgId: string, connectedRole?: string) {
   const externalId = externalIdFor(orgId);
   if (!assumeRoleAvailable() || !externalId) return null;
   const policies = tenantPolicies(externalId);
@@ -94,7 +94,13 @@ function assumeRoleSetup(orgId: string) {
     trust_policy: policies.trust,
     permissions_policy: policies.permissions,
     setup_command: roleSetupCommand(externalId),
+    permissions_command: rolePermissionsCommand(connectedRole),
   };
+}
+
+/** The name in "role arn:aws:iam::…:role/path/name · external ID …". */
+function connectedRoleName(hint: string | null): string | undefined {
+  return hint?.startsWith(ROLE_HINT_PREFIX) ? /:role\/(?:[\w+=,.@/-]*\/)?([\w+=,.@-]+)/.exec(hint)?.[1] : undefined;
 }
 
 const BYO_DISCONNECTED_ERROR =
@@ -131,7 +137,7 @@ function serializeByo(row: typeof orgSendingProviders.$inferSelect) {
     sns_topic_arn: row.snsTopicArn,
     // SMTP has no event API, so no webhook; bounces go to the tenant's mailbox.
     feedback: row.provider === "smtp" ? { kind: "none", note: SMTP_FEEDBACK_LIMITATION } : { kind: "webhook" },
-    assume_role: assumeRoleSetup(row.organizationId),
+    assume_role: assumeRoleSetup(row.organizationId, connectedRoleName(row.credentialHint)),
     permissions_policy: ownAccountPermissions(),
     webhook_url: webhookUrl(row),
     // How clients fare in this account. Separate at Amazon means each client has

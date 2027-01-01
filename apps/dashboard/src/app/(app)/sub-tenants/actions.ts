@@ -171,6 +171,19 @@ export async function resumeSubTenant(id: string): Promise<{ error?: string }> {
   return {};
 }
 
+/** Stop one client by hand. Nobody else's mail is touched. */
+export async function pauseSubTenant(id: string, reason: string): Promise<{ error?: string }> {
+  if (!id) return { error: "Missing client." };
+  try {
+    await api.pauseSubTenant(id, reason.trim() || undefined);
+  } catch (err) {
+    if (err instanceof ConnectionError || err instanceof ApiError) return { error: err.message };
+    return { error: "Couldn't pause this client." };
+  }
+  revalidatePath("/sub-tenants");
+  return {};
+}
+
 export async function rotateSubTenantDkim(id: string): Promise<{ error?: string }> {
   if (!id) return { error: "Missing client." };
   try {
