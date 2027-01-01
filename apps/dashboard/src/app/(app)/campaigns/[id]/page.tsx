@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ApiError, api } from "@/lib/rootmail";
+import { campaignGaps } from "@/lib/campaign-gaps";
 import type { Campaign, CampaignAnalytics, CampaignPreviewRecipient, CampaignRecipient } from "@/lib/types";
 import { deleteCampaign } from "../actions";
 import { CampaignLive } from "./campaign-live";
@@ -95,6 +96,10 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
         fix: { href: "/testing#test-inboxes", label: "Confirm inboxes" },
       });
     }
+  }
+
+  for (const gap of campaignGaps(previewRes.data, audienceSize)) {
+    blockers.push({ what: gap.what, fix: { href: `/templates/${campaign.template_id}`, label: "Edit the email" } });
   }
 
   const facts: [string, string][] = [

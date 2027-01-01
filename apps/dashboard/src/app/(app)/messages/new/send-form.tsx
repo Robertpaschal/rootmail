@@ -15,7 +15,6 @@ import {
   missingVariables,
   placeholderPerson,
   suggestFor,
-  usedVariables,
   type PreviewPerson,
 } from "@/lib/sample-vars";
 import { ComposeEditor } from "./compose-editor-lazy";
@@ -189,7 +188,7 @@ export function SendForm({
   // plain words, with our best guess already typed in — so the value the sender
   // confirms is the value that actually travels with the send.
   const unknowns = useMemo(
-    () => usedVariables(sourceSubject, sourceHtml).filter((k) => certain[k] == null || certain[k] === ""),
+    () => [...new Set([...missingVariables(sourceSubject, certain), ...missingVariables(sourceHtml, certain)])],
     [sourceSubject, sourceHtml, certain],
   );
   // Seed each blank with a suggestion the first time we meet it.

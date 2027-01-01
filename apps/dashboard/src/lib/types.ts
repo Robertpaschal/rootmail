@@ -630,6 +630,12 @@ export interface ListGrowth {
   list_id: string;
   days: { day: string; subscribed: number; unsubscribed: number }[];
   totals: { subscribed_30d: number; unsubscribed_30d: number };
+  /** People who asked to join and haven't been sent their confirmation yet, and why. */
+  waiting?: {
+    total: number;
+    reasons: { reason: string; people: number; message: string }[];
+    people: { email: string; name: string | null; reason: string; since: string }[];
+  };
   /** The audience's public hosted signup page. */
   hosted_url: string;
   /** The public endpoint an embedded form posts to. */
@@ -1160,6 +1166,8 @@ export interface CampaignPreviewRecipient {
   template_name: string;
   /** True when someone edited this person's copy by hand. */
   edited: boolean;
+  /** Placeholders this person has nothing for. */
+  missing?: string[];
   /** Fully rendered for THIS person — the same output the worker produces. */
   subject: string;
   html: string;
