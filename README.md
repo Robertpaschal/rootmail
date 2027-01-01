@@ -1,11 +1,11 @@
 # rootmail
 
-**Email infrastructure that scales with who's asking.**
+**Anyone can carry your email. The record stays yours.**
 
-One sending core that stays dead-simple for a solo developer, but exposes
-sub-tenancy, conversation threading, full audit trails, and signed verifiable proof as
-the buyer's needs grow. Not "Resend + Mailchimp + Salesloft" — one data model
-that happens to satisfy all three.
+Rootmail keeps the record of your email: everything you sent, what happened to it
+and what came back. Send through Rootmail's setup, your own provider (Amazon SES,
+Mailgun or any mail server), or both, chosen for each address and each customer.
+Software and agencies get a record, a domain and a stop for every customer they send for.
 
 > **Status:** live in production and feature-complete — all three layers, first-party
 > auth, billing, automation, an operator dashboard, and an internal staff console.
@@ -22,8 +22,9 @@ that happens to satisfy all three.
 | **2 — Conversation** | Every message is a thread; inbound replies are parsed, attached, and routed back (webhook + shared inbox); sequences exit on reply. | ✅ Built |
 | **3 — Proof** | Cryptographically signed, exportable proof bundles of a message's full lifecycle, with a content hash. | ✅ Built |
 
-A solo dev only ever touches Layer 1. A platform builder turns on sub-tenants. A
-fintech turns on proof bundles. **Same API, same data model — nothing to migrate.**
+One data model underneath: sending starts a message's line, a reply continues it and
+proof seals it, whoever carried it. `GET /v1/account/record` hands the whole account
+back in one file.
 
 ## What's built today
 
