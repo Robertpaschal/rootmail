@@ -99,6 +99,7 @@ describe("the price list", () => {
     assert.equal(res.statusCode, 200);
     const body = res.json();
     assert.equal(body.object, "pricing");
+    assert.equal(res.headers["access-control-allow-origin"], "*"); // the developers site reads it in the browser
     assert.equal(typeof body.beta.active, "boolean");
     assert.ok(body.version);
   });
