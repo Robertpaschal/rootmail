@@ -81,3 +81,33 @@ it("cancelled before it starts it can go again; stopped part-way it can't", asyn
   const again = await send(id);
   assert.equal(again.status, 409);
 });
+
+it("names a gap before anyone gets it, and a fallback in the template closes it", async () => {
+  await me.call(app, "POST", "/v1/contacts", { email: "ada@x.example", metadata: { city: "" } });
+  const tpl = (await me.call(app, "POST", "/v1/templates", { name: "City", slug: "city", type: "marketing", subject: "Welcome to {{city}}, {{first_name}}!", html: '<p>Hi</p><a href="{{unsubscribe_url}}">x</a>' })).body.id;
+  const id = (await me.call(app, "POST", "/v1/campaigns", { name: "City", list_id: list, template_id: tpl })).body.id;
+  assert.deepEqual((await me.call(app, "GET", `/v1/campaigns/${id}/preview`)).body.data[0].missing, ["city"]);
+  const no = await send(id);
+  assert.equal(no.status, 400);
+  assert.match(no.body.error.message, /^Nobody in this audience has anything for \{\{city\}\}/);
+  assert.deepEqual(no.body.error.details.missing, [{ placeholder: "city", people: 1 }]);
+  assert.equal((await state(id)).status, "draft");
+  await me.call(app, "PATCH", `/v1/templates/${tpl}`, { subject: "Welcome to {{#if city}}{{city}}{{else}}town{{/if}}, {{first_name}}!" });
+  assert.equal((await me.call(app, "GET", `/v1/campaigns/${id}/preview`)).body.data[0].subject, "Welcome to town, Ada!");
+  assert.equal((await send(id)).body.status, "sending");
+});
+
+it("a single email is refused for the same gap, and an empty string is an answer", async () => {
+  const email = (variables: object) => me.call(app, "POST", "/v1/messages", { to: "stranger@x.example", subject: "Welcome to {{city}}", html: "<p>Hi</p>", variables });
+  const no = await email({});
+  assert.equal(no.status, 422);
+  assert.deepEqual(no.body.error.details.missing, ["city"]);
+  assert.equal((await email({ city: "" })).status, 202);
+});
+
+it("a template that could never be sent isn't saved", async () => {
+  const no = await me.call(app, "POST", "/v1/templates", { name: "Bad", slug: "bad", subject: "s", html: "{{#if a}}x" });
+  assert.equal(no.status, 422);
+  assert.match(no.body.error.message, /isn't finished/);
+  assert.equal((await me.call(app, "PATCH", `/v1/templates/${template}`, { html: "{{oops" })).status, 422);
+});

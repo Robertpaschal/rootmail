@@ -5,12 +5,14 @@ import {
   appendBrandingFooter,
   appendComplianceFooter,
   contactVariables,
+  describeMissing,
   emailsForBytes,
   enqueueSend,
   env,
   Errors,
   MESSAGE_STATUSES,
   MESSAGE_TYPES,
+  missingPlaceholders,
   newId,
   PRIORITIES,
   render,
@@ -373,6 +375,17 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       unsubscribe_url: unsubscribeUrl({ w: workspace.id, e: toEmail, s: subTenantId }),
       view_in_browser_url: viewInBrowserUrl(id),
     };
+
+    // "Welcome to , !" can't be taken back, so a placeholder nobody gave a value
+    // is refused here. An empty string is a value: the caller meant it.
+    const gaps = missingPlaceholders({ subject: subjectSrc, html: htmlSrc, text: textSrc }, variables);
+    if (gaps.length) {
+      const { list, fallback } = describeMissing(gaps);
+      throw Errors.validation(
+        `There's no value for ${list}, so this email would go out with a gap. Nothing was sent. Pass ${gaps.length > 1 ? "them" : "it"} in variables, or write what to say instead, like ${fallback}.`,
+        { missing: gaps },
+      );
+    }
 
     let rendered = render({
       subject: subjectSrc,
