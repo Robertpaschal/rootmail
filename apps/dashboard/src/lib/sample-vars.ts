@@ -86,7 +86,10 @@ export function suggestFor(key: string, ctx: { product?: string | null } = {}): 
     discount: "20%",
     promo_code: "SPRING20",
     expiry: "in 30 minutes",
+    item_name: "Linen notebook, two",
+    order_total: "$49.00",
     event_title: "Your account was updated",
+    event_summary: "The change was saved a moment ago.",
     headline: "What's new this month",
     feature: "Scheduled sends",
   };

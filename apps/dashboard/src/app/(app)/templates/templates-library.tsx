@@ -5,6 +5,7 @@ import Link from "next/link";
 import { EmailThumb } from "@/components/app/email-thumb";
 import { RelativeTime } from "@/components/app/local-time";
 import { SegmentedControl } from "@/components/app/segmented-control";
+import { fillTemplate, placeholderPerson, suggestedVariables, usedVariables } from "@/lib/sample-vars";
 
 export interface TemplateRow {
   id: string;
@@ -37,6 +38,11 @@ function onShelf(t: TemplateRow, shelf: Shelf): boolean {
   return t.type === "transactional";
 }
 
+/** With a likely name and links where the placeholders are. */
+function inWords(html: string): string {
+  return fillTemplate(html, suggestedVariables({ product: null, person: placeholderPerson() }, usedVariables(html)));
+}
+
 /** Every template as the email it is, so one is found by its look and not only its name. */
 export function TemplatesLibrary({ templates }: { templates: TemplateRow[] }) {
   const [shelf, setShelf] = useState<Shelf>("all");
@@ -51,7 +57,7 @@ export function TemplatesLibrary({ templates }: { templates: TemplateRow[] }) {
 
   return (
     <div className="space-y-5">
-      <SegmentedControl label="Kind of template" options={SHELVES} value={shelf} onChange={setShelf} />
+      <SegmentedControl label="Kind of template" options={SHELVES} value={shelf} onChange={setShelf} className="sm:max-w-md" />
       {shown.length === 0 ? (
         <p className="rounded-2xl bg-ink/[0.035] p-5 text-sm text-muted-foreground">
           No {shelf} templates. Yours are under All.
@@ -64,7 +70,7 @@ export function TemplatesLibrary({ templates }: { templates: TemplateRow[] }) {
                 href={`/templates/${t.id}`}
                 className="block overflow-hidden rounded-2xl border bg-card shadow-e1 transition-shadow hover:shadow-e2"
               >
-                <EmailThumb html={t.html} className="h-52" />
+                <EmailThumb html={inWords(t.html)} className="h-52" />
                 <div className="p-4">
                   <p className="truncate font-medium">{t.name}</p>
                   <p className="mt-0.5 text-sm text-muted-foreground">

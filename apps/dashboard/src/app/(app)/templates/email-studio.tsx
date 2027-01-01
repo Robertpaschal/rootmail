@@ -53,6 +53,7 @@ import { pickMedia } from "./media-library";
 import {
   BRAND,
   DEFAULT_THEME,
+  emptyDoc,
   FONT_STACKS,
   MOTION_LEVELS,
   type DocNode,
@@ -348,7 +349,7 @@ export function useEmailEditor(initialDoc: DocNode, onChange: (doc: DocNode) => 
       EmailImage,
       EmailTextAlign,
       Placeholder.configure({
-        placeholder: "Start writing here… Use Add content for headings, images and buttons.",
+        placeholder: "Start writing here… Press Add for headings, images and buttons.",
       }),
       EmailButton,
       EmailHeader,
@@ -455,7 +456,7 @@ function FormattingToolbar({ editor }: { editor: Editor }) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-0.5 border-b bg-card/80 px-2 py-1.5 backdrop-blur">
+    <div className="flex flex-wrap items-center border-b bg-card/80 px-2 py-1.5 backdrop-blur">
       <Tool active={editor.isActive("heading", { level: 1 })} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} label="Heading 1"><Heading1 className="size-4" /></Tool>
       <Tool active={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} label="Heading 2"><Heading2 className="size-4" /></Tool>
       <Tool active={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} label="Heading 3"><Heading3 className="size-4" /></Tool>
@@ -488,7 +489,7 @@ function Tool({ active, disabled, onClick, label, children }: { active?: boolean
     </button>
   );
 }
-const Sep = () => <span className="mx-1 h-5 w-px bg-border" />;
+const Sep = () => <span className="mx-0.5 h-5 w-px bg-border" />;
 
 // --- Slash menu -------------------------------------------------------------
 
@@ -603,9 +604,9 @@ export function StudioPanel({
   onAiSubject?: (subject: string) => void;
 }) {
   const TABS: { id: StudioTab; label: string }[] = [
-    { id: "blocks", label: "Add content" },
-    { id: "design", label: "Email style" },
-    { id: "inspect", label: "Edit block" },
+    { id: "blocks", label: "Add" },
+    { id: "design", label: "Style" },
+    { id: "inspect", label: "Edit" },
   ];
   return (
     <div className="overflow-hidden rounded-2xl border bg-card shadow-e1">
@@ -644,6 +645,10 @@ const PALETTE: { key: string; label: string; icon: React.ComponentType<{ classNa
   { key: "footer", label: "Footer", icon: PanelBottom, hint: "Social + unsubscribe" },
 ];
 
+/** What the editor reads as text before anyone has typed. */
+const untouchedText = () =>
+  (emptyDoc().content ?? []).map((n) => (n.content ?? []).map((t) => t.text ?? "").join("")).join("\n\n");
+
 function BlocksPalette({ editor, onInserted, onAiSubject }: { editor: Editor; onInserted: () => void; onAiSubject?: (s: string) => void }) {
   const [aiOpen, setAiOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState("");
@@ -678,7 +683,12 @@ function BlocksPalette({ editor, onInserted, onAiSubject }: { editor: Editor; on
     setAiBusy(false);
     if (res.error) return void toast.error(res.error);
     const blocks = res.blocks as DocNode | undefined;
-    if (blocks?.content?.length) editor.chain().focus().insertContent(blocks.content).run();
+    if (blocks?.content?.length) {
+      // On an email nobody has written in yet the draft is the email, not an addition to it.
+      const untouched = editor.getText() === untouchedText();
+      if (untouched) editor.commands.setContent({ type: "doc", content: blocks.content });
+      else editor.chain().focus().insertContent(blocks.content).run();
+    }
     if (res.subject) onAiSubject?.(res.subject);
     setAiOpen(false);
     setAiPrompt("");

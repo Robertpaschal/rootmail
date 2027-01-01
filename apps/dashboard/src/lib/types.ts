@@ -749,7 +749,7 @@ export interface AssistantResponse {
   object: "assistant_response";
   reply: string;
   actions: { tool: string; status: number }[];
-  source: "claude" | "mock";
+  source: "claude";
   /** Present on chat-message replies: the chat's (possibly newly auto-set) title. */
   chat?: { id: string; title: string };
   credits: { used: number; allowance: number };
@@ -820,7 +820,7 @@ export interface AiDraftResponse {
   object: "ai_draft";
   subject: string;
   blocks: Record<string, unknown>;
-  source: "claude" | "mock";
+  source: "claude";
   credits: { used: number; allowance: number };
 }
 
