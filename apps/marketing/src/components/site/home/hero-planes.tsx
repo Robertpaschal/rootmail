@@ -31,34 +31,36 @@ type Route = {
    *  are the ones that keep every pair clear of each other all the way round. */
   turn: number;
   at: number;
+  /** The part of a turn spent in the air. A short way home takes less of it, so
+   *  a reply is down before the plane that flies the same sky takes off. */
+  air?: number;
 };
-/** The part of a turn spent in the air. */
 const AIR = 0.86;
 
 const WIDE: Route[] = [
   {
     from: [690, 96],
     curves: [[[560, 20], [330, 84], [186, -44]], [[86, -150], [40, -330], [122, -392]], [[192, -440], [214, -284], [128, -262]], [[10, -236], [-60, -420], [-110, -520]]],
-    tag: "Mailgun", back: true, turn: 15, at: 0.36,
+    tag: "Mailgun", back: true, turn: 15, at: 0.62,
   },
   {
     from: [752, 92],
     curves: [[[900, -10], [1120, 62], [1240, -70]], [[1330, -170], [1424, -300], [1338, -342]], [[1262, -376], [1246, -246], [1346, -232]], [[1420, -220], [1480, -400], [1560, -480]]],
-    tag: "Amazon SES", turn: 15, at: 0.24,
+    tag: "Amazon SES", turn: 15, at: 0.12,
   },
-  { from: [756, 96], curves: [[[880, 14], [1060, 34], [1230, 4]], [[1380, -24], [1480, -40], [1570, -92]]], tag: "your own server", above: true, turn: 15, at: 0.9 },
-  { from: [-120, -40], curves: [[[60, -110], [180, 40], [380, 22]], [[540, 6], [650, 20], [708, 84]]], tag: "a reply", above: true, tone: "brass", turn: 15, at: 0.22 },
+  { from: [756, 96], curves: [[[880, 14], [1060, 34], [1230, 4]], [[1380, -24], [1480, -40], [1570, -92]]], tag: "your own server", above: true, turn: 15, at: 0.45, air: 0.72 },
+  { from: [-120, -40], curves: [[[60, -110], [180, 40], [380, 22]], [[540, 6], [650, 20], [708, 84]]], tag: "a reply", above: true, tone: "brass", turn: 15, at: 0.11, air: 0.5 },
 ];
 /** A tablet's margins are too narrow beside the words, so they loop beside the buttons. */
 const TABLET: Route[] = [
-  { from: [392, 52], curves: [[[300, 10], [160, 50], [120, -30]], [[92, -104], [190, -126], [172, -62]], [[152, 0], [40, -40], [-50, -124]]], tag: "Mailgun", back: true, turn: 14, at: 0.3 },
-  { from: [430, 52], curves: [[[500, -10], [610, 0], [692, -50]], [[740, -116], [642, -150], [654, -86]], [[668, -40], [780, -70], [880, -160]]], tag: "Amazon SES", turn: 14, at: 0.2 },
-  { from: [900, 0], curves: [[[760, 28], [600, 22], [452, 54]]], tone: "brass", back: true, turn: 14, at: 0.2 },
+  { from: [392, 52], curves: [[[300, 10], [160, 50], [120, -30]], [[92, -104], [190, -126], [172, -62]], [[152, 0], [40, -40], [-50, -124]]], tag: "Mailgun", back: true, turn: 14, at: 0.64 },
+  { from: [430, 52], curves: [[[500, -10], [610, 0], [692, -50]], [[740, -116], [642, -150], [654, -86]], [[668, -40], [780, -70], [880, -160]]], tag: "Amazon SES", turn: 14, at: 0.52 },
+  { from: [900, 0], curves: [[[760, 28], [600, 22], [452, 54]]], tone: "brass", back: true, turn: 14, at: 0.23, air: 0.5 },
 ];
 const PHONE: Route[] = [
-  { from: [176, 112], curves: [[[120, 60], [58, 96], [46, 40]], [[36, -14], [112, -34], [112, 10]], [[112, 52], [20, 40], [-40, -14]]], tag: "Mailgun", back: true, turn: 12, at: 0.34 },
-  { from: [216, 112], curves: [[[232, 40], [262, 6], [306, -6]], [[346, -18], [390, -30], [440, -50]]], tag: "Amazon SES", turn: 12, at: 0.24 },
-  { from: [440, 70], curves: [[[372, 44], [316, 52], [222, 106]]], tone: "brass", back: true, turn: 12, at: 0.28 },
+  { from: [176, 112], curves: [[[120, 60], [58, 96], [46, 40]], [[36, -14], [112, -34], [112, 10]], [[112, 52], [20, 40], [-40, -14]]], tag: "Mailgun", back: true, turn: 12, at: 0.22 },
+  { from: [216, 112], curves: [[[232, 40], [262, 6], [306, -6]], [[346, -18], [390, -30], [440, -50]]], tag: "Amazon SES", turn: 12, at: 0.47, air: 0.8 },
+  { from: [440, 70], curves: [[[372, 44], [316, 52], [222, 106]]], tone: "brass", back: true, turn: 12, at: 0.94, air: 0.5 },
 ];
 /** The strip of sky above the headline, on the widths with no room beside it. */
 const PHONE_TOP: Route[] = [
@@ -117,6 +119,7 @@ function Squadron({ routes, width, size, className }: { routes: Route[]; width: 
       el.querySelectorAll<HTMLElement>("[data-plane]").forEach((plane, i) => {
         const r = routes[i];
         const path = along(r);
+        const air = r.air ?? AIR;
         const steps = 64;
         let turn = 0;
         let last: number | null = null;
@@ -128,8 +131,8 @@ function Squadron({ routes, width, size, className }: { routes: Route[]; width: 
           if (last !== null) turn += Math.round((last - p.deg) / 360) * 360 - turn;
           const deg = p.deg + turn;
           last = deg;
-          move.push({ offset: f * AIR, transform: `translate3d(${place(p.x)}, ${place(p.y)}, 0)`, opacity: n(seen(f) * clear(r, p.x, width, size)) });
-          lean.push({ offset: f * AIR, transform: `rotate(${n(deg)}deg)` });
+          move.push({ offset: f * air, transform: `translate3d(${place(p.x)}, ${place(p.y)}, 0)`, opacity: n(seen(f) * clear(r, p.x, width, size)) });
+          lean.push({ offset: f * air, transform: `rotate(${n(deg)}deg)` });
         }
         move.push({ ...move[steps], offset: 1 });
         lean.push({ ...lean[steps], offset: 1 });
@@ -201,7 +204,7 @@ function Squadron({ routes, width, size, className }: { routes: Route[]; width: 
         ))}
       </svg>
       {routes.map((r, i) => {
-        const f = r.at / AIR;
+        const f = r.at / (r.air ?? AIR);
         const p = pose(along(r), f);
         return (
           <div
