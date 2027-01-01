@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -27,12 +27,13 @@ import { InfoHint } from "@/components/app/info-hint";
 import { ThreadStatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { SendActivity } from "@/components/app/send-activity";
+import { MessageFlow } from "@/components/app/message-flow";
+import { SegmentedControl } from "@/components/app/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
 import { relativeTime } from "@/lib/format";
-import { statusWord } from "@/lib/status-words";
 import { cn } from "@/lib/utils";
 import { headerIdentity, isOtherReplyAddress, senderLine } from "@/lib/reply-identity";
-import type { Thread, ThreadMessage, ThreadMessageKind } from "@/lib/types";
+import type { MessageStatus, Thread, ThreadMessage, ThreadMessageKind } from "@/lib/types";
 import { loadConversations, sendReply, simulateInbound } from "./actions";
 import { LocalTime, RelativeTime, useHydrated } from "@/components/app/local-time";
 
@@ -58,16 +59,6 @@ const KIND: Record<ThreadMessageKind, { label: string; Icon: typeof Megaphone }>
   reply: { label: "Their reply", Icon: CornerUpLeft },
 };
 
-const STATUS_TONE: Record<string, string> = {
-  delivered: "bg-witnessed-tint text-witnessed",
-  sent: "bg-ink/15 text-muted-foreground",
-  queued: "bg-muted text-muted-foreground",
-  suppressed: "bg-acted/15 text-acted",
-  bounced: "bg-stopped/15 text-stopped",
-  complained: "bg-stopped/15 text-stopped",
-  failed: "bg-stopped/15 text-stopped",
-};
-
 function initials(name: string | null, email: string): string {
   const base = (name ?? email).trim();
   const parts = base.split(/\s+/).filter(Boolean);
@@ -75,8 +66,11 @@ function initials(name: string | null, email: string): string {
   return base.slice(0, 2).toUpperCase();
 }
 
+/** The Free plan's own footer. Nobody said it, so a preview leaves it out. */
+const FOOTER = /\s*Sent with rootmail.*$/i;
+
 function textOf(m: ThreadMessage): string {
-  return (m.body_text ?? m.body_html?.replace(/<[^>]+>/g, " ") ?? "").replace(/\s+/g, " ").trim();
+  return (m.body_text ?? m.body_html?.replace(/<[^>]+>/g, " ") ?? "").replace(/\s+/g, " ").replace(FOOTER, "").trim();
 }
 
 function fmtSize(bytes: number): string {
@@ -165,79 +159,60 @@ function EmailCard({
   return (
     <article
       data-email-card=""
-      className={cn("ui-content-enter overflow-hidden rounded-lg border bg-card", !outbound && "border-l-2 border-l-primary")}
+      className={cn("ui-content-enter overflow-hidden rounded-2xl", outbound ? "bg-foreground/[0.035] md:ml-10" : "bg-card shadow-e1 ring-1 ring-brass/40 md:mr-10")}
     >
-      {/* Email header — who, what, when, and how it's doing out there. */}
-      <button type="button" onClick={onToggle} aria-expanded={open} className="block w-full px-4 py-2.5 text-left transition-colors hover:bg-accent/40">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium", outbound ? "border border-rule text-ink-muted" : "border border-ink text-foreground")}>
-            <meta.Icon className="size-3" /> {meta.label}
-          </span>
-          <span className="min-w-0 flex-1 truncate font-medium">{m.subject ?? (m.direction === "inbound" ? "Reply in this conversation" : "(no subject)")}</span>
-          <span className="shrink-0 text-muted-foreground">
+      {/* Theirs is the letter on top, on white with a brass edge. Yours sits on
+          the ground, indented, so a glance down the page says who spoke last. */}
+      <button type="button" onClick={onToggle} aria-expanded={open} className="block w-full px-4 pb-3 pt-3.5 text-left transition-colors hover:bg-foreground/[0.03] sm:px-5">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="min-w-0 truncate text-sm font-semibold">{outbound ? "You" : sender.replace(/\s*<[^>]+>$/, "")}</span>
+          <span className="shrink-0 text-[12.5px] text-muted-foreground">
             <LocalTime iso={m.created_at} />
           </span>
-        </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-muted-foreground">
-          <span className="truncate">
-            <span className="text-foreground/70">From</span> {sender}
+        </span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <meta.Icon className="size-3" /> {meta.label}
           </span>
+          <span className="min-w-0 truncate">{outbound ? `from ${m.from}` : m.from}</span>
           {otherAddress ? (
-            <span className="rounded-full border border-rule px-2 py-0.5 text-[12px]" title={`Replied from a different address than ${contactEmail}`}>
+            <span className="rounded-full bg-brass-tint px-2 py-0.5 text-[12px] text-brass-text" title={`Replied from a different address than ${contactEmail}`}>
               different address
             </span>
           ) : null}
-          <span className="truncate">
-            <span className="text-foreground/70">To</span> {m.to}
+        </span>
+        {/* The same line this email has everywhere else: solid is seen, hollow is a guess. */}
+        {outbound && m.status ? (
+          <span className="mt-2.5 block">
+            <MessageFlow message={{ status: m.status as MessageStatus, opened_at: m.opened_at, clicked_at: m.clicked_at, error: null }} />
           </span>
-        </div>
-        {/* The lifeline: this email's own delivery + engagement timeline. */}
-        {outbound && (m.status || m.opened_at || m.clicked_at) ? (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {m.status ? (
-              <span className={cn("rounded-full px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide", STATUS_TONE[m.status] ?? "bg-muted text-muted-foreground")}>
-                {statusWord(m.status)}
-              </span>
-            ) : null}
-            {m.opened_at ? (
-              <span className="rounded-full bg-ink/15 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-                opened <RelativeTime iso={m.opened_at} />
-              </span>
-            ) : null}
-            {m.clicked_at ? (
-              <span className="rounded-full bg-ink/15 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-                clicked <RelativeTime iso={m.clicked_at} />
-              </span>
-            ) : null}
-          </div>
         ) : null}
-        {!open && snippet ? <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{snippet}</p> : null}
+        {!open && snippet ? <span className="mt-2 line-clamp-2 text-sm leading-relaxed text-foreground/80">{snippet}</span> : null}
       </button>
 
-      {/* The email body — the real rendered HTML, framed as the email it is.
-          It unfolds: a mail client that snaps open loses your place. */}
+      {/* It unfolds: a mail client that snaps open loses your place. */}
       {open ? (
-        <div className="ui-content-enter overflow-hidden border-t">
+        <div className="ui-content-enter px-2 pb-2 sm:px-3 sm:pb-3">
           {m.body_html ? (
-            <EmailBodyFrame html={m.body_html} maxHeight={520} />
-          ) : (
-            <div className="whitespace-pre-wrap bg-white px-5 py-4 text-sm leading-relaxed text-foreground dark:bg-card">
-              {m.body_text ?? "(empty)"}
+            <div className="overflow-hidden rounded-xl bg-white">
+              <EmailBodyFrame html={m.body_html} maxHeight={520} />
             </div>
+          ) : (
+            <div className={cn("whitespace-pre-wrap rounded-xl px-3 py-2 text-[15px] leading-relaxed text-foreground", outbound && "bg-card")}>{m.body_text ?? "(empty)"}</div>
           )}
           {m.attachments.length > 0 ? (
-            <div className="flex flex-wrap gap-2 border-t bg-muted/30 px-4 py-2.5">
+            <div className="flex flex-wrap gap-2 px-2 pt-3">
               {m.attachments.map((a) => (
-                <span key={a.filename} className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-xs">
+                <span key={a.filename} className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs">
                   <Paperclip className="size-3 text-muted-foreground" />
                   {a.filename}
-                  <span className="text-muted-foreground">· {fmtSize(a.size)}</span>
+                  <span className="text-muted-foreground">{fmtSize(a.size)}</span>
                 </span>
               ))}
             </div>
           ) : null}
-          <button type="button" onClick={onToggle} className="block w-full border-t px-4 py-1.5 text-center text-[12.5px] text-muted-foreground hover:bg-accent/40">
-            Collapse email
+          <button type="button" onClick={onToggle} className="mt-1 block w-full rounded-full px-4 py-2 text-center text-[12.5px] text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground">
+            Fold this email
           </button>
         </div>
       ) : null}
@@ -490,12 +465,12 @@ export function InboxView({
   }
 
   return (
-    <div className="flex h-[calc(100vh-8.5rem)] overflow-hidden rounded-lg border bg-card">
+    <div className="flex h-[calc(100dvh-8.5rem)] gap-2 overflow-hidden rounded-[2rem] bg-foreground/[0.035] p-2 dark:bg-white/[0.04]">
       {/* Collapsed: a strip of faces. Switching person stays one click away even
           when the conversation has the width. */}
         {!railOpen ? (
           <aside
-            className="ui-panel-enter hidden w-14 shrink-0 overflow-hidden border-r md:block"
+            className="ui-panel-enter hidden w-14 shrink-0 overflow-hidden md:block"
           >
             <div className="flex h-full w-14 flex-col items-center gap-1 py-3">
               <button
@@ -506,7 +481,6 @@ export function InboxView({
               >
                 <PanelLeftOpen className="size-4" />
               </button>
-              <span className="my-1 h-px w-6 bg-border" />
               <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
                 {contacts.map((c) => (
                   <button
@@ -548,14 +522,13 @@ export function InboxView({
           "w-full shrink-0 flex-col md:w-[var(--rm-rail-w)] md:min-w-0 md:overflow-hidden md:transition-[width] md:duration-interaction md:ease-interaction motion-reduce:transition-none",
           showList ? "flex" : "hidden",
           "md:flex",
-          railOpen && "border-r",
         )}
         style={{ "--rm-rail-w": railOpen ? "20rem" : "0px" } as React.CSSProperties}
       >
         <div className="flex h-full w-full min-w-0 flex-col md:w-80">
-        <div className="space-y-2.5 border-b px-4 py-3">
+        <div className="space-y-3 px-3 pb-3 pt-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-semibold">
+            <p className="text-base font-semibold tracking-tight">
               Conversations <span className="font-normal text-muted-foreground">{contacts.length}</span>
             </p>
             <button
@@ -569,63 +542,40 @@ export function InboxView({
           </div>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search people or subjects"
-              className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-7 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-11 w-full rounded-full border border-transparent bg-card pl-10 pr-9 text-sm shadow-e1 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
               >
                 <X className="size-3.5" />
               </button>
             ) : null}
           </div>
 
-          {/* The only filter worth a permanent control: who is waiting on you.
-              The selected pill travels between the two rather than blinking. */}
-          <LayoutGroup id="inbox-filter">
-            <div className="flex gap-1">
-              {([
-                { id: false, label: "All", n: contacts.length },
-                { id: true, label: "Needs reply", n: needsReplyCount },
-              ] as const).map((f) => (
-                <button
-                  key={f.label}
-                  type="button"
-                  onClick={() => setOnlyNeedsReply(f.id)}
-                  aria-pressed={onlyNeedsReply === f.id}
-                  className={cn(
-                    "relative rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors",
-                    onlyNeedsReply === f.id ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {onlyNeedsReply === f.id ? (
-                    <motion.span
-                      aria-hidden="true"
-                      initial={false}
-                      layoutId="inbox-filter-pill"
-                      transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 36 }}
-                      className="pointer-events-none absolute inset-0 rounded-full border border-ink"
-                    />
-                  ) : null}
-                  <span className="relative">
-                    {f.label} {f.n > 0 ? <span className="opacity-70">{f.n}</span> : null}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </LayoutGroup>
+          {/* The only filter worth a permanent control: who is waiting on you. */}
+          <SegmentedControl
+            label="Which conversations"
+            value={onlyNeedsReply ? "waiting" : "all"}
+            onChange={(v) => setOnlyNeedsReply(v === "waiting")}
+            options={[
+              { value: "all", label: `All ${contacts.length}` },
+              { value: "waiting", label: needsReplyCount ? `Waiting on you ${needsReplyCount}` : "Waiting on you" },
+            ]}
+            className="rounded-full [&_button]:rounded-full [&_.ui-segment-slider]:rounded-full"
+          />
         </div>
         {/* relative: popLayout takes a filtered-out row out of flow so the rows
             below close the gap immediately instead of waiting for it to finish. */}
-        <div className="relative min-h-0 flex-1 overflow-y-auto">
+        <div className="relative min-h-0 flex-1 space-y-1 overflow-y-auto px-1 pb-24 md:pb-2">
             {visible.length === 0 ? (
               <p
                 className="ui-content-enter px-4 py-6 text-center text-sm text-muted-foreground"
@@ -651,8 +601,7 @@ export function InboxView({
                 }}
                 aria-pressed={active}
                 className={cn(
-                  "relative flex w-full items-start gap-3 border-b px-4 py-3 text-left transition-colors hover:bg-accent/60",
-                  active && "bg-accent",
+                  "relative flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-foreground/[0.04]",
                 )}
               >
                 {/* One marker for "you're here", sliding between rows. */}
@@ -660,26 +609,24 @@ export function InboxView({
                   <motion.span
                     layoutId="inbox-active-row"
                     transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 460, damping: 40 }}
-                    className="absolute inset-y-0 left-0 w-0.5 bg-primary"
+                    className="absolute inset-0 hidden rounded-2xl bg-card shadow-e1 md:block"
                   />
                 ) : null}
-                <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border border-rule text-xs font-semibold text-ink-muted">
+                <span className={cn("relative mt-0.5 grid size-10 shrink-0 place-items-center rounded-full text-xs font-semibold", c.needsReply ? "bg-brass text-brass-ink" : "bg-[hsl(16_95%_86%)] text-[hsl(30_10%_9%)]")}>
                   {initials(c.name, c.email)}
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className="relative min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-medium">{c.name ?? c.email}</span>
+                    <span className={cn("truncate text-sm", c.needsReply ? "font-semibold" : "font-medium")}>{c.name ?? c.email}</span>
                     <span className="shrink-0 text-[12.5px] text-muted-foreground"><RelativeTime iso={c.lastAt} /></span>
                   </span>
                   <span className="mt-0.5 flex items-center gap-1.5">
-                    {c.needsReply ? <span className="size-1.5 shrink-0 rounded-full bg-acted" aria-label="Needs reply" /> : null}
+                    {c.needsReply ? <span className="sr-only">Waiting on you: </span> : null}
                     <span className={cn("truncate text-xs", c.needsReply ? "text-foreground" : "text-muted-foreground")}>
-                      {c.preview ?? "No messages yet"}
+                      {c.preview?.replace(FOOTER, "") || "No messages yet"}
                     </span>
                   </span>
-                  <span className="mt-0.5 block text-[12.5px] text-muted-foreground">
-                    {c.threads.length === 1 ? "1 subject" : `${c.threads.length} subjects`}
-                  </span>
+                  {c.threads.length > 1 ? <span className="mt-0.5 block text-[12.5px] text-muted-foreground">{c.threads.length} subjects</span> : null}
                 </span>
               </motion.button>
             );
@@ -690,10 +637,10 @@ export function InboxView({
       </aside>
 
       {/* Right: the contact's timeline of subject-threads. */}
-      <section className={cn("min-w-0 flex-1 flex-col", showList ? "hidden md:flex" : "flex")}>
+      <section className={cn("min-w-0 flex-1 flex-col overflow-hidden rounded-[1.5rem] bg-paper", showList ? "hidden md:flex" : "flex")}>
         {contact ? (
           <>
-            <header className="flex items-center gap-3 border-b px-4 py-3">
+            <header className="flex items-center gap-3 px-4 pb-2 pt-4 sm:px-5">
               <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setShowList(true)} aria-label="Back to list">
                 <ArrowLeft className="size-4" />
               </Button>
@@ -703,12 +650,12 @@ export function InboxView({
                 key={contact.email}
                 className="ui-content-enter flex min-w-0 flex-1 items-center gap-3"
               >
-                <span className="grid size-9 shrink-0 place-items-center rounded-full border border-rule text-xs font-semibold text-ink-muted">
+                <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold max-sm:hidden", contact.needsReply ? "bg-brass text-brass-ink" : "bg-[hsl(16_95%_86%)] text-[hsl(30_10%_9%)]")}>
                   {initials(contact.name, contact.email)}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-semibold">{headerIdentity(contact, contact.replyFroms).title}</p>
+                    <p className="truncate text-base font-semibold tracking-tight">{headerIdentity(contact, contact.replyFroms).title}</p>
                     <AnimatePresence initial={false}>
                       {contact.needsReply ? (
                         <motion.span
@@ -717,15 +664,15 @@ export function InboxView({
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.85 }}
                           transition={reduce ? { duration: 0 } : EASE_OPEN}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-acted/15 px-2 py-0.5 text-[12px] font-medium text-acted"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brass-tint px-2.5 max-sm:hidden py-0.5 text-[12px] font-medium text-brass-text"
                         >
-                          <span className="size-1.5 rounded-full bg-acted" /> waiting on you
+                          waiting on you
                         </motion.span>
                       ) : null}
                     </AnimatePresence>
                   </div>
                   <p className="truncate text-xs text-muted-foreground">
-                    {contact.email} · {contact.threads.length === 1 ? "1 subject" : `${contact.threads.length} subjects`}
+                    {headerIdentity(contact, contact.replyFroms).title === contact.email ? "" : `${contact.email} · `}{contact.threads.length === 1 ? "1 subject" : `${contact.threads.length} subjects`}
                     {headerIdentity(contact, contact.replyFroms).repliesFrom.length
                       ? ` · replied from ${headerIdentity(contact, contact.replyFroms).repliesFrom.join(", ")}`
                       : ""}
@@ -739,9 +686,9 @@ export function InboxView({
               {/* A brand-new subject = a brand-new thread — full composer, prefilled. */}
               <Link
                 href={`/messages/new?to=${encodeURIComponent(contact.email)}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
               >
-                <PenSquare className="size-3.5" /> New email
+                <PenSquare className="size-3.5" /> <span className="max-sm:sr-only">New email</span>
               </Link>
             </header>
 
@@ -757,7 +704,7 @@ export function InboxView({
               key={contact.email}
               ref={threadPaneRef}
               className={cn(
-                "ui-content-enter h-full min-w-0 flex-1 space-y-3 py-4 pl-4 pr-1",
+                "ui-content-enter h-full min-w-0 flex-1 space-y-3 pb-4 pl-3 pr-1 pt-2 sm:pl-4",
                 // With a thread open the BOX scrolls, not the page behind it —
                 // so this becomes a column that hands the open thread the
                 // leftover height. With none open it's an ordinary list again.
@@ -774,7 +721,7 @@ export function InboxView({
                   So: list, or read. Getting back is one click on the bar below,
                   or the subject; the outline jumps straight between threads
                   without returning to the list at all. */}
-              {expandedThread ? (
+              {expandedThread && contact.threads.length > 1 ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -785,7 +732,7 @@ export function InboxView({
                   className="flex shrink-0 items-center gap-1.5 self-start rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                 >
                   <ArrowLeft className="size-3.5" />
-                  All {contact.threads.length} conversations
+                  All {contact.threads.length} subjects
                 </button>
               ) : null}
               {loading && contact.threads.every((t) => !details[t.id]) ? (
@@ -805,8 +752,8 @@ export function InboxView({
                       key={t.id}
                       id={`thread-${t.id}`}
                       className={cn(
-                        "scroll-mt-2 rounded-lg border",
-                        expanded && "flex min-h-0 flex-1 flex-col overflow-hidden ring-1 ring-primary/30",
+                        "scroll-mt-2 rounded-2xl",
+                        expanded ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "bg-card shadow-e1",
                       )}
                     >
                       {/* Thread header: the subject is the conversation. */}
@@ -825,7 +772,7 @@ export function InboxView({
                           // already scrolled away above it, so the subject looked
                           // detached from the box it belongs to. It's simply the
                           // top row of a box that doesn't move.
-                          expanded && "shrink-0 rounded-t-lg border-b bg-card",
+                          expanded && "shrink-0 pb-2",
                         )}
                       >
                         <motion.span
@@ -836,13 +783,13 @@ export function InboxView({
                           <ChevronDown className="size-4" />
                         </motion.span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{t.subject || "(no subject)"}</span>
+                          <span className={cn("block font-semibold tracking-tight", expanded ? "text-balance text-xl leading-tight" : "truncate text-sm")}>{t.subject || "(no subject)"}</span>
                           <span className="text-[12.5px] text-muted-foreground">
                             {count != null ? `${count} ${count === 1 ? "email" : "emails"} · ` : ""}
                             <RelativeTime iso={t.last_message_at} />
                           </span>
                         </span>
-                        <ThreadStatusBadge status={t.status} />
+                        {contact.threads.length > 1 || t.status !== "needs_reply" ? <ThreadStatusBadge status={t.status} /> : null}
                       </button>
 
                       {/* No AnimatePresence, deliberately. The open thread is
@@ -864,7 +811,7 @@ export function InboxView({
                             landing effect with it if it ever changed. */}
                         <div
                           data-thread-scroll=""
-                          className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-3 pt-3 sm:px-4"
+                          className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-3 pt-1 max-md:pb-24 sm:px-2"
                         >
                           {det?.messages ? (
                             // initial={false} keeps the thread from replaying its
@@ -900,7 +847,7 @@ export function InboxView({
                           )}
 
                           {/* Reply composer — scoped to THIS subject-thread. */}
-                          <div id={`reply-${t.id}`} className="scroll-mt-4 rounded-lg border bg-muted/20 p-3">
+                          <div id={`reply-${t.id}`} className="scroll-mt-4 rounded-2xl bg-card p-3 shadow-e1 ring-1 ring-rule sm:p-4">
                             <p className="mb-2 flex flex-wrap items-center gap-1 text-[12.5px] text-muted-foreground">
                               Replying to {contact.name?.split(" ")[0] ?? contact.email} on{" "}
                               <span className="font-medium text-foreground">“{t.subject}”</span>
@@ -931,7 +878,7 @@ export function InboxView({
                                 }}
                                 rows={2}
                                 placeholder="Write a quick reply…"
-                                className="min-h-0 resize-none overflow-hidden bg-background transition-shadow"
+                                className="min-h-0 resize-none overflow-hidden rounded-xl font-sans transition-shadow"
                               />
                               <div className="shrink-0">
                                 <Button
