@@ -22,16 +22,17 @@ import { friendlyAction } from "@/lib/assistant-actions";
 import { streamAssistant } from "@/lib/assistant-stream";
 import { CreditMeter, CreditNudge, isOutOfCredits, type Credits } from "@/components/app/ai-credit-meter";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/app/ask-dialog";
 
 // Grouped so the assistant's range — it builds, operates, AND diagnoses — is
 // obvious the moment the page opens, not hidden behind a blank prompt box.
 const SUGGESTION_GROUPS: { label: string; items: string[] }[] = [
   { label: "Build", items: ["Set up a 3-step welcome sequence", "Create a launch email template"] },
-  { label: "Operate", items: ["Add alex@acme.com to my Beta list", "Draft & schedule a launch announcement"] },
+  { label: "Operate", items: ["Add alex@acme.com to my Beta audience", "Draft & schedule a launch announcement"] },
   // Reply and audience questions were unanswerable until the assistant got tools
   // for the inbox and contacts — so the prompts never advertised them.
   { label: "Replies", items: ["What still needs answering?", "Summarise my latest reply"] },
-  { label: "Audience", items: ["How many contacts do I have?", "Who's tagged vip?"] },
+  { label: "Audience", items: ["How many people do I have?", "Who's tagged vip?"] },
   { label: "Measure", items: ["How did my last campaign do?", "Who opened it?"] },
   { label: "Diagnose", items: ["Why did my recent emails bounce?", "Am I set up to send?"] },
 ];
@@ -138,7 +139,7 @@ export function AssistantChat({ initialChats, initialCredits, onSupport }: { ini
       // Deleting a chat is irreversible and the button sits one pixel from
       // "rename" — ask before destroying someone's history.
       const title = chats.find((c) => c.id === id)?.title ?? "this chat";
-      if (!window.confirm(`Delete “${title}”? The conversation can't be recovered.`)) return;
+      if (!(await askConfirm({ title: `Delete “${title}”?`, body: "The conversation can't be recovered.", action: "Delete conversation", danger: true }))) return;
       const result = await deleteChat(id);
       if (!result.ok) { setError(result.error ?? "Couldn't delete this conversation."); return; }
       setChats((cs) => cs.filter((c) => c.id !== id));

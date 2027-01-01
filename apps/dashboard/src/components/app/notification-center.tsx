@@ -4,12 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, Bell, Check, Mail, Megaphone, RefreshCw, ScrollText, Sparkles, X } from "lucide-react";
-import { relativeTime } from "@/lib/format";
 import { unseenUpdates, type NotificationSection } from "@/lib/notification-items";
 import type { NotificationsSnapshot } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 import { refreshNotifications } from "./notification-actions";
 import { SegmentedControl } from "./segmented-control";
+import { RelativeTime } from "@/components/app/local-time";
 
 const SECTIONS: { id: NotificationSection; label: string; empty: string }[] = [
   { id: "attention", label: "Needs attention", empty: "No recent replies or sending issues need your attention." },
@@ -124,7 +124,7 @@ export function NotificationCenter({ initial }: { initial: NotificationsSnapshot
                     {item.source ? <p className="mt-2 break-words font-mono text-xs text-muted-foreground">{item.source}</p> : null}
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                       <Link href={item.href} onClick={() => setOpen(false)} className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brass-text hover:underline">{item.action}<ArrowRight className="size-3.5" /></Link>
-                      {item.at ? <time dateTime={item.at} className="text-xs text-muted-foreground">{relativeTime(item.at)}</time> : null}
+                      {item.at ? <span className="text-xs text-muted-foreground"><RelativeTime iso={item.at} /></span> : null}
                     </div>
                   </li>;
                 })}
@@ -137,7 +137,7 @@ export function NotificationCenter({ initial }: { initial: NotificationsSnapshot
             <button type="button" onClick={markUpdatesSeen} disabled={!unseen.length} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground hover:bg-accent disabled:opacity-50"><Check className="size-4" />Mark updates seen</button>
             <button type="button" onClick={() => void refresh()} disabled={busy} aria-label="Refresh notifications" className="topbar-control topbar-icon"><RefreshCw className={cn("size-4", busy && "animate-spin")} /></button>
           </div>
-          <p className="px-5 pb-4 text-xs text-muted-foreground">Seen status is saved on this browser. Replies stay here until answered or closed.</p>
+          <p className="px-5 pb-4 text-xs text-muted-foreground">Replies stay here until you answer them.</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

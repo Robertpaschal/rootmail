@@ -8,21 +8,21 @@ type InboxResult = { access: SendingAccess; message?: string } | { error: string
 
 export async function refreshTestInboxes(): Promise<InboxResult> {
   try { return { access: await api.sendingAccess() }; }
-  catch (err) { return { error: err instanceof Error ? err.message : "Could not check your test inboxes." }; }
+  catch (err) { return { error: err instanceof Error ? err.message : "Couldn't check your test inboxes." }; }
 }
 
 export async function addTestInbox(email: string): Promise<InboxResult> {
   try {
     await api.addTestInbox(email.trim());
-    return { access: await api.sendingAccess(), message: "Inbox added. If confirmation is pending, open the Amazon Web Services email and follow its link, then check status here." };
-  } catch (err) { return { error: err instanceof Error ? err.message : "Could not add this inbox." }; }
+    return { access: await api.sendingAccess(), message: "Added. Press the link in the email from Amazon Web Services, then Check again." };
+  } catch (err) { return { error: err instanceof Error ? err.message : "Couldn't add that inbox." }; }
 }
 
 export async function removeTestInbox(id: string): Promise<InboxResult> {
   try {
     await api.removeTestInbox(id);
-    return { access: await api.sendingAccess(), message: "Removed from test inboxes. Contacts and message history are kept." };
-  } catch (err) { return { error: err instanceof Error ? err.message : "Could not remove this inbox." }; }
+    return { access: await api.sendingAccess(), message: "Removed." };
+  } catch (err) { return { error: err instanceof Error ? err.message : "Couldn't remove that inbox." }; }
 }
 
 export async function prepareBetaAudience(): Promise<{ list_id: string } | { error: string }> {
@@ -31,16 +31,16 @@ export async function prepareBetaAudience(): Promise<{ list_id: string } | { err
     revalidatePath("/contacts");
     revalidatePath("/campaigns/new");
     return { list_id: result.list_id };
-  } catch (err) { return { error: err instanceof Error ? err.message : "Could not prepare your beta audience." }; }
+  } catch (err) { return { error: err instanceof Error ? err.message : "Couldn't make the audience." }; }
 }
 
 /** A believable sample email, so what you see under test is what you'd ship. */
 function sampleHtml(scenario: string): string {
   return `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;padding:8px 4px;">
   <p>Hi there,</p>
-  <p>This is a rootmail test email. Its message record in Rootmail shows each event your provider reports.</p>
-  <p><strong>Scenario:</strong> ${scenario}</p>
-  <p>The rootmail team</p>
+  <p>This is a test from Rootmail. Open it under Messages to see what happened to it.</p>
+  <p><strong>Testing:</strong> ${scenario}</p>
+  
 </div>`;
 }
 
@@ -53,7 +53,7 @@ export async function runTestSend(input: { to: string; label: string }): Promise
     await api.send({
       to: input.to,
       type: "transactional", // a one-to-one test IS transactional, by definition
-      subject: `rootmail test · ${input.label}`,
+      subject: `Test: ${input.label}`,
       html: sampleHtml(input.label),
       tags: ["test"],
     });

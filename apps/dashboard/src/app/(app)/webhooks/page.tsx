@@ -1,3 +1,4 @@
+import { WEBHOOK_EVENTS } from "@rootmail/core/constants";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
 import { PageHeader } from "@/components/app/page-header";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
@@ -28,7 +29,7 @@ export default async function WebhooksPage() {
       {failed ? (
         <ConnectionErrorCard message={failed} status={errStatus} />
       ) : (
-        <WebhookConsole initial={endpoints} />
+        <WebhookConsole initial={endpoints} events={WEBHOOK_EVENTS} />
       )}
     </>
   );

@@ -7,11 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Sequence } from "@/lib/types";
 import { journeySummary, triggerShort } from "./describe";
+import { RelativeTime } from "@/components/app/local-time";
 
 export default async function SequencesPage() {
   let rows: Sequence[] | null = null;
@@ -49,7 +49,7 @@ export default async function SequencesPage() {
       ) : (
         <Card>
           <CardContent className="p-0">
-            <Table className="min-w-[680px]">
+            <Table className="sm:min-w-[680px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
@@ -73,12 +73,12 @@ export default async function SequencesPage() {
                     <TableCell className="text-muted-foreground">{triggerShort(s.trigger)}</TableCell>
                     <TableCell className="text-muted-foreground">{journeySummary(s.steps)}</TableCell>
                     <TableCell>
-                      <Badge variant={s.status === "active" ? "success" : "muted"}>
+                      <Badge variant={s.status === "active" ? "on" : "muted"}>
                         {s.status === "active" ? "On" : "Paused"}
                       </Badge>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-right text-muted-foreground">
-                      {relativeTime(s.created_at)}
+                      <RelativeTime iso={s.created_at} />
                     </TableCell>
                   </TableRow>
                 ))}

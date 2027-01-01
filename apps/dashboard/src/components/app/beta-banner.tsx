@@ -21,9 +21,9 @@ import { MessageSquareHeart } from "lucide-react";
  */
 export function BetaBanner() {
   return (
-    <div className="border-b border-rule bg-secondary">
+    <div className="bg-secondary">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm md:px-8">
-        <span className="rounded-full border border-brass-rule bg-brass-tint px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-brass-text">
+        <span className="rounded-full bg-brass-tint px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-brass-text">
           Beta
         </span>
         <span className="text-muted-foreground">

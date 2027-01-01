@@ -29,7 +29,7 @@ export function ExportForm() {
         a.click();
         URL.revokeObjectURL(url);
       } else {
-        setError(res.error ?? "Failed to generate the export.");
+        setError(res.error ?? "Couldn't make the file. Try again.");
       }
     });
   };
@@ -47,12 +47,11 @@ export function ExportForm() {
         </div>
         <Button type="button" onClick={submit} disabled={pending}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-          Generate signed export
+          Download
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        Leave “To” empty to export up to now. Up to 5,000 messages per export; narrow the range for larger
-        histories.
+        Leave To empty for everything up to now. One file holds 5,000 messages, so pick shorter dates if you send more.
       </p>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>

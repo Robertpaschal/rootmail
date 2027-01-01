@@ -70,7 +70,7 @@ function readWindow(w: string): string {
   return w.charAt(0).toUpperCase() + w.slice(1);
 }
 
-function readMethod(method: string): string {
+export function readMethod(method: string): string {
   return METHOD_WORDS[method] ?? `from ${method}`;
 }
 

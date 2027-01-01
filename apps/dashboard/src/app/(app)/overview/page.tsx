@@ -27,16 +27,17 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import { loadChanges } from "@/lib/changes";
 import { recentWorkspaceActions } from "@/lib/notification-items";
 import { api } from "@/lib/rootmail";
 import { cn } from "@/lib/utils";
+import { RelativeTime } from "@/components/app/local-time";
+import { CAMPAIGN_STATUS } from "../campaigns/phase";
 
 // Tolerate a missing number: the dashboard and API deploy separately, so a
 // newer page must never white-screen against a field an older API hasn't
 // started sending yet.
-const fmt = (n: number | undefined | null) => (n ?? 0).toLocaleString();
+const fmt = (n: number | undefined | null) => (n ?? 0).toLocaleString("en-US");
 
 /** A funnel figure. The two-arm union is what makes it impossible to render an
  *  inference without the caveat naming its bias — `Metric` requires one. */
@@ -56,7 +57,8 @@ function gradeTone(grade: string | null): string {
   switch (grade) {
     case "A":
     case "B":
-      return "bg-witnessed-tint text-witnessed";
+      // Fine is ink. Green is kept for mail that arrived.
+      return "bg-foreground/[0.08] text-foreground";
     case "C":
     case "D":
       return "bg-acted-tint text-acted";
@@ -177,7 +179,7 @@ export default async function OverviewPage() {
   const mkMonthlyPct = share(usage?.marketing_emails, limits?.marketing_emails);
 
   const quickActions = [
-    { href: "/contacts?add=import", label: "Import contacts", icon: Upload },
+    { href: "/contacts?add=import", label: "Import people", icon: Upload },
     { href: "/templates/new", label: "Design a template", icon: FileText },
     { href: "/analytics?scope=all", label: "View analytics", icon: BarChart3 },
     { href: "/assistant", label: "Ask the assistant", icon: Sparkles },
@@ -276,14 +278,14 @@ export default async function OverviewPage() {
                       gradeTone(deliver.grade),
                     )}
                   >
-                    {deliver.grade ?? "—"}
+                    {deliver.grade ?? "?"}
                   </span>
                   <Metric
                     value={`${deliver.score}/100`}
                     label={deliver.status.replace("_", " ")}
                     window={`${deliver.window_days}d`}
-                    method="bounce + complaint + suppression mix"
-                    threshold={deliver.confidence === "high" ? undefined : `confidence: ${deliver.confidence}`}
+                    method="bounces, complaints and your do-not-send list"
+                    threshold={deliver.confidence === "high" ? undefined : `${deliver.confidence} confidence`}
                   />
                 </>
               ) : (
@@ -291,8 +293,7 @@ export default async function OverviewPage() {
                 // scorer damps below 20 judged sends and refuses to score with
                 // none (packages/core/src/deliverability.ts).
                 <span className="max-w-sm text-sm text-muted-foreground">
-                  Not enough sending to score yet. Scores start at about <Fact>20</Fact> judged
-                  messages.
+                  Not enough sending to score yet. Scores start at about <Fact>20</Fact> emails that arrived, bounced or were reported.
                 </span>
               )}
             </Link>
@@ -366,8 +367,8 @@ export default async function OverviewPage() {
           secondary={usage ? today(usage.emails_today, limits?.emails_per_day) : null}
           headlineEmpty="Usage appears here once you start sending."
           stats={[
-            { label: "delivery rate · 30d · provider confirmation", value: txStats ? pct(txDelivery) : "—" },
-            { label: "sent · 30d · api+worker", value: fmt(txSent30) },
+            { label: "Delivered", note: "Last 30 days, from provider confirmation", value: txStats ? pct(txDelivery) : "—" },
+            { label: "Sent", note: "Last 30 days, counted as we send", value: fmt(txSent30) },
           ]}
           recent={
             lastMessage ? (
@@ -375,7 +376,7 @@ export default async function OverviewPage() {
                 href={`/messages/${lastMessage.id}`}
                 className="block min-w-0 space-y-2 hover:text-foreground"
               >
-                <span className="flex flex-wrap items-center justify-between gap-2"><MessageFlow message={lastMessage} /><time dateTime={lastMessage.created_at} className="shrink-0 text-xs">{relativeTime(lastMessage.created_at)}</time></span>
+                <span className="flex flex-wrap items-center justify-between gap-2"><MessageFlow message={lastMessage} /><span className="shrink-0 text-xs"><RelativeTime iso={lastMessage.created_at} /></span></span>
                 <span className="block break-words text-sm font-medium text-foreground">{lastMessage.subject || lastMessage.to}</span>
               </Link>
             ) : null
@@ -404,9 +405,10 @@ export default async function OverviewPage() {
           stats={[
             // An open rate is a tracking pixel firing. It says so, at the same
             // size as the number, forever.
-            { label: "open rate · 30d · tracking pixel · inferred", value: mkStats ? pct(mkOpen) : "—", inferred: true },
+            { label: "Opened, inferred", note: "Last 30 days, from a tracking pixel", value: mkStats ? pct(mkOpen) : "—", inferred: true },
             {
-              label: "people · now · in your audiences",
+              label: "People",
+              note: "In your audiences now",
               value: usage ? `${fmt(usage.people)}${limits?.people ? ` / ${fmt(limits.people)}` : ""}` : fmt(0),
             },
           ]}
@@ -418,7 +420,7 @@ export default async function OverviewPage() {
               >
                 <Megaphone className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1 break-words">{lastCampaign.name}</span>
-                <span className="ml-auto shrink-0 text-xs capitalize">{lastCampaign.status}</span>
+                <span className="ml-auto shrink-0 text-xs">{CAMPAIGN_STATUS[lastCampaign.status].label}</span>
               </Link>
             ) : null
           }
@@ -494,7 +496,7 @@ export default async function OverviewPage() {
                       className="col-start-2 row-start-1 shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground"
                       data-fact
                     >
-                      {relativeTime(m.created_at)}
+                      <RelativeTime iso={m.created_at} />
                     </span>
                   </Link>
                 </li>
@@ -510,7 +512,7 @@ export default async function OverviewPage() {
             <CardTitle className="flex min-w-0 items-center gap-2 text-base">
               <span className="truncate">{workspace?.name ?? "Workspace"}</span>
               {workspace?.environment ? (
-                <Badge variant={workspace.environment === "test" ? "secondary" : "success"} className="shrink-0">
+                <Badge variant={workspace.environment === "test" ? "secondary" : "on"} className="shrink-0">
                   {workspace.environment === "test" ? "Sandbox" : "Live"}
                 </Badge>
               ) : null}
@@ -551,7 +553,7 @@ export default async function OverviewPage() {
   );
 }
 
-type WingStat = { label: string; value: string; inferred?: boolean };
+type WingStat = { label: string; note: string; value: string; inferred?: boolean };
 
 function WingCard({
   icon: Icon,
@@ -635,16 +637,15 @@ function WingCard({
 
         <div className="grid grid-cols-2 gap-3">
           {stats.map((s) => (
-            <div key={s.label} className="rounded-md border bg-secondary/30 p-3">
+            <div key={s.label} className="rounded-xl bg-muted/50 p-3">
               <div
                 className={cn("text-xl font-semibold tabular-nums", s.inferred && "text-ink-muted")}
                 data-fact
               >
                 {s.value}
               </div>
-              <div className="font-mono text-[12.5px] leading-snug text-muted-foreground">
-                {s.label}
-              </div>
+              <div className="mt-0.5 text-sm font-medium">{s.label}</div>
+              <div className="text-xs leading-snug text-muted-foreground">{s.note}</div>
             </div>
           ))}
         </div>

@@ -4,6 +4,7 @@ import { ArrowRight, FlaskConical } from "lucide-react";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
 import { PageHeader } from "@/components/app/page-header";
 import { LiveStatus } from "./live-status";
+import { DownloadProof } from "./download-proof";
 import { MessageCard } from "./message-card";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { AuditEntry, ContactDetail, Message, TestRecipient, Thread } from "@/lib/types";
@@ -69,7 +70,7 @@ export default async function MessageDetailPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <PageHeader title={message.subject || "(no subject)"} description={`To ${message.to}`} backHref="/messages" backLabel="Messages" />
+      <PageHeader title={message.subject || "(no subject)"} description={`To ${message.to}`} backHref="/messages" backLabel="Messages" actions={<DownloadProof messageId={message.id} />} />
 
       {scenario ? (
         // A test send is real mail to a safe destination — neither an

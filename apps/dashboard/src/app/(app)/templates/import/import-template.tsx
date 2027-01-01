@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { EmailBodyFrame } from "@/components/app/email-body-frame";
+import { FileDrop } from "@/components/app/file-drop";
+import { keepTyped } from "@/lib/keep-typed";
 
 function slugify(s: string): string {
   return s
@@ -32,46 +34,25 @@ export function ImportTemplate() {
   const [subject, setSubject] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
 
-  const onFile = (f: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const content = String(reader.result ?? "");
-      setHtml(content);
-      // Sensible defaults from the file itself — all editable before saving.
-      const base = f.name.replace(/\.(html?|txt)$/i, "").replace(/[-_]+/g, " ").trim();
-      if (!name) {
-        const pretty = base.charAt(0).toUpperCase() + base.slice(1);
-        setName(pretty);
-        if (!slugTouched) setSlug(slugify(pretty));
-      }
-      if (!subject) {
-        const m = /<title[^>]*>([^<]{1,150})<\/title>/i.exec(content);
-        if (m) setSubject(m[1].trim());
-      }
-    };
-    reader.readAsText(f);
+  const onFile = (content: string, f: File) => {
+    setHtml(content);
+    // Sensible defaults from the file itself, all editable before saving.
+    const base = f.name.replace(/\.(html?|txt)$/i, "").replace(/[-_]+/g, " ").trim();
+    if (!name) {
+      const pretty = base.charAt(0).toUpperCase() + base.slice(1);
+      setName(pretty);
+      if (!slugTouched) setSlug(slugify(pretty));
+    }
+    if (!subject) {
+      const m = /<title[^>]*>([^<]{1,150})<\/title>/i.exec(content);
+      if (m) setSubject(m[1].trim());
+    }
   };
 
   return (
-    <form action={action} className="grid gap-6 lg:grid-cols-2">
+    <form {...keepTyped} action={action} className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-4">
-        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-          <FileUp className="size-4" />
-          <span>
-            Drop an <span className="font-medium text-foreground">.html</span> file here or click
-            to choose
-          </span>
-          <input
-            type="file"
-            accept=".html,.htm,text/html"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) onFile(f);
-              e.target.value = "";
-            }}
-          />
-        </label>
+        <FileDrop accept=".html,.htm,text/html" label="Drop an HTML file here, or press to choose it" onText={onFile} />
 
         <div className="space-y-1.5">
           <Label htmlFor="html">HTML</Label>

@@ -5,6 +5,7 @@ import type { ActionState } from "@/components/app/action-form";
 import { redirect } from "next/navigation";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { ImportResult } from "@/lib/types";
+import type { ContactEntry } from "@/lib/csv";
 
 export interface UpsertState {
   error?: string;
@@ -33,7 +34,7 @@ export async function upsertContact(
     });
   } catch (err) {
     if (err instanceof ConnectionError || err instanceof ApiError) return { error: err.message };
-    return { error: "Failed to save the contact." };
+    return { error: "Couldn't save that. Try again." };
   }
 
   revalidatePath("/contacts");
@@ -45,7 +46,7 @@ export async function unsubscribeContact(
   formData: FormData,
 ): Promise<ActionState> {
   const email = String(formData.get("email") ?? "");
-  if (!email) return { error: "No contact given." };
+  if (!email) return { error: "Nobody was chosen." };
   try {
     await api.unsubscribe(email);
   } catch {
@@ -59,7 +60,7 @@ export async function unsubscribeContact(
 /** Import contacts from the Add-people panel; optionally straight into an
  * audience (an existing one, or a brand-new one named on the spot). */
 export async function importContactsAction(
-  entries: { email: string; name?: string }[],
+  entries: ContactEntry[],
   opts: { listId?: string; newAudienceName?: string; permissionConfirmed?: boolean },
 ): Promise<{ result?: ImportResult; error?: string; listId?: string }> {
   if (entries.length === 0) return { error: "No email addresses to import." };
@@ -152,6 +153,6 @@ export async function moveStageAction(
     revalidatePath(`/contacts/${contactId}`);
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Couldn't move that contact." };
+    return { error: err instanceof Error ? err.message : "Couldn't move them. Try again." };
   }
 }

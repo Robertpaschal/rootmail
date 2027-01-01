@@ -1,27 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowUpRight,
-  CalendarClock,
-  CheckCircle2,
   Eye,
   Loader2,
   MousePointerClick,
   RefreshCw,
-  Send,
-  ShieldOff,
 } from "lucide-react";
-import { refreshCampaign } from "../actions";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { cancelCampaign, refreshCampaign } from "../actions";
+import { askConfirm } from "@/components/app/ask-dialog";
+import { Button } from "@/components/ui/button";
 import { FunnelCard } from "@/components/app/funnel-card";
-import { LocalTime } from "@/components/app/local-time";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { relativeTime } from "@/lib/format";
 import type { Campaign, CampaignAnalytics, CampaignRecipient } from "@/lib/types";
+import { LocalTime, RelativeTime } from "@/components/app/local-time";
 
 // The campaign as a live record: while it's sending, the progress band + recipient
 // rows update on their own; once sent, opens and clicks keep trickling in (SES
@@ -77,6 +75,15 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
   const sentPollsRef = useRef(0);
   const { campaign, analytics, recipients, total } = data;
 
+  // Pressing Send re-renders the page around this panel with a new status; take
+  // it, or the panel would sit on "draft" until someone reloads.
+  useEffect(() => setData(initial), [initial.campaign.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  // And the other way: when the last one goes, the rest of the page should say so.
+  const router = useRouter();
+  useEffect(() => {
+    if (campaign.status !== initial.campaign.status) router.refresh();
+  }, [campaign.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const poll = useCallback(async () => {
     setPolling(true);
     const res = await refreshCampaign(initial.campaign.id, 100);
@@ -108,6 +115,22 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
     return undefined;
   }, [campaign.status, poll]);
 
+  const [stopping, startStop] = useTransition();
+  const stop = async () => {
+    const yes = await askConfirm({
+      title: "Stop this campaign?",
+      body: "It stops within a few seconds. Anyone it has already gone to keeps it, and it can't be started again.",
+      action: "Stop sending",
+      danger: true,
+    });
+    if (!yes) return;
+    startStop(async () => {
+      const res = await cancelCampaign(campaign.id);
+      if (res.error) toast.error(res.error);
+      await poll();
+    });
+  };
+
   const s = campaign.stats;
   const recipients_total = s.recipients || total || 0;
   const live = campaign.status === "sending" || (campaign.status === "sent" && sentPollsRef.current < 20);
@@ -116,15 +139,19 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
     <div className="space-y-6">
       {/* Status band — the headline state of the send. */}
       {campaign.status === "sending" ? (
-        <Card className="border-l-4 border-l-primary">
+        <Card>
           <CardContent className="p-5">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Loader2 className="size-4 animate-spin text-brass-text" />
               <p className="font-medium">Sending…</p>
               <span className="text-sm text-muted-foreground">
-                {s.sent.toLocaleString()} of {recipients_total.toLocaleString()} sent
+                {s.sent.toLocaleString("en-US")} of {recipients_total.toLocaleString("en-US")} sent
                 {s.suppressed ? ` · ${s.suppressed} skipped` : ""}
               </span>
+              <Button size="sm" variant="outline" className="ml-auto" disabled={stopping} onClick={stop}>
+                {stopping ? <Loader2 className="animate-spin" /> : null}
+                {stopping ? "Stopping…" : "Stop sending"}
+              </Button>
             </div>
             <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-secondary">
               <div
@@ -134,27 +161,20 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
             </div>
           </CardContent>
         </Card>
-      ) : campaign.status === "scheduled" ? (
-        <Card className="border-l-4 border-l-acted">
-          <CardContent className="flex items-center gap-2 p-5 text-sm">
-            <CalendarClock className="size-4 text-acted" />
-            <span className="font-medium">Scheduled</span>
-            {campaign.scheduled_at ? (
-              <span className="text-muted-foreground">for <LocalTime iso={campaign.scheduled_at} /></span>
-            ) : null}
-            <span className="text-muted-foreground">and sends automatically.</span>
-          </CardContent>
-        </Card>
-      ) : campaign.status === "draft" ? (
-        <Card className="border-l-4 border-l-muted-foreground/40">
-          <CardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
-            <Send className="size-4" /> Draft. Nothing has gone out yet.
+      ) : campaign.status === "cancelled" && campaign.sent_at ? (
+        <Card>
+          <CardContent className="p-5">
+            <p className="font-medium">You stopped this campaign</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {s.sent.toLocaleString("en-US")} of {recipients_total.toLocaleString("en-US")} had already gone. Nobody else gets it. To reach the rest,
+              make a new campaign for them.
+            </p>
           </CardContent>
         </Card>
       ) : null}
 
       {/* Engagement funnel — live for the first few minutes after send. */}
-      {campaign.status === "sent" || campaign.status === "sending" ? (
+      {campaign.status === "sending" || campaign.sent_at ? (
         <FunnelCard
           stats={analytics ?? { total: 0, by_status: {}, funnel: { sent: 0, delivered: 0, opened: 0, clicked: 0 }, rates: { delivery: 0, open: 0, click: 0, click_to_open: 0, bounce: 0 } }}
           title="Engagement"
@@ -162,7 +182,7 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
           <div className="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               {live ? (
-                <><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-witnessed opacity-75" /><span className="relative inline-flex size-2 rounded-full bg-witnessed" /></span> Live</>
+                <><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-brass opacity-75" /><span className="relative inline-flex size-2 rounded-full bg-brass" /></span> Live</>
               ) : (
                 "Opens and clicks are reported by mailbox providers over time."
               )}
@@ -180,7 +200,7 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-base">Recipients</CardTitle>
             <span className="text-xs text-muted-foreground">
-              {total > recipients.length ? `Showing ${recipients.length} of ${total.toLocaleString()}` : `${total.toLocaleString()} ${total === 1 ? "person" : "people"}`} · most engaged first
+              {total > recipients.length ? `Showing ${recipients.length} of ${total.toLocaleString("en-US")}` : `${total.toLocaleString("en-US")} ${total === 1 ? "person" : "people"}`} · most engaged first
             </span>
           </CardHeader>
           <CardContent className="p-0">
@@ -202,21 +222,15 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
                     {/* What they did — the engagement story for this person. */}
                     <span className="flex items-center gap-3 text-xs text-muted-foreground">
                       {r.clicked_at ? (
-                        <span className="flex items-center gap-1 text-witnessed" title={r.clicked_url ?? undefined}>
+                        <span className="flex items-center gap-1" title={r.clicked_url ?? undefined}>
                           <MousePointerClick className="size-3.5" />
-                          {r.clicked_url ? shortUrl(r.clicked_url) : "clicked"} · {relativeTime(r.clicked_at)}
+                          {r.clicked_url ? shortUrl(r.clicked_url) : "clicked"} · <RelativeTime iso={r.clicked_at} />
                         </span>
                       ) : r.opened_at ? (
                         <span className="flex items-center gap-1 text-muted-foreground">
-                          <Eye className="size-3.5" /> opened · {relativeTime(r.opened_at)}
+                          <Eye className="size-3.5" /> opened · <RelativeTime iso={r.opened_at} />
                         </span>
-                      ) : meta.tone === "bad" ? (
-                        <span className="flex items-center gap-1 text-stopped"><AlertTriangle className="size-3.5" /> {meta.label.toLowerCase()}</span>
-                      ) : meta.tone === "muted" ? (
-                        <span className="flex items-center gap-1"><ShieldOff className="size-3.5" /> {meta.label.toLowerCase()}</span>
-                      ) : (
-                        <span className="flex items-center gap-1"><CheckCircle2 className="size-3.5" /> delivered</span>
-                      )}
+                      ) : null}
                     </span>
 
                     <Badge variant={TONE_BADGE[meta.tone]} className="shrink-0">{meta.label}</Badge>

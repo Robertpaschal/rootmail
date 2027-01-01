@@ -29,7 +29,7 @@ export default async function CompliancePage() {
     else {
       return (
         <>
-          <PageHeader title="Compliance" description="Signed records of everything you sent, verifiable by anyone." />
+          <PageHeader title="Compliance" description="A signed record of everything you sent, and when, that anyone can check." />
           <ConnectionErrorCard
             message={
               err instanceof ConnectionError || err instanceof ApiError ? err.message : "An unexpected error occurred."
@@ -45,7 +45,7 @@ export default async function CompliancePage() {
     <>
       <PageHeader
         title="Compliance"
-        description="A signed record of everything you sent, and when, that anyone can verify."
+        description="A signed record of everything you sent, and when, that anyone can check."
       />
 
       {locked ? (
@@ -57,10 +57,9 @@ export default async function CompliancePage() {
           <Reveal className="grid gap-6 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader>
-                <CardTitle className="text-base">Signed compliance export</CardTitle>
+                <CardTitle className="text-base">Signed export</CardTitle>
                 <CardDescription>
-                  A JSON bundle of every message in the range with its content hash and full delivery audit
-                  trail, signed with rootmail&apos;s Ed25519 key.
+                  One file of every email between two dates and what happened to each, signed by Rootmail.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -72,15 +71,18 @@ export default async function CompliancePage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <ShieldCheck className="size-4 text-muted-foreground" />
-                  Tamper-evident
+                  Anyone can check it
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm text-muted-foreground">
+                <p>Change one letter of the file and the signature no longer fits.</p>
                 <p>
-                  Anyone can verify a bundle hasn&apos;t been altered by posting its <code>bundle</code> and{" "}
-                  <code>signature</code> to <code className="font-mono text-xs">/v1/proof/verify</code>.
+                  Your developer can check one with{" "}
+                  <Link href="/docs/compliance" className="font-medium text-brass-text hover:underline">
+                    the steps in the docs
+                  </Link>
+                  .
                 </p>
-                <p>The signature covers a canonical serialization, so re-ordering or editing any field breaks it.</p>
               </CardContent>
             </Card>
           </Reveal>
@@ -91,11 +93,10 @@ export default async function CompliancePage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
                     <Clock className="size-4 text-muted-foreground" />
-                    Data retention
+                    How long mail is kept
                   </CardTitle>
                   <CardDescription>
-                    Redact or delete messages older than a set window, for data minimization and erasure
-                    requests.
+                    Empty or delete old messages on a schedule you set.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -111,29 +112,19 @@ export default async function CompliancePage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
                     <Globe2 className="size-4 text-muted-foreground" />
-                    Data residency
+                    Where your data lives
                   </CardTitle>
-                  <CardDescription>
-                    Where this organization&apos;s messages, contacts and audit trail are stored and
-                    processed.
-                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                   <p>
-                    <span className="font-medium">{REGION_LABELS[org.data_region] ?? org.data_region}</span>{" "}
-                    <span className="font-mono text-xs text-muted-foreground">({org.data_region})</span>
+                    <span className="font-medium">{REGION_LABELS[org.data_region] ?? org.data_region}</span>
                   </p>
-                  {/* This used to pitch the "Data residency add-on". That add-on was
-                      retired as unsellable (sellable: false — single-region infra
-                      can't honour it), so it no longer appears in the catalog and
-                      the CTA led nowhere. Say the true thing instead: one region
-                      today, and talk to us if you need another. */}
                   <p className="text-muted-foreground">
-                    We run a single region today. If you need your data somewhere specific,{" "}
+                    That&apos;s the only place today. If you need somewhere else,{" "}
                     <Link href="/contact" className="font-medium text-brass-text hover:underline">
-                      talk to us
-                    </Link>{" "}
-                    and we&apos;ll scope it with you.
+                      tell us
+                    </Link>
+                    .
                   </p>
                 </CardContent>
               </Card>

@@ -6,6 +6,7 @@ import { FileText, ImagePlus, Loader2, Trash2, Upload, Video, X } from "lucide-r
 import { toast } from "sonner";
 import { deleteAssetAction, listAssetsAction, uploadAssetAction } from "./actions";
 import type { Asset } from "@/lib/types";
+import { askConfirm } from "@/components/app/ask-dialog";
 
 /**
  * The studio's media library. Assets only matter *inside* an email, so this is
@@ -33,7 +34,7 @@ function uploadDirect(accept: string): Promise<string | null> {
       fd.set("file", file);
       const res = await uploadAssetAction(fd);
       if (res.error) {
-        window.alert(res.error);
+        toast.error(res.error);
         return resolve(null);
       }
       resolve(res.url ?? null);
@@ -128,9 +129,12 @@ export function MediaLibraryHost() {
 
   const remove = async (a: Asset) => {
     if (
-      !window.confirm(
-        `Delete "${a.filename}"? Emails you've already sent that show this file will display a broken image.`,
-      )
+      !(await askConfirm({
+        title: `Delete “${a.filename}”?`,
+        body: "Emails you've already sent that show this file will have a gap where it was.",
+        action: "Delete file",
+        danger: true,
+      }))
     )
       return;
     const res = await deleteAssetAction(a.id);

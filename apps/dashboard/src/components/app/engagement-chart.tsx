@@ -66,7 +66,7 @@ export function EngagementChart({ messages }: { messages: EngagementPoint[] }) {
   const barW = slot - GAP;
 
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
   return (
     <div>

@@ -39,8 +39,8 @@ const CONFIG: Record<
   Kind,
   { max: number; step: number; bigStep: number; noun: string; denominator: string }
 > = {
-  bounce: { max: 12, step: 0.1, bigStep: 1, noun: "bounce rate", denominator: "of sent" },
-  complaint: { max: 0.7, step: 0.01, bigStep: 0.05, noun: "complaint rate", denominator: "of delivered" },
+  bounce: { max: 12, step: 0.1, bigStep: 1, noun: "bounce rate", denominator: "of what you sent" },
+  complaint: { max: 0.7, step: 0.01, bigStep: 0.05, noun: "complaint rate", denominator: "of what arrived" },
 };
 
 /** The provider's own ceiling, which is not ours and is drawn as not ours. */
@@ -57,7 +57,7 @@ function rulesFor(kind: Kind): ScrubRule[] {
     {
       at: throttle,
       value: fmt(throttle),
-      label: `throttled to ${REPUTATION_THROTTLE_PER_HOUR}/hr`,
+      label: `slowed to ${REPUTATION_THROTTLE_PER_HOUR} an hour`,
       tone: "acted",
     },
     { at: pause, value: fmt(pause), label: "we pause sending", tone: "stopped", zone: true },
@@ -78,11 +78,11 @@ function consequence(kind: Kind, v: number): string {
   const t = REPUTATION_THRESHOLDS;
   const noun = CONFIG[kind].noun;
   if (v >= pct(t.pause[kind]))
-    return `At this ${noun} rootmail pauses your sending and tells you the number that stopped it. Your provider can suspend the whole account near here too, which stops every other sender on it.`;
+    return `At this ${noun} Rootmail pauses your sending and tells you the number that stopped it. Your provider can suspend the whole account near here too, which stops every other sender on it.`;
   if (v >= pct(t.throttle[kind]))
-    return `At this ${noun} rootmail throttles you to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour. Mail is queued, not dropped, until the rate comes back down.`;
+    return `At this ${noun} Rootmail slows you to ${REPUTATION_THROTTLE_PER_HOUR} emails an hour. The rest wait their turn until the rate comes back down.`;
   if (v >= pct(t.warn[kind]))
-    return `At this ${noun} rootmail tells you and changes nothing else.`;
+    return `At this ${noun} Rootmail tells you and changes nothing else.`;
   return `At this ${noun} nothing is restricted. The first thing that changes is a message from us at ${kind === "bounce" ? `${pct(t.warn.bounce)}%` : `${pct(t.warn.complaint).toFixed(2)}%`}.`;
 }
 
@@ -108,7 +108,7 @@ export function RateScale({
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="text-sm font-medium capitalize">{cfg.noun}</h3>
         <p className="font-mono text-[12.5px] text-muted-foreground" data-fact>
-          yours: {fmt(start)} · {windowDays}d · {cfg.denominator} · provider feedback
+          Yours is {fmt(start)} {cfg.denominator}, last {windowDays} days
         </p>
       </div>
 
@@ -128,9 +128,7 @@ export function RateScale({
 
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{consequence(kind, v)}</p>
       <p className="mt-1 text-xs text-muted-foreground">
-        Your {fmt(start)} covers the last {windowDays} days. The sweep that acts on it judges a
-        rolling {REPUTATION_WINDOW_DAYS} days, so the two can disagree for a while after a bad
-        batch.
+        Your {fmt(start)} covers the last {windowDays} days. We slow or pause on the last {REPUTATION_WINDOW_DAYS} days, so the two can differ for a while after a bad batch.
         {moved ? (
           <>
             {" "}

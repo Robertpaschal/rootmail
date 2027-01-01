@@ -14,7 +14,16 @@ import { updateSenderAddress, type SenderState } from "./actions";
  * a deliberate step. The footer preview stays visible in both states, because
  * that line is the actual reason this field exists.
  */
-export function PostalAddress({ initial }: { initial: string }) {
+export function PostalAddress({
+  initial,
+  onSaved,
+  focus = true,
+}: {
+  initial: string;
+  /** Called once the address is stored, for a screen that was waiting on it. */
+  onSaved?: () => void;
+  focus?: boolean;
+}) {
   const [state, action, pending] = useActionState<SenderState, FormData>(updateSenderAddress, {});
   const [value, setValue] = useState(initial);
   const [saved, setSaved] = useState(initial);
@@ -25,6 +34,7 @@ export function PostalAddress({ initial }: { initial: string }) {
     if (state.ok && !state.error) {
       setSaved(value);
       setEditing(false);
+      onSaved?.();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
@@ -42,9 +52,10 @@ export function PostalAddress({ initial }: { initial: string }) {
             onChange={(e) => setValue(e.target.value)}
             rows={3}
             maxLength={500}
-            autoFocus
+            autoFocus={focus}
+            aria-label="Postal address"
             placeholder={"Acme Inc.\n123 Market Street, Suite 400\nSan Francisco, CA 94103, USA"}
-            className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-base placeholder:text-muted-foreground focus-visible:border-brass-text/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/15 sm:text-sm"
           />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" size="sm" disabled={pending}>
@@ -78,10 +89,8 @@ export function PostalAddress({ initial }: { initial: string }) {
         </div>
       )}
 
-      <div className="rounded-md border border-dashed p-3">
-        <p className="text-[12.5px] uppercase tracking-wide text-muted-foreground">
-          Footer preview · appended to marketing &amp; sales sends
-        </p>
+      <div className="rounded-xl bg-muted/50 p-3.5">
+        <p className="text-xs font-medium">At the foot of every marketing email</p>
         <p className="mt-1.5 text-xs text-muted-foreground">
           {footer ? (
             <>

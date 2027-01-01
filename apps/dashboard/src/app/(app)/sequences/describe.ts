@@ -10,9 +10,9 @@ export function triggerSentence(trigger: SequenceTriggerDef): string {
     case "contact_tagged":
       return trigger.tag ? `When someone gets the “${trigger.tag}” tag` : "When someone gets a tag";
     case "contact_created":
-      return "When someone is added to your audience";
+      return "When someone signs up or is added by hand";
     default:
-      return "When you enroll someone";
+      return "When you add someone";
   }
 }
 
@@ -22,7 +22,7 @@ export function triggerShort(trigger: SequenceTriggerDef): string {
     case "contact_tagged":
       return trigger.tag ? `tagged “${trigger.tag}”` : "tagged";
     case "contact_created":
-      return "new contacts";
+      return "new people";
     default:
       return "manual";
   }
@@ -129,7 +129,7 @@ export function buildJourney(
         sub:
           pending === 0
             ? sendNo === 0
-              ? "the moment they enroll"
+              ? "the moment they join"
               : "immediately after"
             : pending % 24 === 0
               ? `${pending / 24} day${pending / 24 === 1 ? "" : "s"} later`

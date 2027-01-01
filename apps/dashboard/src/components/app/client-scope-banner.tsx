@@ -20,7 +20,7 @@ export async function ClientScopeBanner() {
   // right now, so this strip is the only way back — say so plainly.
   if (staleId) {
     return (
-      <div className="flex items-center justify-between gap-3 border-b border-acted/40 bg-acted/[0.08] px-4 py-2 text-sm md:px-8">
+      <div className="flex items-center justify-between gap-3 bg-acted/[0.08] px-4 py-2 text-sm md:px-8">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="grid size-6 shrink-0 place-items-center rounded-md bg-acted/20 text-acted">
             <AlertTriangle className="size-3.5" />
@@ -35,7 +35,7 @@ export async function ClientScopeBanner() {
         <ActionForm action={exitClientScopeForm} className="shrink-0" errorClassName="justify-end">
           <button
             type="submit"
-            className="inline-flex items-center gap-1 rounded-md border border-acted/50 bg-background px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center gap-1 rounded-full border border-acted/50 bg-background px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
           >
             <X className="size-3" /> Back to the whole workspace
           </button>
@@ -47,9 +47,9 @@ export async function ClientScopeBanner() {
   if (!active) return null;
 
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-primary/25 bg-primary/[0.07] px-4 py-2 text-sm md:px-8">
+    <div className="flex items-center justify-between gap-3 bg-secondary px-4 py-2 text-sm md:px-8">
       <div className="flex min-w-0 items-center gap-2.5">
-        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary/15 text-brass-text">
+        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-brass-tint text-brass-text">
           <Network className="size-3.5" />
         </span>
         <p className="min-w-0 truncate">
@@ -75,7 +75,7 @@ export async function ClientScopeBanner() {
         <ActionForm action={exitClientScopeForm} errorClassName="justify-end">
           <button
             type="submit"
-            className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-background px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center gap-1 rounded-full border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
           >
             <X className="size-3" /> Exit client view
           </button>

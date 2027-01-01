@@ -56,6 +56,7 @@ export function certainVariables(person: PreviewPerson): Record<string, unknown>
     ...(person.extra ?? {}),
     // Injected server-side on every send — never something to ask about.
     unsubscribe_url: "https://rootmail.example/unsubscribe",
+    view_in_browser_url: "https://rootmail.example/view",
   };
 }
 
@@ -85,7 +86,10 @@ export function suggestFor(key: string, ctx: { product?: string | null } = {}): 
     discount: "20%",
     promo_code: "SPRING20",
     expiry: "in 30 minutes",
+    item_name: "Linen notebook, two",
+    order_total: "$49.00",
     event_title: "Your account was updated",
+    event_summary: "The change was saved a moment ago.",
     headline: "What's new this month",
     feature: "Scheduled sends",
   };
@@ -112,17 +116,34 @@ export function suggestedVariables(ctx: SampleContext, keys: string[]): Record<s
   return out;
 }
 
+const isBlank = (v: unknown) => v == null || v === "";
+
+/**
+ * Take the branch a send would take: `{{#if city}}{{city}}{{else}}town{{/if}}`
+ * is how a template says what to write when there is nothing to fill in.
+ * Innermost first, so one inside another works too.
+ */
+function takeBranches(source: string, vars: Record<string, unknown>): string {
+  const block = /\{\{#(if|unless)\s+([\w.]+)\s*\}\}((?:(?!\{\{#(?:if|unless)\b)[\s\S])*?)\{\{\/\1\}\}/;
+  let out = source;
+  for (let m = block.exec(out); m; m = block.exec(out)) {
+    const [whole, kind, key, inner] = m as unknown as [string, string, string, string];
+    const [then = "", otherwise = ""] = inner.split(/\{\{\s*else\s*\}\}/);
+    const yes = Boolean(vars[key]) === (kind === "if");
+    out = out.slice(0, m.index) + (yes ? then : otherwise) + out.slice(m.index + whole.length);
+  }
+  return out;
+}
+
 /**
  * Substitute `{{variables}}`, leaving anything we have no value for visibly
- * marked rather than silently blank — an unfilled variable is a bug the user
+ * marked rather than silently blank: an unfilled variable is a bug the user
  * should be able to SEE before they send.
  */
 export function fillTemplate(source: string, vars: Record<string, unknown>): string {
-  return source.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (whole, key: string) => {
-    const v = vars[key];
-    if (v == null || v === "") return whole;
-    return String(v);
-  });
+  return takeBranches(source, vars).replace(/\{\{\s*([\w.]+)\s*\}\}/g, (whole, key: string) =>
+    isBlank(vars[key]) ? whole : String(vars[key]),
+  );
 }
 
 /** Every `{{variable}}` used in this source, in order of first appearance. */
@@ -130,15 +151,14 @@ export function usedVariables(...sources: string[]): string[] {
   const out = new Set<string>();
   const re = /\{\{\s*([\w.]+)\s*\}\}/g;
   for (const s of sources) {
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(s)) !== null) out.add(m[1]);
+    for (let m = re.exec(s); m; m = re.exec(s)) if (m[1] !== "else") out.add(m[1]!);
   }
   return [...out];
 }
 
-/** Which `{{variables}}` in this source have no value yet. */
+/** Which `{{variables}}` would leave a gap. One with something to say instead doesn't. */
 export function missingVariables(source: string, vars: Record<string, unknown>): string[] {
-  return usedVariables(source).filter((k) => vars[k] == null || vars[k] === "");
+  return usedVariables(takeBranches(source, vars)).filter((k) => isBlank(vars[k]));
 }
 
 /** A stand-in recipient for when the audience is still empty. */

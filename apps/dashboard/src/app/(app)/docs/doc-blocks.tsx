@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 // In-app renderer for the shared docs content. Internal doc links stay inside the
 // dashboard (/docs/…); external links (pricing, dashboard deep-links) open out.
 const METHOD_TONE: Record<HttpMethod, string> = {
-  GET: "bg-witnessed-tint text-witnessed",
+  GET: "bg-brass-tint text-brass-text",
   POST: "bg-ink/15 text-muted-foreground",
   PATCH: "bg-acted/15 text-acted",
   PUT: "bg-ink/15 text-muted-foreground",
@@ -14,7 +14,7 @@ const METHOD_TONE: Record<HttpMethod, string> = {
 
 const CALLOUT_TONE = {
   note: "border-rule/30 bg-ink/5",
-  tip: "border-witnessed/30 bg-witnessed/5",
+  tip: "border-transparent bg-brass-tint",
   warn: "border-acted/30 bg-acted/5",
 } as const;
 

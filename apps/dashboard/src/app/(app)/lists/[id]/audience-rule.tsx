@@ -166,7 +166,7 @@ export function AudienceRule({
                 <>
                   {" "}
                   <span className="text-acted">
-                    The {memberCount.toLocaleString()}{" "}
+                    The {memberCount.toLocaleString("en-US")}{" "}
                     {memberCount === 1 ? "person" : "people"} in it now would be replaced by
                     whoever matches. You’ll see the new count before saving.
                   </span>
@@ -305,7 +305,7 @@ export function AudienceRule({
               </span>
             ) : (
               <span>
-                <span className="font-semibold">{preview.toLocaleString()}</span>{" "}
+                <span className="font-semibold">{preview.toLocaleString("en-US")}</span>{" "}
                 {preview === 1 ? "person" : "people"} match right now
                 {saved ? <span className="text-muted-foreground"> · saved</span> : null}
               </span>
@@ -314,7 +314,7 @@ export function AudienceRule({
 
           <div className="flex shrink-0 items-center gap-2">
             <Button variant="ghost" size="sm" onClick={clear} disabled={busy}>
-              Use a plain list instead
+              Choose people by hand instead
             </Button>
             <Button variant="outline" size="sm" onClick={check} disabled={busy}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : null} Check

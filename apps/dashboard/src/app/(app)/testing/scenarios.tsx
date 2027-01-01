@@ -1,12 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
-  ArrowRight,
   Ban,
   Check,
   Copy,
@@ -15,13 +13,12 @@ import {
   MailX,
   Moon,
   Play,
-  RotateCcw,
   ShieldAlert,
 } from "lucide-react";
 import { runTestSend, resetTestRecipients } from "./actions";
 import { Button } from "@/components/ui/button";
+import { OUTCOME_LABEL, SCENARIO } from "@/lib/test-outcomes";
 import type { TestRecipient } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 const ICONS: Record<TestRecipient["outcome"], typeof Mail> = {
   delivered: Mail,
@@ -29,23 +26,6 @@ const ICONS: Record<TestRecipient["outcome"], typeof Mail> = {
   complained: ShieldAlert,
   suppressed: Ban,
   delivered_ooto: Moon,
-};
-
-/** Colour carries the meaning: green = good, red = failure you asked for. */
-const TONES: Record<TestRecipient["outcome"], string> = {
-  delivered: "text-witnessed bg-witnessed/10",
-  bounced: "text-stopped bg-stopped/10",
-  complained: "text-stopped bg-stopped/10",
-  suppressed: "text-acted bg-acted/10",
-  delivered_ooto: "text-muted-foreground bg-ink/10",
-};
-
-const OUTCOME_LABEL: Record<TestRecipient["outcome"], string> = {
-  delivered: "Delivered",
-  bounced: "Hard bounce",
-  complained: "Spam complaint",
-  suppressed: "Suppressed",
-  delivered_ooto: "Delivered · auto-reply",
 };
 
 function CopyAddress({ email }: { email: string }) {
@@ -63,17 +43,13 @@ function CopyAddress({ email }: { email: string }) {
       title="Copy address"
     >
       <span className="truncate">{email}</span>
-      {copied ? <Check className="size-3 shrink-0 text-witnessed" /> : <Copy className="size-3 shrink-0" />}
+      {copied ? <Check className="size-3 shrink-0 text-brass-text" /> : <Copy className="size-3 shrink-0" />}
     </button>
   );
 }
 
-/**
- * The scenario board. Each card is a claim about your setup ("a hard bounce is
- * recorded and the address is suppressed") and a button that proves it — with a
- * real send, on the real path, to an address that can't be harmed.
- */
-export function Scenarios({ recipients }: { recipients: TestRecipient[] }) {
+/** One card per ending, and a button that sends a real email to an address that always ends that way. */
+export function Scenarios({ recipients, blocked }: { recipients: TestRecipient[]; blocked: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -85,7 +61,7 @@ export function Scenarios({ recipients }: { recipients: TestRecipient[] }) {
     setBusy(r.slug);
     setError(null);
     setResetMsg(null);
-    const err = await runTestSend({ to: r.email, label: r.label });
+    const err = await runTestSend({ to: r.email, label: SCENARIO[r.outcome].title });
     setBusy(null);
     if (err) return setError(err);
     setDone(r.slug);
@@ -95,32 +71,6 @@ export function Scenarios({ recipients }: { recipients: TestRecipient[] }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">Pick what you want to prove</h2>
-        <button
-          type="button"
-          disabled={resetting}
-          onClick={() =>
-            startReset(async () => {
-              const res = await resetTestRecipients();
-              setResetMsg(
-                "error" in res
-                  ? res.error
-                  : res.cleared === 0
-                    ? "Nothing to clear. All scenarios are ready."
-                    : `Cleared ${res.cleared} test suppression${res.cleared === 1 ? "" : "s"}.`,
-              );
-              router.refresh();
-            })
-          }
-          className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-accent disabled:opacity-60"
-          title="Bounce and complaint tests suppress the address. Clear them to run again."
-        >
-          {resetting ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
-          Reset test addresses
-        </button>
-      </div>
-
       <AnimatePresence>
         {resetMsg ? (
           <motion.p
@@ -152,15 +102,15 @@ export function Scenarios({ recipients }: { recipients: TestRecipient[] }) {
               key={r.slug}
               whileHover={{ y: -2 }}
               transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              className="flex flex-col gap-3 rounded-lg border bg-card p-4"
+              className="flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-e1"
             >
               <div className="flex items-start gap-3">
-                <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", TONES[r.outcome])}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brass-tint text-brass-text">
                   <Icon className="size-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold leading-tight">{r.label}</p>
-                  <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{r.description}</p>
+                  <p className="font-semibold leading-tight">{SCENARIO[r.outcome].title}</p>
+                  <p className="mt-1 text-sm leading-snug text-muted-foreground">{SCENARIO[r.outcome].body}</p>
                 </div>
               </div>
 
@@ -173,9 +123,8 @@ export function Scenarios({ recipients }: { recipients: TestRecipient[] }) {
                 <Button
                   size="sm"
                   variant={done === r.slug ? "secondary" : "outline"}
-                  disabled={busy != null}
+                  disabled={busy != null || blocked}
                   onClick={() => void run(r)}
-                  className="h-7 px-2.5 text-xs"
                 >
                   {busy === r.slug ? (
                     <>
@@ -183,7 +132,7 @@ export function Scenarios({ recipients }: { recipients: TestRecipient[] }) {
                     </>
                   ) : done === r.slug ? (
                     <>
-                      <Check className="size-3.5 text-witnessed" /> Sent
+                      <Check className="size-3.5 text-brass-text" /> Sent
                     </>
                   ) : (
                     <>
@@ -197,12 +146,30 @@ export function Scenarios({ recipients }: { recipients: TestRecipient[] }) {
         })}
       </div>
 
-      <p className="pt-1 text-xs text-muted-foreground">
-        Runs follow this workspace&apos;s sending route. Check the message record for provider events
-        and your webhook log for notifications received.{" "}
-        <Link href="/webhooks" className="font-medium text-foreground hover:underline">
-          Watch it arrive <ArrowRight className="inline size-3" />
-        </Link>
+      <p className="pt-1 text-sm text-muted-foreground">
+        A bounce or a complaint puts the test address on your do-not-send list.{" "}
+        <button
+          type="button"
+          disabled={resetting}
+          onClick={() =>
+            startReset(async () => {
+              const res = await resetTestRecipients();
+              setResetMsg(
+                "error" in res
+                  ? res.error
+                  : res.cleared === 0
+                    ? "Nothing to clear, they can all be run."
+                    : `Cleared ${res.cleared}. You can run ${res.cleared === 1 ? "it" : "them"} again.`,
+              );
+              router.refresh();
+            })
+          }
+          className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:no-underline disabled:opacity-60"
+        >
+          {resetting ? <Loader2 className="size-3.5 animate-spin" /> : null}
+          Clear them
+        </button>{" "}
+        to run one again.
       </p>
     </div>
   );

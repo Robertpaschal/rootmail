@@ -116,7 +116,7 @@ export default async function BillingPage() {
               </a>
             ) : null}
           </Receipt>
-          {plan.standing === "free" ? <NextStep /> : null}
+          {plan.standing === "free" ? <NextStep held={limits.daily_reason === "beta" || limits.daily_reason === "open_try"} /> : null}
           {plan.blocks > 0 ? (
             <Card id="spending-limit" className="scroll-mt-24 p-5 sm:p-6">
               <h2 className="font-semibold tracking-tight">Extra emails</h2>
@@ -135,10 +135,11 @@ export default async function BillingPage() {
 }
 
 /** What the smallest paid plan changes, beside what Free gives. */
-function NextStep() {
+function NextStep({ held }: { held: boolean }) {
   const rows = [
     ["Emails a month", num(FREE_LIMITS.emails), num(EMAILS_PER_BLOCK)],
-    ["Emails a day", num(FREE_LIMITS.emailsPerDay ?? 0), num(PAID.newAccountEmailsPerDayPerBlock)],
+    // Rootmail's own setup has a limit no plan lifts yet, so a daily number would be a promise.
+    ...(held ? [] : [["Emails a day", num(FREE_LIMITS.emailsPerDay ?? 0), num(PAID.newAccountEmailsPerDayPerBlock)]]),
     ["Clients", num(FREE_LIMITS.clients), num(PAID.clientsIncluded)],
     ["Team", num(FREE_LIMITS.members), "Everyone"],
   ];

@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { ManageSubTenant } from "./manage";
 
 const authVisual = {
-  pass: { badge: "success", icon: CheckCircle2, color: "text-witnessed" },
+  pass: { badge: "on", icon: CheckCircle2, color: "text-foreground" },
   weak: { badge: "warning", icon: AlertTriangle, color: "text-acted" },
   missing: { badge: "destructive", icon: XCircle, color: "text-stopped" },
   blocked: { badge: "secondary", icon: Info, color: "text-muted-foreground" },
@@ -153,7 +153,7 @@ export default async function SubTenantDetailPage({
                   let a paused client look fine. DNS is verified either way; only
                   reputation decides whether mail actually goes out. */}
               {st.status === "verified" ? (
-                <div className="flex items-center gap-2 rounded-lg bg-witnessed-tint px-3 py-2.5 text-sm text-witnessed">
+                <div className="flex items-center gap-2 rounded-lg bg-brass-tint px-3 py-2.5 text-sm text-foreground">
                   <CheckCircle2 className="size-4" /> Domain verified. Sending from this domain is
                   live
                   {st.reputation.state === "throttled"
@@ -174,8 +174,7 @@ export default async function SubTenantDetailPage({
               <CardHeader>
                 <CardTitle className="text-base">Email authentication</CardTitle>
                 <CardDescription>
-                  SPF, DKIM, DMARC &amp; BIMI for {auth.domain} · {auth.summary.passing}/{auth.summary.total} passing
-                  {auth.mode === "mock" ? " (mock mode)" : ""}.
+                  SPF, DKIM, DMARC &amp; BIMI for {auth.domain}. {auth.summary.passing} of {auth.summary.total} in place.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -225,7 +224,7 @@ export default async function SubTenantDetailPage({
             <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <dl className="grid gap-x-8 gap-y-1 px-5 pb-4 sm:grid-cols-2">
-            <DetailRow label="Sub-tenant ID">
+            <DetailRow label="Client ID">
               <span className="inline-flex items-center gap-1">
                 <span className="font-mono text-xs">{st.id}</span>
                 <CopyButton value={st.id} />
@@ -253,7 +252,7 @@ export default async function SubTenantDetailPage({
               </DetailRow>
             )}
             {st.ses_tenant ? (
-              <DetailRow label="SES tenant">
+              <DetailRow label="Amazon SES tenant">
                 <span className="font-mono text-xs">{st.ses_tenant}</span>
               </DetailRow>
             ) : null}

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function ForgotForm() {
+export function ForgotForm({ email }: { email?: string }) {
   const [state, action, pending] = useActionState<AuthState | null, FormData>(forgotPassword, null);
 
   if (state?.sent) {
@@ -49,7 +49,7 @@ export function ForgotForm() {
     <form action={action} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
-        <Input id="email" name="email" type="email" autoComplete="email" autoFocus required defaultValue={state?.email} />
+        <Input id="email" name="email" type="email" autoComplete="email" autoFocus required defaultValue={state?.email ?? email} />
       </div>
       {state?.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
       <Button type="submit" className="w-full" disabled={pending}>

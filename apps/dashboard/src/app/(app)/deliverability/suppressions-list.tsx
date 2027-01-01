@@ -4,9 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { LocalTime } from "@/components/app/local-time";
 import { api } from "@/lib/rootmail";
 import type { Suppression, SuppressionsPage } from "@/lib/types";
-import { rangeLabel, reasonLabel, suppressionsHref } from "@/lib/suppressions-view";
+import { rangeLabel, reasonLabel, sourceLabel, suppressionsHref } from "@/lib/suppressions-view";
 
 const PAGE_SIZE = 50;
 
@@ -35,14 +36,14 @@ export async function SuppressionsList({ page, q }: { page: number; q?: string }
   return (
     <Card id="suppressed" className="scroll-mt-20">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-        <CardTitle className="text-base">Suppressed addresses</CardTitle>
+        <CardTitle className="text-base">Do-not-send list</CardTitle>
         <form action="/deliverability#suppressed" method="get" className="flex w-full items-center gap-2 sm:w-auto" role="search">
           <Input
             name="sup_q"
             type="search"
             defaultValue={q ?? ""}
             placeholder="Search by email"
-            aria-label="Search suppressed addresses by email"
+            aria-label="Search the do-not-send list by email"
             className="h-10 w-full sm:h-8 sm:w-56"
           />
           {q ? (
@@ -64,11 +65,11 @@ export async function SuppressionsList({ page, q }: { page: number; q?: string }
           </p>
         ) : res.data.length === 0 ? (
           <EmptyState
-            title={q ? `Nothing suppressed matches “${q}”` : "Nobody is suppressed yet"}
+            title={q ? `Nobody on it matches “${q}”` : "Nobody is on it yet"}
             description={
               q
                 ? "Search matches any part of the email address."
-                : "Hard bounces, complaints, unsubscribes and imports land here. Sends to them are skipped."
+                : "People whose address bounced, who marked you as spam or who unsubscribed. We skip them when you send."
             }
           />
         ) : (
@@ -79,7 +80,7 @@ export async function SuppressionsList({ page, q }: { page: number; q?: string }
                   <TableHead>Email</TableHead>
                   <TableHead>Reason</TableHead>
                   <TableHead>Source</TableHead>
-                  <TableHead className="text-right">Suppressed</TableHead>
+                  <TableHead className="text-right">Added</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -89,11 +90,9 @@ export async function SuppressionsList({ page, q }: { page: number; q?: string }
                     <TableCell>
                       <Badge variant={reasonVariant[s.reason] ?? "muted"}>{reasonLabel(s.reason)}</Badge>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{s.source ?? "—"}</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-muted-foreground">
-                      <time dateTime={s.created_at} title={s.created_at}>
-                        {s.created_at.slice(0, 16).replace("T", " ")} UTC
-                      </time>
+                    <TableCell className="text-muted-foreground">{sourceLabel(s.source)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground">
+                      <LocalTime iso={s.created_at} />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -104,12 +103,12 @@ export async function SuppressionsList({ page, q }: { page: number; q?: string }
               <div className="flex gap-3">
                 {res.page > 1 ? (
                   <Link href={suppressionsHref(res.page - 1, q)} className="text-brass-text hover:underline">
-                    ← Newer
+                    Newer
                   </Link>
                 ) : null}
                 {res.has_more ? (
                   <Link href={suppressionsHref(res.page + 1, q)} className="text-brass-text hover:underline">
-                    Older →
+                    Older
                   </Link>
                 ) : null}
               </div>

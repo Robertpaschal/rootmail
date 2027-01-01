@@ -37,9 +37,9 @@ export default async function LoginPage({
   // `add=1` arrives from "Add another account" in the app. The page has to look
   // different, or someone who is already signed in reads a bare "Sign in" as
   // proof they were logged out.
-  searchParams: Promise<{ reset?: string; add?: string; expired?: string; refused?: string }>;
+  searchParams: Promise<{ reset?: string; add?: string; expired?: string; deleted?: string; refused?: string }>;
 }) {
-  const { reset, add, expired, refused } = await searchParams;
+  const { reset, add, expired, deleted, refused } = await searchParams;
   const adding = add === "1";
   // The social/SAML doors can only discover a refusal AFTER the provider has
   // vouched, so they revoke the session they minted and send the reason here.
@@ -67,6 +67,11 @@ export default async function LoginPage({
             {expired ? (
               <p className="mb-4 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
                 Your session expired. Sign in again to pick up where you left off.
+              </p>
+            ) : null}
+            {deleted ? (
+              <p className="mb-4 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+                Your account and everything in it is deleted.
               </p>
             ) : null}
             {refusal ? (

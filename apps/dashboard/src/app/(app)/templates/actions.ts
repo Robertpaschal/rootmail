@@ -169,7 +169,7 @@ export async function deleteAssetAction(id: string): Promise<{ error?: string }>
   }
 }
 
-/** Draft a template from a prompt via the AI endpoint (Claude or mock). */
+/** Draft a template from a prompt via the AI endpoint. */
 export async function aiDraftAction(
   prompt: string,
 ): Promise<{ subject?: string; blocks?: Record<string, unknown>; error?: string }> {

@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useRef, useState, useTransition } f
 import { isPublicMailboxSender, PUBLIC_MAILBOX_SENDER_WARNING } from "@rootmail/core/constants";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ExternalLink, Eye, FileText, Film, ImageIcon, Loader2, Paperclip, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarClock, ExternalLink, Eye, FileText, Film, ImageIcon, Loader2, Paperclip, RefreshCw, X } from "lucide-react";
 import { lookupRecipient, sendMessage, sendTestMessage, uploadAttachmentAction, type SendState } from "../actions";
 import { SendTest } from "@/components/app/send-test";
 import { SendActivity } from "@/components/app/send-activity";
@@ -15,17 +15,18 @@ import {
   missingVariables,
   placeholderPerson,
   suggestFor,
-  usedVariables,
   type PreviewPerson,
 } from "@/lib/sample-vars";
 import { ComposeEditor } from "./compose-editor-lazy";
 import { Button } from "@/components/ui/button";
+import { futureIso, tomorrowMorning, WhenField } from "@/components/app/when-field";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import type { SubTenant, TestRecipient } from "@/lib/types";
 import { SEND_HALT_REASON } from "@/lib/home";
 import { operatorReason } from "@/lib/provider-copy";
 import { cn } from "@/lib/utils";
+import { keepTyped } from "@/lib/keep-typed";
 
 export interface ComposeTemplate {
   slug: string;
@@ -48,6 +49,9 @@ interface Attachment {
 // woven in ("start from"). There's no raw-HTML mode and no idempotency-key field —
 // those are developer concerns handled by the API/SDK; the dashboard sends a
 // generated idempotency key for you (shown afterward in the message's details).
+
+/** One line of the envelope. The ring is the row's, since the field inside has no edge of its own. */
+const FIELD_ROW = "flex items-center gap-3 rounded-xl bg-muted/50 px-4 py-2.5 transition-shadow focus-within:ring-4 focus-within:ring-ring/15";
 
 const PREVIEW_WRAP_START =
   '<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;padding:8px 4px;">';
@@ -86,13 +90,13 @@ export function SendForm({
   myEmail?: string | null;
   /** The org / product name — fills {{product}} in the preview. */
   productName?: string | null;
-  /** False when the workspace has no sending identity — Send must not fire. */
+  /** False when there is no address to send from: Send must not fire. */
   canSend?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<SendState | null, FormData>(sendMessage, null);
   const router = useRouter();
 
-  const [from, setFrom] = useState(senders[0] ? `id:${senders[0].email}` : "");
+  const [from, setFrom] = useState(senders[0] ? `id:${senders[0].email}` : tenants[0] ? `st:${tenants[0].id}` : "");
   const [to, setTo] = useState(initialTo);
   const [subject, setSubject] = useState(initialSubject);
   const [startFrom, setStartFrom] = useState(""); // "" = blank, else template slug
@@ -121,6 +125,9 @@ export function SendForm({
   // Values for the {{variables}} we genuinely can't know. Asked for ONLY here,
   // one plain field each, and only when the draft actually contains one.
   const [blanks, setBlanks] = useState<Record<string, string>>({});
+
+  /** Set while they are picking a time to send at; null sends it now. */
+  const [when, setWhen] = useState<string | null>(null);
 
   const goReview = () => {
     if (recipientInput.current && !recipientInput.current.reportValidity()) return;
@@ -181,7 +188,7 @@ export function SendForm({
   // plain words, with our best guess already typed in — so the value the sender
   // confirms is the value that actually travels with the send.
   const unknowns = useMemo(
-    () => usedVariables(sourceSubject, sourceHtml).filter((k) => certain[k] == null || certain[k] === ""),
+    () => [...new Set([...missingVariables(sourceSubject, certain), ...missingVariables(sourceHtml, certain)])],
     [sourceSubject, sourceHtml, certain],
   );
   // Seed each blank with a suggestion the first time we meet it.
@@ -219,8 +226,10 @@ export function SendForm({
     if (fileRef.current) fileRef.current.value = "";
   };
 
+  const sendAt = when === null ? null : futureIso(when);
+
   const fromLabel = !canSend
-    ? "no sending identity"
+    ? "no address yet"
     : from.startsWith("id:")
     ? from.slice(3)
     : from.startsWith("st:")
@@ -244,7 +253,7 @@ export function SendForm({
         <p role="note" className="mb-4 rounded-lg border p-3 text-sm">{PUBLIC_MAILBOX_SENDER_WARNING} <Link href="/settings/sender" className="underline underline-offset-4">Change sender setup →</Link></p>
       ) : null}
 
-      <form action={formAction}>
+      <form {...keepTyped} action={formAction}>
         {/* Internalized: a generated idempotency key (no field to fill). */}
         <input type="hidden" name="idempotency_key" value={idemKey} />
         <input type="hidden" name="attachments" value={JSON.stringify(attachments.map((a) => a.id))} />
@@ -256,6 +265,7 @@ export function SendForm({
         {template ? <input type="hidden" name="template" value={template.slug} /> : null}
         {from.startsWith("id:") ? <input type="hidden" name="from_email" value={from.slice(3)} /> : null}
         {from.startsWith("st:") ? <input type="hidden" name="sub_tenant_id" value={from.slice(3)} /> : null}
+        {sendAt ? <input type="hidden" name="send_at" value={sendAt} /> : null}
         {/* Everything the sender filled in for the blanks travels as variables. */}
         <input
           type="hidden"
@@ -277,11 +287,11 @@ export function SendForm({
                 stack of ruled lines. */}
             <div className="space-y-1 p-2">
               {/* From */}
-              <div className="flex items-center gap-3 rounded-xl bg-muted/40 px-4 py-2.5">
+              <div className={FIELD_ROW}>
                 <label htmlFor="compose-from" className="w-16 shrink-0 text-sm text-muted-foreground">From</label>
                 {senders.length > 0 || tenants.length > 0 ? (
                   <Select id="compose-from" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 min-w-0 border-0 shadow-none focus-visible:ring-0">
-                    <option value="">Workspace address</option>
+                    {senders.length > 0 ? <option value="">Workspace address</option> : null}
                     {senders.map((s) => (
                       <option key={s.email} value={`id:${s.email}`}>{s.display_name ? `${s.display_name} · ${s.email}` : s.email}</option>
                     ))}
@@ -290,19 +300,19 @@ export function SendForm({
                     ))}
                   </Select>
                 ) : (
-                  <span className="flex-1 text-sm text-ink-muted">No sending identity</span>
+                  <span className="flex-1 text-sm text-ink-muted">No address yet</span>
                 )}
               </div>
 
               {/* To */}
-              <div className="flex items-center gap-3 rounded-xl bg-muted/40 px-4 py-2.5">
+              <div className={FIELD_ROW}>
                 <label htmlFor="compose-to" className="w-16 shrink-0 text-sm text-muted-foreground">To</label>
                 <input ref={recipientInput} id="compose-to" type="email" autoComplete="email" required value={to} onChange={(e) => setTo(e.target.value)} placeholder="ada@example.com"
                   className="min-w-0 flex-1 bg-transparent text-base outline-none" />
               </div>
 
               {/* Subject */}
-              <div className="flex items-center gap-3 rounded-xl bg-muted/40 px-4 py-2.5">
+              <div className={FIELD_ROW}>
                 <label htmlFor="compose-subject" className="w-16 shrink-0 text-sm text-muted-foreground">Subject</label>
                 <input id="compose-subject" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="What's this about?"
                   className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none" />
@@ -310,7 +320,7 @@ export function SendForm({
 
               {/* Start from — pick a category, then a template; or jump to the
                   studio (new tab) to design the one that's missing and refresh. */}
-              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-4 py-2.5">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 px-4 py-2.5">
                 <span className="w-full shrink-0 text-sm text-muted-foreground sm:w-16">Start from</span>
                 <button type="button" onClick={() => setStartFrom("")}
                   className={cn("min-h-9 rounded-full border px-3.5 text-xs font-medium transition-colors", !template ? "border-ink bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground")}>
@@ -366,7 +376,7 @@ export function SendForm({
               </div>
 
               {/* Body */}
-              <div className="px-3 py-3">
+              <div className="rounded-xl px-3 py-3 has-[.prose-email:focus]:ring-4 has-[.prose-email:focus]:ring-ring/15">
                 {template ? (
                   <div className="space-y-3">
                     <p className="text-sm text-muted-foreground">
@@ -374,7 +384,7 @@ export function SendForm({
                     </p>
                     {hasPlaceholders ? (
                       <p className="text-xs text-muted-foreground">
-                        Its <span className="font-mono">{"{{placeholders}}"}</span> fill in from this person&apos;s contact record.
+                        Its <span className="font-mono">{"{{placeholders}}"}</span> fill in from what you know about this person.
                         Anything missing is asked for on the next step.
                       </p>
                     ) : null}
@@ -412,7 +422,7 @@ export function SendForm({
                   <Paperclip className="size-3.5" /> Attach
                 </button>
                 <span className="hidden text-[12.5px] text-muted-foreground sm:inline">
-                  One-to-one email · uses your transactional sends
+                  Counts as one of your emails
                 </span>
               </div>
               <Button type="button" aria-busy={resolving} disabled={!to.trim() || uploading || resolving} onClick={goReview}>
@@ -438,7 +448,7 @@ export function SendForm({
                   <div>
                     <p className="text-sm font-semibold">Fill in the blanks</p>
                     <p className="text-xs text-muted-foreground">
-                      Everything else came from {previewPerson.real ? "their contact record" : "your account"}.
+                      Everything else came from {previewPerson.real ? "their page" : "your account"}.
                     </p>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -468,20 +478,30 @@ export function SendForm({
 
             {attachments.length > 0 ? (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Paperclip className="size-3.5" /> {attachments.length} attachment{attachments.length > 1 ? "s" : ""} ride along:{" "}
+                <Paperclip className="size-3.5" /> {attachments.length} attachment{attachments.length > 1 ? "s" : ""} included:{" "}
                 {attachments.map((a) => a.filename).join(", ")}
               </p>
             ) : null}
 
             {state?.error ? <p role="alert" className="text-sm text-destructive">{operatorReason(state.error) ?? state.error}</p> : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+            {when !== null ? (
+              <div className="ui-content-enter flex flex-wrap items-start gap-3 rounded-2xl bg-card p-5 shadow-e1">
+                <WhenField id="send-when" value={when} onChange={setWhen} className="w-full sm:w-auto" />
+                <div className="min-w-0 flex-1 basis-56 sm:pt-7">
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setWhen(null)}>Send it now instead</Button>
+                  <p className="mt-1 px-3.5 text-xs text-muted-foreground">Once it&apos;s scheduled it can&apos;t be changed.</p>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <Button type="button" variant="ghost" onClick={goWrite}>
                 <ArrowLeft className="size-4" /> Back to writing
               </Button>
               <div className="flex min-w-0 flex-wrap items-center gap-3">
                 {/* Prove it before a person gets it — same path, safe destination. */}
-                {canSend ? (
+                {canSend && senders.length > 0 ? (
                   <SendTest
                     recipients={testRecipients}
                     myEmail={myEmail}
@@ -498,16 +518,21 @@ export function SendForm({
                     }
                   />
                 ) : null}
+                {canSend && when === null ? (
+                  <Button type="button" variant="outline" className="h-11" disabled={pending} onClick={() => setWhen(tomorrowMorning())}>
+                    <CalendarClock /> Send later
+                  </Button>
+                ) : null}
                 <Button
                   type="submit"
                   aria-busy={pending}
-                  disabled={!canSend || pending || uploading}
+                  disabled={!canSend || pending || uploading || (when !== null && !sendAt)}
                   variant={canSend ? "default" : "secondary"}
                   className={cn("h-auto min-h-11 max-w-full whitespace-normal break-all text-left", !canSend && "text-ink-muted shadow-none")}
                   title={canSend ? undefined : SEND_HALT_REASON}
                 >
                   <SendActivity pending={pending} />
-                  {pending ? "Sending…" : canSend ? `Send to ${previewPerson.name ?? to}` : "Send"}
+                  {pending ? (when === null ? "Sending…" : "Scheduling…") : !canSend ? "Send" : when === null ? `Send to ${previewPerson.name ?? to}` : `Schedule for ${previewPerson.name ?? to}`}
                 </Button>
               </div>
             </div>

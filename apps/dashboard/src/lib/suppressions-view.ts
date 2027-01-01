@@ -13,6 +13,21 @@ export function reasonLabel(reason: string): string {
   return SUPPRESSION_REASON_LABEL[reason] ?? reason;
 }
 
+const SOURCE_LABEL: Record<string, string> = {
+  import: "Import",
+  api: "API",
+  form: "Signup form",
+  crm: "Added here",
+  unsubscribe_link: "Unsubscribe link",
+  ses: "Amazon SES",
+  mailgun: "Mailgun",
+};
+
+/** What put somebody on the list, in words. */
+export function sourceLabel(source: string | null): string {
+  return source ? (SOURCE_LABEL[source] ?? "Rootmail") : "Rootmail";
+}
+
 /** Parse ?sup_page= into a safe 1-based page number. */
 export function parseSuppressionPage(raw: string | undefined): number {
   const n = Number(raw);

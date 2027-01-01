@@ -38,7 +38,7 @@ export default async function SequenceDetailPage({ params }: { params: Promise<{
         backHref="/sequences"
         backLabel="Sequences"
         actions={
-          <Badge variant={sequence.status === "active" ? "success" : "muted"}>
+          <Badge variant={sequence.status === "active" ? "on" : "muted"}>
             {sequence.status === "active" ? "On" : "Paused"}
           </Badge>
         }
@@ -69,23 +69,23 @@ export default async function SequenceDetailPage({ params }: { params: Promise<{
             activeCount > 0 ? (
               <span className="text-destructive">
                 <span className="font-medium tabular-nums">{activeCount}</span>{" "}
-                {activeCount === 1 ? "person is" : "people are"} enrolled, but there are no emails
+                {activeCount === 1 ? "person is" : "people are"} in it, but there are no emails
                 to send them.
               </span>
             ) : null
           ) : activeCount === 0 && doneCount === 0 ? (
             <>
-              Nobody enrolled yet · {emails} {emails === 1 ? "email" : "emails"} ready.
+              Nobody is in it yet. {emails} {emails === 1 ? "email is" : "emails are"} ready.
             </>
           ) : (
             <>
               <span className="font-medium tabular-nums text-foreground">{activeCount}</span>{" "}
-              {activeCount === 1 ? "person is" : "people are"} receiving this right now
+              {activeCount === 1 ? "person is" : "people are"} {sequence.status === "paused" ? "on hold until you turn it back on" : "in it now"}
               {doneCount > 0 ? (
                 <>
                   {" "}·{" "}
                   <span className="font-medium tabular-nums text-foreground">{doneCount}</span>{" "}
-                  finished the whole journey
+                  finished it
                 </>
               ) : null}
               {" "}· {emails} {emails === 1 ? "email" : "emails"} in it
@@ -118,7 +118,7 @@ export default async function SequenceDetailPage({ params }: { params: Promise<{
       {/* Destructive action, out of the reading path — it isn't a peer of the
           journey and shouldn't sit in a column beside it. */}
       <div className="mt-6 border-t pt-4">
-        <ActionForm action={deleteSequenceAction}>
+        <ActionForm action={deleteSequenceAction} confirm={{ title: `Delete “${sequence.name}”?`, body: "Anyone part-way through it stops here. Emails already sent stay in Messages.", action: "Delete sequence" }}>
           <input type="hidden" name="id" value={sequence.id} />
           <Button
             type="submit"

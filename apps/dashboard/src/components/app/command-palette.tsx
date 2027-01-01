@@ -29,7 +29,7 @@ const EMAIL: Item[] = [
   { label: "Sequences", href: "/sequences", kw: "automation drip flow onboarding" },
   { label: "Audience · people", href: "/contacts", kw: "contacts people subscribers tags subsets" },
   { label: "Audience · audiences", href: "/contacts?tab=audiences", kw: "lists segments groups audiences" },
-  { label: "Import contacts", href: "/contacts?add=import", kw: "upload csv migrate import" },
+  { label: "Import people", href: "/contacts?add=import", kw: "upload csv migrate import" },
   { label: "Templates", href: "/templates", kw: "design studio email layout blocks" },
   { label: "Proof & compliance", href: "/compliance", kw: "residency soc2 proof gdpr privacy retention export" },
 ];

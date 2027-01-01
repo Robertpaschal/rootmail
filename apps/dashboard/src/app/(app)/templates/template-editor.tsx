@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { createTemplate, deleteTemplate, updateTemplate, type TemplateFormState } from "./actions";
 import { StarterGallery } from "./starter-gallery";
-import type { BasicLayout, Starter, StarterWing } from "./starters";
+import { inYourName, type BasicLayout, type Starter, type StarterWing } from "./starters";
 import { EmailCanvas, StudioPanel, useEmailEditor, useSelectedBlock } from "./email-studio";
 import { MediaLibraryHost } from "./media-library";
 import { EmailPreview } from "@/components/app/email-preview";
@@ -45,10 +45,11 @@ import {
 import { placeholderPerson, suggestedVariables, usedVariables, type PreviewPerson } from "@/lib/sample-vars";
 import type { Template, TemplateType, TestRecipient } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/app/ask-dialog";
+import { keepTyped } from "@/lib/keep-typed";
 
-const NEW_HTML = `<h1>Hello {{name}}</h1>
-<p>Welcome to {{product}}. We're glad you're here.</p>
-<p><a href="{{action_url}}">Get started</a></p>`;
+const NEW_HTML = `<h1>Your headline</h1>
+<p>Write your message here.</p>`;
 
 // The type is a CONSEQUENCE, not a question: it decides whether a compliance
 // footer is appended and which meter the send counts against. A starter already
@@ -215,8 +216,11 @@ export function TemplateEditor({
     goto(1);
   }
 
-  const applyStarter = (s: Starter) => loadDoc(s.doc, { subject: s.subject, type: s.wing, name: s.name });
-  const applyBasic = (b: BasicLayout, w: StarterWing) => loadDoc(b.doc, { type: w, name: b.title });
+  const applyStarter = (starter: Starter) => {
+    const s = inYourName(starter, productName);
+    loadDoc(s.doc, { subject: s.subject, type: s.wing, name: s.name });
+  };
+  const applyBasic = (b: BasicLayout, w: StarterWing) => loadDoc(inYourName(b, productName).doc, { type: w, name: b.title });
   const applyBlank = (w: StarterWing) => loadDoc(emptyDoc(), { subject: "", type: w });
   const applyHtml = (w: StarterWing) => {
     setType(w);
@@ -242,7 +246,7 @@ export function TemplateEditor({
   const savedCurrentContent = savedContent === JSON.stringify([name, subject, effectiveSlug, type, effectiveHtml, mode === "write" ? JSON.stringify(themedDoc) : ""]);
 
   return (
-    <form action={formAction} className="template-studio min-w-0 pb-12">
+    <form {...keepTyped} action={formAction} className="template-studio min-w-0 pb-12">
       {editing ? <input type="hidden" name="id" value={template.id} /> : null}
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="name" value={name} />
@@ -287,7 +291,8 @@ export function TemplateEditor({
         {/* ── 1. Start ─────────────────────────────────────────────────── */}
         {phase === 0 ? (
           <div key="start" className="ui-content-enter">
-            <StarterGallery key={wing} defaultWing={wing} onPick={applyStarter} onBasic={applyBasic} onBlank={applyBlank} onHtml={applyHtml} />
+            <StarterGallery
+                company={productName} key={wing} defaultWing={wing} onPick={applyStarter} onBasic={applyBasic} onBlank={applyBlank} onHtml={applyHtml} />
           </div>
         ) : phase === 1 ? (
           /* ── 2. Design ──────────────────────────────────────────────── */
@@ -326,8 +331,8 @@ export function TemplateEditor({
                 <div role="group" aria-label="Editor format" className="flex shrink-0 gap-1 rounded-xl border bg-card p-1 text-sm">
                   <button
                     type="button"
-                    onClick={() => {
-                      if (mode === "code" && html !== docToHtml(themedDoc) && !window.confirm("The visual editor cannot import your HTML edits. Switch to the block draft instead? Your HTML edits will not be included when saving in visual mode.")) return;
+                    onClick={async () => {
+                      if (mode === "code" && html !== docToHtml(themedDoc) && !(await askConfirm({ title: "Leave your HTML edits behind?", body: "The visual editor can't read HTML you wrote by hand. It opens the last visual version, and saving there saves that one.", action: "Switch to visual" }))) return;
                       setMode("write");
                     }}
                     aria-pressed={mode === "write"}
@@ -375,7 +380,7 @@ export function TemplateEditor({
                     <EmailCanvas editor={editor} theme={theme} />
                     <p className="text-xs text-muted-foreground">
                       Click the email to write. Add content with the tools or type <span className="font-mono">/</span>.{" "}
-                      <span className="font-mono">{"{{variables}}"}</span> fill in per recipient.
+                      <span className="font-mono">{"{{variables}}"}</span> fill in for each person.
                     </p>
                   </div>
 
@@ -393,7 +398,7 @@ export function TemplateEditor({
                   <CardContent className="space-y-3">
                     <Textarea id="template-html" rows={22} value={html} onChange={(e) => setHtml(e.target.value)} className="font-mono text-sm" placeholder="<p>Your HTML…</p>" />
                     <p className="text-xs text-muted-foreground">
-                      Sent exactly as written. Use <span className="font-mono">{"{{variables}}"}</span> for per-recipient values.
+                      Sent exactly as written. Use <span className="font-mono">{"{{variables}}"}</span> for each person's own words.
                     </p>
                   </CardContent>
                 </Card>
@@ -489,7 +494,7 @@ export function TemplateEditor({
                 </Button>
                 <div className="flex items-center gap-3">
                   {savedCurrentContent ? (
-                    <span className="flex items-center gap-1.5 text-sm text-witnessed">
+                    <span className="flex items-center gap-1.5 text-sm text-foreground">
                       <Check className="size-4" /> Saved
                     </span>
                   ) : null}
@@ -533,8 +538,8 @@ function DeleteTemplate({ id, name }: { id: string; name: string }) {
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
-          if (!confirm(`Delete "${name}"? This can't be undone. Sends already made keep their content.`)) return;
+        onClick={async () => {
+          if (!(await askConfirm({ title: `Delete “${name}”?`, body: "This can't be undone. Emails already sent keep their content.", action: "Delete template", danger: true }))) return;
           start(async () => {
             setError(null);
             const fd = new FormData();

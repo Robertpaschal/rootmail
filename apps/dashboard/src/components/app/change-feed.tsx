@@ -2,8 +2,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Fact, Line, type Station } from "@rootmail/design";
 import type { Change, ChangeTone } from "@/lib/changes";
-import { relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { RelativeTime } from "@/components/app/local-time";
 
 /**
  * The product speaking first.
@@ -70,7 +70,7 @@ export function ChangeRow({ change }: { change: Change }) {
         </h3>
         {change.at ? (
           <Fact className="ml-auto shrink-0 text-[12.5px] text-muted-foreground">
-            {relativeTime(change.at)}
+            <RelativeTime iso={change.at} />
           </Fact>
         ) : (
           <Fact className="ml-auto shrink-0 text-[12.5px] text-muted-foreground">still true</Fact>

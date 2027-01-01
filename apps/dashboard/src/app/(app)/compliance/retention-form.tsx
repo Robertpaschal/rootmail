@@ -3,13 +3,14 @@
 import { useState, useTransition } from "react";
 import { Loader2, Save } from "lucide-react";
 import { setRetentionPolicy } from "./actions";
+import { askConfirm } from "@/components/app/ask-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import type { RetentionPolicy } from "@/lib/types";
 
 const WINDOWS = [
-  { v: "", label: "Off (keep forever)" },
+  { v: "", label: "Forever" },
   { v: "30", label: "30 days" },
   { v: "90", label: "90 days" },
   { v: "180", label: "180 days" },
@@ -24,19 +25,28 @@ export function RetentionForm({ policy }: { policy: RetentionPolicy }) {
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const save = () => {
+  const save = async () => {
     setMsg(null);
     setErr(null);
+    if (days) {
+      const sure = await askConfirm({
+        title: mode === "delete" ? "Delete older messages every day?" : "Empty older messages every day?",
+        body: `Anything older than ${WINDOWS.find((w) => w.v === days)?.label} ${mode === "delete" ? "goes completely" : "loses its words and who it was to"}. It can't be brought back.`,
+        action: "Start",
+        danger: true,
+      });
+      if (!sure) return;
+    }
     start(async () => {
       const res = await setRetentionPolicy(days ? Number(days) : null, mode);
       if (res.ok) {
         setMsg(
           days
-            ? `Saved. ${res.affected} message(s) are already past this window and will be ${mode === "delete" ? "deleted" : "redacted"} on the next daily sweep.`
-            : "Retention off. Messages are kept indefinitely.",
+            ? `Saved. ${res.affected === 1 ? "1 message is" : `${res.affected ?? 0} messages are`} already older than that and will be ${mode === "delete" ? "deleted" : "emptied"} within a day.`
+            : "Saved. Messages are kept forever.",
         );
       } else {
-        setErr(res.error ?? "Could not save.");
+        setErr(res.error ?? "Couldn't save that.");
       }
     });
   };
@@ -45,7 +55,7 @@ export function RetentionForm({ policy }: { policy: RetentionPolicy }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-4">
         <div className="space-y-1.5">
-          <Label htmlFor="window">Retention window</Label>
+          <Label htmlFor="window">Keep messages for</Label>
           <Select id="window" value={days} onChange={(e) => setDays(e.target.value)} className="max-sm:w-full w-52">
             {WINDOWS.map((w) => (
               <option key={w.v} value={w.v}>
@@ -55,7 +65,7 @@ export function RetentionForm({ policy }: { policy: RetentionPolicy }) {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="mode">When expired</Label>
+          <Label htmlFor="mode">After that</Label>
           <Select
             id="mode"
             value={mode}
@@ -63,27 +73,19 @@ export function RetentionForm({ policy }: { policy: RetentionPolicy }) {
             disabled={!days}
             className="max-sm:w-full w-52"
           >
-            <option value="redact">Redact (keep proof, strip PII)</option>
-            <option value="delete">Delete (remove entirely)</option>
+            <option value="redact">Empty them, keep the proof</option>
+            <option value="delete">Delete them</option>
           </Select>
         </div>
-        <Button type="button" onClick={save} disabled={pending}>
+        <Button type="button" onClick={() => void save()} disabled={pending}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-          Save policy
+          Save
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        <strong>Redact</strong> keeps each message&apos;s id, content hash, status and audit trail (so it stays
-        provable) but clears recipient, subject and body. <strong>Delete</strong> removes the message and its
-        audit entirely. Enforced daily; applies to messages older than the window.
+      <p className="text-sm text-muted-foreground">
+        An emptied message keeps what happened to it, and loses who it was to, its subject and its words.
       </p>
-      {policy.retention_days ? (
-        <p className="text-sm text-muted-foreground">
-          Currently <span className="font-medium text-foreground">{policy.affected_now}</span> message(s) are past
-          the active {policy.retention_days}-day window.
-        </p>
-      ) : null}
-      {msg ? <p className="text-sm text-witnessed">{msg}</p> : null}
+      {msg ? <p className="text-sm text-foreground">{msg}</p> : null}
       {err ? <p className="text-sm text-destructive">{err}</p> : null}
     </div>
   );

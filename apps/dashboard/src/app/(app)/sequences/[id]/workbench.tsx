@@ -46,6 +46,8 @@ import type { Enrollment, Sequence, SequenceAnalytics } from "@/lib/types";
  * how many are parked there waiting for it, and clicking that filters the
  * list to exactly those people. Same data, one object.
  */
+const ENDED: Record<string, string> = { completed: "Finished", exited: "Left", failed: "Not sent" };
+
 export function SequenceWorkbench({
   sequence,
   templates,
@@ -58,6 +60,8 @@ export function SequenceWorkbench({
   enrollments: Enrollment[];
 }) {
   const [editing, setEditing] = useState(false);
+  /** Paused: everybody stays where they are, and no new people join. */
+  const onHold = sequence.status === "paused";
   /** Which stop the list is filtered to. `"done"` = the terminus. */
   const [selected, setSelected] = useState<number | "done" | null>(null);
 
@@ -108,7 +112,7 @@ export function SequenceWorkbench({
       ? null
       : selected === "done"
         ? "no longer in the journey"
-        : `waiting for “${stops[selected]?.label}”`;
+        : `${onHold ? "on hold before" : "waiting for"} “${stops[selected]?.label}”`;
 
   if (editing) {
     return (
@@ -219,7 +223,7 @@ export function SequenceWorkbench({
                                     : "border-ink bg-secondary text-foreground hover:bg-primary/20",
                                 )}
                               >
-                                {here} waiting here
+                                {here} {onHold ? "on hold" : "waiting"} here
                               </button>
                             ) : null}
                             {st && st.sent > 0 ? (
@@ -246,7 +250,7 @@ export function SequenceWorkbench({
                           </div>
                         ) : i === 0 && sequence.status === "paused" ? (
                           <p className="mt-2 border-t pt-2 text-xs text-muted-foreground">
-                            Paused. Nobody is being enrolled.
+                            Paused. Nobody new joins until you turn it on.
                           </p>
                         ) : null}
                       </div>
@@ -265,7 +269,7 @@ export function SequenceWorkbench({
                     outcomes.failed > 0
                       ? "bg-destructive/15 text-destructive"
                       : outcomes.completed > 0
-                        ? "bg-witnessed-tint text-witnessed"
+                        ? "bg-brass-tint text-brass-text"
                         : "bg-muted text-muted-foreground",
                     selected === "done" && "bg-primary text-primary-foreground",
                   )}
@@ -295,7 +299,7 @@ export function SequenceWorkbench({
                     >
                       {outcomes.completed > 0 ? (
                         <span className="tabular-nums text-muted-foreground">
-                          <span className="font-medium text-witnessed">
+                          <span className="font-medium text-foreground">
                             {outcomes.completed}
                           </span>{" "}
                           finished the whole journey
@@ -352,8 +356,8 @@ export function SequenceWorkbench({
 
           <ActionForm action={enrollAction} className="flex w-full gap-2">
             <input type="hidden" name="id" value={sequence.id} />
-            <Input name="email" type="email" placeholder="Add someone by email" required />
-            <Button type="submit" size="icon" aria-label="Enroll">
+            <Input name="email" type="email" placeholder="Add someone by email" aria-label="Email address" required />
+            <Button type="submit" size="icon" aria-label="Add to this sequence">
               <UserPlus className="size-4" />
             </Button>
           </ActionForm>
@@ -361,7 +365,7 @@ export function SequenceWorkbench({
           {shown.length === 0 ? (
             <p className="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">
               {selected === null
-                ? "Nobody is enrolled yet."
+                ? "Nobody is in it yet."
                 : "Nobody here right now."}
             </p>
           ) : (
@@ -385,7 +389,7 @@ export function SequenceWorkbench({
                           stop ? (
                             <>
                               {stop.kind === "send" ? "Next: " : ""}
-                              {stop.label} · {countdown(e.next_run_at)}
+                              {stop.label} · {onHold ? "on hold" : countdown(e.next_run_at)}
                             </>
                           ) : stops.length === 0 ? (
                             // Enrolled in a sequence with no emails at all —
@@ -397,7 +401,7 @@ export function SequenceWorkbench({
                         ) : e.status === "completed" ? (
                           "Finished the journey"
                         ) : e.status === "exited" ? (
-                          "Left early"
+                          "Left before the end"
                         ) : (
                           "Couldn’t be sent"
                         )}
@@ -408,13 +412,13 @@ export function SequenceWorkbench({
                         e.status === "active"
                           ? "secondary"
                           : e.status === "completed"
-                            ? "success"
+                            ? "outline"
                             : e.status === "failed"
                               ? "destructive"
                               : "muted"
                       }
                     >
-                      {e.status}
+                      {e.status === "active" ? (onHold ? "On hold" : "In it") : ENDED[e.status] ?? e.status}
                     </Badge>
                   </li>
                 );

@@ -30,27 +30,27 @@ const STATUS_META: Record<
 > = {
   excellent: {
     label: "Excellent",
-    text: "text-witnessed",
-    bar: "bg-witnessed",
-    verdict: "Mail is landing reliably in inboxes. Keep doing what you're doing.",
+    text: "text-foreground",
+    bar: "bg-brass",
+    verdict: "Few bounces, few complaints, and mail servers are accepting what you send.",
   },
   good: {
     label: "Good",
-    text: "text-witnessed",
-    bar: "bg-witnessed",
-    verdict: "Mail is landing well. A few tweaks below will keep it that way.",
+    text: "text-foreground",
+    bar: "bg-brass",
+    verdict: "Most of your mail is accepted. The notes below are what would bring it up.",
   },
   at_risk: {
     label: "At risk",
     text: "text-acted",
     bar: "bg-acted",
-    verdict: "Inbox placement is slipping. Address the flagged issues before it worsens.",
+    verdict: "Bounces or complaints are higher than mailbox providers like. Start with the flagged items.",
   },
   critical: {
     label: "Needs attention",
     text: "text-stopped",
     bar: "bg-stopped",
-    verdict: "Providers may be filtering or blocking your mail. Act on the critical items now.",
+    verdict: "These numbers are where mailbox providers start to filter or block. Fix the critical items before you send more.",
   },
   no_data: { label: "No data yet", text: "text-muted-foreground", bar: "bg-muted-foreground/40", verdict: "" },
 };
@@ -61,34 +61,34 @@ const severityBadge: Record<DeliverabilityFactor["severity"], "destructive" | "w
   info: "secondary",
 };
 
-// The four things that decide whether mail reaches the inbox — the deliverability
+// Four things that affect how mail is received — the deliverability
 // "story". Each links to where you actually act on it (all real routes).
 const PILLARS = [
   {
     icon: ShieldCheck,
     title: "Authenticate",
-    body: "SPF, DKIM and DMARC prove the mail is from you. Verify your sending domain.",
+    body: "SPF, DKIM and DMARC records show the mail is really from you. They go on a domain you own.",
     href: "/settings/sender",
     cta: "Set up sending",
   },
   {
     icon: TrendingUp,
     title: "Build reputation",
-    body: "Send steady volume from a stable identity. Sudden spikes from a cold sender get throttled.",
+    body: "Send a steady amount from the same address. Mailbox providers slow down a new sender who suddenly sends a lot.",
     href: "/analytics?scope=all",
     cta: "Watch your volume trend",
   },
   {
     icon: Sparkles,
     title: "Keep lists clean",
-    body: "Bounces and complaints are suppressed automatically. Import your old suppression list too.",
+    body: "Anyone who bounces or complains goes on your do-not-send list. Bring the one from your last provider too.",
     href: "/deliverability?import=suppressions",
-    cta: "Import suppressions",
+    cta: "Import your old list",
   },
   {
     icon: MousePointerClick,
     title: "Earn engagement",
-    body: "Opens and clicks tell providers your mail is wanted.",
+    body: "Mail people open and answer is mail providers learn to trust.",
     href: "/analytics",
     cta: "See engagement",
   },
@@ -120,19 +120,19 @@ function DedicatedIpBanner({
 }) {
   if (status === "none") return null;
   return (
-    <Card className="border-l-4 border-l-primary">
+    <Card>
       <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <p className="flex items-center gap-2 font-medium">
             Dedicated IP
-            <Badge variant={status === "active" ? "success" : "warning"}>
-              {status === "active" ? "Active" : "Provisioning"}
+            <Badge variant={status === "active" ? "on" : "warning"}>
+              {status === "active" ? "Active" : "Being set up"}
             </Badge>
           </p>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {status === "active"
               ? `Your mail sends from a dedicated IP${address ? ` (${address})` : ""}. Its reputation reflects only your mail.`
-              : "Your dedicated IP is being set up. We'll email you when it's live, usually within 1–2 business days, then warm it gradually."}
+              : "Your dedicated IP is being set up. We'll email you when it's live, usually within 1 to 2 business days, then warm it gradually."}
           </p>
         </div>
       </CardContent>
@@ -165,7 +165,7 @@ function PillarCard({
           <p
             className={cn(
               "mt-0.5 text-xs font-medium",
-              p.stateTone === "warn" ? "text-acted" : "text-witnessed",
+              p.stateTone === "warn" ? "text-acted" : "text-foreground",
             )}
           >
             {p.state}
@@ -200,7 +200,7 @@ export default async function DeliverabilityPage({
   } catch (err) {
     return (
       <>
-        <PageHeader title="Deliverability" description="How reliably your email reaches inboxes, and what to fix." />
+        <PageHeader title="Deliverability" description="How your mail is being received, and what to fix." />
         <ConnectionErrorCard
           message={
             err instanceof ConnectionError || err instanceof ApiError ? err.message : "An unexpected error occurred."
@@ -226,20 +226,20 @@ export default async function DeliverabilityPage({
       <>
         <PageHeader
           title="Deliverability"
-          description="How reliably your email reaches inboxes, and what to fix."
+          description="How your mail is being received, and what to fix."
         />
         <Reveal className="space-y-8">
           {dip !== "none" ? <DedicatedIpBanner status={dip} address={org?.dedicated_ip_address} /> : null}
           <EmptyState scene="chart"
             icon={<ShieldCheck className="size-6" />}
             title="Your score builds as you send"
-            description="Your score appears once mail starts flowing. These four things shape it:"
+            description="It comes from what mail servers and readers do with your mail. Four things shape it."
             action={
               <Link
                 href="/settings/sender"
                 className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
               >
-                Verify your sending domain <ArrowRight className="size-4" />
+                Set up your sending address <ArrowRight className="size-4" />
               </Link>
             }
           />
@@ -336,7 +336,7 @@ export default async function DeliverabilityPage({
         <Reveal delay={0.08}>
           <Card className="mb-6">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Delivery health · daily</CardTitle>
+              <CardTitle className="text-base">Delivery, day by day</CardTitle>
             </CardHeader>
             <CardContent>
               <TrendChart
@@ -371,7 +371,7 @@ export default async function DeliverabilityPage({
                           ? "text-stopped"
                           : f.severity === "warning"
                             ? "text-acted"
-                            : "text-witnessed",
+                            : "text-muted-foreground",
                       )}
                     />
                     <div className="min-w-0">
@@ -427,26 +427,26 @@ export default async function DeliverabilityPage({
                 <Stat label="Total" value={d.volume.total} />
                 <Stat label="Delivered" value={d.volume.delivered} />
                 <Stat label="Bounced" value={d.volume.bounced} />
-                <Stat label="Complained" value={d.volume.complained} />
+                <Stat label="Marked spam" value={d.volume.complained} />
                 <Stat label="Failed" value={d.volume.failed} />
-                <Stat label="In flight" value={d.volume.in_flight} />
+                <Stat label="On the way" value={d.volume.in_flight} />
               </div>
             </CardContent>
           </Card>
         </Reveal>
 
-        {/* Hygiene: suppressions + domains */}
+        {/* Hygiene: do-not-send list + domains */}
         <Reveal delay={0.25} className="lg:col-span-1">
           <Card className="h-full">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <ShieldCheck className="size-4 text-muted-foreground" />
-                List &amp; domain health
+                Addresses and domains
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Suppressed addresses</span>
+                <span className="text-muted-foreground">On your do-not-send list</span>
                 <span className="font-medium tabular-nums">{d.suppressions.total}</span>
               </div>
               <div className="flex items-center justify-between">
@@ -469,7 +469,7 @@ export default async function DeliverabilityPage({
                   className="flex items-start gap-1.5 text-xs text-acted hover:underline"
                 >
                   <Info className="mt-0.5 size-3.5 shrink-0" />
-                  {d.domains.unverified} domain(s) need DKIM verification
+                  {d.domains.unverified} {d.domains.unverified === 1 ? "domain isn't" : "domains aren't"} verified yet
                 </Link>
               ) : null}
               <div className="border-t pt-3">
@@ -487,11 +487,11 @@ export default async function DeliverabilityPage({
         </div>
       </Reveal>
 
-      {/* The four levers of inbox placement — each card carries YOUR standing on
+      {/* Each card carries YOUR standing on
           that lever and a button that goes exactly where you act on it. */}
       <Reveal delay={0.3}>
         <div className="mt-8">
-          <h2 className="text-sm font-semibold text-muted-foreground">What moves inbox placement</h2>
+          <h2 className="text-sm font-semibold text-muted-foreground">What shapes your score</h2>
           <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <PillarCard
               p={{
@@ -508,14 +508,14 @@ export default async function DeliverabilityPage({
             <PillarCard
               p={{
                 ...PILLARS[1],
-                state: `${d.volume.total.toLocaleString()} sent in ${d.window_days} days`,
+                state: `${d.volume.total.toLocaleString("en-US")} sent in ${d.window_days} days`,
                 stateTone: "good",
               }}
             />
             <PillarCard
               p={{
                 ...PILLARS[2],
-                state: `${d.suppressions.total.toLocaleString()} bad address${d.suppressions.total === 1 ? "" : "es"} auto-blocked`,
+                state: `${d.suppressions.total.toLocaleString("en-US")} address${d.suppressions.total === 1 ? "" : "es"} we never email`,
                 stateTone: "good",
               }}
             />

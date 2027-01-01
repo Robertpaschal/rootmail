@@ -8,6 +8,8 @@ import { Bold, Heading2, Italic, Link2, List, ListOrdered, Loader2, Sparkles } f
 import { aiDraftAction } from "../../templates/actions";
 import { safeUrl, type DocNode } from "@/lib/email-doc";
 import { cn } from "@/lib/utils";
+import { askLink } from "@/components/app/ask-dialog";
+import { toast } from "sonner";
 
 // A lean, Gmail-style rich composer — bold/italic/lists/links, and "/" to let AI
 // draft the email. Deliberately NOT the template studio: this is for quick, personal
@@ -80,7 +82,7 @@ export function ComposeEditor({
     const res = await aiDraftAction(p);
     if (res.error) {
       setAi((s) => ({ ...s, busy: false }));
-      window.alert(res.error);
+      toast.error(res.error);
       return;
     }
     editor.chain().focus().insertContent(toComposeContent(res.blocks as DocNode | undefined)).run();
@@ -127,12 +129,11 @@ export function ComposeEditor({
 }
 
 function Toolbar({ editor, onAi }: { editor: Editor; onAi: () => void }) {
-  const promptLink = () => {
+  const promptLink = async () => {
     const prev = editor.getAttributes("link").href as string | undefined;
-    const url = window.prompt("Link URL", prev ?? "https://");
+    const url = await askLink(prev);
     if (url === null) return;
     if (url === "") return void editor.chain().focus().unsetLink().run();
-    if (safeUrl(url) === "#") return void window.alert("Only http(s), mailto, and tel links are allowed.");
     editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
   };
   return (

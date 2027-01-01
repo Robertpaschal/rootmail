@@ -1,6 +1,6 @@
 "use client";
 
-import { stopMethod } from "@/lib/send-history-label";
+import { stepSource, stopMethod } from "@/lib/send-history-label";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -18,6 +18,7 @@ import {
   UserX,
 } from "lucide-react";
 import { ScrubbableLine, type ScrubEvent, type Station } from "@rootmail/design";
+import { LocalTime, useHydrated } from "@/components/app/local-time";
 import { stationsFor } from "@/components/app/message-flow";
 import { type MessageSnapshot, refreshMessage, retryMessage, simulateEvent } from "../actions";
 import type { SimulatableEvent } from "@/lib/rootmail";
@@ -42,6 +43,7 @@ type Tone = "progress" | "success" | "inferred" | "error" | "warn" | "muted";
 
 const STATUS_META: Record<string, { label: string; tone: Tone; blurb: string }> = {
   queued: { label: "Queued", tone: "progress", blurb: "Your email is in line to send." },
+  scheduled: { label: "Scheduled", tone: "progress", blurb: "It goes out on its own" },
   sending: { label: "Sending", tone: "progress", blurb: "Handing your email to the mail servers…" },
   sent: { label: "Sent", tone: "progress", blurb: "Accepted by the mail provider. Delivery shows here once it confirms." },
   delivered: { label: "Delivered", tone: "success", blurb: "The recipient's mail server accepted it. Inbox or spam placement is not reported to us." },
@@ -60,7 +62,7 @@ const STATUS_META: Record<string, { label: string; tone: Tone; blurb: string }> 
   bounced: { label: "Bounced", tone: "error", blurb: "The address couldn't receive it." },
   complained: { label: "Marked as spam", tone: "warn", blurb: "The recipient reported this as spam." },
   failed: { label: "Couldn't send", tone: "error", blurb: "Something went wrong while sending." },
-  suppressed: { label: "Not sent", tone: "muted", blurb: "The recipient is on your suppression list." },
+  suppressed: { label: "Not sent", tone: "muted", blurb: "This address is on your do-not-send list." },
   unsubscribed: { label: "Unsubscribed", tone: "muted", blurb: "The recipient unsubscribed." },
   retried: { label: "Retrying", tone: "progress", blurb: "Trying again after a brief hiccup…" },
 };
@@ -122,11 +124,15 @@ function relTime(iso: string): string {
   if (m < 60) return `${m} min ago`;
   const h = Math.round(m / 60);
   if (h < 24) return `${h} hr ago`;
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-function absTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+/** The reader's zone once the browser has the page; UTC for the server's copy. */
+type Zone = { timeZone?: "UTC" };
+const zoneFor = (hydrated: boolean): Zone => (hydrated ? {} : { timeZone: "UTC" });
+
+function absTime(iso: string, zone: Zone): string {
+  return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", ...zone });
 }
 
 /** First timestamp for an event in the trail (events are chronological). */
@@ -141,7 +147,7 @@ function timeOf(trail: AuditEntry[], event: string): string | undefined {
  * and "Opened" are not the same kind of fact, and printing where each one came
  * from is the difference between a record and a dashboard.
  */
-function eventsFrom(message: Message, stations: Station[], trail: AuditEntry[]): ScrubEvent[] {
+function eventsFrom(message: Message, stations: Station[], trail: AuditEntry[], zone: Zone): ScrubEvent[] {
   // §5.4 wants the EXACT time here — the row above already carries the relative
   // one — but exact is not the same as raw. A bare ISO string with milliseconds
   // is a log line, not a record somebody reads.
@@ -149,9 +155,10 @@ function eventsFrom(message: Message, stations: Station[], trail: AuditEntry[]):
     if (!iso) return undefined;
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleString(undefined, {
+    return d.toLocaleString("en-US", {
       day: "numeric", month: "short", year: "numeric",
-      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour: "numeric", minute: "2-digit", second: "2-digit",
+      ...zone,
     });
   };
   const t = (ev: string) => exact(timeOf(trail, ev));
@@ -181,7 +188,7 @@ function eventsFrom(message: Message, stations: Station[], trail: AuditEntry[]):
  * shapes come from one place (`stationsFor`) and this only supplies the times
  * and the in-flight flag that a list row has no way to know.
  */
-function stationsFrom(message: Message, trail: AuditEntry[]): Station[] {
+function stationsFrom(message: Message, trail: AuditEntry[], hydrated: boolean): Station[] {
   const t = (ev: string) => timeOf(trail, ev);
   const stations = stationsFor(message, {
     sentAt: t("sent") ?? null,
@@ -196,7 +203,7 @@ function stationsFrom(message: Message, trail: AuditEntry[]): Station[] {
   };
   return stations.map((st) => {
     const stamp = st.state === "stopped" ? t(message.status) : at[st.label];
-    return { ...st, at: stamp ? relTime(stamp) : st.at };
+    return { ...st, at: stamp ? (hydrated ? relTime(stamp) : "\u00a0") : st.at };
   });
 }
 
@@ -321,9 +328,13 @@ export function LiveStatus({
   // The headline reflects the furthest thing that happened: engagement (from the
   // trail) outranks the stored status, which caps at "delivered".
   const displayStatus = timeOf(trail, "clicked") ? "clicked" : timeOf(trail, "opened") ? "opened" : message.status;
-  const meta = STATUS_META[displayStatus] ?? STATUS_META.queued;
-  const stations = stationsFrom(message, trail);
-  const live = INFLIGHT.has(message.status);
+  // Waiting for a time somebody chose is not the same as waiting in line.
+  const later = message.status === "queued" && message.scheduled_at && Date.parse(message.scheduled_at) > Date.now() ? message.scheduled_at : null;
+  const meta = later ? STATUS_META.scheduled : (STATUS_META[displayStatus] ?? STATUS_META.queued);
+  const hydrated = useHydrated();
+  const zone = zoneFor(hydrated);
+  const stations = stationsFrom(message, trail, hydrated);
+  const live = !later && INFLIGHT.has(message.status);
   // A sandbox send is simulated — UNLESS it went to a reserved test recipient,
   // which takes the real provider path even from the sandbox. Those get a real
   // outcome from the provider, so neither the "didn't go anywhere" note nor the
@@ -369,7 +380,7 @@ export function LiveStatus({
               <h2 className={cn("text-lg font-semibold", TONE_TEXT[meta.tone])}>{meta.label}</h2>
               {live ? <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[12.5px] font-medium text-muted-foreground" data-fact><span className="size-1.5 animate-throb rounded-full bg-ink-muted motion-reduce:animate-none" /> watching</span> : null}
             </div>
-            <p className="text-sm text-muted-foreground">{meta.blurb}</p>
+            <p className="text-sm text-muted-foreground">{meta.blurb}{later ? <> on <LocalTime iso={later} />.</> : null}</p>
             {errorish && operatorReason(message.error) ? <p className="mt-1 text-sm text-muted-foreground">Reason: <span className="text-foreground">{operatorReason(message.error)}</span></p> : null}
             {message.retry_count > 0 ? (
               // The status column is the CURRENT state, so without this a message
@@ -394,7 +405,7 @@ export function LiveStatus({
         <div className="overflow-x-auto pb-1">
           <ScrubbableLine
             stations={stations}
-            events={eventsFrom(message, stations, trail)}
+            events={eventsFrom(message, stations, trail, zone)}
             scale="page"
           >
             {timeline.length > 0 ? <ActivityTrail entries={timeline} /> : null}
@@ -452,6 +463,8 @@ export function LiveStatus({
  * somebody can say they never saw.
  */
 function ActivityTrail({ entries }: { entries: AuditEntry[] }) {
+  const hydrated = useHydrated();
+  const zone = zoneFor(hydrated);
   return (
     <div className="border-t pt-4">
       <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground/70">
@@ -476,14 +489,7 @@ function ActivityTrail({ entries }: { entries: AuditEntry[] }) {
                       : undefined,
                 ) ?? undefined;
           // Where the step came from, in the user's words.
-          const source =
-            e.metadata?.simulated === true
-              ? "simulated"
-              : e.provider
-                ? `via ${e.provider}`
-                : e.actor && e.actor !== "system"
-                  ? e.actor
-                  : null;
+          const source = stepSource({ actor: e.actor, provider: e.provider, simulated: e.metadata?.simulated === true });
           return (
             <li key={`${e.event}-${i}`} className="relative flex gap-3 pb-3 last:pb-0">
               {/* The connecting spine — a trail, not a list. */}
@@ -505,9 +511,9 @@ function ActivityTrail({ entries }: { entries: AuditEntry[] }) {
                   <span
                     className="ml-auto shrink-0 font-mono text-xs text-muted-foreground"
                     data-fact
-                    title={absTime(e.timestamp)}
+                    title={absTime(e.timestamp, zone)}
                   >
-                    {relTime(e.timestamp)}
+                    {hydrated ? relTime(e.timestamp) : "\u00a0"}
                   </span>
                 </div>
                 {reason ? (
@@ -542,7 +548,7 @@ function SimulatePanel({ id, status, onUpdate }: { id: string; status: string; o
   return (
     <div className="rounded-lg border border-dashed bg-muted/30 p-3.5">
       <p className="text-sm font-medium">Try the delivery lifecycle</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">Simulate provider events. Bounces and complaints add the recipient to your suppression list.</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">Pretend the provider reported one. A bounce or complaint puts the address on your do-not-send list.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {SIMULATE.map((s) => (
           <button

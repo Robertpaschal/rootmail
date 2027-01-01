@@ -1,3 +1,4 @@
+import { signupWords } from "@/lib/signup-words";
 import type { Metadata } from "next";
 import { CheckCircle2, MailCheck } from "lucide-react";
 import { Aurora } from "@rootmail/design";
@@ -76,16 +77,13 @@ export default async function HostedSubscribePage({
                 : "Enter your email to join. Unsubscribe anytime."}
             </p>
 
-            {state === "confirm_sent" ? (
-              <Done icon={MailCheck} title="Check your email" body="Click the confirmation link we just sent and you're on the list." />
-            ) : state === "subscribed" || state === "waitlisted" ? (
+            {state === "confirm_sent" || state === "subscribed" || state === "waitlisted" ? (
               <Done
-                icon={CheckCircle2}
-                title={state === "subscribed" ? "You're subscribed" : "You're on the list"}
-                body={state === "subscribed" ? `Welcome. You'll hear from ${info.org_name} soon.` : `${info.org_name} will finish adding you shortly.`}
+                icon={state === "confirm_sent" ? MailCheck : CheckCircle2}
+                {...signupWords(state, { org: info.org_name, confirms: info.double_opt_in })}
               />
             ) : (
-              <SignupForm listId={info.list_id} orgName={info.org_name} redirectUrl={info.redirect_url} />
+              <SignupForm listId={info.list_id} orgName={info.org_name} confirms={info.double_opt_in} redirectUrl={info.redirect_url} />
             )}
           </div>
         )}

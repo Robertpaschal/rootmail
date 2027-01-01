@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AskHost } from "@/components/app/ask-dialog";
 import { AssistantLauncherLazy } from "@/components/app/assistant-launcher-lazy";
 import { ClientScopeBanner } from "@/components/app/client-scope-banner";
 import { CommandMenu } from "@/components/app/command-menu";
@@ -111,6 +112,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       {/* The assistant, one tap away on every page (hides itself on /assistant). */}
       <AssistantLauncherLazy />
+      <AskHost />
     </SidebarProvider>
   );
 }

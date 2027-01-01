@@ -29,7 +29,7 @@ export async function updateContactAction(
     revalidatePath("/contacts");
     return { ok: true };
   } catch (err) {
-    return msg(err, "Couldn't save the contact.");
+    return msg(err, "Couldn't save that. Try again.");
   }
 }
 
@@ -37,7 +37,7 @@ export async function deleteContactAction(id: string): Promise<Result> {
   try {
     await api.deleteContact(id);
   } catch (err) {
-    return msg(err, "Couldn't delete the contact.");
+    return msg(err, "Couldn't delete them. Try again.");
   }
   revalidatePath("/contacts");
   redirect("/contacts");

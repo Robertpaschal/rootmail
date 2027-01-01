@@ -79,10 +79,11 @@ export async function sendMessage(
   const idempotencyKey = String(formData.get("idempotency_key") ?? "").trim();
   const variablesRaw = String(formData.get("variables") ?? "").trim();
   const attachmentsRaw = String(formData.get("attachments") ?? "").trim();
+  const sendAt = String(formData.get("send_at") ?? "").trim();
 
-  if (!to) return { error: "A recipient email is required." };
+  if (!to) return { error: "Say who it's for." };
   if (!template && (!subject || !html)) {
-    return { error: "Provide a template slug, or both a subject and an HTML body." };
+    return { error: "Write a subject and a message first, or pick a template." };
   }
 
   let variables: Record<string, unknown> | undefined;
@@ -90,11 +91,11 @@ export async function sendMessage(
     try {
       const parsed: unknown = JSON.parse(variablesRaw);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        return { error: 'Variables must be a JSON object, e.g. {"name":"Ada"}.' };
+        return { error: "Those values couldn't be read. Go back a step and try again." };
       }
       variables = parsed as Record<string, unknown>;
     } catch {
-      return { error: "Variables must be valid JSON." };
+      return { error: "Those values couldn't be read. Go back a step and try again." };
     }
   }
 
@@ -110,6 +111,10 @@ export async function sendMessage(
   if (fromEmail) body.from = fromEmail;
   if (idempotencyKey) body.idempotency_key = idempotencyKey;
   if (variables) body.variables = variables;
+  if (sendAt) {
+    if (!(Date.parse(sendAt) > Date.now())) return { error: "That time has passed. Pick a later one, or send it now." };
+    body.send_at = sendAt;
+  }
 
   if (attachmentsRaw) {
     try {
@@ -122,7 +127,8 @@ export async function sendMessage(
     }
   }
 
-  const halted = await haltUnlessSendable();
+  // A client domain is checked where it is used; everything else needs an address of its own.
+  const halted = subTenantId ? null : await haltUnlessSendable();
   if (halted) return { error: halted };
 
   let id: string;
@@ -131,7 +137,7 @@ export async function sendMessage(
     id = msg.id;
   } catch (err) {
     if (err instanceof ConnectionError || err instanceof ApiError) return { error: operatorReason(err.message) ?? err.message };
-    return { error: "Failed to send the message." };
+    return { error: "That didn't send. Your email is still here; try again." };
   }
 
   revalidatePath("/messages");
@@ -148,7 +154,7 @@ export async function getProofAction(
     return { proof: JSON.stringify(p, null, 2) };
   } catch (err) {
     if (err instanceof ApiError || err instanceof ConnectionError) return { error: err.message };
-    return { error: "Failed to generate the proof bundle." };
+    return { error: "The proof couldn't be made just now. Try again." };
   }
 }
 

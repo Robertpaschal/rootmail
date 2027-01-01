@@ -52,7 +52,7 @@ export interface SettingGroup {
 }
 
 const TONE: Record<Tone, string> = {
-  ok: "text-witnessed",
+  ok: "text-foreground",
   warn: "text-acted",
   muted: "text-muted-foreground",
 };

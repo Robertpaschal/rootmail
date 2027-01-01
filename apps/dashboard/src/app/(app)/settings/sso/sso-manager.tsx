@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SsoConnection } from "@/lib/types";
 import { deleteSsoConnection, disableScim, enableScim, saveSsoConnection, type SsoState } from "./actions";
+import { askConfirm } from "@/components/app/ask-dialog";
+import { keepTyped } from "@/lib/keep-typed";
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -33,7 +35,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
             setTimeout(() => setCopied(false), 1500);
           }}
         >
-          {copied ? <Check className="size-4 text-witnessed" /> : <Copy className="size-4" />}
+          {copied ? <Check className="size-4 text-brass-text" /> : <Copy className="size-4" />}
         </Button>
       </div>
     </div>
@@ -57,7 +59,7 @@ export function SsoManager({ connection }: { connection: SsoConnection | null })
             <CardHeader>
               <CardTitle className="text-base">Service provider details</CardTitle>
               <CardDescription>
-                Paste these into your identity provider (Okta, Entra ID, Google Workspace, …) when you
+                Paste these into your sign-in provider (Okta, Entra ID, Google Workspace, …) when you
                 create the rootmail SAML app.
               </CardDescription>
             </CardHeader>
@@ -80,15 +82,15 @@ export function SsoManager({ connection }: { connection: SsoConnection | null })
       <Card>
         <CardHeader className="flex-row items-start justify-between space-y-0">
           <div>
-            <CardTitle className="text-base">Identity provider</CardTitle>
+            <CardTitle className="text-base">Sign-in provider</CardTitle>
             <CardDescription>
               {connection
-                ? "The SAML identity provider members sign in through."
-                : "Connect your SAML identity provider to enable single sign-on."}
+                ? "Where your team signs in."
+                : "Connect it and your team can sign in with it."}
             </CardDescription>
           </div>
           {connection && !editing ? (
-            <Badge variant={connection.active ? "success" : "muted"}>
+            <Badge variant={connection.active ? "on" : "muted"}>
               {connection.active ? "active" : "disabled"}
             </Badge>
           ) : null}
@@ -124,8 +126,8 @@ export function SsoManager({ connection }: { connection: SsoConnection | null })
                   size="sm"
                   disabled={removing}
                   className="text-muted-foreground hover:text-destructive"
-                  onClick={() => {
-                    if (!confirm("Remove SSO? Members will sign in with a password again.")) return;
+                  onClick={async () => {
+                    if (!(await askConfirm({ title: "Remove single sign-on?", body: "Your team signs in with a password again.", action: "Remove", danger: true }))) return;
                     setRemoveError(null);
                     startRemove(async () => {
                       const res = await deleteSsoConnection();
@@ -141,7 +143,7 @@ export function SsoManager({ connection }: { connection: SsoConnection | null })
               {removeError ? <p className="text-sm text-destructive">{removeError}</p> : null}
             </div>
           ) : (
-            <form action={action} className="space-y-4">
+            <form {...keepTyped} action={action} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="email_domain">Email domain</Label>
@@ -272,9 +274,9 @@ function ScimCard({ connection }: { connection: SsoConnection }) {
       }
     });
 
-  const disable = () =>
+  const disable = async () => {
+    if (!(await askConfirm({ title: "Turn off user sync?", body: "Your sign-in provider stops adding and removing people here. The token stops working.", action: "Turn off", danger: true }))) return;
     start(async () => {
-      if (!confirm("Disable SCIM? Your IdP will stop provisioning users here.")) return;
       setError(null);
       const res = await disableScim();
       if (res.error) setError(res.error);
@@ -283,18 +285,18 @@ function ScimCard({ connection }: { connection: SsoConnection }) {
         setEnabled(false);
       }
     });
+  };
 
   return (
     <Card>
       <CardHeader className="flex-row items-start justify-between space-y-0">
         <div>
-          <CardTitle className="text-base">Automatic provisioning (SCIM)</CardTitle>
+          <CardTitle className="text-base">Add and remove people for you (SCIM)</CardTitle>
           <CardDescription>
-            Let your IdP create, update and deactivate members. Deprovisioned users lose access
-            immediately.
+            Your sign-in provider adds people here when they join and takes them out when they leave.
           </CardDescription>
         </div>
-        <Badge variant={enabled ? "success" : "muted"}>{enabled ? "on" : "off"}</Badge>
+        <Badge variant={enabled ? "on" : "muted"}>{enabled ? "on" : "off"}</Badge>
       </CardHeader>
       <CardContent className="space-y-3">
         {enabled ? <CopyRow label="SCIM base URL" value={connection.scim_base_url} /> : null}

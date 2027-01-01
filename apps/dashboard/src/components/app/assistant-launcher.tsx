@@ -16,7 +16,6 @@ import {
   revalidateAssistantSideEffects,
 } from "@/app/(app)/assistant/actions";
 import { groupByDay } from "@/lib/chat-buckets";
-import { relativeTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/ui/markdown";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,11 +28,13 @@ import { streamAssistant } from "@/lib/assistant-stream";
 import { cn } from "@/lib/utils";
 import { animateSurface, type SurfaceRect } from "@/lib/ui-motion";
 import { SegmentedControl } from "./segmented-control";
+import { askConfirm } from "@/components/app/ask-dialog";
+import { RelativeTime } from "@/components/app/local-time";
 
 // Context-aware starters: what the assistant can do RIGHT HERE, keyed by the
 // section the user is in — so the same launcher feels native on every page.
 const CONTEXT: { match: (p: string) => boolean; hint: string; prompts: string[] }[] = [
-  { match: (p) => p.startsWith("/contacts") || p.startsWith("/lists"), hint: "your audience", prompts: ["Add alex@acme.com to my Beta list", "Who unsubscribed this week?", "Create an audience from a tag"] },
+  { match: (p) => p.startsWith("/contacts") || p.startsWith("/lists"), hint: "your audience", prompts: ["Add alex@acme.com to my Beta audience", "Who unsubscribed this week?", "Create an audience from a tag"] },
   { match: (p) => p.startsWith("/campaigns"), hint: "campaigns", prompts: ["Draft & schedule a launch campaign", "How did my last campaign do?"] },
   { match: (p) => p.startsWith("/sequences"), hint: "automations", prompts: ["Set up a 3-step welcome sequence", "Why did this sequence stop?"] },
   { match: (p) => p.startsWith("/messages") || p.startsWith("/inbox"), hint: "your sending", prompts: ["Why did my recent emails bounce?", "Show my delivery status", "Send a test email to myself"] },
@@ -311,7 +312,7 @@ export function AssistantLauncher() {
     async (id: string) => {
       if (pending || resuming) return;
       const title = chats.find((c) => c.id === id)?.title ?? "this conversation";
-      if (!window.confirm(`Delete “${title}”? The conversation can't be recovered.`)) return;
+      if (!(await askConfirm({ title: `Delete “${title}”?`, body: "The conversation can't be recovered.", action: "Delete conversation", danger: true }))) return;
       const r = await deleteChat(id);
       if (!r.ok) {
         setError(r.error ?? "Couldn't delete this conversation.");
@@ -580,7 +581,7 @@ export function AssistantLauncher() {
                         the full page learned this the hard way. */}
                     <span className="block break-words text-sm font-medium leading-snug">{c.title}</span>
                     <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                      {relativeTime(c.updated_at)}
+                      <RelativeTime iso={c.updated_at} />
                     </span>
                   </button>
                   <button

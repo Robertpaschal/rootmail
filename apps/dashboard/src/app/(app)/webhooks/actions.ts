@@ -34,7 +34,7 @@ export async function setWebhookStatus(id: string, status: "active" | "disabled"
     revalidatePath("/webhooks");
     return {};
   } catch (err) {
-    return { error: err instanceof ApiError ? err.message : "Update failed." };
+    return { error: err instanceof ApiError || err instanceof ConnectionError ? err.message : "Update failed." };
   }
 }
 
@@ -44,7 +44,7 @@ export async function deleteWebhook(id: string): Promise<{ error?: string }> {
     revalidatePath("/webhooks");
     return {};
   } catch (err) {
-    return { error: err instanceof ApiError ? err.message : "Delete failed." };
+    return { error: err instanceof ApiError || err instanceof ConnectionError ? err.message : "Delete failed." };
   }
 }
 
@@ -52,6 +52,27 @@ export async function loadDeliveries(id: string): Promise<{ deliveries?: Webhook
   try {
     return { deliveries: (await api.webhookDeliveries(id)).data };
   } catch (err) {
-    return { error: err instanceof ApiError ? err.message : "Couldn't load deliveries." };
+    return { error: err instanceof ApiError || err instanceof ConnectionError ? err.message : "Couldn't load deliveries." };
+  }
+}
+
+/** Sends one made-up event now, and says how the endpoint answered. */
+export async function testWebhook(id: string): Promise<{ delivery?: WebhookDelivery; error?: string }> {
+  try {
+    return { delivery: await api.testWebhook(id) };
+  } catch (err) {
+    return { error: err instanceof ApiError || err instanceof ConnectionError ? err.message : "Couldn't send a test." };
+  }
+}
+
+/** The same event, with the same id, sent once more. */
+export async function replayDelivery(
+  id: string,
+  deliveryId: string,
+): Promise<{ delivery?: WebhookDelivery; error?: string }> {
+  try {
+    return { delivery: await api.replayWebhook(id, deliveryId) };
+  } catch (err) {
+    return { error: err instanceof ApiError || err instanceof ConnectionError ? err.message : "Couldn't send that again." };
   }
 }

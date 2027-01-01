@@ -43,11 +43,12 @@ import { EngagementChart } from "@/components/app/engagement-chart";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { relativeTime } from "@/lib/format";
 import { isPrivateTrait, traitLabel } from "@/lib/traits";
 import { cn } from "@/lib/utils";
 import type { ContactDetail, ContactList, ContactNote } from "@/lib/types";
 import { POSITIVE_STAGES, STAGE_META, suggestStage, type ContactStage } from "@/lib/stages";
+import { askConfirm } from "@/components/app/ask-dialog";
+import { LocalTime, RelativeTime } from "@/components/app/local-time";
 
 // One customer, one page, three answers in order: WHO they are (identity, how
 // the relationship is going, where they are in it), then side by side the
@@ -78,11 +79,11 @@ function formatTrait(value: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
     const d = new Date(`${v}T00:00:00Z`);
     if (!Number.isNaN(d.getTime())) {
-      return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+      return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
     }
   }
   // Thousands separators for whole numbers; leave decimals and ids untouched.
-  if (/^\d{4,}$/.test(v)) return Number(v).toLocaleString();
+  if (/^\d{4,}$/.test(v)) return Number(v).toLocaleString("en-US");
   return v;
 }
 
@@ -94,12 +95,12 @@ function initials(name: string | null, email: string): string {
 }
 
 const EVENT_META: Record<string, { label: string; Icon: typeof Mail; tone: string; dot: string }> = {
-  subscribed: { label: "Subscribed", Icon: UserPlus, tone: "text-witnessed", dot: "bg-witnessed" },
-  confirmed: { label: "Confirmed subscription", Icon: MailCheck, tone: "text-witnessed", dot: "bg-witnessed" },
+  subscribed: { label: "Subscribed", Icon: UserPlus, tone: "text-foreground", dot: "bg-ink/50" },
+  confirmed: { label: "Confirmed subscription", Icon: MailCheck, tone: "text-foreground", dot: "bg-ink/50" },
   unsubscribed: { label: "Unsubscribed", Icon: UserX, tone: "text-stopped", dot: "bg-stopped" },
   imported: { label: "Imported", Icon: UserPlus, tone: "text-muted-foreground", dot: "bg-muted-foreground" },
-  waitlisted: { label: "Waitlisted (no contact room)", Icon: Ban, tone: "text-acted", dot: "bg-acted" },
-  admitted: { label: "Admitted from the waitlist", Icon: UserCheck, tone: "text-witnessed", dot: "bg-witnessed" },
+  waitlisted: { label: "Waiting for room on your plan", Icon: Ban, tone: "text-acted", dot: "bg-acted" },
+  admitted: { label: "Admitted from the waitlist", Icon: UserCheck, tone: "text-foreground", dot: "bg-ink/50" },
   stage_changed: { label: "Stage changed", Icon: UserCheck, tone: "text-brass-text", dot: "bg-primary" },
 };
 
@@ -441,8 +442,8 @@ export function ContactCrm({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="truncate text-lg font-semibold leading-tight">{contact.name ?? contact.email}</p>
-              <Badge variant={status === "active" ? "success" : status === "unsubscribed" ? "secondary" : "warning"}>{status}</Badge>
-              {contact.suppressed ? <Badge variant="warning">suppressed</Badge> : null}
+              <Badge variant={status === "active" ? "on" : status === "unsubscribed" ? "secondary" : "warning"}>{status}</Badge>
+              {contact.suppressed ? <Badge variant="warning">On your do-not-send list</Badge> : null}
             </div>
             {/* With no name the title IS the address, so repeating it here says
                 nothing. Offer the missing name instead — the subline earns its
@@ -460,7 +461,7 @@ export function ContactCrm({
               >
                 <span className="truncate">{contact.email}</span>
                 {copied ? (
-                  <Check className="size-3.5 shrink-0 text-witnessed" />
+                  <Check className="size-3.5 shrink-0 text-brass-text" />
                 ) : (
                   <Copy className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
                 )}
@@ -511,13 +512,13 @@ export function ContactCrm({
                       )}
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={async () => {
                           setMenuOpen(false);
-                          if (window.confirm(`Delete ${contact.email}? Their audiences and notes go too; sent history stays.`)) remove();
+                          if (await askConfirm({ title: `Delete ${contact.email}?`, body: "Their notes and their place in your audiences go too. Emails you sent them stay in Messages.", action: "Delete this person", danger: true })) remove();
                         }}
                         className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-destructive hover:bg-destructive/10"
                       >
-                        <Trash2 className="size-3.5" /> Delete contact
+                        <Trash2 className="size-3.5" /> Delete this person
                       </button>
                     </motion.div>
                   </>
@@ -556,7 +557,7 @@ export function ContactCrm({
                 </span>
               ) : null}
               <span className="shrink-0 text-[12.5px] text-muted-foreground">
-                {relativeTime(latest.at)}
+                <RelativeTime iso={latest.at} />
               </span>
               <ChevronRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
             </>
@@ -859,9 +860,8 @@ export function ContactCrm({
                                 ))}
                             </dl>
                             <p className="mt-1.5 text-[12.5px] leading-snug text-muted-foreground">
-                              Synced so you can segment on them; hidden by default so the record
-                              stays readable. Any trait whose key starts with{" "}
-                              <span className="font-mono">_</span> lands here.
+                              You can still build an audience on these. They're kept out of the way because their name starts with{" "}
+                              <span className="font-mono">_</span>.
                             </p>
                           </motion.div>
                         ) : null}
@@ -960,7 +960,7 @@ export function ContactCrm({
                       Closed
                     </span>
                   ) : null}
-                  <span className="shrink-0 text-[12.5px] text-muted-foreground">{relativeTime(t.last_message_at)}</span>
+                  <span className="shrink-0 text-[12.5px] text-muted-foreground"><RelativeTime iso={t.last_message_at} /></span>
                 </Link>
               ))}
             </div>
@@ -973,7 +973,7 @@ export function ContactCrm({
                     <span className={cn("absolute -left-[27px] top-1 size-2.5 rounded-full ring-4 ring-card", t.dot)} />
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">{t.node}</div>
-                      {t.kind !== "note" ? <span className="shrink-0 text-[12.5px] text-muted-foreground">{relativeTime(t.at)}</span> : null}
+                      {t.kind !== "note" ? <span className="shrink-0 text-[12.5px] text-muted-foreground"><RelativeTime iso={t.at} /></span> : null}
                     </div>
                   </li>
                 ))}
@@ -1012,7 +1012,7 @@ export function ContactCrm({
               <p className="text-sm text-muted-foreground">
                 You haven&apos;t emailed{" "}
                 {contact.name ?? "them"} since they were added{" "}
-                {relativeTime(contact.created_at)}.
+                <RelativeTime iso={contact.created_at} />.
               </p>
               <Link
                 href={`/messages/new?to=${encodeURIComponent(contact.email)}`}
@@ -1044,8 +1044,8 @@ export function ContactCrm({
                 tone={stats.clicked > 0 ? "text-muted-foreground" : undefined}
               />
             </>
-          {stats.lastAt ? <Stat label="last activity" value={relativeTime(stats.lastAt)} /> : null}
-          <Stat label="a customer since" value={new Date(contact.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} />
+          {stats.lastAt ? <Stat label="last activity" value={<RelativeTime iso={stats.lastAt} />} /> : null}
+          <Stat label="in your audience since" value={<LocalTime iso={contact.created_at} mode="date" />} />
           {stats.capped ? (
             <span className="text-[12.5px] text-muted-foreground/70">across their 20 most recent emails</span>
           ) : null}
@@ -1089,7 +1089,7 @@ function FieldRow({
 }
 
 /** A number in the header strip — value large, label quiet, optional rate. */
-function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: string }) {
+function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: string; tone?: string }) {
   return (
     <div className="flex items-baseline gap-1.5">
       <span className={cn("text-sm font-semibold tabular-nums", tone)}>{value}</span>
@@ -1108,7 +1108,7 @@ function NoteRow({ note, onDelete }: { note: ContactNote; onDelete: () => void }
           <StickyNote className="size-3.5" /> Note
         </span>
         <span className="flex items-center gap-2">
-          <span className="text-[12.5px] text-muted-foreground">{relativeTime(note.created_at)}</span>
+          <span className="text-[12.5px] text-muted-foreground"><RelativeTime iso={note.created_at} /></span>
           <button type="button" onClick={onDelete} className="text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100" aria-label="Delete note">
             <Trash2 className="size-3.5" />
           </button>
