@@ -13,12 +13,12 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import { REPUTATION_VISUAL, needsAttention, readDrift } from "@/lib/reputation";
 import { getClientScopeId } from "@/lib/client-scope";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { SubTenant } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { RelativeTime } from "@/components/app/local-time";
 
 const DESC =
   "Give each client or brand their own verified sending domain, with its own DKIM keys and reputation score.";
@@ -244,7 +244,7 @@ export default async function SubTenantsPage() {
                             <ReputationBadge state={t.reputation.state} />
                           )}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">{relativeTime(t.created_at)}</TableCell>
+                        <TableCell className="whitespace-nowrap text-muted-foreground"><RelativeTime iso={t.created_at} /></TableCell>
                         <TableCell className="text-right">
                           {acting ? (
                             <span className="inline-flex items-center gap-1 text-xs font-medium text-brass-text">

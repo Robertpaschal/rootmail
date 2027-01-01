@@ -16,7 +16,6 @@ import {
   revalidateAssistantSideEffects,
 } from "@/app/(app)/assistant/actions";
 import { groupByDay } from "@/lib/chat-buckets";
-import { relativeTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/ui/markdown";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,6 +28,8 @@ import { streamAssistant } from "@/lib/assistant-stream";
 import { cn } from "@/lib/utils";
 import { animateSurface, type SurfaceRect } from "@/lib/ui-motion";
 import { SegmentedControl } from "./segmented-control";
+import { askConfirm } from "@/components/app/ask-dialog";
+import { RelativeTime } from "@/components/app/local-time";
 
 // Context-aware starters: what the assistant can do RIGHT HERE, keyed by the
 // section the user is in — so the same launcher feels native on every page.
@@ -311,7 +312,7 @@ export function AssistantLauncher() {
     async (id: string) => {
       if (pending || resuming) return;
       const title = chats.find((c) => c.id === id)?.title ?? "this conversation";
-      if (!window.confirm(`Delete “${title}”? The conversation can't be recovered.`)) return;
+      if (!(await askConfirm({ title: `Delete “${title}”?`, body: "The conversation can't be recovered.", action: "Delete conversation", danger: true }))) return;
       const r = await deleteChat(id);
       if (!r.ok) {
         setError(r.error ?? "Couldn't delete this conversation.");
@@ -580,7 +581,7 @@ export function AssistantLauncher() {
                         the full page learned this the hard way. */}
                     <span className="block break-words text-sm font-medium leading-snug">{c.title}</span>
                     <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                      {relativeTime(c.updated_at)}
+                      <RelativeTime iso={c.updated_at} />
                     </span>
                   </button>
                   <button

@@ -16,12 +16,11 @@ import {
 } from "lucide-react";
 import { refreshCampaign } from "../actions";
 import { FunnelCard } from "@/components/app/funnel-card";
-import { LocalTime } from "@/components/app/local-time";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { relativeTime } from "@/lib/format";
 import type { Campaign, CampaignAnalytics, CampaignRecipient } from "@/lib/types";
+import { LocalTime, RelativeTime } from "@/components/app/local-time";
 
 // The campaign as a live record: while it's sending, the progress band + recipient
 // rows update on their own; once sent, opens and clicks keep trickling in (SES
@@ -122,7 +121,7 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
               <Loader2 className="size-4 animate-spin text-brass-text" />
               <p className="font-medium">Sending…</p>
               <span className="text-sm text-muted-foreground">
-                {s.sent.toLocaleString()} of {recipients_total.toLocaleString()} sent
+                {s.sent.toLocaleString("en-US")} of {recipients_total.toLocaleString("en-US")} sent
                 {s.suppressed ? ` · ${s.suppressed} skipped` : ""}
               </span>
             </div>
@@ -180,7 +179,7 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-base">Recipients</CardTitle>
             <span className="text-xs text-muted-foreground">
-              {total > recipients.length ? `Showing ${recipients.length} of ${total.toLocaleString()}` : `${total.toLocaleString()} ${total === 1 ? "person" : "people"}`} · most engaged first
+              {total > recipients.length ? `Showing ${recipients.length} of ${total.toLocaleString("en-US")}` : `${total.toLocaleString("en-US")} ${total === 1 ? "person" : "people"}`} · most engaged first
             </span>
           </CardHeader>
           <CardContent className="p-0">
@@ -204,11 +203,11 @@ export function CampaignLive({ initial }: { initial: LiveData }) {
                       {r.clicked_at ? (
                         <span className="flex items-center gap-1 text-witnessed" title={r.clicked_url ?? undefined}>
                           <MousePointerClick className="size-3.5" />
-                          {r.clicked_url ? shortUrl(r.clicked_url) : "clicked"} · {relativeTime(r.clicked_at)}
+                          {r.clicked_url ? shortUrl(r.clicked_url) : "clicked"} · <RelativeTime iso={r.clicked_at} />
                         </span>
                       ) : r.opened_at ? (
                         <span className="flex items-center gap-1 text-muted-foreground">
-                          <Eye className="size-3.5" /> opened · {relativeTime(r.opened_at)}
+                          <Eye className="size-3.5" /> opened · <RelativeTime iso={r.opened_at} />
                         </span>
                       ) : meta.tone === "bad" ? (
                         <span className="flex items-center gap-1 text-stopped"><AlertTriangle className="size-3.5" /> {meta.label.toLowerCase()}</span>

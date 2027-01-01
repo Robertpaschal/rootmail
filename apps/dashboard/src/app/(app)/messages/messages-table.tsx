@@ -15,8 +15,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import type { Message } from "@/lib/types";
+import { RelativeTime } from "@/components/app/local-time";
 
 // 20, matching the audience list — one screenful, so the pager stays in view.
 const PAGE_SIZE = 20;
@@ -87,7 +87,7 @@ export function MessagesTable({
 
       <Card>
         <CardContent className="p-0">
-          <Table aria-label="Messages" className="min-w-[720px]">
+          <Table aria-label="Messages" className="sm:min-w-[720px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Status</TableHead>
@@ -144,7 +144,7 @@ export function MessagesTable({
                         ) : null}
                       </span>
                     </TableCell>
-                    <TableCell className="min-w-[200px] max-w-sm">
+                    <TableCell className="max-w-sm sm:min-w-[200px]">
                       <Link href={`/messages/${m.id}`} className="block py-1 font-medium leading-relaxed hover:underline">{m.subject || "(No subject)"}</Link>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
@@ -171,7 +171,7 @@ export function MessagesTable({
                       )}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-right text-muted-foreground">
-                      {relativeTime(m.created_at)}
+                      <RelativeTime iso={m.created_at} />
                     </TableCell>
                   </TableRow>
                 ))

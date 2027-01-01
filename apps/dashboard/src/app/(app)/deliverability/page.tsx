@@ -508,14 +508,14 @@ export default async function DeliverabilityPage({
             <PillarCard
               p={{
                 ...PILLARS[1],
-                state: `${d.volume.total.toLocaleString()} sent in ${d.window_days} days`,
+                state: `${d.volume.total.toLocaleString("en-US")} sent in ${d.window_days} days`,
                 stateTone: "good",
               }}
             />
             <PillarCard
               p={{
                 ...PILLARS[2],
-                state: `${d.suppressions.total.toLocaleString()} bad address${d.suppressions.total === 1 ? "" : "es"} auto-blocked`,
+                state: `${d.suppressions.total.toLocaleString("en-US")} bad address${d.suppressions.total === 1 ? "" : "es"} auto-blocked`,
                 stateTone: "good",
               }}
             />

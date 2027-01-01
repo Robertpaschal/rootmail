@@ -7,10 +7,10 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, GripVertical, Loader2 } from "lucide-react";
 import { moveStageAction } from "./actions";
 import { Badge } from "@/components/ui/badge";
-import { relativeTime } from "@/lib/format";
 import { CONTACT_STAGES, STAGE_META, type ContactStage } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import type { Contact } from "@/lib/types";
+import { RelativeTime } from "@/components/app/local-time";
 
 // The lifecycle board — a CRM kanban over the same people as the table.
 //
@@ -140,7 +140,7 @@ export function CrmBoard({ columns }: { columns: BoardColumn[] }) {
                       <span className={cn("size-2 rounded-full", meta.dot)} /> {meta.label}
                     </span>
                     <span className="text-xs tabular-nums text-muted-foreground">
-                      {col.count.toLocaleString()}
+                      {col.count.toLocaleString("en-US")}
                     </span>
                   </div>
 
@@ -270,7 +270,7 @@ export function CrmBoard({ columns }: { columns: BoardColumn[] }) {
                               </AnimatePresence>
                             </div>
                             <span className="shrink-0 text-[12px] text-muted-foreground">
-                              {relativeTime(c.updated_at)}
+                              <RelativeTime iso={c.updated_at} />
                             </span>
                           </div>
                         </div>
@@ -299,7 +299,7 @@ export function CrmBoard({ columns }: { columns: BoardColumn[] }) {
                       </button>
                       <span className="tabular-nums">
                         {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, col.contacts.length)} of{" "}
-                        {col.count.toLocaleString()}
+                        {col.count.toLocaleString("en-US")}
                       </span>
                       <button
                         type="button"
@@ -318,7 +318,7 @@ export function CrmBoard({ columns }: { columns: BoardColumn[] }) {
                       href={`/contacts?stage=${col.stage}`}
                       className="block border-t px-2 py-1.5 text-center text-[12.5px] text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
-                      View all {col.count.toLocaleString()} in the table
+                      View all {col.count.toLocaleString("en-US")} in the table
                     </Link>
                   ) : null}
                 </>
@@ -331,7 +331,7 @@ export function CrmBoard({ columns }: { columns: BoardColumn[] }) {
                   aria-label={`Show ${meta.label} (${col.count})`}
                 >
                   <span className={cn("size-2 shrink-0 rounded-full", meta.dot)} />
-                  <span className="text-xs font-semibold tabular-nums">{col.count.toLocaleString()}</span>
+                  <span className="text-xs font-semibold tabular-nums">{col.count.toLocaleString("en-US")}</span>
                   <span
                     className="flex-1 text-[12.5px] font-medium text-muted-foreground"
                     style={{ writingMode: "vertical-rl" }}

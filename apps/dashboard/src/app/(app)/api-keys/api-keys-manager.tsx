@@ -14,8 +14,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import type { ApiKey, SubTenant } from "@/lib/types";
+import { askConfirm } from "@/components/app/ask-dialog";
+import { RelativeTime } from "@/components/app/local-time";
 
 interface Props {
   keys: ApiKey[];
@@ -167,7 +168,7 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
                         )}
                       </TableCell>
                     ) : null}
-                    <TableCell className="whitespace-nowrap text-muted-foreground">{k.last_used_at ? relativeTime(k.last_used_at) : "Never"}</TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">{k.last_used_at ? <RelativeTime iso={k.last_used_at} /> : "Never"}</TableCell>
                     <TableCell className="text-right">
                       {k.revoked ? <Badge variant="destructive">Revoked</Badge> : isCurrent(k) ? <span className="text-xs text-muted-foreground">—</span> : <RevokeButton id={k.id} name={k.name} />}
                     </TableCell>
@@ -209,8 +210,8 @@ function RevokeButton({ id, name }: { id: string; name: string }) {
       size="sm"
       className="text-destructive hover:text-destructive"
       disabled={pending}
-      onClick={() => {
-        if (!confirm(`Revoke "${name}"? Anything using this key will stop working immediately.`)) return;
+      onClick={async () => {
+        if (!(await askConfirm({ title: `Revoke “${name}”?`, body: "Anything using this key stops working straight away.", action: "Revoke key", danger: true }))) return;
         const fd = new FormData();
         fd.set("id", id);
         start(async () => {

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { RelativeTime } from "@/components/app/local-time";
 
 export interface TemplateRow {
   id: string;
@@ -106,7 +106,7 @@ export function TemplatesTable({ templates }: { templates: TemplateRow[] }) {
                     </TableCell>
                     <TableCell className="text-muted-foreground">v{t.current_version}</TableCell>
                     <TableCell className="whitespace-nowrap text-right text-muted-foreground">
-                      {relativeTime(t.updated_at)}
+                      <RelativeTime iso={t.updated_at} />
                     </TableCell>
                   </TableRow>
                 ))

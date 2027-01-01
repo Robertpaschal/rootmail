@@ -22,6 +22,7 @@ import { friendlyAction } from "@/lib/assistant-actions";
 import { streamAssistant } from "@/lib/assistant-stream";
 import { CreditMeter, CreditNudge, isOutOfCredits, type Credits } from "@/components/app/ai-credit-meter";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/app/ask-dialog";
 
 // Grouped so the assistant's range — it builds, operates, AND diagnoses — is
 // obvious the moment the page opens, not hidden behind a blank prompt box.
@@ -138,7 +139,7 @@ export function AssistantChat({ initialChats, initialCredits, onSupport }: { ini
       // Deleting a chat is irreversible and the button sits one pixel from
       // "rename" — ask before destroying someone's history.
       const title = chats.find((c) => c.id === id)?.title ?? "this chat";
-      if (!window.confirm(`Delete “${title}”? The conversation can't be recovered.`)) return;
+      if (!(await askConfirm({ title: `Delete “${title}”?`, body: "The conversation can't be recovered.", action: "Delete conversation", danger: true }))) return;
       const result = await deleteChat(id);
       if (!result.ok) { setError(result.error ?? "Couldn't delete this conversation."); return; }
       setChats((cs) => cs.filter((c) => c.id !== id));

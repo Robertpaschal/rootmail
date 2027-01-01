@@ -27,16 +27,16 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import { loadChanges } from "@/lib/changes";
 import { recentWorkspaceActions } from "@/lib/notification-items";
 import { api } from "@/lib/rootmail";
 import { cn } from "@/lib/utils";
+import { RelativeTime } from "@/components/app/local-time";
 
 // Tolerate a missing number: the dashboard and API deploy separately, so a
 // newer page must never white-screen against a field an older API hasn't
 // started sending yet.
-const fmt = (n: number | undefined | null) => (n ?? 0).toLocaleString();
+const fmt = (n: number | undefined | null) => (n ?? 0).toLocaleString("en-US");
 
 /** A funnel figure. The two-arm union is what makes it impossible to render an
  *  inference without the caveat naming its bias — `Metric` requires one. */
@@ -375,7 +375,7 @@ export default async function OverviewPage() {
                 href={`/messages/${lastMessage.id}`}
                 className="block min-w-0 space-y-2 hover:text-foreground"
               >
-                <span className="flex flex-wrap items-center justify-between gap-2"><MessageFlow message={lastMessage} /><time dateTime={lastMessage.created_at} className="shrink-0 text-xs">{relativeTime(lastMessage.created_at)}</time></span>
+                <span className="flex flex-wrap items-center justify-between gap-2"><MessageFlow message={lastMessage} /><span className="shrink-0 text-xs"><RelativeTime iso={lastMessage.created_at} /></span></span>
                 <span className="block break-words text-sm font-medium text-foreground">{lastMessage.subject || lastMessage.to}</span>
               </Link>
             ) : null
@@ -494,7 +494,7 @@ export default async function OverviewPage() {
                       className="col-start-2 row-start-1 shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground"
                       data-fact
                     >
-                      {relativeTime(m.created_at)}
+                      <RelativeTime iso={m.created_at} />
                     </span>
                   </Link>
                 </li>

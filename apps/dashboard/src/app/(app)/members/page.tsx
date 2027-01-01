@@ -10,13 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { MembersResult } from "@/lib/types";
 import { InviteForm, NewInviteLink, RevokeInvite } from "./invite-form";
 import { RolesSection } from "./roles-section";
 import { SsoSection } from "./sso-section";
+import { LocalTime, RelativeTime } from "@/components/app/local-time";
 
 type Tab = "people" | "roles" | "sso";
 
@@ -157,7 +157,7 @@ async function PeopleSection() {
                       <Badge variant={m.role === "owner" ? "default" : "secondary"}>{m.role}</Badge>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-right text-muted-foreground">
-                      {relativeTime(m.created_at)}
+                      <RelativeTime iso={m.created_at} />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -180,7 +180,7 @@ async function PeopleSection() {
                     <p className="truncate font-medium">{i.email}</p>
                     <p className="text-sm text-muted-foreground">
                       {i.role}, open until{" "}
-                      {new Date(i.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                      <LocalTime iso={i.expires_at} mode="day" />
                     </p>
                   </div>
                   <NewInviteLink id={i.id} />

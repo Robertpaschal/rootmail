@@ -82,7 +82,7 @@ export function LaunchPanel({
               <>
                 This goes to{" "}
                 <span className="font-medium text-foreground">
-                  {audienceSize.toLocaleString()} {audienceSize === 1 ? "person" : "people"}
+                  {audienceSize.toLocaleString("en-US")} {audienceSize === 1 ? "person" : "people"}
                 </span>
                 , from {fromLabel}.
               </>
@@ -100,7 +100,7 @@ export function LaunchPanel({
                 className="ui-content-enter flex flex-wrap items-center gap-2"
               >
                 <span className="text-xs text-muted-foreground">
-                  Email {audienceSize.toLocaleString()} {audienceSize === 1 ? "person" : "people"}? This
+                  Email {audienceSize.toLocaleString("en-US")} {audienceSize === 1 ? "person" : "people"}? This
                   can&apos;t be undone.
                 </span>
                 <Button size="sm" aria-busy={pending} onClick={() => launch()} disabled={pending}>

@@ -11,11 +11,11 @@ import {
 } from "@/app/(app)/support-actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { relativeTime } from "@/lib/format";
 import type { SupportTicket } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SegmentedControl } from "./segmented-control";
 import { filterSupportThreads } from "@/lib/support-view";
+import { RelativeTime } from "@/components/app/local-time";
 
 /**
  * The HUMAN half of the help chat: real conversations with the rootmail team.
@@ -273,7 +273,7 @@ export function SupportPane({
                   >
                     {t.status === "open" ? "Open" : "Resolved"}
                   </span>
-                  <span className="text-[12px] text-muted-foreground">{relativeTime(t.last_message_at)}</span>
+                  <span className="text-[12px] text-muted-foreground"><RelativeTime iso={t.last_message_at} /></span>
                   {drafts[t.id]?.trim() ? <span className="text-xs text-brass-text">Draft</span> : null}
                 </span>
               </span>
@@ -333,7 +333,7 @@ export function SupportPane({
                     >
                       <p className="whitespace-pre-wrap">{m.body}</p>
                     </div>
-                    <p className="mt-0.5 text-[12px] text-muted-foreground">{relativeTime(m.created_at)}</p>
+                    <p className="mt-0.5 text-[12px] text-muted-foreground"><RelativeTime iso={m.created_at} /></p>
                   </div>
                 </div>
               );

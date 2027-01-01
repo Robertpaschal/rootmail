@@ -10,10 +10,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Campaign } from "@/lib/types";
 import { deleteCampaign } from "./actions";
+import { RelativeTime } from "@/components/app/local-time";
 
 const STATUS_VARIANT: Record<Campaign["status"], "secondary" | "warning" | "success"> = {
   draft: "secondary",
@@ -124,7 +124,7 @@ export default async function CampaignsPage() {
         <Reveal>
           <Card>
             <CardContent className="p-0">
-              <Table className="min-w-[680px]">
+              <Table className="sm:min-w-[680px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
@@ -158,7 +158,7 @@ export default async function CampaignsPage() {
                             ? `${c.stats.recipients} recipients`
                             : "—"}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{relativeTime(c.created_at)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground"><RelativeTime iso={c.created_at} /></TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           {/* Sending from a table row gave no audience count, no readiness

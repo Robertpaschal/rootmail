@@ -93,16 +93,16 @@ export default async function AnalyticsPage({
   // to refuse (docs/design/00-PHILOSOPHY.md §1, §5.3).
   const w = `${a.window_days}d`;
   const funnel: React.ComponentProps<typeof Metric>[] = [
-    { value: a.funnel.sent.toLocaleString(), label: "sent", window: w, method: "api+worker" },
+    { value: a.funnel.sent.toLocaleString("en-US"), label: "sent", window: w, method: "api+worker" },
     {
-      value: a.funnel.delivered.toLocaleString(),
+      value: a.funnel.delivered.toLocaleString("en-US"),
       label: "delivered",
       window: w,
       method: "provider feedback",
       threshold: `${a.rates.delivery}% of sent`,
     },
     {
-      value: a.funnel.opened.toLocaleString(),
+      value: a.funnel.opened.toLocaleString("en-US"),
       label: "opened",
       window: w,
       method: "tracking pixel",
@@ -111,7 +111,7 @@ export default async function AnalyticsPage({
       caveat: "undercounts blocked images",
     },
     {
-      value: a.funnel.clicked.toLocaleString(),
+      value: a.funnel.clicked.toLocaleString("en-US"),
       label: "clicked",
       window: w,
       method: "link redirect",
@@ -187,8 +187,8 @@ export default async function AnalyticsPage({
                       {a.top_templates.map((t) => (
                         <TableRow key={t.template_id ?? t.name}>
                           <TableCell className="font-medium">{t.name}</TableCell>
-                          <TableCell className="text-right tabular-nums">{t.sent.toLocaleString()}</TableCell>
-                          <TableCell className="text-right tabular-nums">{t.delivered.toLocaleString()}</TableCell>
+                          <TableCell className="text-right tabular-nums">{t.sent.toLocaleString("en-US")}</TableCell>
+                          <TableCell className="text-right tabular-nums">{t.delivered.toLocaleString("en-US")}</TableCell>
                           <TableCell className="text-right tabular-nums">{t.delivered_rate}%</TableCell>
                         </TableRow>
                       ))}

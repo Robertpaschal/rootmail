@@ -13,6 +13,7 @@ import type { SenderIdentity } from "@/lib/types";
 import { type SendsThrough, SetupChoice } from "@/components/app/setup-choice";
 import type { OurSetup } from "@/lib/our-setup";
 import { addSenderAction, checkSenderAction, deleteSenderAction, moveSenderAction, setDefaultSenderAction, type SenderState } from "./actions";
+import { askConfirm } from "@/components/app/ask-dialog";
 
 // Your own from-addresses. Adding one makes Amazon (our email provider) send a
 // confirmation link to that mailbox; once clicked, the address appears in
@@ -71,13 +72,14 @@ export function SendersManager({ senders: initialSenders, ownAccount = null, our
       if (res.error) setRowError(res.error);
     });
 
-  const remove = (id: string, email: string) =>
+  const remove = async (id: string, email: string) => {
+    if (!(await askConfirm({ title: `Remove ${email}?`, body: "Emails set to go out from this address stop sending.", action: "Remove address", danger: true }))) return;
     start(async () => {
-      if (!confirm(`Remove ${email}? Sends using it as From will stop working.`)) return;
       setRowError(null);
       const res = await deleteSenderAction(id);
       if (res.error) setRowError(res.error);
     });
+  };
 
   return (
     <div className="space-y-4">

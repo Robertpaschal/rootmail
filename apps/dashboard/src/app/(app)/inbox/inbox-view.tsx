@@ -24,7 +24,6 @@ import {
 import { EmailBodyFrame } from "@/components/app/email-body-frame";
 import { OutlineRail } from "@/components/app/outline-rail";
 import { InfoHint } from "@/components/app/info-hint";
-import { LocalTime } from "@/components/app/local-time";
 import { ThreadStatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { SendActivity } from "@/components/app/send-activity";
@@ -34,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { headerIdentity, isOtherReplyAddress, senderLine } from "@/lib/reply-identity";
 import type { Thread, ThreadMessage, ThreadMessageKind } from "@/lib/types";
 import { loadConversations, sendReply, simulateInbound } from "./actions";
+import { LocalTime, RelativeTime, useHydrated } from "@/components/app/local-time";
 
 // ---------------------------------------------------------------------------
 // The Replies inbox as a real email client:
@@ -200,12 +200,12 @@ function EmailCard({
             ) : null}
             {m.opened_at ? (
               <span className="rounded-full bg-ink/15 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-                opened {relativeTime(m.opened_at)}
+                opened <RelativeTime iso={m.opened_at} />
               </span>
             ) : null}
             {m.clicked_at ? (
               <span className="rounded-full bg-ink/15 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-                clicked {relativeTime(m.clicked_at)}
+                clicked <RelativeTime iso={m.clicked_at} />
               </span>
             ) : null}
           </div>
@@ -287,6 +287,7 @@ export function InboxView({
   /** Set when a thread is opened FROM the outline — the signal to land at the
    * reply box once its emails have loaded, rather than at the top. */
   const landAtReplyFor = useRef<string | null>(initialThreadId);
+  const hydrated = useHydrated();
   const landTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const desktop = useDesktop();
   useEffect(() => {
@@ -667,7 +668,7 @@ export function InboxView({
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-medium">{c.name ?? c.email}</span>
-                    <span className="shrink-0 text-[12.5px] text-muted-foreground">{relativeTime(c.lastAt)}</span>
+                    <span className="shrink-0 text-[12.5px] text-muted-foreground"><RelativeTime iso={c.lastAt} /></span>
                   </span>
                   <span className="mt-0.5 flex items-center gap-1.5">
                     {c.needsReply ? <span className="size-1.5 shrink-0 rounded-full bg-acted" aria-label="Needs reply" /> : null}
@@ -837,7 +838,7 @@ export function InboxView({
                           <span className="block truncate text-sm font-semibold">{t.subject || "(no subject)"}</span>
                           <span className="text-[12.5px] text-muted-foreground">
                             {count != null ? `${count} ${count === 1 ? "email" : "emails"} · ` : ""}
-                            {relativeTime(t.last_message_at)}
+                            <RelativeTime iso={t.last_message_at} />
                           </span>
                         </span>
                         <ThreadStatusBadge status={t.status} />
@@ -1008,7 +1009,7 @@ export function InboxView({
               sections={contact.threads.map((t) => ({
                 id: `thread-${t.id}`,
                 label: t.subject || "(no subject)",
-                meta: relativeTime(t.last_message_at),
+                meta: hydrated ? relativeTime(t.last_message_at) : "",
               }))}
             />
             </div>

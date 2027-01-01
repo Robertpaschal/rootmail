@@ -219,7 +219,7 @@ export function CampaignComposer({
                       <span className={cn("text-xs", l.contacts === 0 ? "text-acted" : "text-muted-foreground")}>
                         {l.contacts === 0
                           ? "empty"
-                          : `${l.contacts.toLocaleString()} contact${l.contacts === 1 ? "" : "s"}`}
+                          : `${l.contacts.toLocaleString("en-US")} contact${l.contacts === 1 ? "" : "s"}`}
                       </span>
                     </span>
                     {active ? <Check className="size-4 shrink-0 text-brass-text" /> : null}
@@ -244,7 +244,7 @@ export function CampaignComposer({
                     </Select>
                     {reach !== null ? (
                       <Badge variant="secondary" className="ml-auto tabular-nums">
-                        {reach.toLocaleString()} recipient{reach === 1 ? "" : "s"}
+                        {reach.toLocaleString("en-US")} recipient{reach === 1 ? "" : "s"}
                       </Badge>
                     ) : null}
                   </div>
@@ -409,7 +409,7 @@ export function CampaignComposer({
               ["A/B variants", variants.filter((v) => v.tag && v.template_id).length
                 ? `${variants.filter((v) => v.tag && v.template_id).length} variant(s) by tag`
                 : "none"],
-              ["Reaches", reach !== null ? `${reach.toLocaleString()} recipient${reach === 1 ? "" : "s"}` : "—"],
+              ["Reaches", reach !== null ? `${reach.toLocaleString("en-US")} recipient${reach === 1 ? "" : "s"}` : "—"],
             ].map(([k, v]) => (
               <div key={k} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
                 <dt className="shrink-0 text-xs text-muted-foreground">{k}</dt>
@@ -441,7 +441,7 @@ export function CampaignComposer({
           </Button>
           <p className="text-xs text-muted-foreground">
             Creates a draft. You review it and send or schedule on the next screen.
-            {reach !== null && ready ? ` Reaching ${reach.toLocaleString()} recipient${reach === 1 ? "" : "s"}.` : ""}
+            {reach !== null && ready ? ` Reaching ${reach.toLocaleString("en-US")} recipient${reach === 1 ? "" : "s"}.` : ""}
           </p>
         </div>
         {state?.error ? <p role="alert" className="w-full text-sm text-destructive">{state.error}</p> : null}

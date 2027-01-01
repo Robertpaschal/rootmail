@@ -45,6 +45,7 @@ import {
 import { placeholderPerson, suggestedVariables, usedVariables, type PreviewPerson } from "@/lib/sample-vars";
 import type { Template, TemplateType, TestRecipient } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/app/ask-dialog";
 
 const NEW_HTML = `<h1>Hello {{name}}</h1>
 <p>Welcome to {{product}}. We're glad you're here.</p>
@@ -326,8 +327,8 @@ export function TemplateEditor({
                 <div role="group" aria-label="Editor format" className="flex shrink-0 gap-1 rounded-xl border bg-card p-1 text-sm">
                   <button
                     type="button"
-                    onClick={() => {
-                      if (mode === "code" && html !== docToHtml(themedDoc) && !window.confirm("The visual editor cannot import your HTML edits. Switch to the block draft instead? Your HTML edits will not be included when saving in visual mode.")) return;
+                    onClick={async () => {
+                      if (mode === "code" && html !== docToHtml(themedDoc) && !(await askConfirm({ title: "Leave your HTML edits behind?", body: "The visual editor can't read HTML you wrote by hand. It opens the last visual version, and saving there saves that one.", action: "Switch to visual" }))) return;
                       setMode("write");
                     }}
                     aria-pressed={mode === "write"}
@@ -533,8 +534,8 @@ function DeleteTemplate({ id, name }: { id: string; name: string }) {
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
-          if (!confirm(`Delete "${name}"? This can't be undone. Sends already made keep their content.`)) return;
+        onClick={async () => {
+          if (!(await askConfirm({ title: `Delete “${name}”?`, body: "This can't be undone. Emails already sent keep their content.", action: "Delete template", danger: true }))) return;
           start(async () => {
             setError(null);
             const fd = new FormData();

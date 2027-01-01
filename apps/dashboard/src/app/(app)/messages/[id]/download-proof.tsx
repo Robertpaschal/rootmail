@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { FileCheck2, Loader2 } from "lucide-react";
 import { getProofAction } from "../actions";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 export function DownloadProof({ messageId }: { messageId: string }) {
   const [pending, start] = useTransition();
@@ -19,7 +20,7 @@ export function DownloadProof({ messageId }: { messageId: string }) {
         a.click();
         URL.revokeObjectURL(url);
       } else if (res.error) {
-        window.alert(res.error);
+        toast.error(res.error);
       }
     });
 

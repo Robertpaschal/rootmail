@@ -80,7 +80,7 @@ export function NewAudienceForm({ tags }: { tags: ListTag[] }) {
           </Select>
           <p className="text-xs text-muted-foreground">
             {seed
-              ? `Starts with the ${seed.contacts.toLocaleString()} ${seed.contacts === 1 ? "person" : "people"} carrying that tag.`
+              ? `Starts with the ${seed.contacts.toLocaleString("en-US")} ${seed.contacts === 1 ? "person" : "people"} carrying that tag.`
               : "Add people later from the People tab, an import or the audience page."}
           </p>
         </div>

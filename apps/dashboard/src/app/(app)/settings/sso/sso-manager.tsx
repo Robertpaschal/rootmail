@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SsoConnection } from "@/lib/types";
 import { deleteSsoConnection, disableScim, enableScim, saveSsoConnection, type SsoState } from "./actions";
+import { askConfirm } from "@/components/app/ask-dialog";
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -124,8 +125,8 @@ export function SsoManager({ connection }: { connection: SsoConnection | null })
                   size="sm"
                   disabled={removing}
                   className="text-muted-foreground hover:text-destructive"
-                  onClick={() => {
-                    if (!confirm("Remove SSO? Members will sign in with a password again.")) return;
+                  onClick={async () => {
+                    if (!(await askConfirm({ title: "Remove single sign-on?", body: "Your team signs in with a password again.", action: "Remove", danger: true }))) return;
                     setRemoveError(null);
                     startRemove(async () => {
                       const res = await deleteSsoConnection();
@@ -272,9 +273,9 @@ function ScimCard({ connection }: { connection: SsoConnection }) {
       }
     });
 
-  const disable = () =>
+  const disable = async () => {
+    if (!(await askConfirm({ title: "Turn off user sync?", body: "Your identity provider stops adding and removing people here. The token stops working.", action: "Turn off", danger: true }))) return;
     start(async () => {
-      if (!confirm("Disable SCIM? Your IdP will stop provisioning users here.")) return;
       setError(null);
       const res = await disableScim();
       if (res.error) setError(res.error);
@@ -283,6 +284,7 @@ function ScimCard({ connection }: { connection: SsoConnection }) {
         setEnabled(false);
       }
     });
+  };
 
   return (
     <Card>

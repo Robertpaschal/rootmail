@@ -37,13 +37,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { LocalTime } from "@/components/app/local-time";
-import { relativeTime } from "@/lib/format";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import { cn } from "@/lib/utils";
 import type { Contact, ContactList, ContactsBrowse, ContactStagesSummary, ListTag } from "@/lib/types";
 import { CONTACT_STAGES, STAGE_META, type ContactStage } from "@/lib/stages";
 import { CrmBoard, type BoardColumn } from "./crm-board";
+import { LocalTime, RelativeTime } from "@/components/app/local-time";
 
 // 20 a page. Twenty-five was an arbitrary number that filled more than a
 // screen, so the pager was already off-view by the time you wanted it.
@@ -201,7 +200,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
               >
                 <t.icon className="size-4" /> {t.label}
                 {t.count !== null ? (
-                  <span className="text-xs tabular-nums text-muted-foreground">{t.count.toLocaleString()}</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{t.count.toLocaleString("en-US")}</span>
                 ) : null}
               </Link>
             );
@@ -350,7 +349,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                     )}
                   >
                     <span className="text-[12.5px] font-medium text-muted-foreground">Everyone</span>
-                    <span className="text-lg font-bold tabular-nums">{everyone.toLocaleString()}</span>
+                    <span className="text-lg font-bold tabular-nums">{everyone.toLocaleString("en-US")}</span>
                   </Link>
                   {CONTACT_STAGES.map((st) => {
                     const meta = STAGE_META[st];
@@ -368,7 +367,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                         <span className="flex items-center gap-1.5 text-[12.5px] font-medium text-muted-foreground">
                           <span className={cn("size-1.5 rounded-full", meta.dot)} /> {meta.label}
                         </span>
-                        <span className="text-lg font-bold tabular-nums">{(stages.stages[st] ?? 0).toLocaleString()}</span>
+                        <span className="text-lg font-bold tabular-nums">{(stages.stages[st] ?? 0).toLocaleString("en-US")}</span>
                       </Link>
                     );
                   })}
@@ -443,7 +442,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                           active ? "border-ink bg-secondary font-medium text-foreground" : "text-muted-foreground hover:border-primary/40 hover:text-foreground",
                         )}
                       >
-                        {t.tag} <span className="tabular-nums">{t.contacts.toLocaleString()}</span>
+                        {t.tag} <span className="tabular-nums">{t.contacts.toLocaleString("en-US")}</span>
                         {active ? <X className="size-3" /> : null}
                       </Link>
                     );
@@ -502,7 +501,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                               )}
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground">
-                              {relativeTime(c.created_at)}
+                              <RelativeTime iso={c.created_at} />
                             </TableCell>
                           </TableRow>
                         ))}
@@ -522,7 +521,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
               {pages > 1 ? (
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                   <span>
-                    {((page - 1) * PAGE_SIZE + 1).toLocaleString()}–{Math.min(page * PAGE_SIZE, totalPeople).toLocaleString()} of {totalPeople.toLocaleString()}
+                    {((page - 1) * PAGE_SIZE + 1).toLocaleString("en-US")}–{Math.min(page * PAGE_SIZE, totalPeople).toLocaleString("en-US")} of {totalPeople.toLocaleString("en-US")}
                   </span>
                   <span className="flex gap-1">
                     {page > 1 ? (
@@ -594,8 +593,8 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                             <Link href={`/lists/${l.id}`} className="font-medium hover:underline">{l.name}</Link>
                             {l.description ? <span className="ml-2 text-xs text-muted-foreground">{l.description}</span> : null}
                           </TableCell>
-                          <TableCell className="tabular-nums">{l.contacts.toLocaleString()}</TableCell>
-                          <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{relativeTime(l.created_at)}</TableCell>
+                          <TableCell className="tabular-nums">{l.contacts.toLocaleString("en-US")}</TableCell>
+                          <TableCell className="whitespace-nowrap text-xs text-muted-foreground"><RelativeTime iso={l.created_at} /></TableCell>
                           <TableCell className="text-right">
                             <ActionForm action={deleteList} className="inline">
                               <input type="hidden" name="id" value={l.id} />

@@ -62,7 +62,7 @@ export function FunnelCard({
                         className={`ml-auto tabular-nums ${s.inferred ? "text-ink-muted" : "text-muted-foreground"}`}
                         data-fact
                       >
-                        {v.toLocaleString()}
+                        {v.toLocaleString("en-US")}
                       </span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">

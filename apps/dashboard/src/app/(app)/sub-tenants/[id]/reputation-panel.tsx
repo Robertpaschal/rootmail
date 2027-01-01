@@ -1,9 +1,7 @@
 import { AlertTriangle, ChevronDown, Gauge, HelpCircle, PauseCircle, ShieldCheck } from "lucide-react";
 import { ResumeClient } from "./resume";
-import { LocalTime } from "@/components/app/local-time";
 import { ReputationBadge } from "@/components/app/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { relativeTime } from "@/lib/format";
 import {
   REPUTATION_MIN_VERDICTS,
   REPUTATION_THRESHOLDS,
@@ -14,6 +12,7 @@ import {
 } from "@/lib/reputation";
 import type { ReputationEvent, ReputationReport, SubTenant } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { LocalTime, RelativeTime } from "@/components/app/local-time";
 
 /**
  * What is happening to this client's mail, and why.
@@ -171,7 +170,7 @@ export function ReputationPanel({
             <span>
               {reason}
               {changedAt ? (
-                <span className="opacity-80"> · {relativeTime(changedAt)}</span>
+                <span className="opacity-80"> · <RelativeTime iso={changedAt} /></span>
               ) : null}
             </span>
           </div>
@@ -276,7 +275,7 @@ export function ReputationPanel({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <ShieldCheck className="size-3.5" />
-            {checkedAt ? <>Last checked {relativeTime(checkedAt)}</> : <>Not checked yet</>}
+            {checkedAt ? <>Last checked <RelativeTime iso={checkedAt} /></> : <>Not checked yet</>}
           </span>
           {changedAt ? (
             <span>

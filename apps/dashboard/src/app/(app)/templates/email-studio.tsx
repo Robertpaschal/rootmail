@@ -62,6 +62,8 @@ import {
 } from "@/lib/email-doc";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { askLink } from "@/components/app/ask-dialog";
+import { toast } from "sonner";
 
 // --- Nodes ------------------------------------------------------------------
 
@@ -149,7 +151,7 @@ const EmailEmbed = chromeNode("embed", (a) => `▶ ${String(a.title || "Video / 
 // editor only ever shows a placeholder, since the real image needs the server.
 const EmailLive = chromeNode(
   "live",
-  (a) => `⏱ Countdown${a.deadline ? ` · ends ${new Date(String(a.deadline)).toLocaleString()}` : " · set a deadline"}`,
+  (a) => `⏱ Countdown${a.deadline ? ` · ends ${new Date(String(a.deadline)).toLocaleString("en-US")}` : " · set a deadline"}`,
   {
     src: { default: "" },
     deadline: { default: "" },
@@ -444,12 +446,11 @@ function FormattingToolbar({ editor }: { editor: Editor }) {
   };
   const activeAlign = (editor.getAttributes(editor.isActive("heading") ? "heading" : "paragraph").textAlign as string) || "left";
 
-  const promptLink = () => {
+  const promptLink = async () => {
     const prev = editor.getAttributes("link").href as string | undefined;
-    const url = window.prompt("Link URL", prev ?? "https://");
+    const url = await askLink(prev);
     if (url === null) return;
     if (url === "") return void editor.chain().focus().unsetLink().run();
-    if (safeUrl(url) === "#") return void window.alert("Only http(s), mailto, and tel links are allowed.");
     editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
   };
 
@@ -675,7 +676,7 @@ function BlocksPalette({ editor, onInserted, onAiSubject }: { editor: Editor; on
     setAiBusy(true);
     const res = await aiDraftAction(p);
     setAiBusy(false);
-    if (res.error) return void window.alert(res.error);
+    if (res.error) return void toast.error(res.error);
     const blocks = res.blocks as DocNode | undefined;
     if (blocks?.content?.length) editor.chain().focus().insertContent(blocks.content).run();
     if (res.subject) onAiSubject?.(res.subject);
@@ -1012,7 +1013,7 @@ function EmbedFields({ attrs, patch }: { attrs: Record<string, unknown>; patch: 
   const [raw, setRaw] = useState(String(attrs.url ?? ""));
   const apply = () => {
     const d = deriveEmbed(raw);
-    if (!d) return void window.alert("That doesn't look like a valid http(s) link.");
+    if (!d) return void toast.error("That doesn't look like a web address.");
     patch({ url: d.url, thumbnail: d.thumbnail, title: d.title });
   };
   return (

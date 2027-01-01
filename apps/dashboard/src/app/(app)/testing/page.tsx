@@ -7,11 +7,11 @@ import { SandboxToggle } from "@/components/app/sandbox-toggle";
 import { MessageStatusBadge } from "@/components/app/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Message, MessageStatus, TestRecipient } from "@/lib/types";
 import { Scenarios } from "./scenarios";
 import { TestInboxes } from "./test-inboxes";
+import { RelativeTime } from "@/components/app/local-time";
 
 export const metadata: Metadata = { title: "Testing" };
 
@@ -200,7 +200,7 @@ export default async function TestingPage() {
                               )}
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-right text-muted-foreground">
-                              {relativeTime(m.created_at)}
+                              <RelativeTime iso={m.created_at} />
                             </TableCell>
                           </TableRow>
                         );
@@ -289,7 +289,7 @@ export default async function TestingPage() {
                                 </Link>
                               </TableCell>
                               <TableCell className="whitespace-nowrap text-right text-muted-foreground">
-                                {relativeTime(m.created_at)}
+                                <RelativeTime iso={m.created_at} />
                               </TableCell>
                             </TableRow>
                           ))}

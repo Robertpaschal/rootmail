@@ -5,9 +5,9 @@ import { Check, MessagesSquare, PanelLeftClose, Pencil, Plus, Search, Trash2, X 
 import type { AssistantChat } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { groupByDay } from "@/lib/chat-buckets";
+import { RelativeTime } from "@/components/app/local-time";
 
 /**
  * The conversation list.
@@ -268,7 +268,7 @@ export function ConversationRail({
                               that whenever two started with the same words. */}
                           <span className="block break-words leading-snug">{c.title}</span>
                           <span className="mt-0.5 block text-[12.5px] text-muted-foreground">
-                            {relativeTime(c.updated_at)}
+                            <RelativeTime iso={c.updated_at} />
                           </span>
                         </button>
                         {/* Kept mounted rather than conditionally rendered so the

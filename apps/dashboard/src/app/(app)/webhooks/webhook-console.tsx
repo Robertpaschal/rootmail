@@ -13,8 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { relativeTime } from "@/lib/format";
 import type { WebhookDelivery, WebhookEndpoint } from "@/lib/types";
+import { RelativeTime } from "@/components/app/local-time";
 
 const EVENTS = [
   "message.sent",
@@ -233,7 +233,7 @@ function EndpointCard({ endpoint }: { endpoint: WebhookEndpoint }) {
                         {d.status}
                         {d.response_status ? ` ${d.response_status}` : ""}
                       </Badge>
-                      <span className="text-muted-foreground">{relativeTime(d.created_at)}</span>
+                      <span className="text-muted-foreground"><RelativeTime iso={d.created_at} /></span>
                     </span>
                   </li>
                 ))}

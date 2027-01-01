@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { SheetBackdrop, useSheetDrag } from "./phone-sheet";
 import type { Workspace, WorkspaceLimit } from "@/lib/types";
 import { createWorkspace, deleteWorkspace, renameWorkspace, switchWorkspace } from "./workspace-actions";
+import { askConfirm } from "@/components/app/ask-dialog";
 
 /**
  * The workspace picker lists the PRODUCTS you run — never the sandbox.
@@ -137,11 +138,14 @@ export function WorkspaceSwitcher({
     });
   }
 
-  function onDelete(w: Workspace) {
+  async function onDelete(w: Workspace) {
     if (
-      !window.confirm(
-        `Delete "${w.name}" and ALL its data (messages, contacts, templates…)? This can't be undone.`,
-      )
+      !(await askConfirm({
+        title: `Delete “${w.name}”?`,
+        body: "Every message, contact, template and audience in it goes too. This can't be undone.",
+        action: "Delete workspace",
+        danger: true,
+      }))
     ) {
       return;
     }
