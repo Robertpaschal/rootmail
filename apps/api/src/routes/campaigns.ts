@@ -618,7 +618,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     const unconfirmed = req.auth.mode === "live"
       ? await unverifiedSendRecipients(c.workspaceId, selected.map(m => m.email), through) : [];
     if (unconfirmed.length) {
-      throw Errors.badRequest(`${unconfirmed.length} audience inbox(es) are not confirmed, including ${unconfirmed.slice(0, 3).join(", ")}. ${RECIPIENT_VERIFICATION_REQUIRED}`);
+      throw Errors.badRequest(`${unconfirmed.length === 1 ? `${unconfirmed[0]} is` : `${unconfirmed.length} people here are`} not confirmed${unconfirmed.length === 1 ? "" : `, including ${unconfirmed.slice(0, 3).join(", ")}`}. ${RECIPIENT_VERIFICATION_REQUIRED}`);
     }
 
     // Use the same resolved audience for verification and capacity, including

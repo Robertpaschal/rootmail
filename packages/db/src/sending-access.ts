@@ -34,7 +34,7 @@ export async function unverifiedSendRecipients(workspaceId: string, emails: stri
 }
 
 export const RECIPIENT_VERIFICATION_REQUIRED =
-  "Rootmail's sending account is still in the SES sandbox. Confirm these test inboxes under Testing & sandbox → Test inboxes before sending. You can also use the delivery scenarios or connect your own approved provider in Settings → Sending.";
+  "During the beta, Rootmail's setup only sends to inboxes you've confirmed. Confirm one under Testing, or with POST /v1/testing/recipients. Or connect your own provider in Settings → Sending.";
 
 /**
  * The org's BYO state, for the paths that only exist behind the flag.
