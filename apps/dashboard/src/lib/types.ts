@@ -1167,7 +1167,7 @@ export interface SendingProvider {
   sns_topic_arn?: string | null;
   webhook_url?: string | null;
   /** SMTP: "none" — there is no event feed; bounces go to the tenant's own mailbox. */
-  feedback?: { kind: "none" | "webhook"; note?: string };
+  feedback?: { kind: "none" | "webhook"; note?: string; automatic?: boolean };
   /** Present (non-null) only when ops enabled assume-role: what the tenant needs to create the role. */
   assume_role?: {
     assumer_role_arn: string;

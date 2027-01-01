@@ -78,3 +78,31 @@ export async function applyProviderOutcome(
     data: { id: message.id, event, recipient, occurred_at: new Date().toISOString() },
   });
 }
+
+/**
+ * Somebody opened a message or clicked in it. Engagement, not status: the message
+ * stays "delivered" and the trail carries it. Only the first counts, because
+ * providers report every render. Nothing is kept for sign-in mail, whose links
+ * are keys.
+ */
+export async function applyEngagement(message: Message, event: "opened" | "clicked", metadata: Record<string, unknown>): Promise<void> {
+  if (message.authExpiresAt || (await alreadyRecorded(message.id, event))) return;
+  await db.insert(auditEntries).values({
+    id: newId("audit"),
+    workspaceId: message.workspaceId,
+    subTenantId: message.subTenantId,
+    messageId: message.id,
+    event: event as never,
+    actor: "system",
+    actorId: null,
+    provider: message.provider,
+    providerMessageId: message.providerMessageId,
+    metadata,
+  });
+  void enqueueWebhookEvent({
+    workspaceId: message.workspaceId,
+    subTenantId: message.subTenantId,
+    event: `message.${event}` as never,
+    data: { id: message.id, event: `message.${event}`, occurred_at: new Date().toISOString() },
+  });
+}

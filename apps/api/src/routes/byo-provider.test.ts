@@ -34,8 +34,9 @@ before(async () => {
   authA = { authorization: `Bearer ${(await createSession(a.user.id, a.production.id)).token}` };
   app = await buildServer();
   await app.ready();
-  // Mailgun domain check → active; Mailgun send never reached in these tests.
+  // Mailgun's answers: our domain is active, one isn't there. Sending is never reached in these tests.
   mock.method(globalThis, "fetch", async (url: string | URL) => {
+    if (String(url).includes("/domains/not-verified.example")) return new Response(JSON.stringify({ message: "Domain not found" }), { status: 404 });
     if (String(url).includes("/domains/")) return new Response(JSON.stringify({ domain: { state: "active" } }), { status: 200 });
     throw new Error(`unexpected fetch ${String(url)}`);
   });

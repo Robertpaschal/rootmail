@@ -8,7 +8,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { announceProviderChange, byoFromIsAClients, byoFromNotVerified, Errors, env, getRedis, isRootmailOwnedDomain, ownFromAllowed, type SendsThrough } from "@rootmail/core";
 import { listOwnIdentities } from "@rootmail/core/own-ses";
 import { betaAddressOrgId, betaSenderDomain, byoStateForOrg, choseRootmail, clientDomainIn, db, isAnotherClientsDomain, orgSendingProviders, senderIdentities, type SenderIdentity, type SubTenant } from "@rootmail/db";
-import { openOwnAccount } from "@rootmail/db/own-account";
+import { addMailgunDomain, openOwnAccount } from "@rootmail/db/own-account";
 
 // Own-address sending: an org adds e.g. hello@acme.com, SES emails that mailbox a
 // confirmation link (CreateEmailIdentity), and once confirmed the address may be
@@ -164,18 +164,27 @@ export async function assertByoFromAllowed(
   if (allowed(connection.sendingDomains)) return true;
   if (belongsToAnotherClient) throw Errors.badRequest(byoFromIsAClients(fromEmail));
   // The list was read when they connected. They may have verified this since.
-  const now = await refreshIdentities(connection);
+  const now = await refreshIdentities(connection, fromEmail);
   if (now && allowed(now)) return true;
   throw Errors.badRequest(byoFromNotVerified(fromEmail, now ?? connection.sendingDomains ?? []));
 }
 
-/** Read the account's verified identities again, at most once a minute per connection. Null: nothing new. */
-async function refreshIdentities(connection: typeof orgSendingProviders.$inferSelect): Promise<string[] | null> {
+/**
+ * Ask the account again, at most once a minute. Amazon lists everything it
+ * verified; Mailgun is asked about the one domain. Null: nothing new.
+ */
+async function refreshIdentities(connection: typeof orgSendingProviders.$inferSelect, fromEmail: string): Promise<string[] | null> {
   const account = openOwnAccount(connection);
-  if (account?.kind !== "ses") return null;
-  const first = await getRedis().set(`byo:identities:${connection.id}`, "1", "EX", 60, "NX").catch(() => null);
+  if (!account || account.kind === "smtp") return null;
+  const domain = fromEmail.split("@")[1]?.trim().toLowerCase() ?? "";
+  if (account.kind === "mailgun" && (!domain || isRootmailOwnedDomain(domain, [env.INBOUND_DOMAIN, betaSenderDomain()]))) return null;
+  const first = await getRedis().set(`byo:identities:${connection.id}${account.kind === "mailgun" ? `:${domain}` : ""}`, "1", "EX", 60, "NX").catch(() => null);
   if (first === null) return null;
-  const listed = await listOwnIdentities(account.ses).catch(() => null);
+  const listed = account.kind === "ses"
+    ? await listOwnIdentities(account.ses).catch(() => null)
+    : (await addMailgunDomain(account, domain).catch(() => false))
+      ? [...new Set([...(connection.sendingDomains ?? []), domain])]
+      : null;
   if (!listed) return null;
   const identities = listed.filter((d) => !isRootmailOwnedDomain(d, [env.INBOUND_DOMAIN, betaSenderDomain()]));
   await db.update(orgSendingProviders).set({ sendingDomains: identities, updatedAt: new Date() }).where(eq(orgSendingProviders.id, connection.id));
