@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { Errors, MAX_SEQUENCE_STEPS, newId, SEQUENCE_TRIGGER_TYPES } from "@rootmail/core";
+import { describeMissing, Errors, MAX_SEQUENCE_STEPS, missingPlaceholders, newId, SEQUENCE_TRIGGER_TYPES, type SequenceStep } from "@rootmail/core";
 import {
   auditEntries,
   contacts,
@@ -12,10 +12,13 @@ import {
   sequenceEnrollments,
   sequences,
 } from "@rootmail/db";
+import { loadOrg } from "../lib/features";
 import { messageFunnel } from "../lib/funnel";
+import { isBlank, knownFor } from "../lib/gaps";
+import { assertPostalAddress } from "../lib/limits";
 import { pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
-import { findContact } from "../lib/queries";
+import { findContact, isSuppressed, loadTemplate } from "../lib/queries";
 import { parse } from "../lib/validate";
 
 const stepSchema = z.discriminatedUnion("type", [
@@ -29,10 +32,12 @@ const stepSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-const triggerSchema = z.object({
-  type: z.enum(SEQUENCE_TRIGGER_TYPES),
-  tag: z.string().optional(),
-});
+const triggerSchema = z
+  .object({
+    type: z.enum(SEQUENCE_TRIGGER_TYPES),
+    tag: z.string().trim().min(1).optional(),
+  })
+  .refine((t) => t.type !== "contact_tagged" || t.tag, 'Name the tag that starts it: { "type": "contact_tagged", "tag": "…" }.');
 
 const fields = z.object({
   name: z.string().min(1).max(120),
@@ -83,6 +88,20 @@ function serializeEnrollment(e: SequenceEnrollment) {
   };
 }
 
+/** A step that sends a template nobody made would fail for every person, days later and out of sight. */
+async function assertSteps(req: FastifyRequest, steps: SequenceStep[]): Promise<void> {
+  for (const [i, step] of steps.entries()) {
+    if (step.type === "branch" && step.goto > steps.length) {
+      throw Errors.validation(`Step ${i + 1} goes to step ${step.goto}, and this sequence has ${steps.length}. Count from 0.`);
+    }
+    if (step.type === "send" && !(await stepTemplate(req, step.template))) {
+      throw Errors.validation(`Step ${i + 1} sends "${step.template}", and there's no template with that slug or id. Make it first, then save the sequence.`);
+    }
+  }
+}
+const stepTemplate = async (req: FastifyRequest, ref: string) =>
+  (await loadTemplate(req.auth.workspace.id, scopeOf(req), { id: ref })) ?? (await loadTemplate(req.auth.workspace.id, scopeOf(req), { slug: ref }));
+
 async function getScoped(req: FastifyRequest, id: string): Promise<Sequence> {
   const subTenantId = scopeOf(req);
   const [s] = await db
@@ -124,6 +143,7 @@ export async function sequenceRoutes(app: FastifyInstance): Promise<void> {
   app.post("/v1/sequences", async (req, reply) => {
     await requirePermission(req, "content.manage");
     const body = parse(createBody, req.body);
+    await assertSteps(req, body.steps);
     const [row] = await db
       .insert(sequences)
       .values({
@@ -207,6 +227,7 @@ export async function sequenceRoutes(app: FastifyInstance): Promise<void> {
     const { id } = req.params as { id: string };
     const body = parse(updateBody, req.body);
     const existing = await getScoped(req, id);
+    if (body.steps) await assertSteps(req, body.steps);
     const [updated] = await db
       .update(sequences)
       .set({
@@ -238,20 +259,47 @@ export async function sequenceRoutes(app: FastifyInstance): Promise<void> {
     const seq = await getScoped(req, id);
     const subTenantId = scopeOf(req);
 
-    let email = body.email?.toLowerCase();
-    let contactId: string | null = null;
-    if (body.contact_id) {
-      const [c] = await db
-        .select()
-        .from(contacts)
-        .where(and(eq(contacts.id, body.contact_id), eq(contacts.workspaceId, req.auth.workspace.id)))
-        .limit(1);
-      if (!c) throw Errors.notFound(`Contact ${body.contact_id} not found`);
-      email = c.email;
-      contactId = c.id;
+    if (!body.contact_id && !body.email) throw Errors.validation("Provide `email` or `contact_id`.");
+    const [contact] = body.contact_id
+      ? await db
+          .select()
+          .from(contacts)
+          .where(
+            and(
+              eq(contacts.id, body.contact_id),
+              eq(contacts.workspaceId, req.auth.workspace.id),
+              subTenantId ? eq(contacts.subTenantId, subTenantId) : isNull(contacts.subTenantId),
+            ),
+          )
+          .limit(1)
+      : [await findContact(req.auth.workspace.id, subTenantId, body.email!)];
+    if (body.contact_id && !contact) throw Errors.notFound(`Contact ${body.contact_id} not found`);
+
+    // A sequence is marketing mail, so it goes to people who joined and haven't left.
+    // The same rule as a single marketing send.
+    if (!contact) {
+      throw Errors.badRequest(
+        `${body.email} isn't in your audience, so they can't be put in a sequence. Sequences go to people you collected: add them through a signup form, or import them and confirm you have their permission.`,
+      );
     }
-    if (!email) throw Errors.validation("Provide `email` or `contact_id`.");
-    if (!contactId) contactId = (await findContact(req.auth.workspace.id, subTenantId, email))?.id ?? null;
+    const email = contact.email.toLowerCase();
+    const contactId = contact.id;
+    if (contact.status !== "active" || (await isSuppressed(req.auth.workspace.id, subTenantId, contact.email))) {
+      throw Errors.badRequest(`${contact.email} is ${contact.status === "active" ? "on your do-not-send list" : contact.status}, so no marketing email can go to them.`);
+    }
+    const steps = seq.steps as SequenceStep[];
+    if (!steps.some((s) => s.type === "send")) throw Errors.badRequest("This sequence has no emails in it yet. Add one before putting people in it.");
+    await assertSteps(req, steps);
+    assertPostalAddress(await loadOrg(req));
+    const gaps = new Set<string>();
+    for (const s of steps) if (s.type === "send") for (const name of missingPlaceholders((await stepTemplate(req, s.template))!, knownFor(contact), isBlank)) gaps.add(name);
+    if (gaps.size) {
+      const { list, fallback } = describeMissing([...gaps]);
+      throw Errors.badRequest(
+        `${contact.email} has nothing for ${list}, so an email in this sequence would have a gap. Fill it in on the contact, or write what to say instead in the template: ${fallback}.`,
+        { missing: [...gaps] },
+      );
+    }
 
     // Don't double-enroll an already-active contact.
     const existing = await db
