@@ -174,7 +174,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
         .limit(1);
       if (!ws) throw Errors.notFound("Workspace not found");
       if (ws.environment === "test") {
-        throw Errors.badRequest("The sandbox workspace can't be deleted — it's your test environment.");
+        throw Errors.badRequest("The sandbox workspace can't be deleted. It's your test environment.");
       }
 
       const live = await tx
@@ -182,7 +182,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
         .from(workspaces)
         .where(and(eq(workspaces.organizationId, org.id), eq(workspaces.environment, "live")));
       if (live.length <= 1) {
-        throw Errors.badRequest("You can't delete your only workspace — create another first.");
+        throw Errors.badRequest("You can't delete your only workspace. Create another first.");
       }
 
       await tx.delete(workspaces).where(eq(workspaces.id, id));

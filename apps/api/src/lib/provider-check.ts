@@ -46,7 +46,7 @@ export async function checkSendingCredentials(
     if (json.domain?.state && json.domain.state !== "active") {
       return {
         ok: false,
-        reason: `that domain is "${json.domain.state}" at Mailgun, not active — finish its DNS setup there first.`,
+        reason: `that domain is "${json.domain.state}" at Mailgun, not active. Finish its DNS setup there first.`,
       };
     }
     return { ok: true, domain: input.domain, note: "Mailgun domain verified." };
@@ -82,7 +82,7 @@ export async function checkSesAccount(client: Pick<SESv2Client, "send">, allowSa
     if (name.includes("AccessDenied")) {
       return {
         ok: false,
-        reason: "those keys work but lack SES permission — they need ses:SendEmail and ses:GetAccount.",
+        reason: "those keys work but lack SES permission. They need ses:SendEmail and ses:GetAccount.",
       };
     }
     return { ok: false, reason: (e as Error)?.message ?? "AWS rejected them." };
@@ -123,7 +123,7 @@ async function listIdentities(client: SESv2Client): Promise<{ ok: true; identiti
   } catch (e) {
     const name = (e as { name?: string })?.name ?? "";
     if (name.includes("AccessDenied")) {
-      return { ok: false, reason: "those keys can't list your SES identities — add ses:ListEmailIdentities." };
+      return { ok: false, reason: "those keys can't list your SES identities. Add ses:ListEmailIdentities." };
     }
     return { ok: false, reason: (e as Error)?.message ?? "AWS rejected the identity lookup." };
   }

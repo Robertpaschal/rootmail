@@ -120,7 +120,7 @@ export function Sealed() {
 /** Where to read next: four doors, not a route table. */
 export function NextDoors() {
   const doors = [
-    { href: "/docs/quickstart", title: "Quickstart", body: "A key and your first send, in two steps.", icon: BookOpen, tile: "262 88% 87%" },
+    { href: "/docs/quickstart", title: "Quickstart", body: "A key and your first send.", icon: BookOpen, tile: "262 88% 87%" },
     { href: "/docs/client-domains", title: "Your customers", body: "Add one, verify their domain, pause them.", icon: Network, tile: "192 70% 82%" },
     { href: "/docs/sending-provider", title: "Your own provider", body: "Connect SES, Mailgun or SMTP.", icon: Cloud, tile: "150 45% 80%" },
     { href: "/docs/webhooks", title: "Webhooks", body: "Every event above, signed and replayable.", icon: Webhook, tile: "16 95% 83%" },

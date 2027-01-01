@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { CAMPAIGN_CANCEL_CHECK_EVERY, type CampaignJob, contactVariables, env } from "@rootmail/core";
-import { audienceMembers, campaignOverrides, campaigns, contacts, db, defaultFromFor, lists, subTenants, templates, workspaces, type Template } from "@rootmail/db";
+import { audienceMembers, campaignOverrides, campaigns, contacts, db, defaultFromFor, lists, savedSenderName, subTenants, templates, workspaces, workspaceSenderName, type Template } from "@rootmail/db";
 import { automationSend } from "./send";
 
 /** Fan a campaign out to every contact on its list, metered + suppression-aware.
@@ -18,6 +18,9 @@ export async function processCampaignSend(data: CampaignJob): Promise<void> {
     console.log(`[campaign] ${c.id} was cancelled before it started — not sending`);
     return;
   }
+
+  // Moved to a later time after this job was queued. Its own job will run it.
+  if (c.status === "scheduled" && c.scheduledAt && c.scheduledAt.getTime() > Date.now() + 5_000) return;
 
   await db.update(campaigns).set({ status: "sending", updatedAt: new Date() }).where(eq(campaigns.id, c.id));
 
@@ -41,7 +44,7 @@ export async function processCampaignSend(data: CampaignJob): Promise<void> {
   }
 
   let fromEmail = c.fromEmail ?? `no-reply@${env.ROOTMAIL_DOMAIN}`;
-  let fromName: string | null = ws.name;
+  let fromName: string | null = (c.fromEmail && (await savedSenderName(ws.organizationId, c.fromEmail))) || (await workspaceSenderName(ws));
   if (c.subTenantId) {
     const [st] = await db.select().from(subTenants).where(eq(subTenants.id, c.subTenantId)).limit(1);
     if (st) {
@@ -55,7 +58,7 @@ export async function processCampaignSend(data: CampaignJob): Promise<void> {
     const own = await defaultFromFor(ws.organizationId);
     if (own) {
       fromEmail = own.email;
-      fromName = own.displayName ?? ws.name;
+      fromName = own.displayName ?? fromName;
     }
   }
 

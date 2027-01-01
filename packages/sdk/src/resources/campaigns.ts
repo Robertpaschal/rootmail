@@ -1,11 +1,11 @@
 import type { RootMail } from "../client";
-import type { Campaign, CampaignAnalytics, CampaignPreviewRecipient, ListResponse } from "../types";
+import type { Campaign, CampaignAnalytics, CampaignPreviewRecipient, ListResponse, PageParams } from "../types";
 
 export class Campaigns {
   constructor(private readonly client: RootMail) {}
 
-  list(): Promise<ListResponse<Campaign>> {
-    return this.client.request({ method: "GET", path: "/v1/campaigns" });
+  list(params: PageParams = {}): Promise<ListResponse<Campaign>> {
+    return this.client.request({ method: "GET", path: "/v1/campaigns", query: { ...params } });
   }
 
   get(id: string): Promise<Campaign> {
@@ -46,6 +46,7 @@ export class Campaigns {
     });
   }
 
+  /** Send now, or at `scheduledAt`. Calling it again with another time moves a scheduled campaign. */
   send(id: string, params: { scheduledAt?: string | Date } = {}): Promise<Campaign> {
     const scheduledAt = params.scheduledAt instanceof Date ? params.scheduledAt.toISOString() : params.scheduledAt;
     return this.client.request({
@@ -56,18 +57,26 @@ export class Campaigns {
   }
 
   /**
+   * Stop a campaign. A scheduled one won't go out and can be sent again later;
+   * one that is going out stops within a few seconds.
+   */
+  cancel(id: string): Promise<{ object: "campaign"; id: string; status: "cancelled"; note: string }> {
+    return this.client.request({ method: "POST", path: `/v1/campaigns/${id}/cancel` });
+  }
+
+  /**
    * Pre-flight: each recipient's actual copy, resolved by the same rules the
    * send uses — their contact fields and the A/B variant their tags select.
    * Read-only; it sends nothing.
    */
   preview(
     id: string,
-    params: { limit?: number } = {},
-  ): Promise<{ total: number; data: CampaignPreviewRecipient[] }> {
+    params: PageParams = {},
+  ): Promise<ListResponse<CampaignPreviewRecipient> & { total: number }> {
     return this.client.request({
       method: "GET",
       path: `/v1/campaigns/${id}/preview`,
-      query: { limit: params.limit },
+      query: { ...params },
     });
   }
 

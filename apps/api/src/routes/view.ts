@@ -34,8 +34,9 @@ const CSP = [
  */
 function gonePage(): string {
   return unsubPage(
-    "This email is no longer available",
+    "This email is no longer",
     "<p>The browser copy of this email has expired. If you still have the original in your inbox, it will keep working there.</p>",
+    "here",
   );
 }
 

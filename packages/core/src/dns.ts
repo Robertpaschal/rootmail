@@ -411,7 +411,7 @@ export async function auditEmailAuth(input: BuildDnsInput): Promise<EmailAuthRep
         "spf",
         "missing",
         "SPF",
-        "No SPF record authorizes rootmail — receivers can't confirm the envelope sender.",
+        "No SPF record authorizes rootmail, so receivers can't confirm the envelope sender.",
         "Add the SPF TXT record (or merge the include into your existing SPF).",
         recOf("spf"),
         checkOf("spf")?.found ?? [],
@@ -442,7 +442,7 @@ export async function auditEmailAuth(input: BuildDnsInput): Promise<EmailAuthRep
       "dmarc",
       "missing",
       "DMARC",
-      "No DMARC record — receivers have no policy for unauthenticated mail and you get no reports.",
+      "No DMARC record, so receivers have no policy for unauthenticated mail and you get no reports.",
       "Start with a monitor-only policy (p=none) and watch the aggregate reports.",
       recOf("dmarc"),
       dmarcFound,
@@ -462,7 +462,7 @@ export async function auditEmailAuth(input: BuildDnsInput): Promise<EmailAuthRep
       "dmarc",
       "pass",
       "DMARC",
-      `DMARC is enforced (p=${policy}) — spoofed mail is ${policy === "reject" ? "rejected" : "quarantined"}.`,
+      `DMARC is enforced (p=${policy}), so spoofed mail is ${policy === "reject" ? "rejected" : "quarantined"}.`,
       null,
       null,
       dmarcFound,
@@ -475,7 +475,7 @@ export async function auditEmailAuth(input: BuildDnsInput): Promise<EmailAuthRep
   const bimiRecord = { host: `default._bimi.${domain}`, value: `v=BIMI1; l=https://${domain}/bimi-logo.svg` };
   let bimiItem: EmailAuthItem;
   if (bimiPresent && enforced) {
-    bimiItem = mechItem("bimi", "pass", "BIMI", "BIMI is published and DMARC is enforced — your logo can show in supporting inboxes.", null, null, bimiFound);
+    bimiItem = mechItem("bimi", "pass", "BIMI", "BIMI is published and DMARC is enforced. Your logo can show in supporting inboxes.", null, null, bimiFound);
   } else if (!enforced) {
     bimiItem = mechItem(
       "bimi",

@@ -25,7 +25,7 @@ export const UNCONFIRMED_ADDRESS_COPY =
   "We can't email this address yet. While rootmail is in closed beta, our email provider only delivers to addresses " +
   "that have confirmed with it first, so your verification email didn't go through. Look for a confirmation email " +
   "from Amazon Web Services (check spam too), click its link, then press Resend. Or sign in with Google or GitHub " +
-  "using this same address — that verifies it straight away.";
+  "using this same address. That verifies it straight away.";
 
 /**
  * Did our most recent security email (verification, reset) to this address

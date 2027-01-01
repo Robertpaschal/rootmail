@@ -2,5 +2,5 @@
 export const SITE = {
   title: "Rootmail for developers: outsource your email layer",
   description:
-    "Stop rebuilding email inside your product. One integration gives you sending, templates, audiences, webhooks, deliverability, and signed proof. Everything the dashboard does, the API does. Change email behavior without redeploying.",
+    "Stop rebuilding email inside your product. One integration gives you sending, templates, audiences, webhooks, deliverability, and signed proof. The dashboard and the API work on the same account. Change email behavior without redeploying.",
 };

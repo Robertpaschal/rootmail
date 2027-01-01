@@ -34,7 +34,7 @@ export async function unverifiedSendRecipients(workspaceId: string, emails: stri
 }
 
 export const RECIPIENT_VERIFICATION_REQUIRED =
-  "Rootmail's sending account is still in the SES sandbox. Confirm these test inboxes under Testing & sandbox → Test inboxes before sending. You can also use the delivery scenarios or connect your own approved provider in Settings → Sending.";
+  "During the beta, Rootmail's setup only sends to inboxes you've confirmed. Confirm one under Testing → Test inboxes, or with POST /v1/testing/recipients. Or connect your own provider in Settings → Sending.";
 
 /**
  * The org's BYO state, for the paths that only exist behind the flag.
@@ -147,4 +147,25 @@ export async function defaultFromFor(organizationId: string): Promise<{ email: s
     if (!(await isAnotherClientsDomain(organizationId, from.email, null))) return from;
   }
   return null;
+}
+
+/** The name saved with one of the account's own addresses, if it has one. */
+export async function savedSenderName(organizationId: string, email: string): Promise<string | null> {
+  const [row] = await db
+    .select({ name: senderIdentities.displayName })
+    .from(senderIdentities)
+    .where(and(eq(senderIdentities.organizationId, organizationId), eq(senderIdentities.email, email.trim().toLowerCase())))
+    .limit(1);
+  return row?.name?.trim() || null;
+}
+
+/**
+ * Who mail is from when the sender has no name of its own. Every account's first
+ * workspace is called "Production", which is our word and means nothing to the
+ * person reading, so that one goes out under the account's name.
+ */
+export async function workspaceSenderName(workspace: { name: string; slug: string; organizationId: string }): Promise<string> {
+  if (workspace.slug !== "production") return workspace.name;
+  const [org] = await db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, workspace.organizationId)).limit(1);
+  return org?.name ?? workspace.name;
 }

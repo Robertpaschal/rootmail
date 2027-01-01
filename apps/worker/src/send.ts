@@ -14,7 +14,7 @@ import {
   viewInBrowserUrl,
   WEBHOOK_EVENTS,
 } from "@rootmail/core";
-import { activeReplyDomain, auditEntries, contacts, db, entitlementsFor, messages, meterFor, openConversationForSend, organizations, recordSends, resolveReplyTo, sendsThrough, suppressions } from "@rootmail/db";
+import { activeReplyDomain, auditEntries, contacts, db, entitlementsFor, isSuppressed, messages, meterFor, openConversationForSend, organizations, recordSends, resolveReplyTo, sameAddress, sendsThrough, suppressions } from "@rootmail/db";
 
 // Shared send primitive for worker-driven automation (sequences + campaigns).
 // Mirrors the API's dispatchMessage (apps/api/src/lib/dispatch.ts) but lives in
@@ -111,7 +111,7 @@ export async function automationSend(
     // silent legal violation carried by every message in the campaign.
     if (!postalAddress?.trim()) {
       throw new Error(
-        "Missing business postal address — marketing and sales email must carry one by law. Set it under Settings → Sending.",
+        "No postal address is set. Marketing email must carry one by law. Set it under Settings → Sending.",
       );
     }
     rendered = {
@@ -130,10 +130,10 @@ export async function automationSend(
   const contentHash = sha256Hex(rendered.html);
 
   const suppRows = await db
-    .select({ s: suppressions.subTenantId })
+    .select({ subTenantId: suppressions.subTenantId, reason: suppressions.reason })
     .from(suppressions)
-    .where(and(eq(suppressions.workspaceId, input.workspaceId), eq(suppressions.email, input.to)));
-  const suppressed = suppRows.some((r) => r.s === null || r.s === input.subTenantId);
+    .where(and(eq(suppressions.workspaceId, input.workspaceId), sameAddress(suppressions.email, input.to)));
+  const suppressed = isSuppressed(suppRows, { type: input.type, subTenantId: input.subTenantId });
 
   const [contact] = await db
     .select({ id: contacts.id })
@@ -142,7 +142,7 @@ export async function automationSend(
       and(
         eq(contacts.workspaceId, input.workspaceId),
         input.subTenantId ? eq(contacts.subTenantId, input.subTenantId) : isNull(contacts.subTenantId),
-        eq(contacts.email, input.to),
+        sameAddress(contacts.email, input.to),
       ),
     )
     .limit(1);

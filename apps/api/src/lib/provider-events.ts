@@ -75,7 +75,7 @@ export async function applyProviderOutcome(
     workspaceId: message.workspaceId,
     subTenantId: message.subTenantId,
     event: `message.${event}` as never,
-    data: { id: message.id, event, recipient, occurred_at: new Date().toISOString() },
+    data: { id: message.id, event: `message.${event}`, recipient, occurred_at: new Date().toISOString() },
   });
 }
 

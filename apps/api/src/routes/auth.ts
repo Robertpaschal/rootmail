@@ -334,7 +334,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         // a stale one) makes an ordinary capped account instead of a refusal.
         if (!invite && !openTryEnabled()) {
           throw Errors.forbidden(
-            "rootmail is in closed beta. You'll need an invite code to create an account — ask for one at rootmail.io/beta, then sign up with it.",
+            "rootmail is in closed beta. You'll need an invite code to create an account. Ask for one at rootmail.io/beta, then sign up with it.",
           );
         }
         betaInviteId = invite?.id ?? null;
@@ -598,7 +598,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post("/v1/auth/avatar", async (req) => {
     const { user } = await requireSession(req);
     const data = await req.file();
-    if (!data) throw Errors.badRequest("No file uploaded — send a multipart 'file' field.");
+    if (!data) throw Errors.badRequest("No file uploaded. Send a multipart 'file' field.");
     const buf = await data.toBuffer();
     if (data.file.truncated) throw Errors.badRequest("Image exceeds the upload size limit.");
     const match = AVATAR_TYPES.find((a) => a.sniff(buf));
@@ -654,7 +654,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post("/v1/auth/mfa/verify", async (req) => {
     const body = parse(mfaVerifyBody, req.body);
     const userId = verifyMfaChallenge(body.mfa_token);
-    if (!userId) throw Errors.unauthorized("MFA challenge expired — please log in again.");
+    if (!userId) throw Errors.unauthorized("That took too long. Log in again.");
     if (await isLockedOut("mfa", userId)) {
       throw Errors.rateLimited("Too many incorrect codes. Try again in a few minutes.");
     }
@@ -703,7 +703,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     if (user.mfaEnabledAt) throw Errors.conflict("MFA is already enabled.");
     if (!user.mfaSecret) throw Errors.badRequest("Start MFA setup first.");
     if (!verifyTotp(user.mfaSecret, body.code)) {
-      throw Errors.badRequest("That code didn't match — check your authenticator and try again.");
+      throw Errors.badRequest("That code didn't match. Check your authenticator and try again.");
     }
     const recoveryCodes = Array.from({ length: 10 }, () => generateRecoveryCode());
     await db

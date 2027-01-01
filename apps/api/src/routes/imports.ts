@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { Errors, newId, type SuppressionReason } from "@rootmail/core";
@@ -25,6 +25,33 @@ function normalizeReason(raw?: string): SuppressionReason {
   return "manual";
 }
 
+/**
+ * What a contact row's status means. Opted-out words become the reason they may
+ * not be emailed; a word we don't know is never read as permission.
+ */
+const ACTIVE = new Set(["", "active", "subscribed", "confirmed", "opted in", "opted_in", "true", "yes", "1"]);
+const OPTED_OUT = new Set(["opted out", "opted_out", "false", "no", "0", "removed", "suppressed"]);
+function readStatus(raw?: string | null): "active" | SuppressionReason | null {
+  const s = (raw ?? "").trim().toLowerCase();
+  if (ACTIVE.has(s)) return "active";
+  if (OPTED_OUT.has(s)) return "unsubscribe";
+  const reason = s === "cleaned" ? "bounce" : normalizeReason(s);
+  return reason === "manual" ? null : reason;
+}
+const STATUS_FOR = { unsubscribe: "unsubscribed", bounce: "bounced", complaint: "complained", manual: "unsubscribed" } as const;
+
+/** A statement takes 65,535 values, so a full import goes in as several. */
+function* chunks<T>(rows: T[], size = 2_000) {
+  for (let i = 0; i < rows.length; i += size) yield rows.slice(i, i + size);
+}
+async function addSuppressions(rows: (typeof suppressions.$inferInsert)[]): Promise<number> {
+  let added = 0;
+  for (const part of chunks(rows)) {
+    added += (await db.insert(suppressions).values(part).onConflictDoNothing().returning({ id: suppressions.id })).length;
+  }
+  return added;
+}
+
 const suppressionBody = z.object({
   source: z.string().max(64).optional(),
   entries: z.array(z.object({ email: z.string(), reason: z.string().optional() })).min(1).max(MAX),
@@ -49,7 +76,19 @@ const contactsBody = z.object({
       "Set permission_confirmed to true to confirm every address on this list gave you permission to email them. We can't accept purchased, rented or scraped lists.",
   }),
   entries: z
-    .array(z.object({ email: z.string(), name: z.string().optional(), tags: z.array(z.string()).optional() }))
+    .array(
+      z.object({
+        email: z.string(),
+        name: z.string().nullish(),
+        first_name: z.string().nullish(),
+        last_name: z.string().nullish(),
+        tags: z.array(z.string()).nullish(),
+        /** Your own fields, for {{placeholders}} and rule audiences. */
+        metadata: z.record(z.string(), z.unknown()).nullish(),
+        /** As your last provider wrote it. Anyone who left goes on the do-not-send list instead. */
+        status: z.union([z.string(), z.boolean()]).nullish(),
+      }),
+    )
     .min(1)
     .max(MAX),
 });
@@ -82,15 +121,13 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
       });
     }
     // onConflictDoNothing → returning tells us how many were actually new.
-    const inserted = rows.length
-      ? await db.insert(suppressions).values(rows).onConflictDoNothing().returning({ id: suppressions.id })
-      : [];
+    const imported = await addSuppressions(rows);
     return {
       object: "import_result",
       kind: "suppressions",
       total: body.entries.length,
-      imported: inserted.length,
-      duplicates: rows.length - inserted.length,
+      imported,
+      duplicates: rows.length - imported,
       invalid,
     };
   });
@@ -112,35 +149,91 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
       listId = l.id;
     }
 
-    // Normalize + dedupe valid entries.
-    const byEmail = new Map<string, { name?: string; tags?: string[] }>();
+    // Normalize + dedupe valid entries. Somebody listed twice who left once has left.
+    type Row = { name: string | null; tags: string[]; metadata: Record<string, unknown> };
+    const byEmail = new Map<string, Row>();
+    const gone = new Map<string, SuppressionReason>();
     let invalid = 0;
+    let skipped = 0;
     for (const e of body.entries) {
       const email = e.email.trim().toLowerCase();
       if (!emailSchema.safeParse(email).success) {
         invalid++;
         continue;
       }
-      if (!byEmail.has(email)) byEmail.set(email, { name: e.name, tags: e.tags });
+      const status = readStatus(e.status == null ? null : String(e.status));
+      if (status === null) {
+        skipped++;
+        continue;
+      }
+      if (status !== "active") {
+        gone.set(email, status);
+        continue;
+      }
+      if (byEmail.has(email)) continue;
+      const [first, last] = [e.first_name?.trim(), e.last_name?.trim()];
+      byEmail.set(email, {
+        name: e.name?.trim() || [first, last].filter(Boolean).join(" ") || null,
+        tags: [...new Set((e.tags ?? []).map((t) => t.trim()).filter(Boolean))],
+        metadata: { ...e.metadata, ...(first ? { first_name: first } : {}), ...(last ? { last_name: last } : {}) },
+      });
     }
-    const emails = [...byEmail.keys()];
+    for (const email of gone.keys()) byEmail.delete(email);
+
+    const scope = and(
+      eq(contacts.workspaceId, req.auth.workspace.id),
+      subTenantId ? eq(contacts.subTenantId, subTenantId) : isNull(contacts.subTenantId),
+    );
+    await addSuppressions(
+      [...gone].map(([email, reason]) => ({
+        id: newId("suppression"), workspaceId: req.auth.workspace.id, subTenantId, email, reason, source: "import",
+      })),
+    );
+    for (const reason of new Set(gone.values())) {
+      const emails = [...gone].filter(([, r]) => r === reason).map(([email]) => email);
+      await db.update(contacts).set({ status: STATUS_FOR[reason], updatedAt: new Date() }).where(and(scope, eq(contacts.status, "active"), inArray(contacts.email, emails)));
+    }
 
     // Which already exist (scoped to this workspace + sub-tenant)?
+    const emails = [...byEmail.keys()];
     const existing = emails.length
-      ? await db
-          .select({ id: contacts.id, email: contacts.email })
-          .from(contacts)
-          .where(
-            and(
-              eq(contacts.workspaceId, req.auth.workspace.id),
-              subTenantId ? eq(contacts.subTenantId, subTenantId) : isNull(contacts.subTenantId),
-              inArray(contacts.email, emails),
-            ),
-          )
+      ? await db.select({ id: contacts.id, email: contacts.email }).from(contacts).where(and(scope, inArray(contacts.email, emails)))
       : [];
     const existingByEmail = new Map(existing.map((c) => [c.email, c.id]));
 
-    // Insert the new ones in bulk.
+    // People we already hold get the new tags and fields; their name stays unless it was empty.
+    const changes = existing
+      .map((c) => ({ id: c.id, ...byEmail.get(c.email)! }))
+      .filter((c) => c.name || c.tags.length > 0 || Object.keys(c.metadata).length > 0);
+    for (const part of chunks(changes)) {
+      await db.execute(sql`
+        update ${contacts} as c set
+          name = coalesce(nullif(c.name, ''), v.name),
+          metadata = c.metadata || v.metadata,
+          tags = (select coalesce(jsonb_agg(distinct t), '[]'::jsonb) from jsonb_array_elements(c.tags || v.tags) as t),
+          updated_at = now()
+        from jsonb_to_recordset(${JSON.stringify(part)}::text::jsonb) as v(id text, name text, tags jsonb, metadata jsonb)
+        where c.id = v.id`);
+    }
+
+    // Insert the new ones in bulk. Someone already on the do-not-send list comes in
+    // as unsubscribed, so the audience never shows them as somebody it can reach.
+    const blocked = new Set(
+      emails.length
+        ? (
+            await db
+              .select({ email: suppressions.email })
+              .from(suppressions)
+              .where(
+                and(
+                  eq(suppressions.workspaceId, req.auth.workspace.id),
+                  subTenantId ? or(isNull(suppressions.subTenantId), eq(suppressions.subTenantId, subTenantId)) : isNull(suppressions.subTenantId),
+                  inArray(suppressions.email, emails),
+                ),
+              )
+          ).map((r) => r.email)
+        : [],
+    );
     const toInsert = emails
       .filter((e) => !existingByEmail.has(e))
       .map((email) => ({
@@ -148,21 +241,20 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
         workspaceId: req.auth.workspace.id,
         subTenantId,
         email,
-        name: byEmail.get(email)?.name ?? null,
-        tags: byEmail.get(email)?.tags ?? [],
-        status: "active" as const,
+        ...byEmail.get(email)!,
+        status: blocked.has(email) ? ("unsubscribed" as const) : ("active" as const),
       }));
-    const inserted = toInsert.length ? await db.insert(contacts).values(toInsert).returning({ id: contacts.id }) : [];
+    for (const part of chunks(toInsert)) await db.insert(contacts).values(part);
 
     // Optionally add everyone (new and existing) to the target list. Nobody is
     // refused for the size of the account; new campaigns wait instead.
     let addedToList = 0;
     if (listId) {
-      const allIds = [...existingByEmail.values(), ...inserted.map((c) => c.id)];
-      if (allIds.length) {
-        const memberships = allIds.map((contactId) => ({ id: newId("listContact"), listId: listId as string, contactId }));
-        const added = await db.insert(listContacts).values(memberships).onConflictDoNothing().returning({ id: listContacts.id });
-        addedToList = added.length;
+      const memberships = [...existingByEmail.values(), ...toInsert.map((c) => c.id)].map((contactId) => ({
+        id: newId("listContact"), listId: listId as string, contactId,
+      }));
+      for (const part of chunks(memberships)) {
+        addedToList += (await db.insert(listContacts).values(part).onConflictDoNothing().returning({ id: listContacts.id })).length;
       }
     }
 
@@ -180,7 +272,8 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
       metadata: {
         permission_confirmed: true,
         total: body.entries.length,
-        imported: inserted.length,
+        imported: toInsert.length,
+        suppressed: gone.size,
         list_id: listId,
         ip: req.ip,
       },
@@ -191,8 +284,13 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
       kind: "contacts",
       permission_confirmed: true,
       total: body.entries.length,
-      imported: inserted.length,
+      imported: toInsert.length,
       existing: existingByEmail.size,
+      updated: changes.length,
+      // Marked as unsubscribed, bounced or complained: on the do-not-send list, not in the audience.
+      suppressed: gone.size,
+      // A status we couldn't read. Never guessed to be permission.
+      skipped,
       invalid,
       list_id: listId,
       added_to_list: addedToList,

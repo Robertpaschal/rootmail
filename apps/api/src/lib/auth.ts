@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { generateSessionToken, newId, sha256Hex } from "@rootmail/core";
 import { seedBetaTestKit } from "./beta-test-kit";
 import {
-  STARTER_TEMPLATE,
+  starterTemplate,
   db,
   memberships,
   organizations,
@@ -158,13 +158,11 @@ export async function provisionAccount(params: {
       })
       .returning();
 
-    // Seed a starter template so the new account isn't empty on first login.
-    await tx.insert(templates).values({
-      id: newId("template"),
-      workspaceId: production.id,
-      subTenantId: null,
-      ...STARTER_TEMPLATE,
-    });
+    // Seed a starter template so the new account isn't empty on first login. The
+    // Sandbox gets it too, so the docs' template send runs with a test key.
+    await tx.insert(templates).values(
+      [production, sandbox].map((w) => ({ id: newId("template"), workspaceId: w!.id, subTenantId: null, ...starterTemplate(orgName!) })),
+    );
 
     // Mirror the new account into our own audience so we can reach them with
     // our own product. Fire-and-forget: signup must never fail on our CRM.

@@ -230,7 +230,7 @@ export async function privacyRoutes(app: FastifyInstance): Promise<void> {
       suppressions_retained: kept.length,
       note:
         kept.length > 0
-          ? "Their suppression entry is kept so they are not emailed again — erasing it would undo their opt-out. Everything else identifying them has been removed or redacted."
+          ? "Their suppression entry is kept so they are not emailed again. Erasing it would undo their opt-out. Everything else identifying them has been removed or redacted."
           : "Everything identifying them has been removed or redacted.",
     };
   });

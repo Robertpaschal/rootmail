@@ -4,6 +4,7 @@ import { newId, type SuppressionReason,
 } from "@rootmail/core";
 import { contacts, db, suppressions, templates,
   isSuppressed as sharedIsSuppressed,
+  sameAddress,
 } from "@rootmail/db";
 
 export async function findContact(workspaceId: string, subTenantId: string | null, email: string) {
@@ -14,7 +15,7 @@ export async function findContact(workspaceId: string, subTenantId: string | nul
       and(
         eq(contacts.workspaceId, workspaceId),
         subTenantId ? eq(contacts.subTenantId, subTenantId) : isNull(contacts.subTenantId),
-        eq(contacts.email, email),
+        sameAddress(contacts.email, email),
       ),
     )
     .limit(1);
@@ -43,11 +44,20 @@ export async function isSuppressed(
   // what it is sending gets the conservative answer, never the permissive one.
   type: MessageType = "marketing",
 ): Promise<boolean> {
-  const rows = await db
+  return sharedIsSuppressed(await suppressionRows(workspaceId, email), { type, subTenantId });
+}
+
+const suppressionRows = (workspaceId: string, email: string) =>
+  db
     .select({ subTenantId: suppressions.subTenantId, reason: suppressions.reason })
     .from(suppressions)
-    .where(and(eq(suppressions.workspaceId, workspaceId), eq(suppressions.email, email)));
-  return sharedIsSuppressed(rows, { type, subTenantId });
+    .where(and(eq(suppressions.workspaceId, workspaceId), sameAddress(suppressions.email, email)));
+
+/** Why an address is on the list, the reason that stops the most first, and which mail it stops. */
+export async function suppressionFor(workspaceId: string, subTenantId: string | null, email: string) {
+  const rows = (await suppressionRows(workspaceId, email)).filter((r) => r.subTenantId === null || r.subTenantId === subTenantId);
+  const blocks = (["marketing", "transactional"] as const).filter((type) => sharedIsSuppressed(rows, { type, subTenantId }));
+  return { suppressed: blocks.length > 0, reason: (rows.find((r) => r.reason !== "unsubscribe") ?? rows[0])?.reason ?? null, blocks };
 }
 
 export async function addSuppression(
@@ -64,7 +74,7 @@ export async function addSuppression(
       id: newId("suppression"),
       workspaceId,
       subTenantId: subTenantId ?? null,
-      email,
+      email: email.trim().toLowerCase(),
       reason,
       source,
       messageId,

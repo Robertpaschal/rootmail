@@ -37,4 +37,28 @@ for (const [kind, mod] of Object.entries({ import: esm, require: cjs })) {
       return true;
     });
   });
+
+  test(`${kind}: pages a list, and replays and tests a webhook`, async () => {
+    const { calls, mail } = client(mod, 200, { object: "list", data: [], next_cursor: null, has_more: false });
+    await mail.messages.list({ limit: 100, cursor: "abc", status: "bounced" });
+    await mail.templates.list();
+    await mail.webhooks.deliveries("whe_1", { cursor: "abc" });
+    await mail.webhooks.replay("whe_1", "whd_1");
+    await mail.webhooks.test("whe_1");
+    await mail.campaigns.cancel("cmp_1");
+    assert.deepEqual(calls.map((c) => [c.method, c.url.replace("https://api.rootmail.io", "")]), [
+      ["GET", "/v1/messages?limit=100&cursor=abc&status=bounced"],
+      ["GET", "/v1/templates"],
+      ["GET", "/v1/webhook-endpoints/whe_1/deliveries?cursor=abc"],
+      ["POST", "/v1/webhook-endpoints/whe_1/deliveries/whd_1/replay"],
+      ["POST", "/v1/webhook-endpoints/whe_1/test"],
+      ["POST", "/v1/campaigns/cmp_1/cancel"],
+    ]);
+  });
+
+  test(`${kind}: a contact import carries the permission the API asks for`, async () => {
+    const { calls, mail } = client(mod, 200, {});
+    await mail.imports.contacts({ entries: [{ email: "a@example.com", metadata: { plan: "pro" } }], permissionConfirmed: true });
+    assert.deepEqual(JSON.parse(calls[0].body), { entries: [{ email: "a@example.com", metadata: { plan: "pro" } }], permission_confirmed: true });
+  });
 }

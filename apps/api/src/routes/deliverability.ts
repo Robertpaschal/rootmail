@@ -1,8 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { and, desc, eq, ilike, sql, type SQL } from "drizzle-orm";
+import { and, eq, ilike, sql, type SQL } from "drizzle-orm";
 import { Errors, SUPPRESSION_REASONS, computeDeliverability } from "@rootmail/core";
 import { db, reputationSnapshotInput, suppressions } from "@rootmail/db";
+import { pageFields, pageOf } from "../lib/paging";
 import { parse } from "../lib/validate";
 
 const query = z.object({
@@ -12,7 +13,7 @@ const query = z.object({
 
 const listQuery = z.object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  ...pageFields,
   q: z.string().trim().max(254).optional(),
   reason: z.enum(SUPPRESSION_REASONS).optional(),
   sub_tenant_id: z.string().optional(),
@@ -67,7 +68,7 @@ export async function deliverabilityRoutes(app: FastifyInstance): Promise<void> 
   // Scoped EXACTLY like `suppressionCounts` (packages/db/src/reputation.ts):
   // always the auth workspace; a client scope narrows to that sub-tenant's
   // rows; no scope means the whole workspace. So the list and the counts can
-  // never describe different sets. Newest first; offset-paged.
+  // never describe different sets. Newest first, paged by cursor or by page number.
   app.get("/v1/suppressions", async (req) => {
     const q = parse(listQuery, req.query);
     const st = effectiveScope(req.auth.subTenant?.id ?? null, q.sub_tenant_id);
@@ -78,21 +79,23 @@ export async function deliverabilityRoutes(app: FastifyInstance): Promise<void> 
     if (q.q) where.push(ilike(suppressions.email, `%${likeLiteral(q.q)}%`));
     const cond = and(...where);
 
-    const [rows, [{ total }]] = await Promise.all([
-      db
-        .select({
-          id: suppressions.id,
-          email: suppressions.email,
-          reason: suppressions.reason,
-          source: suppressions.source,
-          subTenantId: suppressions.subTenantId,
-          createdAt: suppressions.createdAt,
-        })
-        .from(suppressions)
-        .where(cond)
-        .orderBy(desc(suppressions.createdAt), desc(suppressions.id))
-        .limit(q.limit)
-        .offset((q.page - 1) * q.limit),
+    const [{ rows, ...page }, [{ total }]] = await Promise.all([
+      pageOf(q, { at: suppressions.createdAt, id: suppressions.id }, (p) =>
+        db
+          .select({
+            id: suppressions.id,
+            email: suppressions.email,
+            reason: suppressions.reason,
+            source: suppressions.source,
+            subTenantId: suppressions.subTenantId,
+            createdAt: suppressions.createdAt,
+          })
+          .from(suppressions)
+          .where(and(cond, p.after))
+          .orderBy(...p.order)
+          .limit(p.take)
+          .offset(q.cursor ? 0 : (q.page - 1) * q.limit),
+      ),
       db.select({ total: sql<number>`count(*)::int` }).from(suppressions).where(cond),
     ]);
 
@@ -111,7 +114,7 @@ export async function deliverabilityRoutes(app: FastifyInstance): Promise<void> 
       page: q.page,
       limit: q.limit,
       total,
-      has_more: q.page * q.limit < total,
+      ...page,
     };
   });
 }

@@ -80,7 +80,7 @@ export class RootMail {
 
     const fetchImpl = options.fetch ?? globalThis.fetch;
     if (!fetchImpl) {
-      throw new Error("rootmail: no global fetch found — pass `options.fetch` (Node < 18)");
+      throw new Error("rootmail: no global fetch found. Pass `options.fetch` (Node < 18)");
     }
     this.fetchImpl = fetchImpl;
 
