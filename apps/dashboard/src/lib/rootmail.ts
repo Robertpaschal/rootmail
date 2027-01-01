@@ -1,5 +1,6 @@
 import { getClientScopeId, isClientScopedPath } from "./client-scope";
 import { getSessionToken } from "./session";
+import type { ContactEntry } from "./csv";
 import type { ProductUpdate } from "./notification-items";
 import type {
   AccountIdentity,
@@ -410,7 +411,7 @@ export const api = {
   importSuppressions: (body: { entries: { email: string; reason?: string }[]; source?: string }) =>
     rmFetch<ImportResult>("/v1/imports/suppressions", { method: "POST", body }),
   importContacts: (body: {
-    entries: { email: string; name?: string; tags?: string[] }[];
+    entries: ContactEntry[];
     list_id?: string;
     /** The importer's affirmation. The API rejects the request without it. */
     permission_confirmed: true;

@@ -5,6 +5,7 @@ import type { ActionState } from "@/components/app/action-form";
 import { redirect } from "next/navigation";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { ImportResult } from "@/lib/types";
+import type { ContactEntry } from "@/lib/csv";
 
 export interface UpsertState {
   error?: string;
@@ -59,7 +60,7 @@ export async function unsubscribeContact(
 /** Import contacts from the Add-people panel; optionally straight into an
  * audience (an existing one, or a brand-new one named on the spot). */
 export async function importContactsAction(
-  entries: { email: string; name?: string }[],
+  entries: ContactEntry[],
   opts: { listId?: string; newAudienceName?: string; permissionConfirmed?: boolean },
 ): Promise<{ result?: ImportResult; error?: string; listId?: string }> {
   if (entries.length === 0) return { error: "No email addresses to import." };

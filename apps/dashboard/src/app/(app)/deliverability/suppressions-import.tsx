@@ -3,12 +3,22 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { FileUp, Loader2, ShieldCheck, Upload, X } from "lucide-react";
+import { FileUp, Loader2, ShieldCheck, X } from "lucide-react";
 import { importSuppressionsAction } from "./actions";
-import { extractEntries } from "@/lib/csv";
+import { readTable, REASON_LABEL, type Reason, reasonFromFileName, toSuppressions } from "@/lib/csv";
+import { FileDrop } from "@/components/app/file-drop";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { ImportResult } from "@/lib/types";
+
+const REASON_SAYS: Record<Reason, string> = {
+  bounce: "bounced",
+  complaint: "marked us as spam",
+  unsubscribe: "unsubscribed",
+  manual: "were blocked by hand",
+};
 
 /**
  * Import a previous provider's suppression list — the "don't email these
@@ -18,23 +28,41 @@ import type { ImportResult } from "@/lib/types";
 export function SuppressionsImport({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(defaultOpen);
-  const [csv, setCsv] = useState("");
+  const [text, setText] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
+  /** Why, for the addresses whose row doesn't say. */
+  const [rest, setRest] = useState<Reason>("unsubscribe");
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const entries = useMemo(() => extractEntries(csv, "suppressions"), [csv]);
+  const { entries: read, without } = useMemo(() => toSuppressions(readTable(text)), [text]);
+  const unsaid = read.filter((e) => !e.reason).length;
+  const entries = useMemo(() => read.map((e) => ({ email: e.email, reason: e.reason ?? rest })), [read, rest]);
+  const counts = (Object.keys(REASON_LABEL) as Reason[])
+    .map((r) => [r, entries.filter((e) => e.reason === r).length] as const)
+    .filter(([, n]) => n > 0);
+
+  const load = (next: string, name: string | null) => {
+    setText(next);
+    setFileName(name);
+    setRest(reasonFromFileName(name) ?? "unsubscribe");
+    setResult(null);
+    setError(null);
+  };
 
   const run = () => {
     setResult(null);
     setError(null);
-    if (entries.length === 0) return void setError("No email addresses found. Paste a CSV with an email column.");
     start(async () => {
-      const res = await importSuppressionsAction(entries.map((e) => ({ email: e.email, reason: e.reason })));
-      if (res.error) return void setError(res.error);
-      setResult(res.result ?? null);
-      setCsv("");
+      const sum: ImportResult = { object: "import_result", kind: "suppressions", total: 0, imported: 0, invalid: 0, duplicates: 0 };
+      for (let i = 0; i < entries.length; i += 5_000) {
+        const res = await importSuppressionsAction(entries.slice(i, i + 5_000));
+        if (res.error || !res.result) return void setError(res.error ?? "That didn't import. Try again.");
+        for (const k of ["total", "imported", "invalid", "duplicates"] as const) sum[k] = (sum[k] ?? 0) + (res.result[k] ?? 0);
+      }
+      setResult(sum);
+      setText("");
       setFileName(null);
       router.refresh();
     });
@@ -55,58 +83,61 @@ export function SuppressionsImport({ defaultOpen = false }: { defaultOpen?: bool
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="overflow-hidden"
           >
-            <div className="mt-3 space-y-3 rounded-lg border bg-muted/20 p-4">
+            <div className="mt-3 space-y-5 rounded-2xl bg-card p-5 shadow-e1">
               <p className="text-sm text-muted-foreground">
-                Bring a suppression export from SendGrid, Postmark, Mailgun or similar. We detect the email
-                column and map reasons automatically.
+                Bring the export from Amazon SES, Mailgun, SendGrid, Postmark or Resend as it is. We never email anyone on it.
               </p>
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-4 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-                <Upload className="size-4" />
-                {fileName ? (
-                  <span><span className="font-medium text-foreground">{fileName}</span> loaded. Review below, or choose another file</span>
-                ) : (
-                  <span>Drop the <span className="font-medium text-foreground">.csv</span> here or click to choose a file</span>
-                )}
-                <input
-                  type="file"
-                  accept=".csv,.txt,text/csv,text/plain"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      setCsv(String(reader.result ?? ""));
-                      setFileName(f.name);
-                      setResult(null);
-                      setError(null);
-                    };
-                    reader.readAsText(f);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              <Textarea
-                rows={5}
-                value={csv}
-                onChange={(e) => setCsv(e.target.value)}
-                placeholder={"email,reason\njdoe@old.com,bounced\n…"}
-                className="font-mono text-xs"
-              />
-              <div className="flex items-center gap-3">
-                <Button type="button" onClick={run} disabled={pending || entries.length === 0}>
-                  {pending ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}
-                  Import{entries.length > 0 ? ` ${entries.length} address${entries.length === 1 ? "" : "es"}` : ""}
-                </Button>
-              </div>
-              {result ? (
-                <div className="rounded-lg border border-witnessed/30 bg-witnessed-tint p-3 text-sm text-witnessed">
-                  Imported <strong>{result.imported}</strong> suppressions.
-                  {result.duplicates ? ` ${result.duplicates} already suppressed.` : ""}
-                  {result.invalid ? ` ${result.invalid} row(s) skipped (invalid email).` : ""}
+              <FileDrop accept=".csv,.tsv,.txt,.json,text/csv,text/plain" label="Drop the export here, or press to choose it" fileName={fileName} onText={(t, f) => load(t, f.name)} />
+              {fileName ? null : (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="paste-suppressions">Or paste it</Label>
+                  <Textarea
+                    id="paste-suppressions"
+                    rows={4}
+                    value={text}
+                    onChange={(e) => load(e.target.value, null)}
+                    placeholder={"email,reason\njane@yourcompany.com,bounced"}
+                    className="font-mono text-xs"
+                  />
                 </div>
+              )}
+              {entries.length > 0 ? (
+                <>
+                  {unsaid > 0 ? (
+                    <div className="grid w-full gap-1.5 sm:w-72">
+                      <Label htmlFor="rest-reason">{unsaid === entries.length ? "The file doesn't say why. They" : `${unsaid.toLocaleString("en-US")} don't say why. They`}</Label>
+                      <Select id="rest-reason" value={rest} onChange={(e) => setRest(e.target.value as Reason)} className="h-11 w-full">
+                        {(Object.keys(REASON_LABEL) as Reason[]).map((r) => (
+                          <option key={r} value={r}>{REASON_SAYS[r]}</option>
+                        ))}
+                      </Select>
+                    </div>
+                  ) : null}
+                  <dl aria-live="polite" className="flex flex-wrap gap-2 text-sm">
+                    {counts.map(([r, n]) => (
+                      <div key={r} className="flex items-baseline gap-1.5 rounded-xl bg-muted/50 px-3.5 py-2">
+                        <dd className="order-first font-semibold tabular-nums">{n.toLocaleString("en-US")}</dd>
+                        <dt className="text-muted-foreground">{REASON_LABEL[r]}</dt>
+                      </div>
+                    ))}
+                  </dl>
+                  {without > 0 ? <p className="text-sm text-muted-foreground">{without.toLocaleString("en-US")} {without === 1 ? "row has" : "rows have"} no email address and {without === 1 ? "is" : "are"} left out.</p> : null}
+                  <Button type="button" onClick={run} disabled={pending} aria-busy={pending}>
+                    {pending ? <Loader2 className="animate-spin" /> : <FileUp />}
+                    {pending ? "Importing…" : `Never email ${entries.length === 1 ? "this address" : `these ${entries.length.toLocaleString("en-US")} addresses`}`}
+                  </Button>
+                </>
+              ) : text.trim() ? (
+                <p className="text-sm text-destructive">There are no email addresses in that.</p>
               ) : null}
-              {error ? <p className="text-sm text-destructive">{error}</p> : null}
+              {result ? (
+                <p role="status" className="rounded-xl bg-muted/50 p-4 text-sm">
+                  <span className="font-medium">{result.imported.toLocaleString("en-US")} {result.imported === 1 ? "address" : "addresses"} added to your do-not-send list.</span>
+                  {result.duplicates ? <span className="text-muted-foreground"> {result.duplicates.toLocaleString("en-US")} {result.duplicates === 1 ? "was" : "were"} already on it.</span> : null}
+                  {result.invalid ? <span className="text-muted-foreground"> {result.invalid.toLocaleString("en-US")} {result.invalid === 1 ? "wasn't a valid address" : "weren't valid addresses"}.</span> : null}
+                </p>
+              ) : null}
+              {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
             </div>
           </motion.div>
         ) : null}
