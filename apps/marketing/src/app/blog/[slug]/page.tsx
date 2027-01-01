@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { JsonLd } from "@/components/site/json-ld";
 import { Navbar } from "@/components/site/navbar";
+import { BetaCapLine } from "@/components/site/beta-cap";
+import { getBetaLimits } from "@/lib/pricing";
 import { Footer } from "@/components/site/footer";
 import { breadcrumbs, graph, ORG } from "@/lib/schema";
 import { getPublicArticle, staticArticleSlugs, type Block } from "@/lib/blog";
@@ -171,6 +173,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<Para
               <p className="mt-1.5 font-mono text-[12.5px] text-ink-muted" data-fact>
                 3,000 a month free · no card
               </p>
+              <BetaCapLine beta={await getBetaLimits()} className="mt-1.5 max-w-md text-[13px] text-ink-muted" />
             </div>
             <CtaButton label="Start free" className="shrink-0" arrow />
           </div>

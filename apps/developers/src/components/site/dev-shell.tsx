@@ -1,4 +1,4 @@
-import { BetaTag } from "./beta-notice";
+import { BetaDailyLine, BetaTag } from "./beta-notice";
 import Link from "next/link";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
@@ -96,7 +96,12 @@ export function DevFooter() {
       linkAs={Link}
       title={<>Your first email is <em>one request away.</em></>}
       figure="3,000"
-      figureLine="sends a month, free. No card."
+      figureLine={
+        <>
+          sends a month, free. No card.
+          <BetaDailyLine className="mx-auto mt-2 block max-w-md text-[15px] font-normal text-ink-muted" />
+        </>
+      }
       actions={
         <>
           <CtaButton label="Get an API key" size="lg" arrow className="w-full sm:w-auto" />
