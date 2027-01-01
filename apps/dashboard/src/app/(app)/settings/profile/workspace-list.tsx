@@ -44,6 +44,9 @@ export function WorkspaceList({
     return <p className="px-4 py-3 text-sm text-muted-foreground">No workspaces on this account.</p>;
   }
 
+  // Two accounts both start with a Production and a Sandbox, so each says whose it is.
+  const several = new Set(workspaces.map((w) => w.organization?.id)).size > 1;
+
   return (
     <div>
       {error ? <p className="px-4 pt-3 text-sm text-destructive">{error}</p> : null}
@@ -67,6 +70,7 @@ export function WorkspaceList({
                   ) : null}
                 </span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
+                  {several && w.organization?.name ? `${w.organization.name}. ` : null}
                   {w.environment === "live"
                     ? "Sends reach real people and are billed."
                     : "For trying things. Sends here reach no one and cost nothing."}

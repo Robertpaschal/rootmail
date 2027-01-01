@@ -3,6 +3,8 @@ import Link from "next/link";
 import { api } from "@/lib/rootmail";
 import type { MeResult, Organization } from "@/lib/types";
 import { SettingsItem, SettingsSection, StateBadge } from "../setting-item";
+import { buttonVariants } from "@/components/ui/button";
+import { DeleteAccount } from "./delete-account";
 import { ProfileCard } from "../profile-card";
 import { WorkspaceList } from "./workspace-list";
 
@@ -23,12 +25,21 @@ function joined(iso: string | undefined): string | null {
 export default async function ProfileSettingsPage() {
   let me: MeResult | null = null;
   let org: Organization | null = null;
-  const [meRes, orgRes] = await Promise.allSettled([api.me(), api.getOrganization()]);
+  const [meRes, orgRes, teamRes, billRes] = await Promise.allSettled([
+    api.me(),
+    api.getOrganization(),
+    api.getMembers(),
+    api.getBilling(),
+  ]);
   if (meRes.status === "fulfilled") me = meRes.value;
   if (orgRes.status === "fulfilled") org = orgRes.value;
 
   const user = me?.user;
   const workspaces = me?.workspaces ?? [];
+  const owners = teamRes.status === "fulfilled" ? teamRes.value.members.filter((m) => m.role === "owner") : [];
+  const isOwner = owners.some((m) => m.user_id === user?.id);
+  // A plan that is still being paid for is ended first, so nobody is charged for an account that's gone.
+  const paying = billRes.status === "fulfilled" && billRes.value.plan.paid;
   const since = joined(user?.created_at);
 
   return (
@@ -104,9 +115,39 @@ export default async function ProfileSettingsPage() {
         <WorkspaceList workspaces={workspaces} activeId={me?.active_workspace?.id ?? null} />
       </SettingsSection>
 
+      {org && owners.length > 0 ? (
+        <SettingsSection title="Leaving">
+          {!isOwner ? (
+            <SettingsItem
+              label="Delete this account"
+              description={`Only an owner can. Ask ${owners.map((o) => o.email).join(" or ")}.`}
+            />
+          ) : paying ? (
+            <SettingsItem
+              label="Delete this account"
+              description="End your paid plan first, so you aren't charged again."
+              control={
+                <Link href="/billing" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  Go to your plan
+                </Link>
+              }
+            />
+          ) : (
+            <SettingsItem
+              label="Delete this account"
+              description={`${org.name} and everything in it. There's no way back.`}
+              openLabel="Delete"
+              closeLabel="Keep it"
+            >
+              <DeleteAccount name={org.name} />
+            </SettingsItem>
+          )}
+        </SettingsSection>
+      ) : null}
+
       {me?.impersonating ? (
-        <p className="rounded-lg border border-acted/40 bg-acted/[0.06] px-4 py-3 text-sm text-acted">
-          A rootmail staff member is currently signed in as you for support.
+        <p className="rounded-lg bg-secondary px-4 py-3 text-sm">
+          Someone from Rootmail is signed in as you, for support.
         </p>
       ) : null}
     </div>

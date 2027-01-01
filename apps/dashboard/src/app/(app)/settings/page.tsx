@@ -73,7 +73,16 @@ export default async function SettingsHubPage() {
           value: mfaEnabled ? "On" : "Off",
           tone: mfaEnabled ? "ok" : "warn",
           attention: mfaEnabled ? undefined : "Off",
-          keywords: ["2fa", "mfa", "totp", "authenticator", "security", "login", "password"],
+          keywords: ["2fa", "mfa", "totp", "authenticator", "security", "login"],
+        },
+        {
+          id: "password",
+          label: "Password",
+          blurb: "We email you a link to choose a new one.",
+          href: "/settings/security",
+          value: "Change",
+          tone: "muted",
+          keywords: ["password", "reset", "change password"],
         },
         {
           id: "email-prefs",
@@ -93,7 +102,7 @@ export default async function SettingsHubPage() {
         {
           id: "senders",
           label: "Sending addresses",
-          blurb: "Verify an address your recipients recognise to enable dashboard sending.",
+          blurb: "The address people see your email come from.",
           href: "/settings/sender",
           value:
             verified.length > 0
@@ -155,11 +164,11 @@ export default async function SettingsHubPage() {
         {
           id: "sso",
           label: "Company sign-in",
-          blurb: "Let your team sign in through your identity provider.",
-          href: ssoEntitled ? "/members?tab=sso" : "/billing/change?extra=sso_scim",
-          value: ssoEntitled ? "Configure" : "Not added",
-          tone: ssoEntitled ? "muted" : "warn",
-          where: ssoEntitled ? "in Team" : "an extra",
+          blurb: "Let your team sign in with Okta, Microsoft or Google Workspace.",
+          href: "/members?tab=sso",
+          value: ssoEntitled ? "Manage" : "An extra",
+          tone: "muted",
+          where: "in Team",
           keywords: ["sso", "saml", "scim", "okta", "identity", "login"],
         },
         {
@@ -197,6 +206,15 @@ export default async function SettingsHubPage() {
           value: "One file",
           download: true,
           keywords: ["export", "backup", "leave", "data", "portability", "gdpr", "history"],
+        },
+        {
+          id: "delete",
+          label: "Delete this account",
+          blurb: "Everything in it goes, for the whole team.",
+          href: "/settings/profile",
+          value: "Owner only",
+          tone: "muted",
+          keywords: ["delete", "close", "remove", "leave", "gdpr", "erase"],
         },
       ],
     },
