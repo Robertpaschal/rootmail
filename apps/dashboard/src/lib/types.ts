@@ -146,7 +146,14 @@ export interface SubTenant {
     checked_at: string | null;
     changed_at: string | null;
     resumed_at: string | null;
+    /** While paused: the numbers, a person, the account's Amazon policy, or Amazon's own team. */
+    paused_by?: "rootmail" | "person" | "amazon_policy" | "amazon" | null;
   };
+  /** Where this client's domain is set up: your own account, or Rootmail's. */
+  sending_account?: "rootmail" | "ses" | "mailgun" | "smtp";
+  ses_tenant?: string | null;
+  /** What is still missing before the domain is accepted. Only on create and verify. */
+  setup_note?: string | null;
   /**
    * Whether the sending domain's records still resolve.
    *
@@ -1159,7 +1166,15 @@ export interface SendingProvider {
     external_id: string;
     trust_policy: unknown;
     permissions_policy: unknown;
+    /** One paste in AWS CloudShell: makes the role and prints its ARN. */
+    setup_command?: string;
+    /** The same for a role that exists: brings its permissions up to date. */
+    permissions_command?: string;
   } | null;
+  /** What the account's keys need, when it is connected with keys. */
+  permissions_policy?: unknown;
+  /** Amazon only: how clients fare in this account. */
+  clients?: { separate: boolean; missing_permissions: string[]; sandbox: boolean } | null;
 }
 
 /** One suppressed address (GET /v1/suppressions). Read-only. */

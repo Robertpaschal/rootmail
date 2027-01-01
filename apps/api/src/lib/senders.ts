@@ -5,8 +5,10 @@ import {
   SESv2Client,
 } from "@aws-sdk/client-sesv2";
 import { and, asc, desc, eq } from "drizzle-orm";
-import { BYO_BETA_ADDRESS_REFUSED, byoFromNotVerified, Errors, env, fromAllowedForByo } from "@rootmail/core";
-import { betaAddressOrgId, byoStateForOrg, db, isPlatformBetaFrom, senderIdentities, type SenderIdentity } from "@rootmail/db";
+import { announceProviderChange, BYO_BETA_ADDRESS_REFUSED, byoFromIsAClients, byoFromNotVerified, Errors, env, getRedis, isRootmailOwnedDomain, ownFromAllowed } from "@rootmail/core";
+import { listOwnIdentities } from "@rootmail/core/own-ses";
+import { betaAddressOrgId, betaSenderDomain, byoStateForOrg, clientDomainIn, db, isAnotherClientsDomain, isPlatformBetaFrom, orgSendingProviders, senderIdentities, type SenderIdentity, type SubTenant } from "@rootmail/db";
+import { openOwnAccount } from "@rootmail/db/own-account";
 
 // Own-address sending: an org adds e.g. hello@acme.com, SES emails that mailbox a
 // confirmation link (CreateEmailIdentity), and once confirmed the address may be
@@ -52,21 +54,6 @@ export async function removeIdentity(email: string): Promise<void> {
   await ses
     .send(new DeleteEmailIdentityCommand({ EmailIdentity: email }))
     .catch(() => undefined);
-}
-
-/**
- * The address an org sends from when a message/campaign doesn't name one — the
- * whole point of "set up your own sender once." Prefers the identity flagged
- * default; else the earliest verified one. null → the org has verified nothing,
- * so callers fall back to the rootmail no-reply.
- */
-export async function defaultSenderFor(organizationId: string): Promise<SenderIdentity | null> {
-  const verified = await db
-    .select()
-    .from(senderIdentities)
-    .where(and(eq(senderIdentities.organizationId, organizationId), eq(senderIdentities.status, "verified")))
-    .orderBy(desc(senderIdentities.isDefault), asc(senderIdentities.createdAt));
-  return verified[0] ?? null;
 }
 
 /** Make one verified identity the org's default, clearing the flag on the rest. */
@@ -160,11 +147,32 @@ export async function assertSenderAllowed(opts: {
  * One rule for single sends and campaigns, so admission can't drift from the
  * worker. No query at all while BYO_PROVIDER_ENABLED is off.
  */
-export async function assertByoFromAllowed(organizationId: string, fromEmail: string): Promise<boolean> {
+export async function assertByoFromAllowed(organizationId: string, fromEmail: string, client: SubTenant | null = null): Promise<boolean> {
   const byo = await byoStateForOrg(organizationId);
   if (!(byo.flagged && byo.connection?.status === "active")) return false;
-  const verified = byo.connection.sendingDomains ?? [];
+  const connection = byo.connection;
   if (isPlatformBetaFrom(fromEmail)) throw Errors.badRequest(BYO_BETA_ADDRESS_REFUSED);
-  if (!fromAllowedForByo(fromEmail, verified)) throw Errors.badRequest(byoFromNotVerified(fromEmail, verified));
-  return true;
+  const clientDomain = clientDomainIn(connection, client);
+  const belongsToAnotherClient = await isAnotherClientsDomain(organizationId, fromEmail, client?.id ?? null);
+  const allowed = (verified: string[] | null) => ownFromAllowed({ fromEmail, verified, clientDomain, belongsToAnotherClient });
+  if (allowed(connection.sendingDomains)) return true;
+  if (belongsToAnotherClient) throw Errors.badRequest(byoFromIsAClients(fromEmail));
+  // The list was read when they connected. They may have verified this since.
+  const now = await refreshIdentities(connection);
+  if (now && allowed(now)) return true;
+  throw Errors.badRequest(byoFromNotVerified(fromEmail, now ?? connection.sendingDomains ?? []));
+}
+
+/** Read the account's verified identities again, at most once a minute per connection. Null: nothing new. */
+async function refreshIdentities(connection: typeof orgSendingProviders.$inferSelect): Promise<string[] | null> {
+  const account = openOwnAccount(connection);
+  if (account?.kind !== "ses") return null;
+  const first = await getRedis().set(`byo:identities:${connection.id}`, "1", "EX", 60, "NX").catch(() => null);
+  if (first === null) return null;
+  const listed = await listOwnIdentities(account.ses).catch(() => null);
+  if (!listed) return null;
+  const identities = listed.filter((d) => !isRootmailOwnedDomain(d, [env.INBOUND_DOMAIN, betaSenderDomain()]));
+  await db.update(orgSendingProviders).set({ sendingDomains: identities, updatedAt: new Date() }).where(eq(orgSendingProviders.id, connection.id));
+  await announceProviderChange(connection.organizationId);
+  return identities;
 }

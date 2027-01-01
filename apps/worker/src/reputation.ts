@@ -25,6 +25,7 @@ import {
   users,
   workspaces,
 } from "@rootmail/db";
+import { ownAccountForWorkspace, setClientSendingAtAmazon } from "@rootmail/db/own-account";
 
 // The enforcement loop.
 //
@@ -211,12 +212,20 @@ export async function evaluateTenant(tenant: SubTenant): Promise<boolean> {
           ? { metric: decision.crossed.metric, threshold: decision.crossed.threshold }
           : {}),
       },
+      reputationSource: to === "paused" ? "rootmail" : null,
       // A pause is the only state that touches `status` — it is what the send
       // guard reads, and what makes "disabled" mean something at last.
       ...(to === "paused" ? { status: "disabled" as const } : {}),
       updatedAt: now,
     })
     .where(eq(subTenants.id, tenant.id));
+
+  // In the platform's own Amazon account the client is stopped there too, so
+  // mail it sends outside Rootmail stops with it.
+  if (to === "paused" && tenant.sesTenantArn) {
+    const [ws] = await db.select().from(workspaces).where(eq(workspaces.id, tenant.workspaceId)).limit(1);
+    if (ws) await setClientSendingAtAmazon(await ownAccountForWorkspace(ws), tenant, false);
+  }
 
   // Leaving `throttled` must drop the meter, or the tenant stays metered by a
   // stale Redis counter until the hour rolls over.

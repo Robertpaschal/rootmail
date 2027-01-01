@@ -5,7 +5,7 @@ import { betaSenderAddress, env, Errors, newId } from "@rootmail/core";
 import { betaSenderDomain, db, isPlatformBetaFrom, senderIdentities, sendingAccess, threadReplyAddress, type SenderIdentity } from "@rootmail/db";
 import { loadOrg } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
-import { betaSendingDomainReady, ensureDefaultSender, identityVerified, removeIdentity, setDefaultSender, startIdentityVerification } from "../lib/senders";
+import { assertByoFromAllowed, betaSendingDomainReady, ensureDefaultSender, identityVerified, removeIdentity, setDefaultSender, startIdentityVerification } from "../lib/senders";
 import { parse } from "../lib/validate";
 
 // The org's own from-addresses. Adding one triggers SES's confirmation email to
@@ -102,7 +102,10 @@ export async function senderRoutes(app: FastifyInstance): Promise<void> {
         : Errors.conflict("That address is connected to another organization.");
     }
 
-    await startIdentityVerification(b.email);
+    // Through the org's own account its provider has already vouched for the
+    // address, or it hasn't and this says so. No confirmation mail from us.
+    const ownAccount = await assertByoFromAllowed(org.id, b.email);
+    if (!ownAccount) await startIdentityVerification(b.email);
     const [row] = await db
       .insert(senderIdentities)
       .values({
@@ -110,8 +113,14 @@ export async function senderRoutes(app: FastifyInstance): Promise<void> {
         organizationId: org.id,
         email: b.email,
         displayName: b.display_name ?? null,
+        ...(ownAccount ? { status: "verified" as const, verifiedAt: new Date() } : {}),
       })
       .returning();
+    if (ownAccount) {
+      await ensureDefaultSender(org.id);
+      const [fresh] = await db.select().from(senderIdentities).where(eq(senderIdentities.id, row.id)).limit(1);
+      return reply.status(201).send(serialize(fresh ?? row));
+    }
     return reply.status(201).send(serialize(row));
   });
 
@@ -128,7 +137,11 @@ export async function senderRoutes(app: FastifyInstance): Promise<void> {
       .limit(1);
     if (!row || row.organizationId !== org.id) throw Errors.notFound("Sender not found");
 
-    if (row.status !== "verified" && (await identityVerified(row.email))) {
+    const ownAccount = row.status !== "verified" && (await assertByoFromAllowed(org.id, row.email));
+    // Confirmed in an account that has since been disconnected: Amazon hasn't
+    // written to this mailbox for us yet, so ask it to. Otherwise a no-op.
+    if (row.status !== "verified" && !ownAccount) await startIdentityVerification(row.email);
+    if (row.status !== "verified" && (ownAccount || (await identityVerified(row.email)))) {
       const [updated] = await db
         .update(senderIdentities)
         .set({ status: "verified", verifiedAt: new Date() })

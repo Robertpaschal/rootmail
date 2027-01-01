@@ -19,10 +19,12 @@ import {
   BYO_BETA_ADDRESS_REFUSED,
   byoFailureMessage,
   byoFromNotVerified,
-  fromAllowedForByo,
+  byoFromIsAClients,
+  ownFromAllowed,
 } from "@rootmail/core";
-import { activeReplyDomain, auditEntries, betaReplyCaptureAvailable, db, isPlatformBetaFrom, threadReplyParent, isSuppressed, type Message, type MessageAttachment, messages, openConversationForSend, organizations, orgSendingProviders, resolveReplyTo, subTenants, suppressions, workspaces } from "@rootmail/db";
+import { activeReplyDomain, auditEntries, betaReplyCaptureAvailable, clientDomainIn, db, isAnotherClientsDomain, isPlatformBetaFrom, threadReplyParent, isSuppressed, type Message, type MessageAttachment, messages, openConversationForSend, organizations, orgSendingProviders, resolveReplyTo, type SubTenant, subTenants, suppressions, workspaces } from "@rootmail/db";
 import { ByoProviderUnavailable, resolveProviderForMessage, type ResolvedProvider } from "./providers/for-org";
+import { clientTenant, notePauseFromSend } from "./own-accounts";
 import { addSesNoTrack, isInternalWorkspace, isPlatformMessage, platformConfigurationSet } from "./platform-mail";
 import { unverifiedSendRecipients, RECIPIENT_VERIFICATION_REQUIRED } from "@rootmail/db";
 import type { OutboundAttachment } from "./providers/types";
@@ -507,16 +509,31 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
 
   // Through a tenant's own provider, the From must be an identity THAT provider
   // verified, and Rootmail's beta+ address is never allowed (it is ours).
+  // A client's domain is that client's alone.
+  let client: SubTenant | null = null;
+  let sesTenant: string | null = null;
   if (resolved.byo) {
+    if (message.subTenantId) {
+      client = (await db.select().from(subTenants).where(eq(subTenants.id, message.subTenantId)).limit(1))[0] ?? null;
+    }
+    const belongsToAnotherClient = await isAnotherClientsDomain(resolved.byo.organizationId, message.fromEmail, message.subTenantId);
     const refusal = isPlatformBetaFrom(message.fromEmail)
       ? BYO_BETA_ADDRESS_REFUSED
-      : fromAllowedForByo(message.fromEmail, resolved.byo.sendingDomains)
+      : ownFromAllowed({
+            fromEmail: message.fromEmail,
+            verified: resolved.byo.sendingDomains,
+            clientDomain: clientDomainIn({ accountKey: resolved.byo.accountKey }, client),
+            belongsToAnotherClient,
+          })
         ? null
-        : byoFromNotVerified(message.fromEmail, resolved.byo.sendingDomains);
+        : belongsToAnotherClient
+          ? byoFromIsAClients(message.fromEmail)
+          : byoFromNotVerified(message.fromEmail, resolved.byo.sendingDomains);
     if (refusal) {
       await failByo(message, null, refusal, "byo_from_not_verified");
       return;
     }
+    if (client) sesTenant = await clientTenant(resolved.byo, client, message.fromEmail);
   }
   try {
     // Inside the try: if an attachment can't be fetched, the send fails cleanly
@@ -534,6 +551,7 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
       dkim,
       sandbox: message.sandbox,
       configurationSet,
+      sesTenant,
       headers,
       attachments,
     });
@@ -584,6 +602,13 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
     }
   } catch (err) {
     const raw = err instanceof Error ? err.message : String(err);
+    // Amazon stopped this one client, not the account. Say that, on the client
+    // and on the message, and leave the account's own card alone.
+    const pausedReason = resolved.byo && client && sesTenant ? await notePauseFromSend(resolved.byo, client, err) : null;
+    if (pausedReason) {
+      await failByo(message, null, pausedReason, "client_paused_at_amazon");
+      return;
+    }
     // A tenant's own provider refusing the send is shown in the product's words
     // on the message AND recorded on the connection so the settings card shows it.
     const errorMessage = resolved.byo ? byoFailureMessage(resolved.byo.providerName, raw) : raw;

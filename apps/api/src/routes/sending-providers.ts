@@ -10,15 +10,22 @@ import {
   encryptSecret,
   env,
   isRootmailOwnedDomain,
+  mailgunAccountKey,
   maskSecret,
   newId,
   sealCredentials,
+  sesAccountKey,
   SMTP_FEEDBACK_LIMITATION,
+  smtpAccountKey,
 } from "@rootmail/core";
-import { betaSenderDomain, byoStateForOrg, db, messages, orgSendingProviders, workspaces } from "@rootmail/db";
+import { betaSenderDomain, byoStateForOrg, db, isPlatformBetaFrom, messages, orgSendingProviders, senderIdentities, workspaces } from "@rootmail/db";
+import { openOwnAccount, releaseClientsFromAccount, syncOwnClients } from "@rootmail/db/own-account";
 import { requirePermission } from "../lib/permissions";
 import { checkSendingCredentials, checkSesRole, checkSmtpCredentials, listSesVerifiedIdentities, type CredentialCheck } from "../lib/provider-check";
-import { assumeRoleAvailable, externalIdFor, ROLE_HINT_PREFIX, ROLE_ARN_RE, tenantPolicies } from "@rootmail/core/aws-assume";
+import { assumeRoleAvailable, externalIdFor, ownAccountPermissions, ROLE_HINT_PREFIX, ROLE_ARN_RE, rolePermissionsCommand, roleSetupCommand, tenantPolicies } from "@rootmail/core/aws-assume";
+import { missingPermission } from "@rootmail/core/own-ses";
+import { ownAws } from "../lib/own-aws";
+import { ensureDefaultSender, identityVerified } from "../lib/senders";
 import { parse } from "../lib/validate";
 
 // Connecting your own sending account.
@@ -77,7 +84,7 @@ const SMTP_NOT_AVAILABLE = "SMTP isn't available for this organization.";
 const ROLE_NOT_AVAILABLE = "Connecting with an IAM role isn't available for this organization.";
 
 /** What a flagged tenant needs to create the role: our assumer, their external id, the two policies. */
-function assumeRoleSetup(orgId: string) {
+function assumeRoleSetup(orgId: string, connectedRole?: string) {
   const externalId = externalIdFor(orgId);
   if (!assumeRoleAvailable() || !externalId) return null;
   const policies = tenantPolicies(externalId);
@@ -86,7 +93,14 @@ function assumeRoleSetup(orgId: string) {
     external_id: externalId,
     trust_policy: policies.trust,
     permissions_policy: policies.permissions,
+    setup_command: roleSetupCommand(externalId),
+    permissions_command: rolePermissionsCommand(connectedRole),
   };
+}
+
+/** The name in "role arn:aws:iam::…:role/path/name · external ID …". */
+function connectedRoleName(hint: string | null): string | undefined {
+  return hint?.startsWith(ROLE_HINT_PREFIX) ? /:role\/(?:[\w+=,.@/-]*\/)?([\w+=,.@-]+)/.exec(hint)?.[1] : undefined;
 }
 
 const BYO_DISCONNECTED_ERROR =
@@ -114,7 +128,6 @@ function serialize(row: typeof orgSendingProviders.$inferSelect) {
  * never included — only a masked hint.
  */
 function serializeByo(row: typeof orgSendingProviders.$inferSelect) {
-  const base = env.BYO_WEBHOOK_BASE_URL || env.PUBLIC_API_URL;
   return {
     ...serialize(row),
     byo: true,
@@ -124,30 +137,43 @@ function serializeByo(row: typeof orgSendingProviders.$inferSelect) {
     sns_topic_arn: row.snsTopicArn,
     // SMTP has no event API, so no webhook; bounces go to the tenant's mailbox.
     feedback: row.provider === "smtp" ? { kind: "none", note: SMTP_FEEDBACK_LIMITATION } : { kind: "webhook" },
-    assume_role: assumeRoleSetup(row.organizationId),
-    webhook_url: row.webhookToken && row.provider !== "smtp"
-      ? byoWebhookUrl(base, row.webhookToken, row.provider === "mailgun" ? "mailgun" : "ses")
-      : null,
+    assume_role: assumeRoleSetup(row.organizationId, connectedRoleName(row.credentialHint)),
+    permissions_policy: ownAccountPermissions(),
+    webhook_url: webhookUrl(row),
+    // How clients fare in this account. Separate at Amazon means each client has
+    // an SES tenant there: its own reputation, suppression list and pause.
+    clients:
+      row.provider === "ses"
+        ? {
+            separate: Boolean(row.configurationSet) && row.missingPermissions.length === 0,
+            missing_permissions: row.missingPermissions,
+            sandbox: row.providerSandbox,
+          }
+        : null,
   };
 }
 
+function webhookUrl(row: typeof orgSendingProviders.$inferSelect): string | null {
+  if (!row.webhookToken || row.provider === "smtp") return null;
+  return byoWebhookUrl(env.BYO_WEBHOOK_BASE_URL || env.PUBLIC_API_URL, row.webhookToken, row.provider === "mailgun" ? "mailgun" : "ses");
+}
+
 /** Flagged save: verified identities, envelope-sealed secret, hint, webhook token. */
-async function byoValues(body: ConnectBody, existingToken: string | null, orgId: string) {
+async function byoValues(body: ConnectBody, existingToken: string | null, orgId: string, knownSandbox: boolean) {
   if (!env.PROVIDER_CREDENTIALS_KEY) {
     throw Errors.badRequest("Own-provider sending isn't configured on this server yet (no credentials key). Nothing was saved.");
   }
   let identities: string[];
   let externalId: string | null = null;
+  let sandbox = false;
   if (body.provider === "ses" || body.provider === "ses_role") {
-    if (!body.sns_topic_arn) {
-      throw Errors.badRequest("Add the SNS topic that receives your SES bounces and complaints. Without it we can't keep your suppression list.");
-    }
     if (body.provider === "ses_role") externalId = externalIdFor(orgId);
     const listed = body.provider === "ses"
       ? await listSesVerifiedIdentities(body)
       : await checkSesRole({ orgId, role_arn: body.role_arn, external_id: externalId!, region: body.region });
     if (!listed.ok) throw Errors.badRequest(`Those credentials didn't work: ${listed.reason}`);
     identities = listed.identities;
+    sandbox = "sandbox" in listed ? listed.sandbox === true : knownSandbox;
   } else if (body.provider === "smtp") {
     identities = [...new Set(body.sending_domains.map((d) => d.replace(/\.$/, "")))];
   } else {
@@ -164,7 +190,8 @@ async function byoValues(body: ConnectBody, existingToken: string | null, orgId:
     throw Errors.badRequest(`${owned.join(", ")} ${owned.length === 1 ? "is a Rootmail domain" : "are Rootmail domains"}. List only domains your SMTP server sends for.`);
   }
   identities = identities.filter((d) => !owned.includes(d));
-  if (identities.length === 0) {
+  // An Amazon account can start empty: adding a client puts its domain there.
+  if (identities.length === 0 && body.provider !== "ses" && body.provider !== "ses_role") {
     throw Errors.badRequest("Your provider has no verified sending domain we can use yet. Verify one there, then connect again.");
   }
   const hint =
@@ -186,14 +213,97 @@ async function byoValues(body: ConnectBody, existingToken: string | null, orgId:
           : { apiKey: body.api_key, domain: body.domain, region: body.region, webhookSigningKey: body.webhook_signing_key },
     ),
   );
-  return {
+  const common = {
     credentials,
     credentialHint: hint,
     sendingDomains: identities,
-    configurationSet: body.provider === "ses" || body.provider === "ses_role" ? (body.configuration_set ?? null) : null,
-    snsTopicArn: body.provider === "ses" || body.provider === "ses_role" ? (body.sns_topic_arn ?? null) : null,
     webhookToken: existingToken ?? randomBytes(24).toString("base64url"),
   };
+  if (body.provider === "mailgun") {
+    return { ...common, accountKey: mailgunAccountKey(body.api_key, body.region), configurationSet: null, snsTopicArn: null, providerSandbox: false, missingPermissions: [] };
+  }
+  if (body.provider === "smtp") {
+    return { ...common, accountKey: smtpAccountKey(body.host), configurationSet: null, snsTopicArn: null, providerSandbox: false, missingPermissions: [] };
+  }
+  const events = await sesEvents(body, orgId, externalId);
+  return { ...common, ...events, providerSandbox: sandbox };
+}
+
+/**
+ * Where Amazon will report deliveries, bounces and complaints, and the
+ * configuration set that reports them.
+ *
+ * With no topic named we make both in the account, so connecting is one role and
+ * nothing else. A platform that runs its own topic keeps it. Suppression is
+ * mandatory, so an account where neither works can't be connected.
+ */
+async function sesEvents(
+  body: Extract<ConnectBody, { provider: "ses" | "ses_role" }>,
+  orgId: string,
+  externalId: string | null,
+): Promise<{ accountKey: string; configurationSet: string | null; snsTopicArn: string; missingPermissions: string[] }> {
+  const session = ownAws.open({
+    orgId,
+    region: body.region,
+    ...(body.provider === "ses_role"
+      ? { roleArn: body.role_arn, externalId: externalId! }
+      : { accessKeyId: body.access_key_id, secretAccessKey: body.secret_access_key }),
+  });
+  let accountId: string;
+  try {
+    accountId = ROLE_ARN_RE.exec(body.provider === "ses_role" ? body.role_arn : "")?.[1] ?? (await session.accountId());
+  } catch (e) {
+    throw Errors.badRequest(`Those credentials didn't work: ${(e as Error).message}`);
+  }
+  const accountKey = sesAccountKey(accountId, body.region);
+  const where = { region: body.region, accountId, configurationSet: body.configuration_set, topicArn: body.sns_topic_arn };
+  if (body.sns_topic_arn) {
+    const [, , , topicRegion, topicAccount] = body.sns_topic_arn.split(":");
+    if (topicRegion !== body.region || topicAccount !== accountId) {
+      throw Errors.badRequest(`That SNS topic is in account ${topicAccount}, ${topicRegion}. Use one in the account and region you're connecting: ${accountId}, ${body.region}.`);
+    }
+  }
+  try {
+    const made = await session.ensureEvents(where);
+    return { accountKey, configurationSet: made.configurationSet, snsTopicArn: made.topicArn, missingPermissions: [] };
+  } catch (e) {
+    const permission = missingPermission(e, "sns:CreateTopic");
+    // Their own topic still tells us about bounces. What's lost is the per-client
+    // separation at Amazon, which the settings page says and can retry.
+    if (body.sns_topic_arn) {
+      if (!permission) throw Errors.badRequest(`Amazon couldn't connect your SES events to that topic: ${(e as Error).message}`);
+      return { accountKey, configurationSet: body.configuration_set ?? null, snsTopicArn: body.sns_topic_arn, missingPermissions: [permission] };
+    }
+    throw Errors.badRequest(
+      permission
+        ? `Amazon won't tell us about bounces and complaints without ${permission}, and we can't keep your suppression list without them. Add the permissions shown here and connect again, or name an SNS topic of your own that already receives them.`
+        : `Amazon couldn't set up delivery events: ${(e as Error).message}`,
+    );
+  }
+}
+
+/** Ask Amazon to start calling our address. Its confirmation arrives at the webhook and switches sending on. */
+async function requestEvents(row: typeof orgSendingProviders.$inferSelect): Promise<boolean> {
+  const url = webhookUrl(row);
+  const account = openOwnAccount(row);
+  if (account?.kind !== "ses" || !url || !row.snsTopicArn) return false;
+  try {
+    await ownAws.subscribe(account.sns, row.snsTopicArn, url);
+    return true;
+  } catch {
+    return false; // their own topic, without permission to subscribe: the page shows the address to add by hand
+  }
+}
+
+/** Everything that follows a change of account, for clients that are already here. */
+async function moveClients(row: typeof orgSendingProviders.$inferSelect, log: { warn: (o: object, m: string) => void }): Promise<number> {
+  const account = openOwnAccount(row);
+  if (!account) return 0;
+  const moved = await releaseClientsFromAccount(row.organizationId, account.key);
+  // Amazon takes about a call a second, so this outlives the request. The
+  // worker's sweep finishes whatever is left.
+  void syncOwnClients(account).catch((err) => log.warn({ err, org: row.organizationId }, "clients not all set up in the connected account yet"));
+  return moved;
 }
 
 export async function sendingProviderRoutes(app: FastifyInstance): Promise<void> {
@@ -207,6 +317,7 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
             connected: false,
             byo: true,
             assume_role: assumeRoleSetup(req.auth.workspace.organizationId),
+            permissions_policy: ownAccountPermissions(),
             note: "Your mail sends through Rootmail's account, inside its beta limits. Connect your own provider to send on your domain, without the daily cap or the confirmed-recipients rule.",
           };
     }
@@ -245,21 +356,24 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
       ? await checkSmtpCredentials(body)
       : body.provider === "ses_role"
         ? ({ ok: true } as CredentialCheck)
-        : await checkSendingCredentials(body);
+        : await checkSendingCredentials(body, { allowSandbox: byo.flagged });
     if (!check.ok) {
       throw Errors.badRequest(`Those credentials didn't work: ${check.reason}`);
     }
 
     if (byo.flagged) {
-      const extra = await byoValues(body, byo.connection?.webhookToken ?? null, orgId);
+      const extra = await byoValues(body, byo.connection?.webhookToken ?? null, orgId, check.sandbox === true);
       const storedAs = body.provider === "ses_role" ? "ses" : body.provider;
       const now = new Date();
+      const alreadyReporting = byo.connection?.status === "active" && byo.connection.snsTopicArn === extra.snsTopicArn;
       const values = {
         provider: storedAs,
         sendingDomain: extra.sendingDomains[0] ?? null,
         // SES sends only once its SNS topic has confirmed the subscription to
         // our URL — suppression is mandatory, so no feedback means no sending.
-        status: storedAs === "ses" ? BYO_AWAITING_FEEDBACK : "active",
+        // A new key for a topic that already reports to us changes nothing there,
+        // and Amazon won't confirm the same subscription twice.
+        status: storedAs === "ses" && !alreadyReporting ? BYO_AWAITING_FEEDBACK : "active",
         lastError: null,
         lastCheckedAt: now,
         verifiedAt: now,
@@ -270,12 +384,19 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
         ? await db.update(orgSendingProviders).set(values).where(eq(orgSendingProviders.id, byo.connection.id)).returning()
         : await db.insert(orgSendingProviders).values({ id: newId("sendingProvider"), organizationId: orgId, ...values }).returning();
       await announceProviderChange(orgId);
+      const asked = row!.status === BYO_AWAITING_FEEDBACK && (await requestEvents(row!));
+      const moved = await moveClients(row!, req.log);
       return {
-        ...serializeByo(row),
+        ...serializeByo(row!),
+        clients_moving: moved,
         note: body.provider === "smtp"
           ? `Connected. We sent nothing; your server accepted a secure login. Sending as: ${extra.sendingDomains.join(", ")}. ${SMTP_FEEDBACK_LIMITATION}`
           : storedAs === "ses"
-          ? `Saved. We sent nothing; we checked the credentials and found ${extra.sendingDomains.length} verified identit${extra.sendingDomains.length === 1 ? "y" : "ies"}. Subscribe the URL below to your SNS topic — sending starts when the subscription confirms.`
+          ? alreadyReporting
+            ? "Saved. Sending carries on with the new credentials."
+            : asked
+            ? `Saved. We sent nothing. Amazon is confirming that bounces and complaints reach us, and sending starts as soon as it does, usually within a minute.`
+            : `Saved. We sent nothing. Subscribe the URL below to your SNS topic; sending starts when the subscription confirms.`
           : `Connected. We sent nothing; we checked that the credentials work and found ${extra.sendingDomains.length} verified identit${extra.sendingDomains.length === 1 ? "y" : "ies"}. Point your Mailgun webhooks at the URL below.`,
       };
     }
@@ -327,6 +448,39 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
     };
   });
 
+  // Look again: after adding a permission, leaving Amazon's sandbox, or verifying
+  // a domain over there. Changes nothing that already works.
+  app.post("/v1/sending-provider/check", async (req) => {
+    await requirePermission(req, "domains.manage");
+    const orgId = req.auth.workspace.organizationId;
+    const { connection } = await byoStateForOrg(orgId);
+    if (!connection) throw Errors.notFound("No sending provider is connected.");
+    const account = openOwnAccount(connection);
+    if (!account) throw Errors.badRequest("The saved credentials can't be read any more. Connect the account again.");
+    const set: Partial<typeof orgSendingProviders.$inferInsert> = { lastCheckedAt: new Date(), updatedAt: new Date() };
+    if (account.kind === "ses") {
+      const look = await ownAws.look(account);
+      if (!look.ok) {
+        await db.update(orgSendingProviders).set({ ...set, lastError: look.reason }).where(eq(orgSendingProviders.id, connection.id));
+        throw Errors.badRequest(`Your AWS account refused the check: ${look.reason}`);
+      }
+      Object.assign(set, {
+        sendingDomains: look.identities.filter((d) => !isRootmailOwnedDomain(d, ownedExtras())),
+        providerSandbox: look.sandbox,
+        missingPermissions: look.missing,
+        configurationSet: look.configurationSet ?? connection.configurationSet,
+        accountKey: account.key,
+        lastError: null,
+      });
+    }
+    const [row] = await db.update(orgSendingProviders).set(set).where(eq(orgSendingProviders.id, connection.id)).returning();
+    if (row!.status === BYO_AWAITING_FEEDBACK) await requestEvents(row!);
+    await announceProviderChange(orgId);
+    const again = openOwnAccount(row!);
+    if (again) void syncOwnClients(again).catch((err) => req.log.warn({ err, org: orgId }, "clients not all set up in the connected account yet"));
+    return serializeByo(row!);
+  });
+
   app.delete("/v1/sending-provider", async (req) => {
     await requirePermission(req, "domains.manage");
     const orgId = req.auth.workspace.organizationId;
@@ -338,6 +492,16 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
     if (!row) throw Errors.notFound("No sending provider is connected.");
 
     await db.delete(orgSendingProviders).where(eq(orgSendingProviders.id, row.id));
+    const moved = await releaseClientsFromAccount(orgId, null);
+    // Addresses their account vouched for mean nothing in ours until their
+    // mailbox confirms them here too.
+    const senders = await db.select().from(senderIdentities)
+      .where(and(eq(senderIdentities.organizationId, orgId), eq(senderIdentities.status, "verified")));
+    for (const s of senders) {
+      if (isPlatformBetaFrom(s.email) || (await identityVerified(s.email))) continue;
+      await db.update(senderIdentities).set({ status: "pending", verifiedAt: null, isDefault: false }).where(eq(senderIdentities.id, s.id));
+    }
+    await ensureDefaultSender(orgId);
     // Flagged: mail already queued was admitted for THEIR account (beta cap
     // lifted). It must not drain onto ours after a disconnect.
     const byo = await byoStateForOrg(orgId);
@@ -352,7 +516,10 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
     return {
       object: "sending_provider",
       disconnected: true,
-      note: "Your mail will send through rootmail's own account again, subject to its limits.",
+      clients_moving: moved,
+      note: moved
+        ? `Your mail will send through Rootmail's own account again, subject to its limits. ${moved} client${moved === 1 ? "" : "s"} set up in your account can't send until ${moved === 1 ? "its domain is" : "their domains are"} verified here.`
+        : "Your mail will send through rootmail's own account again, subject to its limits.",
     };
   });
 }

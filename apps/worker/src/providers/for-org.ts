@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { byoEffective, byoGloballyEnabled, isPreByoConnection, decideProviderRoute, openCredentials, testRecipientFor } from "@rootmail/core";
 import { db, organizations, orgSendingProviders, workspaces } from "@rootmail/db";
+import { accountKeyOf, type Connection } from "@rootmail/db/own-account";
 import { MailgunProvider, type MailgunCredentials } from "./mailgun";
 import { SesProvider, type SesCredentials } from "./ses";
 import { SmtpProvider } from "./smtp";
@@ -47,6 +48,9 @@ export interface ResolvedProvider {
     organizationId: string;
     providerName: string;
     sendingDomains: string[];
+    connection: Connection;
+    /** Which account this is, as clients record it. Null for a connection that can't be placed. */
+    accountKey: string | null;
   };
 }
 
@@ -247,7 +251,7 @@ export async function resolveProviderForMessage(message: {
     const resolved: ResolvedProvider = {
       provider: own,
       byo: asByo
-        ? { organizationId: row.orgId, providerName: conn!.provider, sendingDomains: conn!.sendingDomains ?? (conn!.sendingDomain ? [conn!.sendingDomain] : []) }
+        ? { organizationId: row.orgId, providerName: conn!.provider, sendingDomains: conn!.sendingDomains ?? (conn!.sendingDomain ? [conn!.sendingDomain] : []), connection: conn!, accountKey: accountKeyOf(conn!) }
         : null,
     };
     remember(row.orgId, gen, { flagged, resolved, failure: null });

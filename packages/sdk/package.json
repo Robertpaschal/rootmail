@@ -1,6 +1,6 @@
 {
   "name": "@rootmail/node",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Node.js client for Rootmail: send your product's email and see what happened to every one.",
   "license": "MIT",
   "author": "Robert Nnamani (https://heypascal.me)",

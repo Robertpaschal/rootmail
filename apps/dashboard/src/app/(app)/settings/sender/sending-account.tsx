@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { CheckCircle2, Loader2, Server } from "lucide-react";
-import { connectSendingProvider, disconnectSendingProvider, type ProviderState } from "./actions";
+import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, ChevronDown, Loader2, RefreshCw, Server } from "lucide-react";
+import { checkSendingProvider, connectSendingProvider, disconnectSendingProvider, type ProviderState } from "./actions";
 import { SettingsItem, StateBadge } from "../setting-item";
+import { CopyButton } from "@/components/app/copy-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,12 +34,21 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
   // Bring-your-own-provider (beta). Only the API decides this; unflagged orgs
   // see exactly the card they saw before.
   const byo = current?.byo === true;
-  const [choice, setChoice] = useState<"ses" | "ses_role" | "mailgun" | "smtp">(current?.provider ?? "ses");
+  const canUseRole = byo && Boolean(current?.assume_role);
+  const [choice, setChoice] = useState<"ses" | "ses_role" | "mailgun" | "smtp">(
+    !connected ? (canUseRole ? "ses_role" : "ses") : canUseRole && current?.credential_hint?.startsWith("role ") ? "ses_role" : (current?.provider ?? "ses"),
+  );
   const [state, action, pending] = useActionState<ProviderState, FormData>(
     connectSendingProvider,
     {},
   );
   const [busy, setBusy] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  // A connection that went through puts its form away.
+  useEffect(() => {
+    if (state.ok) setReplacing(false);
+  }, [state]);
   const [disconnectError, setDisconnectError] = useState<string | null>(null);
 
   const value = connected ? (
@@ -49,7 +60,7 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
         {current?.status === "active"
           ? "your account"
           : current?.status === "awaiting_feedback"
-            ? "waiting for your SNS subscription to confirm"
+            ? "Amazon is confirming"
             : (current?.last_error ?? current?.status)}
       </span>
     </span>
@@ -77,47 +88,69 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
     >
       <div className="space-y-4 pt-1">
         {/* Why anyone would do this, said once, plainly. */}
-        <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
-          <Server className="mr-1.5 inline size-3.5 align-[-2px]" />
-          Connect the provider you already use. Delivery stays on your account, and rootmail adds
-          per-client domains, reputation, suppression and proof on top.
-        </p>
+        {connected ? null : (
+          <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
+            <Server className="mr-1.5 inline size-3.5 align-[-2px]" />
+            Connect the provider you already use. Delivery stays on your account, and rootmail adds
+            per-client domains, reputation, suppression and proof on top.
+          </p>
+        )}
 
         {byo && connected ? <ByoDetails current={current!} /> : null}
 
         {connected ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm">
-              Connected to{" "}
-              <span className="font-medium">
-                {sendingProviderLabel(current?.provider)}
-              </span>
-              {current?.sending_domain ? (
-                <span className="text-muted-foreground"> · {current.sending_domain}</span>
-              ) : null}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                setDisconnectError(null);
-                const r = await disconnectSendingProvider();
-                setBusy(false);
-                if (r.error) setDisconnectError(r.error);
-              }}
-            >
-              {busy ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : null}
-              Disconnect
-            </Button>
-            {disconnectError ? (
-              <p className="w-full text-sm text-stopped">{disconnectError}</p>
-            ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {replacing ? null : (
+              <Button type="button" variant="outline" size="sm" onClick={() => setReplacing(true)}>
+                Change the connection
+              </Button>
+            )}
+            {leaving ? (
+              <div className="w-full space-y-3 rounded-lg bg-acted-tint p-4 animate-in fade-in-0">
+                <p className="text-sm font-medium">Stop sending through your account?</p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Mail goes back to Rootmail&apos;s account and its limits. Clients set up in yours can&apos;t send
+                  until their domains are verified here. Nothing in your account is removed.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      setDisconnectError(null);
+                      const r = await disconnectSendingProvider();
+                      setBusy(false);
+                      if (r.error) setDisconnectError(r.error);
+                      else setLeaving(false);
+                    }}
+                  >
+                    {busy ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : null}
+                    Yes, disconnect
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setLeaving(false)}>
+                    Keep it
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setLeaving(true)}>
+                Disconnect
+              </Button>
+            )}
+            {disconnectError ? <p className="w-full text-sm text-stopped">{disconnectError}</p> : null}
           </div>
         ) : null}
 
+        {connected && state.ok ? (
+          <p className="flex items-center gap-1.5 text-sm text-witnessed">
+            <CheckCircle2 className="size-4" /> {current?.status === "active" ? "Connected." : "Saved. We sent nothing."}
+          </p>
+        ) : null}
+
+        {connected && !replacing ? null : (
         <form action={action} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="provider">Provider</Label>
@@ -127,9 +160,9 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
               value={choice}
               onChange={(e) => setChoice(e.target.value as "ses" | "ses_role" | "mailgun" | "smtp")}
             >
-              <option value="ses">{current?.assume_role ? "Amazon SES (access keys)" : "Amazon SES"}</option>
               {/* Only when ops configured our assumer role (the API refuses it otherwise). */}
-              {byo && current?.assume_role ? <option value="ses_role">Amazon SES (IAM role)</option> : null}
+              {canUseRole ? <option value="ses_role">Amazon SES</option> : null}
+              <option value="ses">{canUseRole ? "Amazon SES with access keys" : "Amazon SES"}</option>
               <option value="mailgun">Mailgun</option>
               {/* SMTP is bring-your-own only: the API refuses it for other orgs. */}
               {byo ? <option value="smtp">SMTP server</option> : null}
@@ -159,27 +192,26 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
                 autoComplete="off"
               />
               <p className="text-xs text-muted-foreground">
-                Needs <code className="font-mono">ses:SendEmail</code> and{" "}
-                <code className="font-mono">ses:GetAccount</code>
                 {byo ? (
+                  "We check them before saving, and store them encrypted."
+                ) : (
                   <>
-                    {" "}and <code className="font-mono">ses:ListEmailIdentities</code>
+                    Needs <code className="font-mono">ses:SendEmail</code> and{" "}
+                    <code className="font-mono">ses:GetAccount</code>. We check them before saving, and store
+                    them encrypted.
                   </>
-                ) : null}
-                . We check them before saving, and store them encrypted.
+                )}
               </p>
             </div>
             {byo ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="sns_topic_arn">SNS topic for bounces and complaints</Label>
-                  <Input id="sns_topic_arn" name="sns_topic_arn" placeholder="arn:aws:sns:us-east-1:123456789012:ses-feedback" autoComplete="off" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="configuration_set">Configuration set (optional)</Label>
-                  <Input id="configuration_set" name="configuration_set" placeholder="your own set, if any" autoComplete="off" />
-                </div>
-              </div>
+              <>
+                {current?.permissions_policy || current?.assume_role ? (
+                  <Disclosure label="Permissions these keys need">
+                    <Snippet text={JSON.stringify(current?.permissions_policy ?? current?.assume_role?.permissions_policy, null, 2)} />
+                  </Disclosure>
+                ) : null}
+                <OwnEvents prefix="" />
+              </>
             ) : null}
           </div>
 
@@ -215,10 +247,10 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
             ) : null}
           </div>
 
-          {byo && current?.assume_role ? (
+          {canUseRole ? (
             <div className={cn("space-y-4", choice === "ses_role" ? "" : "hidden")}>
-              <RoleSetup setup={current.assume_role} />
-              <div className="grid gap-4 sm:grid-cols-2">
+              <RoleSetup setup={current!.assume_role!} />
+              <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
                 <div className="space-y-2">
                   <Label htmlFor="role_arn">Role ARN</Label>
                   <Input id="role_arn" name="role_arn" placeholder="arn:aws:iam::123456789012:role/rootmail-sender" autoComplete="off" />
@@ -228,19 +260,7 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
                   <Input id="role_region" name="role_region" defaultValue="us-east-1" autoComplete="off" />
                 </div>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="role_sns_topic_arn">SNS topic for bounces and complaints</Label>
-                  <Input id="role_sns_topic_arn" name="role_sns_topic_arn" placeholder="arn:aws:sns:us-east-1:123456789012:ses-feedback" autoComplete="off" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="role_configuration_set">Configuration set (optional)</Label>
-                  <Input id="role_configuration_set" name="role_configuration_set" placeholder="your own set, if any" autoComplete="off" />
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                No keys are stored: we assume the role for 15 minutes at a time. We check it before saving and send nothing.
-              </p>
+              <OwnEvents prefix="role_" />
             </div>
           ) : null}
 
@@ -296,17 +316,12 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
               {state.error}
             </p>
           ) : null}
-          {state.ok ? (
-            <p className="flex items-center gap-1.5 text-sm text-witnessed">
-              <CheckCircle2 className="size-4" /> {state.ok}
-            </p>
-          ) : null}
-
           <button type="submit" disabled={pending} className={cn(buttonVariants({ size: "sm" }))}>
             {pending ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : null}
             {pending ? "Checking with the provider…" : connected ? "Replace connection" : "Connect"}
           </button>
         </form>
+        )}
       </div>
     </SettingsItem>
   );
@@ -314,62 +329,204 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
 
 /** What a BYO tenant needs to see once connected. Never a secret — only its hint. */
 function ByoDetails({ current }: { current: SendingProvider }) {
+  const router = useRouter();
+  const waiting = current.status === "awaiting_feedback";
+  const clients = current.clients;
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  // Amazon confirms within seconds of connecting. Show it when it happens.
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => router.refresh(), 5000);
+    return () => clearInterval(t);
+  }, [waiting, router]);
+
+  const again = (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={checking}
+      onClick={async () => {
+        setChecking(true);
+        setCheckError(null);
+        const r = await checkSendingProvider();
+        setChecking(false);
+        if (r.error) setCheckError(r.error);
+        else router.refresh();
+      }}
+    >
+      {checking ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+      Check again
+    </Button>
+  );
+
   return (
-    <dl className="space-y-2 text-sm">
+    <div className="space-y-3 text-sm">
       {current.last_error ? (
-        <p className="rounded-lg border border-stopped/40 p-3 text-sm text-stopped" role="alert">
+        <p className="rounded-lg bg-stopped-tint p-3 text-stopped" role="alert">
           Your provider refused the last attempt: {current.last_error}
         </p>
       ) : null}
-      {current.credential_hint ? (
-        <div className="flex gap-2">
-          <dt className="text-muted-foreground">Secret saved</dt>
-          <dd className="font-mono">{current.credential_hint}</dd>
-          <dd className="text-muted-foreground">Re-enter to change it.</dd>
+
+      {waiting ? (
+        <div className="space-y-3 rounded-lg bg-acted-tint p-4">
+          <p className="font-medium">Amazon is confirming that bounces reach us.</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Sending starts as soon as it does, usually within a minute. If your SNS topic has its own
+            rules, subscribe this address to it.
+          </p>
+          {current.webhook_url ? <Snippet text={current.webhook_url} /> : null}
+          {again}
         </div>
       ) : null}
-      <div className="flex gap-2">
-        <dt className="text-muted-foreground">{current.provider === "smtp" ? "Sends as" : "Verified there"}</dt>
-        <dd>{current.sending_domains?.length ? current.sending_domains.join(", ") : "nothing yet"}</dd>
-      </div>
-      {current.feedback?.kind === "none" ? (
-        <div className="space-y-1">
-          <dt className="text-muted-foreground">Bounces and complaints</dt>
-          <dd className="text-xs">No feedback loop. {current.feedback.note}</dd>
+
+      {clients?.missing_permissions.length ? (
+        <div className="space-y-3 rounded-lg bg-acted-tint p-4">
+          <p className="font-medium">Your clients share one reputation at Amazon.</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Mail is going out. To keep clients apart, so a bad list only stops the client who sent it, your
+            AWS account has to allow{" "}
+            {clients.missing_permissions.map((m, i) => (
+              <span key={m}>
+                {i ? ", " : ""}
+                <code className="font-mono text-foreground">{m}</code>
+              </span>
+            ))}
+            .{current.assume_role?.permissions_command && current.credential_hint?.startsWith("role ") ? " Paste this in AWS CloudShell, then check again." : ""}
+          </p>
+          <Snippet
+            text={
+              current.assume_role?.permissions_command && current.credential_hint?.startsWith("role ")
+                ? current.assume_role.permissions_command
+                : JSON.stringify(current.permissions_policy, null, 2)
+            }
+          />
+          {again}
+        </div>
+      ) : clients?.separate && !waiting ? (
+        <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
+          <span className="font-medium text-foreground">Your clients are kept apart at Amazon.</span> Each one
+          has its own reputation, suppression list and stop, so one bad list can&apos;t stop the rest.
+        </p>
+      ) : null}
+
+      {clients?.sandbox ? (
+        <div className="space-y-3 rounded-lg bg-acted-tint p-4">
+          <p className="font-medium">This AWS account is still in Amazon&apos;s sandbox.</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            It only reaches addresses it has verified. Ask for production access in the SES console, then
+            check again.
+          </p>
+          {clients.missing_permissions.length || waiting ? null : again}
         </div>
       ) : null}
-      {current.webhook_url ? (
-        <div className="space-y-1">
-          <dt className="text-muted-foreground">
-            {current.provider === "mailgun"
-              ? "Point Mailgun's permanent failure, complaint and unsubscribe webhooks at"
-              : "Subscribe this HTTPS URL to your SNS topic"}
-          </dt>
-          <dd className="break-all font-mono text-xs">{current.webhook_url}</dd>
+      {checkError ? <p className="text-stopped" role="alert">{checkError}</p> : null}
+
+      <dl className="space-y-2">
+        <div className="flex flex-wrap gap-x-2">
+          <dt className="text-muted-foreground">{current.provider === "smtp" ? "Sends as" : "Verified there"}</dt>
+          <dd className="min-w-0 break-words">{current.sending_domains?.length ? current.sending_domains.join(", ") : "nothing yet"}</dd>
         </div>
-      ) : null}
-    </dl>
+        {current.credential_hint ? (
+          <div className="flex flex-wrap gap-x-2">
+            <dt className="text-muted-foreground">{current.credential_hint.startsWith("role ") ? "Role" : "Secret saved"}</dt>
+            <dd className="min-w-0 break-all font-mono text-xs leading-5">{current.credential_hint.replace(/^role /, "")}</dd>
+          </div>
+        ) : null}
+        {current.feedback?.kind === "none" ? (
+          <div className="space-y-1">
+            <dt className="text-muted-foreground">Bounces and complaints</dt>
+            <dd className="text-xs">No feedback loop. {current.feedback.note}</dd>
+          </div>
+        ) : null}
+        {current.webhook_url && current.provider === "mailgun" ? (
+          <div className="space-y-1">
+            <dt className="text-muted-foreground">
+              Point Mailgun&apos;s permanent failure, complaint and unsubscribe webhooks at
+            </dt>
+            <dd><Snippet text={current.webhook_url} /></dd>
+          </div>
+        ) : null}
+      </dl>
+    </div>
   );
 }
 
-/** The two policies a tenant pastes into IAM to let Rootmail assume their role. */
+/** Text to copy. Long values scroll inside it, never the page. */
+function Snippet({ text }: { text: string }) {
+  return (
+    <div className="flex min-w-0 items-start rounded-lg bg-well">
+      <pre className="max-h-56 min-w-0 flex-1 overflow-auto p-3 font-mono text-xs leading-relaxed">{text}</pre>
+      <CopyButton value={text} className="m-1.5 shrink-0" />
+    </div>
+  );
+}
+
+function Disclosure({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+        {label}
+        <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="mt-3 space-y-3">{children}</div>
+    </details>
+  );
+}
+
+/** For platforms that already run SES events. Everyone else gets ours, made for them. */
+function OwnEvents({ prefix }: { prefix: "" | "role_" }) {
+  return (
+    <Disclosure label="Use a topic or configuration set you already have">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor={`${prefix}sns_topic_arn`}>SNS topic</Label>
+          <Input id={`${prefix}sns_topic_arn`} name={`${prefix}sns_topic_arn`} placeholder="arn:aws:sns:us-east-1:123456789012:ses-feedback" autoComplete="off" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${prefix}configuration_set`}>Configuration set</Label>
+          <Input id={`${prefix}configuration_set`} name={`${prefix}configuration_set`} autoComplete="off" />
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">Left empty, we make both in your account.</p>
+    </Disclosure>
+  );
+}
+
+/** One paste makes the role; the policies are there for anyone who'd rather read or click. */
 function RoleSetup({ setup }: { setup: NonNullable<SendingProvider["assume_role"]> }) {
   return (
-    <div className="space-y-3 rounded-lg border p-3 text-xs leading-relaxed">
-      <p className="text-muted-foreground">
-        Create a role Rootmail can assume. Use this external ID exactly:{" "}
-        <code className="font-mono text-foreground">{setup.external_id}</code>. It needs{" "}
-        <code className="font-mono">ses:SendEmail</code>, <code className="font-mono">ses:GetAccount</code> and{" "}
-        <code className="font-mono">ses:ListEmailIdentities</code>, nothing else.
+    <div className="space-y-3">
+      {setup.setup_command ? (
+        <>
+          <p className="text-sm">
+            Paste this in{" "}
+            <a
+              href="https://console.aws.amazon.com/cloudshell/home"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium underline underline-offset-4"
+            >
+              AWS CloudShell
+            </a>
+            . It makes a role only Rootmail can use and prints its ARN.
+          </p>
+          <Snippet text={setup.setup_command} />
+        </>
+      ) : null}
+      <p className="text-xs text-muted-foreground">
+        No keys are stored. We borrow the role for 15 minutes at a time, and you can delete it whenever you like.
       </p>
-      <div className="space-y-1">
-        <p className="font-medium">Trust policy</p>
-        <pre className="overflow-x-auto rounded bg-muted/60 p-2 font-mono">{JSON.stringify(setup.trust_policy, null, 2)}</pre>
-      </div>
-      <div className="space-y-1">
-        <p className="font-medium">Permissions policy</p>
-        <pre className="overflow-x-auto rounded bg-muted/60 p-2 font-mono">{JSON.stringify(setup.permissions_policy, null, 2)}</pre>
-      </div>
+      <Disclosure label="Make the role by hand">
+        <p className="text-xs text-muted-foreground">
+          External ID <code className="font-mono text-foreground">{setup.external_id}</code>
+        </p>
+        <p className="text-xs font-medium">Trust policy</p>
+        <Snippet text={JSON.stringify(setup.trust_policy, null, 2)} />
+        <p className="text-xs font-medium">Permissions policy</p>
+        <Snippet text={JSON.stringify(setup.permissions_policy, null, 2)} />
+      </Disclosure>
     </div>
   );
 }

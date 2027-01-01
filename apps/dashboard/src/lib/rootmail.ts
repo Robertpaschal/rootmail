@@ -234,6 +234,7 @@ export const api = {
   getSendingProvider: () => rmFetch<SendingProvider>("/v1/sending-provider"),
   connectSendingProvider: (body: Record<string, unknown>) =>
     rmFetch<SendingProvider>("/v1/sending-provider", { method: "POST", body }),
+  checkSendingProvider: () => rmFetch<SendingProvider>("/v1/sending-provider/check", { method: "POST" }),
   disconnectSendingProvider: () =>
     rmFetch<{ disconnected: boolean; note: string }>("/v1/sending-provider", { method: "DELETE" }),
 
@@ -259,6 +260,8 @@ export const api = {
     rmFetch<ReputationReport>(`/v1/sub-tenants/${id}/reputation`),
   /** Lift a reputation pause. Deliberate and human-only by design — see the
    *  stickiness note in packages/core/src/reputation.ts. */
+  pauseSubTenant: (id: string, reason?: string) =>
+    rmFetch<SubTenant>(`/v1/sub-tenants/${id}/pause`, { method: "POST", body: reason ? { reason } : {} }),
   resumeSubTenant: (id: string) =>
     rmFetch<SubTenant>(`/v1/sub-tenants/${id}/resume`, { method: "POST" }),
 

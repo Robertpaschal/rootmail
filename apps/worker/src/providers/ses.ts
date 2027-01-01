@@ -82,6 +82,9 @@ export class SesProvider implements MailProvider {
     // which routes through its dedicated IP pool (that set must carry the same
     // SNS event destinations, enforced at staff-activation time).
     const ConfigurationSetName = sesConfigurationSetFor(email, this.customer);
+    // Tenants exist only in a platform's own account, and SES takes one only
+    // together with a set that belongs to it.
+    const TenantName = this.customer && ConfigurationSetName ? (email.sesTenant ?? undefined) : undefined;
 
     // A rootmail test alias (bounced@test.rootmail.dev …) is swapped for its SES
     // mailbox-simulator address HERE, at the last hop — so the send is genuinely
@@ -101,6 +104,7 @@ export class SesProvider implements MailProvider {
           Destination: { ToAddresses: [destination] },
           ReplyToAddresses: email.replyTo ? [email.replyTo] : undefined,
           ConfigurationSetName,
+          TenantName,
           Content: { Raw: { Data: Buffer.from(buildMimeMessage({ ...email, to: destination }), "utf8") } },
         })
       : new SendEmailCommand({
@@ -108,6 +112,7 @@ export class SesProvider implements MailProvider {
           Destination: { ToAddresses: [destination] },
           ReplyToAddresses: email.replyTo ? [email.replyTo] : undefined,
           ConfigurationSetName,
+          TenantName,
           Content: {
             Simple: {
               Subject: { Data: email.subject, Charset: "UTF-8" },

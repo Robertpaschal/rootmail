@@ -17,10 +17,10 @@ import {
   lists,
   organizations,
   workspaces,
+  defaultFromFor,
 } from "@rootmail/db";
 import { assertCanSend } from "../lib/limits";
 import { dispatchMessage } from "../lib/dispatch";
-import { defaultSenderFor } from "../lib/senders";
 import { unsubPage } from "../lib/unsub-page";
 import { parse } from "../lib/validate";
 
@@ -142,7 +142,7 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       const confirmUrl = subscribeConfirmUrl({ w: ctx.workspace.id, l: ctx.list.id, e: email, ...(name ? { n: name } : {}) });
       try {
         await assertCanSend(ctx.org);
-        const sender = await defaultSenderFor(ctx.org.id);
+        const sender = await defaultFromFor(ctx.org.id);
         await dispatchMessage({
           workspace: ctx.workspace,
           subTenantId: ctx.list.subTenantId,

@@ -30,6 +30,16 @@ export class SubTenants {
     return this.client.request<VerifyResult>({ method: "POST", path: `/v1/sub-tenants/${id}/verify` });
   }
 
+  /** Stop one client. The others keep sending. */
+  pause(id: string, params: { reason?: string } = {}): Promise<SubTenant> {
+    return this.client.request<SubTenant>({ method: "POST", path: `/v1/sub-tenants/${id}/pause`, body: params });
+  }
+
+  /** Let a paused client send again. */
+  resume(id: string): Promise<SubTenant> {
+    return this.client.request<SubTenant>({ method: "POST", path: `/v1/sub-tenants/${id}/resume` });
+  }
+
   /** Audit the sending domain's email authentication (SPF/DKIM/DMARC/BIMI). */
   auth(id: string): Promise<EmailAuthReport> {
     return this.client.request<EmailAuthReport>({ method: "GET", path: `/v1/sub-tenants/${id}/auth` });

@@ -206,6 +206,18 @@ export async function connectSendingProvider(
   }
 }
 
+/** Ask the account again, after something was changed over there. */
+export async function checkSendingProvider(): Promise<ProviderState> {
+  try {
+    await api.checkSendingProvider();
+    revalidatePath("/settings/sender");
+    return {};
+  } catch (err) {
+    if (err instanceof ApiError || err instanceof ConnectionError) return { error: err.message };
+    return { error: "Couldn't check that account just now." };
+  }
+}
+
 export async function disconnectSendingProvider(): Promise<ProviderState> {
   try {
     const res = await api.disconnectSendingProvider();

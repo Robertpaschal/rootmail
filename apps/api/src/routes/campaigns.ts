@@ -26,7 +26,7 @@ async function validateRefs(
   // customer had verified — and as our own platform domain.
   // A BYO-flagged org with an active own provider is held to that provider's
   // verified identities instead (the same rule as single sends and the worker).
-  if (fromEmail && !(await assertByoFromAllowed(req.auth.workspace.organizationId, fromEmail))) {
+  if (fromEmail && !(await assertByoFromAllowed(req.auth.workspace.organizationId, fromEmail, req.auth.subTenant))) {
     await assertSenderAllowed({
       fromEmail,
       organizationId: req.auth.workspace.organizationId,
