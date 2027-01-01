@@ -5,7 +5,7 @@ import { contactVariables, enqueueCampaignSend, env, Errors, newId, render, type
 import { audienceMembers, auditEntries, type Campaign, campaignOverrides, campaigns, contacts, db, defaultFromFor, listContacts, lists, messages, sendsThrough, sequenceEnrollments, sequences, subTenants, templates } from "@rootmail/db";
 import { assertByoFromAllowed, assertSenderAllowed } from "../lib/senders";
 import { loadOrg } from "../lib/features";
-import { assertEmailVerified, assertRoomForPeople, assertRoomToSend } from "../lib/limits";
+import { assertEmailVerified, assertRoomForPeople, assertRoomToSend, assertWorkspaceCanSend } from "../lib/limits";
 import { messageFunnel } from "../lib/funnel";
 import { requirePermission } from "../lib/permissions";
 import { parse, utcTime } from "../lib/validate";
@@ -568,6 +568,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     if (c.status === "sending" || c.status === "sent") {
       throw Errors.conflict(`Campaign is already ${c.status}.`);
     }
+    if (liveOrg) assertWorkspaceCanSend(req.auth.workspace, c.subTenantId);
 
     const [audience] = await db.select().from(lists).where(eq(lists.id, c.listId)).limit(1);
     const members = audience ? await audienceMembers(audience) : [];

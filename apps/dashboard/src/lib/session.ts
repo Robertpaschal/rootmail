@@ -8,6 +8,8 @@ export const SESSION_COOKIE = "rm_session";
 // token — the real session cookie stays httpOnly + host-only. Local dev leaves
 // COOKIE_DOMAIN unset: on localhost it's shared across ports anyway.
 export const SIGNED_IN_HINT = "rm_signed_in";
+/** The invitation someone was opening when they went to sign in. An hour, httpOnly. */
+export const INVITE_COOKIE = "rm_invite";
 
 /*
  * ── MULTI-ACCOUNT (several signed-in IDENTITIES in one browser) ────────────

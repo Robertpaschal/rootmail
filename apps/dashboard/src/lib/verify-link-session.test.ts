@@ -22,12 +22,27 @@ describe("email links and the session", () => {
     assert.doesNotMatch(set, /rm_signed_in=;/);
   });
 
-  it("leaves password reset exactly as on main: hidden /forgot-password and /reset-password stay behind /login", () => {
-    for (const path of ["/forgot-password", "/reset-password?token=abc", "/verify-email/extra"]) {
-      const res = visit(path);
-      assert.equal(res.status, 307, path);
-      assert.match(res.headers.get("location") ?? "", /^https:\/\/app\.rootmail\.io\/login(\?|$)/, path);
+  it("opens password reset and team invitations the same way: signed out, and with a session", () => {
+    for (const path of ["/forgot-password", "/reset-password?token=abc", "/accept-invite?token=abc"]) {
+      assert.ok(passes(visit(path)), path);
+      assert.ok(passes(visit(path, "rm_session=tok; rm_signed_in=1")), path);
     }
+    assert.match(visit("/verify-email/extra").headers.get("location") ?? "", /\/login$/);
+  });
+
+  it("brings someone who left an invitation to sign in back to it, once", () => {
+    for (const door of [SIGNED_IN_HOME, "/", "/onboarding"]) {
+      const res = visit(door, "rm_session=tok; rm_signed_in=1; rm_invite=abc");
+      assert.equal(res.headers.get("location"), "https://app.rootmail.io/accept-invite?token=abc", door);
+      assert.match(res.headers.get("set-cookie") ?? "", /rm_invite=;/);
+    }
+    // Not while they are still signing in, and not from anywhere else in the app.
+    assert.ok(passes(visit("/login", "rm_invite=abc")));
+    assert.ok(passes(visit("/contacts", "rm_session=tok; rm_signed_in=1; rm_invite=abc")));
+  });
+
+  it("shows the sign-in form after a reset, which signed this browser out too", () => {
+    assert.ok(passes(visit("/login?reset=1", "rm_session=dead; rm_signed_in=1")));
   });
 
   it("still guards the app", () => {

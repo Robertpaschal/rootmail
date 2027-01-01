@@ -103,6 +103,8 @@ export function serializeWorkspace(w: Workspace) {
     slug: w.slug,
     environment: w.environment,
     region: w.region,
+    // How the workspace's own mail is doing. Each client has its own.
+    reputation: { state: w.reputationState, reason: w.reputationState === "ok" ? null : w.reputationReason },
     created_at: w.createdAt,
   };
 }

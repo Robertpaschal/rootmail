@@ -81,10 +81,13 @@ export function InlineReveal({
   triggerLabel,
   children,
   defaultOpen = false,
+  panelClassName,
 }: {
   triggerLabel: string;
   children: React.ReactNode;
   defaultOpen?: boolean;
+  /** `basis-full` puts the panel on a row of its own where the header wraps. */
+  panelClassName?: string;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const close = useCallback(() => setOpen(false), []);
@@ -97,7 +100,7 @@ export function InlineReveal({
       <AnimatePresence initial={false}>
         {open ? (
           <motion.div
-            className={cn("overflow-hidden")}
+            className={cn("overflow-hidden", panelClassName)}
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}

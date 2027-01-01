@@ -33,6 +33,16 @@ export const REPUTATION_THRESHOLDS = {
  */
 export const REPUTATION_MIN_VERDICTS = 20;
 
+/**
+ * How many people have to complain before a complaint RATE restricts anything.
+ *
+ * The complaint lines are a tenth of a percent, so in a small sender's week one
+ * person pressing "spam" is always over all of them: 1 in 40 is 2.5%. One person
+ * is worth a warning. Slowing needs two and stopping needs three, which at any
+ * real volume is far below the rate lines and changes nothing.
+ */
+export const REPUTATION_MIN_COMPLAINTS = { warn: 1, throttle: 2, pause: 3 } as const;
+
 /** Trailing window the sweep judges on. */
 export const REPUTATION_WINDOW_DAYS = 7;
 
@@ -55,6 +65,8 @@ export interface ReputationSample {
   bounceRate: number;
   /** complained / (delivered + complained), as a fraction. */
   complaintRate: number;
+  /** How many people complained. */
+  complaints: number;
 }
 
 export interface ReputationDecision {
@@ -123,7 +135,7 @@ export function evaluateReputation(
     if (sample.bounceRate > t.bounce) {
       return { metric: "bounce", rate: sample.bounceRate, threshold: t.bounce };
     }
-    if (sample.complaintRate > t.complaint) {
+    if (sample.complaintRate > t.complaint && sample.complaints >= REPUTATION_MIN_COMPLAINTS[band]) {
       return { metric: "complaint", rate: sample.complaintRate, threshold: t.complaint };
     }
     return null;
@@ -151,16 +163,16 @@ export function evaluateReputation(
   const label = crossed.metric === "bounce" ? "Bounce rate" : "Complaint rate";
   const action =
     state === "paused"
-      ? "sending is paused"
+      ? "" // every place that shows this already says it is paused
       : state === "throttled"
-        ? `sending is limited to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour`
-        : "no send restriction applied";
+        ? ` Sending is limited to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour.`
+        : " Nothing is restricted.";
 
   return {
     state,
     reason:
-      `${label} ${pct(crossed.rate)} over ${sample.verdicts} judged sends in the last ` +
-      `${REPUTATION_WINDOW_DAYS} days, above the ${pct(crossed.threshold)} limit — ${action}.`,
+      `${label} ${pct(crossed.rate)} over ${sample.verdicts} emails in the last ` +
+      `${REPUTATION_WINDOW_DAYS} days, above the ${pct(crossed.threshold)} limit.${action}`,
     changed: state !== current,
     crossed,
   };
@@ -180,5 +192,6 @@ export function sampleFromCounts(counts: {
     verdicts,
     bounceRate: verdicts ? counts.bounced / verdicts : 0,
     complaintRate: inbox ? counts.complained / inbox : 0,
+    complaints: counts.complained,
   };
 }

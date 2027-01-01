@@ -31,6 +31,18 @@ export async function switchWorkspace(id: string): Promise<WorkspaceActionState>
   return {};
 }
 
+/** Lift a pause on the workspace's own mail. */
+export async function resumeSending(id: string): Promise<WorkspaceActionState> {
+  try {
+    await api.resumeWorkspace(id);
+  } catch (err) {
+    if (err instanceof ConnectionError || err instanceof ApiError) return { error: err.message };
+    return { error: "Couldn't start sending just now. Try again in a moment." };
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
 /** Create a new live workspace and make it active. */
 export async function createWorkspace(name: string): Promise<WorkspaceActionState> {
   const trimmed = name.trim();

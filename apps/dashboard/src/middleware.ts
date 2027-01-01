@@ -1,22 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SIGNED_IN_HOME } from "@/lib/home";
-import { SESSION_COOKIE, SIGNED_IN_HINT } from "@/lib/session";
+import { INVITE_COOKIE, SESSION_COOKIE, SIGNED_IN_HINT } from "@/lib/session";
 
 const PUBLIC_PATHS = ["/login", "/signup"];
 
 /**
- * The email-verification link must open whether or not this browser has a
- * session: people click it in another browser, on their phone, or in a mail
- * app's built-in browser, where our cookie does not exist. Sending them to
- * /login dropped the token on the floor, so the link "logged people out" and
- * never verified. Unlike PUBLIC_PATHS, a signed-in visitor is NOT bounced home
- * either, because verifying while signed in is the common case. The page
- * authenticates by its own single-use token, spent only on a button press.
- *
- * Deliberately ONLY /verify-email. /forgot-password is hidden this week and
- * /reset-password keeps main's behaviour; do not add them here.
+ * Pages a link in an email opens, with or without a session in this browser:
+ * people click it in another browser, on their phone, or in a mail app's
+ * built-in browser, where our cookie does not exist. Sending them to /login
+ * dropped the token on the floor. Unlike PUBLIC_PATHS, a signed-in visitor is
+ * NOT bounced home either. Each page authenticates by its own single-use token,
+ * spent only on a button press.
  */
-const VERIFY_EMAIL_PATH = "/verify-email";
+const EMAIL_LINK_PATHS = ["/verify-email", "/forgot-password", "/reset-password", "/accept-invite"];
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 
 /**
@@ -88,8 +84,21 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname === VERIFY_EMAIL_PATH) {
+  if (EMAIL_LINK_PATHS.includes(pathname)) {
     return syncHint(req, hasSession, NextResponse.next());
+  }
+
+  // Someone who left an invitation to sign in or sign up comes back to it, by
+  // whichever door they came in: password, code, Google, GitHub or SSO all land
+  // on one of these. Once only, so nobody is held on an invitation.
+  const invite = req.cookies.get(INVITE_COOKIE)?.value;
+  if (hasSession && invite && ["/", SIGNED_IN_HOME, "/onboarding"].includes(pathname)) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/accept-invite";
+    url.search = `?token=${encodeURIComponent(invite)}`;
+    const res = NextResponse.redirect(url);
+    res.cookies.set(INVITE_COOKIE, "", { path: "/", maxAge: 0 });
+    return syncHint(req, hasSession, res);
   }
 
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -108,7 +117,9 @@ export function middleware(req: NextRequest) {
   // reaches the auth pages; it grants nothing on its own, and creating a new
   // account through this door still needs an invite code while the beta is on
   // (the API enforces that, on both the password and the social path).
-  const addingAccount = req.nextUrl.searchParams.get("add") === "1";
+  // `reset=1` is the other: a reset signs every device out, this one included,
+  // so the cookie here is dead and the sign-in form is where they need to be.
+  const addingAccount = req.nextUrl.searchParams.get("add") === "1" || req.nextUrl.searchParams.get("reset") === "1";
   if (hasSession && isPublic && !addingAccount) {
     const url = req.nextUrl.clone();
     url.pathname = SIGNED_IN_HOME;

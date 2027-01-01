@@ -52,6 +52,7 @@ import {
 import { writeAudit } from "../lib/audit";
 import {
   assertCanSend,
+  assertWorkspaceCanSend,
   assertClientOnPlan,
   assertEmailVerified,
   releaseSend,
@@ -255,6 +256,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const subTenantId = subTenant?.id ?? null;
+    if (mode === "live") assertWorkspaceCanSend(workspace, subTenantId);
     const toEmail = typeof body.to === "string" ? body.to : body.to.email;
 
     // Idempotency fast path.
@@ -717,6 +719,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       .from(organizations)
       .where(eq(organizations.id, req.auth.workspace.organizationId))
       .limit(1);
+    if (req.auth.mode === "live") assertWorkspaceCanSend(req.auth.workspace, message.subTenantId);
     if (req.auth.mode === "live" && org) {
       const through = await sendsThrough(org.id, message.fromEmail, message.subTenantId);
       await assertCanSend(org, message.type, through);

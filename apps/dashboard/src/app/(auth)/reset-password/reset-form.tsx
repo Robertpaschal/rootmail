@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { KeyRound, Loader2 } from "lucide-react";
 import { resetPassword, type AuthState } from "../actions";
@@ -26,7 +27,16 @@ export function ResetForm({ token }: { token: string }) {
         />
         <p className="text-xs text-muted-foreground">At least 8 characters.</p>
       </div>
-      {state?.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
+      {state?.error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {state.error}{" "}
+          {state.expired ? (
+            <Link href="/forgot-password" className="underline">
+              Ask for a new one
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
         {pending ? "Saving…" : "Reset password"}

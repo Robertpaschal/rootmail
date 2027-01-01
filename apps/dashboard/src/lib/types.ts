@@ -267,6 +267,10 @@ export interface Workspace {
   slug: string;
   environment: "live" | "test";
   region: string;
+  /** How the workspace's own mail is doing. Each client has its own. */
+  reputation?: { state: "ok" | "warn" | "throttled" | "paused"; reason: string | null };
+  /** Whose workspace it is. On /v1/auth/me only. */
+  organization?: { id: string; name: string | null };
   created_at: string;
 }
 
@@ -290,6 +294,15 @@ export interface AccountIdentity {
   /** The workspace that account was last in — makes account ⊃ workspace legible. */
   active_workspace_name: string | null;
   impersonating: boolean;
+}
+
+/** What an invite link is for, readable by whoever holds it. */
+export interface InvitationPreview {
+  organization_name: string;
+  inviter_name: string | null;
+  email: string;
+  role: string;
+  expires_at: string;
 }
 
 export interface MeResult {
