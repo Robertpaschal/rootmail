@@ -24,6 +24,7 @@ import {
 import { assertCanSend } from "../lib/limits";
 import { authActor, dispatchMessage } from "../lib/dispatch";
 import { exitEnrollments } from "../lib/sequence-triggers";
+import { pageFields, pageOf } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { serializeThread, type ThreadMessageSource } from "../lib/serialize";
 import { parse } from "../lib/validate";
@@ -38,7 +39,7 @@ function escapeHtml(s: string): string {
 
 const listQuery = z.object({
   status: z.enum(THREAD_STATUSES).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  ...pageFields,
 });
 
 const replyBody = z.object({
@@ -111,12 +112,14 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
     conditions.push(subTenantId ? eq(threads.subTenantId, subTenantId) : isNull(threads.subTenantId));
     if (q.status) conditions.push(eq(threads.status, q.status));
 
-    const rows = await db
-      .select()
-      .from(threads)
-      .where(and(...conditions))
-      .orderBy(desc(threads.lastMessageAt))
-      .limit(q.limit);
+    const { rows, ...page } = await pageOf(q, { at: threads.lastMessageAt, id: threads.id }, (p) =>
+      db
+        .select()
+        .from(threads)
+        .where(and(...conditions, p.after))
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
 
     // Enrich each conversation with the contact's name + a last-message preview so
     // the list reads like a messaging app (who + the gist), not a bare table.
@@ -157,6 +160,7 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
           lastReplyFrom: lastReplyFromByThread.get(t.id) ?? null,
         }),
       ),
+      ...page,
     };
   });
 

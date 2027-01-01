@@ -1,10 +1,11 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { env, Errors, newId, openTryDailyCap } from "@rootmail/core";
 import { db, verifiedRecipients, sendingAccess } from "@rootmail/db";
 import { loadOrg } from "../lib/features";
 import { seedBetaTestKit } from "../lib/beta-test-kit";
+import { pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { ensureTesterIdentity, isTesterVerified } from "../lib/ses-provisioning";
 import { parse } from "../lib/validate";
@@ -29,11 +30,14 @@ export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<voi
   app.get("/v1/testing/recipients", async (req) => {
     const access = await sendingAccess(req.auth.workspace.id);
     const org = await loadOrg(req);
-    const rows = await db
-      .select()
-      .from(verifiedRecipients)
-      .where(eq(verifiedRecipients.workspaceId, req.auth.workspace.id))
-      .orderBy(asc(verifiedRecipients.createdAt));
+    const { rows, ...page } = await pageOf(parse(pageQuery, req.query), { at: verifiedRecipients.createdAt, id: verifiedRecipients.id }, (p) =>
+      db
+        .select()
+        .from(verifiedRecipients)
+        .where(and(eq(verifiedRecipients.workspaceId, req.auth.workspace.id), p.after))
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
 
     // Refresh anything still pending: the person clicks a link in THEIR inbox
     // and nothing tells us, exactly like sub-tenant DNS. Ask on read.
@@ -72,6 +76,7 @@ export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<voi
       rootmail_daily_limit: org.isInternal ? null : org.isBeta ? env.BETA_DAILY_SEND_CAP : openTryDailyCap({}),
       verification_unavailable: verificationUnavailable,
       data: out,
+      ...page,
     };
   });
 

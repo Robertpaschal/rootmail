@@ -7,6 +7,7 @@ import { assertByoFromAllowed, assertSenderAllowed } from "../lib/senders";
 import { loadOrg } from "../lib/features";
 import { assertEmailVerified, assertRoomForPeople, assertRoomToSend, assertWorkspaceCanSend } from "../lib/limits";
 import { messageFunnel } from "../lib/funnel";
+import { decodeCursor, encodeCursor, pageFields, pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { parse, utcTime } from "../lib/validate";
 import { unverifiedSendRecipients, RECIPIENT_VERIFICATION_REQUIRED } from "@rootmail/db";
@@ -86,7 +87,7 @@ function serialize(c: Campaign) {
 }
 
 const previewQuery = z.object({
-  limit: z.coerce.number().int().min(1).max(50).default(25),
+  ...pageFields,
 });
 
 const variantBody = z.object({
@@ -126,18 +127,23 @@ async function getScoped(req: FastifyRequest, id: string): Promise<Campaign> {
 
 export async function campaignRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/campaigns", async (req) => {
+    const q = parse(pageQuery, req.query);
     const subTenantId = scopeOf(req);
-    const rows = await db
-      .select()
-      .from(campaigns)
-      .where(
-        and(
-          eq(campaigns.workspaceId, req.auth.workspace.id),
-          subTenantId ? eq(campaigns.subTenantId, subTenantId) : isNull(campaigns.subTenantId),
-        ),
-      )
-      .orderBy(desc(campaigns.createdAt));
-    return { object: "list", data: rows.map(serialize) };
+    const { rows, ...page } = await pageOf(q, { at: campaigns.createdAt, id: campaigns.id }, (p) =>
+      db
+        .select()
+        .from(campaigns)
+        .where(
+          and(
+            eq(campaigns.workspaceId, req.auth.workspace.id),
+            subTenantId ? eq(campaigns.subTenantId, subTenantId) : isNull(campaigns.subTenantId),
+            p.after,
+          ),
+        )
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    return { object: "list", data: rows.map(serialize), ...page };
   });
 
   app.post("/v1/campaigns", async (req, reply) => {
@@ -219,7 +225,14 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
       ]),
     );
 
-    const data = members.slice(0, q.limit).map((m) => {
+    // The same people the send goes to, in one fixed order, so a page can't skip anyone.
+    members.sort((a, b) => (a.id < b.id ? -1 : 1));
+    const from = q.cursor ? decodeCursor(q.cursor, 1)[0]! : "";
+    const rest = members.filter((m) => m.id > from);
+    const shown = rest.slice(0, q.limit);
+    const has_more = rest.length > shown.length;
+
+    const data = shown.map((m) => {
       // Same rule as the worker: the first variant whose tag they carry wins.
       const hit = defs.find((v) => (m.tags ?? []).includes(v.tag));
       const vTpl = hit ? variantTemplates.get(hit.template_id) : undefined;
@@ -248,7 +261,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
       };
     });
 
-    return { object: "list", total: members.length, data };
+    return { object: "list", total: members.length, data, next_cursor: has_more ? encodeCursor(shown.at(-1)!.id) : null, has_more };
   });
 
   // --- Edit one person's copy ---------------------------------------------

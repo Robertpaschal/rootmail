@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, like, not, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, like, not, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
@@ -59,6 +59,7 @@ import {
   reserveOrRefuse,
 } from "../lib/limits";
 import { authActor } from "../lib/dispatch";
+import { pageFields, pageOf } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { assertByoFromAllowed, assertSenderAllowed } from "../lib/senders";
 import { addSuppression, findContact, isSuppressed, loadTemplate } from "../lib/queries";
@@ -92,7 +93,7 @@ const sendBody = z.object({
 // and most providers strip past 25MB, so we hold the per-email total to 20MB.
 
 const listQuery = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  ...pageFields,
   status: z.enum(MESSAGE_STATUSES).optional(),
   // "true" → only sandbox sends (the test inbox); "false" → only live mail.
   sandbox: z.enum(["true", "false"]).optional(),
@@ -637,12 +638,14 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       const isTest = like(messages.toEmail, `%@${TEST_RECIPIENT_DOMAIN}`);
       conditions.push(q.test === "true" ? isTest : not(isTest));
     }
-    const rows = await db
-      .select()
-      .from(messages)
-      .where(and(...conditions))
-      .orderBy(desc(messages.createdAt))
-      .limit(q.limit);
+    const { rows, ...page } = await pageOf(q, { at: messages.createdAt, id: messages.id }, (p) =>
+      db
+        .select()
+        .from(messages)
+        .where(and(...conditions, p.after))
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
     // Engagement (first open/click) lives on the audit trail, not the message
     // row — join it in one grouped query so each row can show how far it got.
     const engagement = new Map<string, { openedAt?: Date; clickedAt?: Date }>();
@@ -669,7 +672,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
         engagement.set(e.messageId, cur);
       }
     }
-    return { object: "list", data: rows.map((m) => serializeMessage(m, engagement.get(m.id))) };
+    return { object: "list", data: rows.map((m) => serializeMessage(m, engagement.get(m.id))), ...page };
   });
 
   // --- Retrieve -----------------------------------------------------------
