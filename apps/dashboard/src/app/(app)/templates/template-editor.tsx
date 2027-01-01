@@ -46,6 +46,7 @@ import { placeholderPerson, suggestedVariables, usedVariables, type PreviewPerso
 import type { Template, TemplateType, TestRecipient } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { askConfirm } from "@/components/app/ask-dialog";
+import { keepTyped } from "@/lib/keep-typed";
 
 const NEW_HTML = `<h1>Hello {{name}}</h1>
 <p>Welcome to {{product}}. We're glad you're here.</p>
@@ -243,7 +244,7 @@ export function TemplateEditor({
   const savedCurrentContent = savedContent === JSON.stringify([name, subject, effectiveSlug, type, effectiveHtml, mode === "write" ? JSON.stringify(themedDoc) : ""]);
 
   return (
-    <form action={formAction} className="template-studio min-w-0 pb-12">
+    <form {...keepTyped} action={formAction} className="template-studio min-w-0 pb-12">
       {editing ? <input type="hidden" name="id" value={template.id} /> : null}
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="name" value={name} />
@@ -490,7 +491,7 @@ export function TemplateEditor({
                 </Button>
                 <div className="flex items-center gap-3">
                   {savedCurrentContent ? (
-                    <span className="flex items-center gap-1.5 text-sm text-witnessed">
+                    <span className="flex items-center gap-1.5 text-sm text-foreground">
                       <Check className="size-4" /> Saved
                     </span>
                   ) : null}

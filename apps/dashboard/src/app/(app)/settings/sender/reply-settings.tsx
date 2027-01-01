@@ -10,14 +10,14 @@ type Mode = "inbox" | "own_mailbox";
 const OPTIONS: { id: Mode; title: string; desc: string; Icon: typeof Inbox }[] = [
   {
     id: "inbox",
-    title: "Bring replies into rootmail",
+    title: "Bring replies into Rootmail",
     desc: "Replies land in your Rootmail inbox as a conversation you can answer right here.",
     Icon: Inbox,
   },
   {
     id: "own_mailbox",
     title: "Send replies to my own mailbox",
-    desc: "Replies go straight to your own address, in Gmail, Outlook or wherever you read email.",
+    desc: "Replies go to the address the email was sent from, wherever you read its mail.",
     Icon: MailCheck,
   },
 ];
@@ -80,7 +80,7 @@ export function ReplySettings({ initial }: { initial: Mode }) {
             <Loader2 className="size-3.5 animate-spin" /> Saving…
           </span>
         ) : saved ? (
-          <span className="flex items-center gap-1.5 text-witnessed">
+          <span className="flex items-center gap-1.5 text-foreground">
             <Check className="size-3.5" /> Saved
           </span>
         ) : (

@@ -63,7 +63,7 @@ function CopyAddress({ email }: { email: string }) {
       title="Copy address"
     >
       <span className="truncate">{email}</span>
-      {copied ? <Check className="size-3 shrink-0 text-witnessed" /> : <Copy className="size-3 shrink-0" />}
+      {copied ? <Check className="size-3 shrink-0 text-brass-text" /> : <Copy className="size-3 shrink-0" />}
     </button>
   );
 }
@@ -183,7 +183,7 @@ export function Scenarios({ recipients }: { recipients: TestRecipient[] }) {
                     </>
                   ) : done === r.slug ? (
                     <>
-                      <Check className="size-3.5 text-witnessed" /> Sent
+                      <Check className="size-3.5 text-brass-text" /> Sent
                     </>
                   ) : (
                     <>

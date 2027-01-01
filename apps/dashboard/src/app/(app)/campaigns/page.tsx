@@ -169,7 +169,7 @@ export default async function CampaignsPage() {
                               {c.status === "scheduled" ? <><CalendarClock /> Change or cancel</> : <><Send /> Review &amp; send</>}
                             </Link>
                           ) : null}
-                          <ActionForm action={deleteCampaign} className="inline">
+                          <ActionForm action={deleteCampaign} className="inline" confirm={{ title: `Delete “${c.name}”?`, body: "Emails it has already sent stay in Messages. One that hasn't gone out won't.", action: "Delete campaign" }}>
                             <input type="hidden" name="id" value={c.id} />
                             <Button type="submit" variant="ghost" size="sm" aria-label={`Delete ${c.name}`} className="text-muted-foreground hover:text-destructive">
                               <Trash2 className="size-4" />

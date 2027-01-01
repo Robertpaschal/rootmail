@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { sendingProviderLabel } from "@/lib/provider-copy";
 import { type OurSetup, ourSetupLimit } from "@/lib/our-setup";
 import type { SendingProvider } from "@/lib/types";
+import { keepTyped } from "@/lib/keep-typed";
 
 /**
  * Which account your mail leaves from.
@@ -146,13 +147,13 @@ export function SendingAccount({ current, ours }: { current: SendingProvider | n
         ) : null}
 
         {connected && state.ok ? (
-          <p className="flex items-center gap-1.5 text-sm text-witnessed">
+          <p className="flex items-center gap-1.5 text-sm text-foreground">
             <CheckCircle2 className="size-4" /> {current?.status === "active" ? "Connected." : "Saved. We sent nothing."}
           </p>
         ) : null}
 
         {connected && !replacing ? null : (
-        <form action={action} className="space-y-4">
+        <form {...keepTyped} action={action} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="provider">Provider</Label>
             <Select

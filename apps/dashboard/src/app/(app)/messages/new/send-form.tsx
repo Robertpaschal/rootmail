@@ -27,6 +27,7 @@ import type { SubTenant, TestRecipient } from "@/lib/types";
 import { SEND_HALT_REASON } from "@/lib/home";
 import { operatorReason } from "@/lib/provider-copy";
 import { cn } from "@/lib/utils";
+import { keepTyped } from "@/lib/keep-typed";
 
 export interface ComposeTemplate {
   slug: string;
@@ -253,7 +254,7 @@ export function SendForm({
         <p role="note" className="mb-4 rounded-lg border p-3 text-sm">{PUBLIC_MAILBOX_SENDER_WARNING} <Link href="/settings/sender" className="underline underline-offset-4">Change sender setup →</Link></p>
       ) : null}
 
-      <form action={formAction}>
+      <form {...keepTyped} action={formAction}>
         {/* Internalized: a generated idempotency key (no field to fill). */}
         <input type="hidden" name="idempotency_key" value={idemKey} />
         <input type="hidden" name="attachments" value={JSON.stringify(attachments.map((a) => a.id))} />

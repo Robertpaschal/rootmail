@@ -95,12 +95,12 @@ function initials(name: string | null, email: string): string {
 }
 
 const EVENT_META: Record<string, { label: string; Icon: typeof Mail; tone: string; dot: string }> = {
-  subscribed: { label: "Subscribed", Icon: UserPlus, tone: "text-witnessed", dot: "bg-witnessed" },
-  confirmed: { label: "Confirmed subscription", Icon: MailCheck, tone: "text-witnessed", dot: "bg-witnessed" },
+  subscribed: { label: "Subscribed", Icon: UserPlus, tone: "text-foreground", dot: "bg-ink/50" },
+  confirmed: { label: "Confirmed subscription", Icon: MailCheck, tone: "text-foreground", dot: "bg-ink/50" },
   unsubscribed: { label: "Unsubscribed", Icon: UserX, tone: "text-stopped", dot: "bg-stopped" },
   imported: { label: "Imported", Icon: UserPlus, tone: "text-muted-foreground", dot: "bg-muted-foreground" },
   waitlisted: { label: "Waitlisted (no contact room)", Icon: Ban, tone: "text-acted", dot: "bg-acted" },
-  admitted: { label: "Admitted from the waitlist", Icon: UserCheck, tone: "text-witnessed", dot: "bg-witnessed" },
+  admitted: { label: "Admitted from the waitlist", Icon: UserCheck, tone: "text-foreground", dot: "bg-ink/50" },
   stage_changed: { label: "Stage changed", Icon: UserCheck, tone: "text-brass-text", dot: "bg-primary" },
 };
 
@@ -442,7 +442,7 @@ export function ContactCrm({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="truncate text-lg font-semibold leading-tight">{contact.name ?? contact.email}</p>
-              <Badge variant={status === "active" ? "success" : status === "unsubscribed" ? "secondary" : "warning"}>{status}</Badge>
+              <Badge variant={status === "active" ? "on" : status === "unsubscribed" ? "secondary" : "warning"}>{status}</Badge>
               {contact.suppressed ? <Badge variant="warning">suppressed</Badge> : null}
             </div>
             {/* With no name the title IS the address, so repeating it here says
@@ -461,7 +461,7 @@ export function ContactCrm({
               >
                 <span className="truncate">{contact.email}</span>
                 {copied ? (
-                  <Check className="size-3.5 shrink-0 text-witnessed" />
+                  <Check className="size-3.5 shrink-0 text-brass-text" />
                 ) : (
                   <Copy className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
                 )}
@@ -1046,7 +1046,7 @@ export function ContactCrm({
               />
             </>
           {stats.lastAt ? <Stat label="last activity" value={<RelativeTime iso={stats.lastAt} />} /> : null}
-          <Stat label="a customer since" value={<LocalTime iso={contact.created_at} mode="date" />} />
+          <Stat label="in your audience since" value={<LocalTime iso={contact.created_at} mode="date" />} />
           {stats.capped ? (
             <span className="text-[12.5px] text-muted-foreground/70">across their 20 most recent emails</span>
           ) : null}

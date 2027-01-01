@@ -12,6 +12,7 @@ import {
   uploadProfileAvatar,
   type ProfileState,
 } from "./actions";
+import { keepTyped } from "@/lib/keep-typed";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2MB — generous for an avatar, under the action limit
 
@@ -112,7 +113,7 @@ export function ProfileCard({
   // rather than a card that re-announces "Profile" on the page already titled
   // Profile, inside the section already titled Settings.
   return (
-    <SettingsSection title="Your account" hint="Your name and picture, shown across rootmail and on the mail you send.">
+    <SettingsSection title="Your account" hint="Your name and picture, as your team sees them.">
       <div className="space-y-6 p-4">
         {!editing ? (
           <div className="flex justify-end">
@@ -165,7 +166,7 @@ export function ProfileCard({
               </div>
             </div>
 
-            <form action={saveName} className="space-y-2">
+            <form {...keepTyped} action={saveName} className="space-y-2">
               <Label htmlFor="name">Display name</Label>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Input

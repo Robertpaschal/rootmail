@@ -137,7 +137,7 @@ export function NotificationCenter({ initial }: { initial: NotificationsSnapshot
             <button type="button" onClick={markUpdatesSeen} disabled={!unseen.length} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground hover:bg-accent disabled:opacity-50"><Check className="size-4" />Mark updates seen</button>
             <button type="button" onClick={() => void refresh()} disabled={busy} aria-label="Refresh notifications" className="topbar-control topbar-icon"><RefreshCw className={cn("size-4", busy && "animate-spin")} /></button>
           </div>
-          <p className="px-5 pb-4 text-xs text-muted-foreground">Seen status is saved on this browser. Replies stay here until answered or closed.</p>
+          <p className="px-5 pb-4 text-xs text-muted-foreground">Replies stay here until you answer them.</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

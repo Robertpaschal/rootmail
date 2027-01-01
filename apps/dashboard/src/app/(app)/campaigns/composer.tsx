@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { CampaignVariant, ListTag } from "@/lib/types";
+import { keepTyped } from "@/lib/keep-typed";
 
 export interface ComposerList {
   id: string;
@@ -120,7 +121,7 @@ export function CampaignComposer({
   const canLeaveMessage = Boolean(templateId);
 
   return (
-    <form action={action} className="max-w-3xl space-y-8">
+    <form {...keepTyped} action={action} className="max-w-3xl space-y-8">
       {/* Sub-stages read DIFFERENTLY from the main journey on purpose. The outer
           rail (Build → Engagement) is pills; inside a stage it's filling bars,
           the same shape as the onboarding wizard — so at a glance you can tell

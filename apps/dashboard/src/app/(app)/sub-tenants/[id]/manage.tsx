@@ -139,7 +139,7 @@ export function ManageSubTenant({ id, name, domain, paused, through, ownAccount,
               >
                 <span className="font-medium">{name}</span>
                 {saved ? (
-                  <span className="inline-flex items-center gap-1 text-xs text-witnessed">
+                  <span className="inline-flex items-center gap-1 text-xs text-foreground">
                     <Check className="size-3.5" /> Saved
                   </span>
                 ) : null}

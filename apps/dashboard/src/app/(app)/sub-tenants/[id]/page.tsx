@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { ManageSubTenant } from "./manage";
 
 const authVisual = {
-  pass: { badge: "success", icon: CheckCircle2, color: "text-witnessed" },
+  pass: { badge: "on", icon: CheckCircle2, color: "text-foreground" },
   weak: { badge: "warning", icon: AlertTriangle, color: "text-acted" },
   missing: { badge: "destructive", icon: XCircle, color: "text-stopped" },
   blocked: { badge: "secondary", icon: Info, color: "text-muted-foreground" },
@@ -153,7 +153,7 @@ export default async function SubTenantDetailPage({
                   let a paused client look fine. DNS is verified either way; only
                   reputation decides whether mail actually goes out. */}
               {st.status === "verified" ? (
-                <div className="flex items-center gap-2 rounded-lg bg-witnessed-tint px-3 py-2.5 text-sm text-witnessed">
+                <div className="flex items-center gap-2 rounded-lg bg-brass-tint px-3 py-2.5 text-sm text-foreground">
                   <CheckCircle2 className="size-4" /> Domain verified. Sending from this domain is
                   live
                   {st.reputation.state === "throttled"

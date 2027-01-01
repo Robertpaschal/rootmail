@@ -62,7 +62,7 @@ function CopyBtn({ value, label }: { value: string; label: string }) {
         setTimeout(() => setCopied(false), 1500);
       }}
     >
-      {copied ? <Check className="size-3.5 text-witnessed" /> : <Copy className="size-3.5" />} {label}
+      {copied ? <Check className="size-3.5 text-brass-text" /> : <Copy className="size-3.5" />} {label}
     </Button>
   );
 }
@@ -145,7 +145,7 @@ export function GrowAudience({
 
   const insight =
     net > 0
-      ? { text: `Growing: ${net} net new ${net === 1 ? "contact" : "contacts"} in the last 30 days.`, tone: "text-witnessed" }
+      ? { text: `Growing: ${net} net new ${net === 1 ? "contact" : "contacts"} in the last 30 days.`, tone: "text-foreground" }
       : net < 0
         ? { text: `Down ${Math.abs(net)} this month. More people left than joined.`, tone: "text-stopped" }
         : sub > 0
@@ -174,10 +174,10 @@ export function GrowAudience({
               <Stat
                 label="Net (30d)"
                 value={net > 0 ? `+${net}` : `${net}`}
-                tone={net > 0 ? "text-witnessed" : net < 0 ? "text-stopped" : undefined}
+                tone={net > 0 ? "text-foreground" : net < 0 ? "text-stopped" : undefined}
                 icon={net > 0 ? <ArrowUpRight className="size-3" /> : net < 0 ? <ArrowDownRight className="size-3" /> : <Minus className="size-3" />}
               />
-              <Stat label="Joined" value={`${sub}`} tone="text-witnessed" />
+              <Stat label="Joined" value={`${sub}`} tone="text-foreground" />
               <Stat label="Unsubscribed" value={`${unsub}`} tone="text-stopped" />
             </div>
 
@@ -185,7 +185,7 @@ export function GrowAudience({
             <div className="rounded-lg border p-3">
               <div className="mb-2 flex items-center justify-between text-[12.5px] text-muted-foreground">
                 <span className="flex items-center gap-3">
-                  <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-witnessed/80" /> Joined</span>
+                  <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-brass" /> Joined</span>
                   <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-stopped/70" /> Unsubscribed</span>
                 </span>
                 <span>Last 30 days</span>
@@ -195,7 +195,7 @@ export function GrowAudience({
                   {growth.days.map((d) => (
                     <div key={d.day} className="flex flex-1 flex-col" title={`${d.day}: +${d.subscribed} joined / −${d.unsubscribed} left`}>
                       <div className="flex flex-1 flex-col justify-end pb-px">
-                        <div className="rounded-t-sm bg-witnessed/80" style={{ height: `${(d.subscribed / max) * 100}%`, minHeight: d.subscribed ? 2 : 0 }} />
+                        <div className="rounded-t-sm bg-brass" style={{ height: `${(d.subscribed / max) * 100}%`, minHeight: d.subscribed ? 2 : 0 }} />
                       </div>
                       <div className="flex flex-1 flex-col justify-start pt-px">
                         <div className="rounded-b-sm bg-stopped/70" style={{ height: `${(d.unsubscribed / max) * 100}%`, minHeight: d.unsubscribed ? 2 : 0 }} />
@@ -297,7 +297,7 @@ export function GrowAudience({
               <Button size="sm" onClick={saveSettings} disabled={pending}>
                 {pending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Save settings
               </Button>
-              {saved ? <span className="text-sm text-witnessed">Saved</span> : null}
+              {saved ? <span className="text-sm text-foreground">Saved</span> : null}
               {error ? <span className="text-sm text-destructive">{error}</span> : null}
             </div>
           </div>

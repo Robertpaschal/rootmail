@@ -115,7 +115,7 @@ export default async function ListDetailPage({
                 <p className="text-2xl font-bold tabular-nums">{totalMembers.toLocaleString("en-US")}</p>
                 <p className="text-sm text-muted-foreground">
                   {totalMembers === 1 ? "contact" : "contacts"} in this audience
-                  {list.signup_enabled ? <span className="ml-1 text-witnessed">· growing</span> : null}
+                  {list.signup_enabled ? <span className="ml-1 text-foreground">· growing</span> : null}
                 </p>
               </div>
               {!empty ? <RevealPanel triggerLabel="Add contact" title="Add a contact" description="New emails become contacts automatically.">{addForm}</RevealPanel> : null}

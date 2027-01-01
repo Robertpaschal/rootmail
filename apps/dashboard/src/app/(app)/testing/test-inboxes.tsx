@@ -75,7 +75,7 @@ export function TestInboxes({ initial, email, beta, error: initialError }: {
               <div className="min-w-0">
                 <p className="break-all text-sm font-medium">{inbox.email}</p>
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  {inbox.status === "verified" ? <CheckCircle2 className="size-3.5 text-witnessed" /> : <Clock3 className="size-3.5" />}
+                  {inbox.status === "verified" ? <CheckCircle2 className="size-3.5 text-brass-text" /> : <Clock3 className="size-3.5" />}
                   {inbox.status === "verified" ? "Confirmed by SES" : "Awaiting AWS confirmation. Request it above, then check status."}
                 </p>
               </div>

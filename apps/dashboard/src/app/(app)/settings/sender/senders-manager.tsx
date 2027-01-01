@@ -14,6 +14,7 @@ import { type SendsThrough, SetupChoice } from "@/components/app/setup-choice";
 import type { OurSetup } from "@/lib/our-setup";
 import { addSenderAction, checkSenderAction, deleteSenderAction, moveSenderAction, setDefaultSenderAction, type SenderState } from "./actions";
 import { askConfirm } from "@/components/app/ask-dialog";
+import { keepTyped } from "@/lib/keep-typed";
 
 // Your own from-addresses. Adding one makes Amazon (our email provider) send a
 // confirmation link to that mailbox; once clicked, the address appears in
@@ -83,7 +84,7 @@ export function SendersManager({ senders: initialSenders, ownAccount = null, our
 
   return (
     <div className="space-y-4">
-      {ownAccount && !senders.some((s) => s.sends_through === "rootmail") && through === "own" ? null : <p className="text-sm text-muted-foreground">Verifying an email address confirms ownership, not domain authentication. For branded sending, configure DKIM on a domain you own through <Link href="/sub-tenants" className="text-foreground underline underline-offset-4">Client domains</Link> or your connected provider.</p>}
+      {ownAccount && !senders.some((s) => s.sends_through === "rootmail") && through === "own" ? null : <p className="text-sm text-muted-foreground">Confirming an address shows it&apos;s yours. To have your own domain sign the mail too, add it under <Link href="/sub-tenants" className="text-foreground underline underline-offset-4">Client domains</Link> or through your own provider.</p>}
       {senders.some(s => isPublicMailboxSender(s.email)) || isPublicMailboxSender(email) ? <p role="note" className="rounded-lg border p-3 text-sm">{PUBLIC_MAILBOX_SENDER_WARNING}</p> : null}
       {senders.length > 0 ? (
         <ul className="divide-y rounded-lg border">
@@ -98,10 +99,10 @@ export function SendersManager({ senders: initialSenders, ownAccount = null, our
                 </p>
                 {s.status === "pending" ? (
                   <p className="text-xs text-muted-foreground">
-                    Confirmation sent. Click the link inside, then check.
+                    It has an email with a link to press. Press it, then check here.
                   </p>
                 ) : s.is_default ? (
-                  <p className="text-xs text-muted-foreground">Campaigns and composes send from this address unless you pick another.</p>
+                  <p className="text-xs text-muted-foreground">Campaigns and sequences go out from this address, and new emails start with it.</p>
                 ) : null}
                 {ownAccount ? (
                   <p className="mt-0.5 text-xs text-muted-foreground">
@@ -117,8 +118,8 @@ export function SendersManager({ senders: initialSenders, ownAccount = null, our
                   </p>
                 ) : null}
               </div>
-              <Badge variant={s.status === "verified" ? "success" : "warning"}>
-                {s.status === "verified" ? "verified" : "pending"}
+              <Badge variant={s.status === "verified" ? "on" : "warning"}>
+                {s.status === "verified" ? "Confirmed" : "Waiting"}
               </Badge>
               {s.status === "pending" ? (
                 <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => check(s.id)}>
@@ -147,7 +148,7 @@ export function SendersManager({ senders: initialSenders, ownAccount = null, our
       ) : null}
       {verified.length > 0 && !hasDefault ? (
         <p className="text-xs text-muted-foreground">
-          No default set. Sends without a From go from rootmail&apos;s address.
+          No default yet. The oldest confirmed address is used until you pick one.
         </p>
       ) : null}
       {rowError ? <p className="text-sm text-destructive">{rowError}</p> : null}
@@ -156,8 +157,7 @@ export function SendersManager({ senders: initialSenders, ownAccount = null, our
         <div className="rounded-lg border border-dashed px-4 py-8 text-center">
           <p className="text-sm font-medium">No sending address yet</p>
           <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
-            Add and verify an address to enable dashboard sending. Recipients see your name;
-            replies follow the reply destination you choose below.
+            Add one people will recognise, like hello@yourcompany.com. It can send as soon as it&apos;s confirmed.
           </p>
           <Button type="button" size="sm" className="mt-4" onClick={() => setAdding(true)}>
             <MailPlus className="size-4" /> Add your first address
@@ -181,7 +181,7 @@ export function SendersManager({ senders: initialSenders, ownAccount = null, our
             transition={reduce ? { duration: 0 } : { height: { type: "spring", stiffness: 380, damping: 34 }, opacity: { duration: 0.16 } }}
             className="overflow-hidden"
           >
-            <form action={action} className="flex flex-wrap items-end gap-3">
+            <form {...keepTyped} action={action} className="flex flex-wrap items-end gap-3">
               {ownAccount ? (
                 <div className="w-full">
                   <SetupChoice value={through} onChange={setThrough} ownLabel={ownAccount} ours={ours} name="sends_through" />
@@ -209,7 +209,7 @@ export function SendersManager({ senders: initialSenders, ownAccount = null, our
       </AnimatePresence>
       {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
       {state.ok ? (
-        <p className="text-sm text-witnessed">
+        <p className="text-sm text-foreground">
           {state.pending ? "Added. A confirmation email is on its way." : "Added. It's ready to use."}
         </p>
       ) : null}

@@ -267,7 +267,7 @@ export function SupportPane({
                     className={cn(
                       "rounded-full px-1.5 py-0.5 text-[12px] font-medium",
                       t.status === "open"
-                        ? "bg-witnessed-tint text-witnessed"
+                        ? "bg-foreground/[0.08] text-foreground"
                         : "bg-secondary text-muted-foreground",
                     )}
                   >
@@ -306,7 +306,7 @@ export function SupportPane({
                 className={cn(
                   "shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium",
                   active.status === "open"
-                    ? "bg-witnessed-tint text-witnessed"
+                    ? "bg-foreground/[0.08] text-foreground"
                     : "bg-secondary text-muted-foreground",
                 )}
               >
@@ -319,7 +319,7 @@ export function SupportPane({
               return (
                 <div key={m.id} className={cn("flex gap-2", mine ? "justify-end" : "justify-start")}>
                   {!mine ? (
-                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-witnessed-tint text-witnessed">
+                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-foreground/[0.08] text-foreground">
                       <Headset className="size-3" />
                     </span>
                   ) : null}

@@ -16,7 +16,7 @@ export function VerifyForm({ token, signedIn }: { token: string; signedIn: boole
       <div className="space-y-3" role="status">
         <p className="flex items-center gap-2 font-medium">
           {state.status === "verified" ? (
-            <CheckCircle2 className="size-5 text-witnessed" aria-hidden />
+            <CheckCircle2 className="size-5 text-brass-text" aria-hidden />
           ) : (
             <XCircle className="size-5 text-destructive" aria-hidden />
           )}

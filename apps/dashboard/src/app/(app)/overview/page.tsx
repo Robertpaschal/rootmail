@@ -512,7 +512,7 @@ export default async function OverviewPage() {
             <CardTitle className="flex min-w-0 items-center gap-2 text-base">
               <span className="truncate">{workspace?.name ?? "Workspace"}</span>
               {workspace?.environment ? (
-                <Badge variant={workspace.environment === "test" ? "secondary" : "success"} className="shrink-0">
+                <Badge variant={workspace.environment === "test" ? "secondary" : "on"} className="shrink-0">
                   {workspace.environment === "test" ? "Sandbox" : "Live"}
                 </Badge>
               ) : null}

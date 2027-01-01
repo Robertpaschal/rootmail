@@ -117,7 +117,7 @@ export function SendTest({
       </button>
 
       {sent ? (
-        <span role="status" className="ml-2 inline-flex items-center gap-1 text-xs text-witnessed">
+        <span role="status" className="ml-2 inline-flex items-center gap-1 text-xs text-foreground">
           <Check className="ui-confirm-icon size-3.5" /> Queued for {sent}
         </span>
       ) : null}

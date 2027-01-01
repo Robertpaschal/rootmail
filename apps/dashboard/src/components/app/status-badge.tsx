@@ -8,7 +8,7 @@ import type {
   ThreadStatus,
 } from "@/lib/types";
 
-type Variant = "default" | "secondary" | "success" | "warning" | "destructive" | "muted";
+type Variant = "default" | "secondary" | "on" | "success" | "warning" | "destructive" | "muted";
 
 const messageVariant: Record<MessageStatus, Variant> = {
   queued: "secondary",
@@ -28,7 +28,7 @@ export function MessageStatusBadge({ status }: { status: MessageStatus }) {
 const subTenantVariant: Record<SubTenantStatus, Variant> = {
   pending_verification: "warning",
   verifying: "warning",
-  verified: "success",
+  verified: "on",
   failed: "destructive",
   disabled: "muted",
 };
@@ -63,7 +63,7 @@ export function ReputationBadge({
 }
 
 const contactVariant: Record<ContactStatus, Variant> = {
-  active: "success",
+  active: "on",
   unsubscribed: "muted",
   bounced: "destructive",
   complained: "destructive",

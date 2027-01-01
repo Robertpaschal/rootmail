@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { WebhookDelivery, WebhookEndpoint } from "@/lib/types";
 import { RelativeTime } from "@/components/app/local-time";
+import { keepTyped } from "@/lib/keep-typed";
 
 const EVENTS = [
   "message.sent",
@@ -43,15 +44,15 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
       <AnimatePresence>
         {state?.created ? (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            <div className="rounded-lg border border-witnessed/40 bg-witnessed-tint p-4">
-              <p className="text-sm font-medium text-witnessed">Endpoint created. Copy your signing secret now. It won&apos;t be shown again.</p>
+            <div className="rounded-lg bg-brass-tint p-4">
+              <p className="text-sm font-medium text-foreground">Endpoint created. Copy your signing secret now. It won&apos;t be shown again.</p>
               <div className="mt-2 flex items-center gap-2">
                 <code className="flex-1 break-all rounded-md border bg-background px-2 py-1.5 font-mono text-xs">{state.created.secret}</code>
                 <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(state.created!.secret); toast.success("Secret copied."); }}>
                   <Copy className="size-3.5" /> Copy
                 </Button>
               </div>
-              <p className="mt-2 text-xs text-witnessed">
+              <p className="mt-2 text-xs text-foreground">
                 Verify each delivery with it. The <code className="font-mono">Rootmail-Signature</code> header is an HMAC of the raw body.{" "}
                 <Link href="/docs/webhooks" className="font-medium underline">See the verify snippet in the docs</Link>.
               </p>
@@ -107,7 +108,7 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18 }} className="overflow-hidden">
             <Card className="border-primary/30">
               <CardContent className="p-5">
-                <form action={action} className="space-y-4">
+                <form {...keepTyped} action={action} className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label htmlFor="url">Where should we POST?</Label>
@@ -194,7 +195,7 @@ function EndpointCard({ endpoint }: { endpoint: WebhookEndpoint }) {
               <p className="text-xs text-muted-foreground">{endpoint.description}</p>
             ) : null}
           </div>
-          <Badge variant={endpoint.status === "active" ? "success" : "muted"}>{endpoint.status}</Badge>
+          <Badge variant={endpoint.status === "active" ? "on" : "muted"}>{endpoint.status}</Badge>
         </div>
         <div className="flex flex-wrap gap-1">
           {endpoint.events.map((ev) => (
@@ -229,7 +230,7 @@ function EndpointCard({ endpoint }: { endpoint: WebhookEndpoint }) {
                   <li key={d.id} className="flex items-center justify-between gap-2 px-3 py-2">
                     <span className="font-mono">{d.event}</span>
                     <span className="flex items-center gap-2">
-                      <Badge variant={d.status === "success" ? "success" : "destructive"} className="text-[12px]">
+                      <Badge variant={d.status === "success" ? "on" : "destructive"} className="text-[12px]">
                         {d.status}
                         {d.response_status ? ` ${d.response_status}` : ""}
                       </Badge>

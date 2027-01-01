@@ -29,7 +29,7 @@ export {
   REPUTATION_WINDOW_DAYS,
 };
 
-type BadgeVariant = "default" | "secondary" | "success" | "warning" | "destructive" | "muted";
+type BadgeVariant = "default" | "secondary" | "on" | "success" | "warning" | "destructive" | "muted";
 
 export interface ReputationVisual {
   /** What the operator calls this state, not what the enum calls it. */
@@ -49,9 +49,9 @@ export interface ReputationVisual {
 export const REPUTATION_VISUAL: Record<ReputationState, ReputationVisual> = {
   ok: {
     label: "Sending normally",
-    badge: "success",
-    text: "text-witnessed",
-    dot: "bg-witnessed",
+    badge: "on",
+    text: "text-foreground",
+    dot: "bg-ink/40",
     effect: "Bounces and complaints are within limits. Nothing is restricted.",
   },
   warn: {

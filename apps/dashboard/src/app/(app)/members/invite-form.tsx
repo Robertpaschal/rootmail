@@ -11,6 +11,7 @@ import { useRevealClose } from "@/components/app/reveal-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { keepTyped } from "@/lib/keep-typed";
 
 export function InviteForm({ customRoles = [] }: { customRoles?: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState<InviteState | null, FormData>(inviteMember, null);
@@ -43,7 +44,7 @@ export function InviteForm({ customRoles = [] }: { customRoles?: { id: string; n
   }
 
   return (
-    <form action={action} className="space-y-3">
+    <form {...keepTyped} action={action} className="space-y-3">
       <div className="grid gap-2">
         <Input name="email" type="email" placeholder="teammate@company.com" required />
         <Select name="role" defaultValue="member">

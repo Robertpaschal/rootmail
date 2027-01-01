@@ -38,7 +38,8 @@ export async function OnboardingChecklist() {
   let ownAccount = false;
   let canConnect = false;
   let wantsOwn = false;
-  let org: { postal_address?: string | null; reply_mode?: string; business_types?: string[]; previous_provider?: string | null } | null = null;
+  let beta = false;
+  let org: { is_beta?: boolean; postal_address?: string | null; reply_mode?: string; business_types?: string[]; previous_provider?: string | null } | null = null;
   try {
     const [me, snd, l, t, m, organization, threads, clients, provider] = await Promise.all([
       api.me(),
@@ -52,6 +53,7 @@ export async function OnboardingChecklist() {
       api.getSendingProvider().catch(() => null),
     ]);
     emailVerified = me.user.email_verified;
+    beta = Boolean(organization?.is_beta);
     const access = await api.sendingAccess().catch(() => null);
     needsRecipient = access?.required ?? false;
     hasRecipient = access?.data.some(r => r.status === "verified") ?? false;
@@ -127,7 +129,7 @@ export async function OnboardingChecklist() {
     ...(needsRecipient && !ownAccount ? [{
       done: hasRecipient,
       label: "Confirm an inbox to test with",
-      desc: "During the beta, AWS asks each recipient to confirm their inbox once.",
+      desc: "For now, mail through Rootmail's setup only reaches inboxes that have confirmed. Start with yours.",
       href: "/testing#test-inboxes",
       minutes: 2,
       crucial: true,
@@ -142,14 +144,12 @@ export async function OnboardingChecklist() {
     } : {
       done: hasVerifiedSender,
       label: "Set up a sending address",
-      desc: "Choose your authenticated beta address or verify an address of your own before sending.",
+      desc: beta
+        ? "Turn on the address we made for you, or add one of your own."
+        : "Add one you can read mail at, like hello@yourcompany.com, and press the link we send it.",
       href: "/settings/sender",
       minutes: 5,
       crucial: true,
-      sub: [
-        "Open Settings → Sending",
-        "Choose a beta address, or add and verify your own",
-      ],
     },
     {
       done: messages > 0,
@@ -189,8 +189,8 @@ export async function OnboardingChecklist() {
     {
       done: replyDecided,
       label: "Choose where replies arrive",
-      desc: "Choose whether replies arrive here or in your own mailbox.",
-      href: "/inbox",
+      desc: "They come to your Rootmail inbox unless you pick your own mailbox.",
+      href: "/settings/sender#replies",
       minutes: 1,
     },
   ];
@@ -250,7 +250,7 @@ export async function OnboardingChecklist() {
         {steps.filter((s) => !s.done && s.crucial).map((s) => (
           <div
             key={s.label}
-            className="group/step flex flex-wrap items-start gap-3 rounded-2xl border border-acted/40 bg-acted-tint/40 p-4 ring-1 ring-acted/20 sm:flex-nowrap sm:p-5"
+            className="group/step flex flex-wrap items-start gap-3 rounded-2xl bg-acted-tint/60 p-4 sm:flex-nowrap sm:p-5"
           >
             <AlertTriangle className="mt-0.5 size-5 shrink-0 text-acted" />
             <div className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-auto">
@@ -262,15 +262,6 @@ export async function OnboardingChecklist() {
                 <span className="text-[12.5px] text-muted-foreground">~{s.minutes} min</span>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{s.desc}</p>
-              {s.sub ? (
-                <ol className="mt-1.5 space-y-0.5">
-                  {s.sub.map((step, i) => (
-                    <li key={step} className="flex gap-1.5 text-sm text-muted-foreground">
-                      <span className="font-medium text-foreground">{i + 1}.</span> {step}
-                    </li>
-                  ))}
-                </ol>
-              ) : null}
             </div>
             {s.href ? (
               <Link
@@ -329,7 +320,7 @@ export async function OnboardingChecklist() {
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {steps.filter((s) => s.done).map((s) => (
                 <li key={s.label} className="flex items-start gap-2 text-sm">
-                  <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-witnessed" />
+                  <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brass-text" />
                   <div><p className="font-medium">{s.label}</p><p className="mt-1 leading-relaxed text-muted-foreground">{s.desc}</p></div>
                 </li>
               ))}

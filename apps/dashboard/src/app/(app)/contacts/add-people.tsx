@@ -15,6 +15,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { ImportResult } from "@/lib/types";
+import { keepTyped } from "@/lib/keep-typed";
 
 type Mode = "one" | "import";
 
@@ -121,7 +122,7 @@ export function AddPeopleStandalone({
 function AddOnePerson() {
   const [state, formAction, pending] = useActionState<UpsertState | null, FormData>(upsertContact, null);
   return (
-    <form action={formAction} className="grid gap-3 sm:grid-cols-2">
+    <form {...keepTyped} action={formAction} className="grid gap-3 sm:grid-cols-2">
       <div className="grid gap-1.5">
         <Label htmlFor="c-email">Email</Label>
         <Input id="c-email" name="email" type="email" placeholder="ada@example.com" required autoFocus />

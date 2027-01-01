@@ -265,8 +265,8 @@ function fromRecentStops(messages: Message[]): Change | null {
     headline: `${stopped.length} message${stopped.length === 1 ? "" : "s"} stopped in the last day`,
     detail:
       complaints > 0
-        ? `${complaints} of them were reported as spam. Every one is on the suppression list now.`
-        : "Every bounced address is on the suppression list now, with the provider's reason.",
+        ? `${complaints} ${complaints === 1 ? "was" : "were"} marked as spam. Whoever did it won't get another email from you.`
+        : "Open one to see why. An address that doesn't exist goes on your do-not-send list.",
     tone: "stopped",
     metric: {
       value: String(stopped.length),
@@ -290,13 +290,13 @@ function gaps(d: Deliverability | null): Change[] {
       id: "gap-suppression-rate",
       at: null,
       actor: "rootmail",
-      headline: `${d.suppressions.total.toLocaleString()} addresses on your suppression list`,
+      headline: `${d.suppressions.total.toLocaleString()} addresses on your do-not-send list`,
       detail:
         "Bounces, complaints, unsubscribes and imports, each with its reason. A sudden jump usually means a dirty import.",
       tone: "unknown",
       metric: {
         value: d.suppressions.total.toLocaleString(),
-        label: "suppressed addresses",
+        label: "on your do-not-send list",
         window: "all time",
         method: "bounces, complaints, unsubscribes, imports",
       },

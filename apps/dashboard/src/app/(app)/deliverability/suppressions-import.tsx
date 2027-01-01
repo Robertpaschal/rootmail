@@ -72,7 +72,7 @@ export function SuppressionsImport({ defaultOpen = false }: { defaultOpen?: bool
     <div id="suppressions">
       <Button size="sm" variant={open ? "outline" : "default"} onClick={() => setOpen((v) => !v)}>
         {open ? <X className="size-4" /> : <ShieldCheck className="size-4" />}
-        {open ? "Close" : "Import suppressions"}
+        {open ? "Close" : "Import a do-not-send list"}
       </Button>
       <AnimatePresence initial={false}>
         {open ? (

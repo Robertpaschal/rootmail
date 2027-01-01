@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { ApiKey, SubTenant } from "@/lib/types";
 import { askConfirm } from "@/components/app/ask-dialog";
 import { RelativeTime } from "@/components/app/local-time";
+import { keepTyped } from "@/lib/keep-typed";
 
 interface Props {
   keys: ApiKey[];
@@ -86,7 +87,7 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
           <AnimatePresence initial={false}>
             {creating ? (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18 }} className="overflow-hidden">
-                <form action={formAction} className="mx-3 mb-3 rounded-2xl bg-muted/40 px-4 py-4">
+                <form {...keepTyped} action={formAction} className="mx-3 mb-3 rounded-2xl bg-muted/40 px-4 py-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                     <div className="grid flex-1 gap-1.5">
                       <Label htmlFor="name">Name</Label>

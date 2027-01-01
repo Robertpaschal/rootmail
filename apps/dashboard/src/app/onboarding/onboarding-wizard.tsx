@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { BETA_RESEND_URL, CONFIRM_IN_APP_HREF, type FirstSendNote } from "@/lib/first-send-note";
+import { FREE_LIMITS } from "@rootmail/core/pricing";
 import { type OurSetup, ourSetupLimit } from "@/lib/our-setup";
 import { completeOnboarding } from "./actions";
 
@@ -273,7 +274,7 @@ export function OnboardingWizard({
         <section className="mx-auto max-w-2xl">
           <h1 className="text-2xl font-semibold tracking-tight">What best describes {businessName || "you"}?</h1>
           <p className="mt-2 text-muted-foreground">
-            Pick all that apply. We&apos;ll put those parts of rootmail up front.
+            Pick all that apply. Your setup steps follow from it.
           </p>
 
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -283,17 +284,18 @@ export function OnboardingWizard({
                 <button
                   key={t.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => toggleType(t.id)}
                   className={cn(
-                    "flex items-start gap-3 rounded-lg border p-4 text-left transition-colors",
+                    "flex items-start gap-3.5 rounded-2xl p-4 text-left transition-[background-color,box-shadow]",
                     t.id === "other" && "sm:col-span-2",
-                    active ? "border-primary bg-primary/5" : "hover:border-muted-foreground/40",
+                    active ? "bg-brass-tint ring-2 ring-brass" : "bg-well hover:bg-well/70",
                   )}
                 >
                   <span
                     className={cn(
-                      "grid size-9 shrink-0 place-items-center rounded-lg",
-                      active ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground",
+                      "grid size-10 shrink-0 place-items-center rounded-xl",
+                      active ? "bg-brass text-brass-ink" : "bg-card text-foreground",
                     )}
                   >
                     <t.icon className="size-4" />
@@ -341,7 +343,7 @@ export function OnboardingWizard({
               </p>
               <div className="mt-8 grid gap-3 sm:grid-cols-2" role="group" aria-label="Who should carry your email?">
                 <SetupCard active={setup === "ours"} onClick={() => setSetup("ours")} Icon={Mail} title="Rootmail's setup" note={ourSetupLimit(ours)}>
-                  Nothing to connect. You can send your first email in the next step.
+                  {ours.confirmed ? "Nothing to connect. Confirm your own inbox first, then you can send." : "Nothing to connect, and you can send straight away."}
                 </SetupCard>
                 <SetupCard active={setup === "own"} onClick={() => setSetup("own")} Icon={Cloud} title="A provider I have">
                   Connect Amazon SES, Mailgun or any mail server, and keep its sending limit.
@@ -354,8 +356,7 @@ export function OnboardingWizard({
             </>
           ) : null}
           <p className={cn("text-muted-foreground", byoAvailable ? "mt-1 text-sm" : "mt-2")}>
-            Moving from another provider? Bring your contacts and suppression list from their
-            export.
+            Moving from another provider? Bring your people and your do-not-send list with you.
           </p>
 
           <div className={cn("flex flex-wrap gap-2", byoAvailable ? "mt-4" : "mt-8")}>
@@ -389,7 +390,7 @@ export function OnboardingWizard({
       ) : null}
 
       {step === 3 && (sendsForOthers || connects) ? <NextSteps router={router} connects={connects} customers={sendsForOthers} /> : null}
-      {step === 3 && !sendsForOthers && !connects ? <FirstSend router={router} onSizePlan={() => router.push("/billing/change")} note={sendNote} /> : null}
+      {step === 3 && !sendsForOthers && !connects ? <FirstSend router={router} onSizePlan={() => router.push("/billing/change")} note={sendNote} ours={ours} /> : null}
 
     </div>
   );
@@ -420,16 +421,18 @@ function FirstSend({
   router,
   onSizePlan,
   note,
+  ours,
 }: {
   router: ReturnType<typeof useRouter>;
   onSizePlan: () => void;
   note: FirstSendNote | null;
+  ours: OurSetup;
 }) {
   return (
     <section className="mx-auto max-w-2xl">
       <div className="text-center">
         <h1 className="text-2xl font-semibold tracking-tight">
-          Now send one and watch it land.
+          Now send one and watch it go.
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Send an email to your own address and watch this line fill in as each step is
@@ -440,7 +443,7 @@ function FirstSend({
       {note ? (
         <aside
           aria-label="Before you send"
-          className="mt-6 rounded border-[0.5px] border-rule bg-card px-4 py-3 text-sm"
+          className="mt-6 rounded-2xl bg-brass-tint p-4 text-sm sm:p-5"
         >
           <p className="font-medium">{note.title}</p>
           <p className="mt-1 text-muted-foreground">{note.body}</p>
@@ -461,18 +464,18 @@ function FirstSend({
         </aside>
       ) : null}
 
-      <div className="mt-8 rounded border-[0.5px] border-rule bg-card p-6">
+      <div className="mt-6 rounded-2xl bg-well p-5 sm:p-6">
         <div className="flex justify-center">
           <Line stations={FIRST_SEND_STATIONS} scale="page" label="Your first message has not been sent yet" />
         </div>
-        <dl className="mt-6 grid gap-3 border-t border-rule pt-4 text-xs sm:grid-cols-2">
+        <dl className="mt-7 grid gap-3 text-xs sm:grid-cols-2">
           <div className="flex items-start gap-2.5">
             <span
               aria-hidden
               className="mt-1 size-2 shrink-0 rounded-full bg-witnessed"
             />
             <div>
-              <dt className="font-medium">A filled station is one we witnessed</dt>
+              <dt className="font-medium">Filled in: we saw it happen</dt>
               <dd className="text-muted-foreground">
                 A provider confirmed it, or we did it ourselves.
               </dd>
@@ -484,9 +487,9 @@ function FirstSend({
               className="mt-1 size-2 shrink-0 rounded-full border-2 border-foreground bg-background"
             />
             <div>
-              <dt className="font-medium">A hollow one is inferred</dt>
+              <dt className="font-medium">Hollow: our best guess</dt>
               <dd className="text-muted-foreground">
-                An open is a tracking pixel firing, and mail clients pre-load images.
+                Some mail apps load pictures before anyone opens the email.
               </dd>
             </div>
           </div>
@@ -522,7 +525,7 @@ function FirstSend({
           </button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Free covers 3,000 emails and 500 people a month.
+          Free covers {FREE_LIMITS.emails.toLocaleString("en-US")} emails a month. {ourSetupLimit(ours)}
         </p>
       </div>
     </section>

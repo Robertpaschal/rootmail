@@ -233,7 +233,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                     personSuppressed ? (
                       <Badge variant="destructive"><ShieldAlert /> Suppressed</Badge>
                     ) : (
-                      <Badge variant="success"><ShieldCheck /> Not suppressed</Badge>
+                      <Badge variant="on"><ShieldCheck /> Not suppressed</Badge>
                     )
                   ) : null}
                   <Link
@@ -596,7 +596,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                           <TableCell className="tabular-nums">{l.contacts.toLocaleString("en-US")}</TableCell>
                           <TableCell className="whitespace-nowrap text-xs text-muted-foreground"><RelativeTime iso={l.created_at} /></TableCell>
                           <TableCell className="text-right">
-                            <ActionForm action={deleteList} className="inline">
+                            <ActionForm action={deleteList} className="inline" confirm={{ title: `Delete “${l.name}”?`, body: "The people in it stay in your audience. The signup form for it stops working.", action: "Delete audience" }}>
                               <input type="hidden" name="id" value={l.id} />
                               <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive" aria-label={`Delete ${l.name}`}>
                                 <Trash2 className="size-4" />
@@ -610,7 +610,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                 </CardContent>
               </Card>
               <p className="text-xs text-muted-foreground">
-                A person can be in several audiences. Marketing plans are sized by total memberships.
+                Somebody in several audiences still counts once toward your plan.
               </p>
             </>
           )}

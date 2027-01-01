@@ -73,7 +73,7 @@ export default async function SequencesPage() {
                     <TableCell className="text-muted-foreground">{triggerShort(s.trigger)}</TableCell>
                     <TableCell className="text-muted-foreground">{journeySummary(s.steps)}</TableCell>
                     <TableCell>
-                      <Badge variant={s.status === "active" ? "success" : "muted"}>
+                      <Badge variant={s.status === "active" ? "on" : "muted"}>
                         {s.status === "active" ? "On" : "Paused"}
                       </Badge>
                     </TableCell>

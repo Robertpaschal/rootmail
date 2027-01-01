@@ -18,7 +18,7 @@ export async function BetaQuotaNote() {
         {limit === null
           ? "Mail goes out through your own email account."
           : "It starts again at midnight UTC, and lifts when you connect your own provider."}{" "}
-        People you write to through Rootmail&apos;s account confirm their inbox first.{" "}
+        Anyone you write to through Rootmail&apos;s setup confirms their inbox first.{" "}
         <Link href="/testing#test-inboxes" className="font-medium text-foreground underline underline-offset-4">
           Set up test inboxes
         </Link>

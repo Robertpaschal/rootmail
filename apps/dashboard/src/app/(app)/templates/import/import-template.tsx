@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { EmailBodyFrame } from "@/components/app/email-body-frame";
 import { FileDrop } from "@/components/app/file-drop";
+import { keepTyped } from "@/lib/keep-typed";
 
 function slugify(s: string): string {
   return s
@@ -49,7 +50,7 @@ export function ImportTemplate() {
   };
 
   return (
-    <form action={action} className="grid gap-6 lg:grid-cols-2">
+    <form {...keepTyped} action={action} className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-4">
         <FileDrop accept=".html,.htm,text/html" label="Drop an HTML file here, or press to choose it" onText={onFile} />
 

@@ -57,7 +57,7 @@ export function WorkspaceList({
                   <span className={cn("truncate text-sm", active ? "font-semibold" : "font-medium")}>
                     {w.name}
                   </span>
-                  <Badge variant={w.environment === "live" ? "success" : "secondary"}>
+                  <Badge variant={w.environment === "live" ? "on" : "secondary"}>
                     {w.environment === "live" ? "Live" : "Sandbox"}
                   </Badge>
                   {active ? (

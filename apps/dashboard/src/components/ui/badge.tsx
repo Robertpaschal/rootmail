@@ -10,6 +10,8 @@ const badgeVariants = cva(
         default: "border-rule bg-secondary text-foreground",
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         outline: "border-border text-foreground",
+        /** Switched on, in use, in order. Green is kept for mail that arrived. */
+        on: "border-transparent bg-foreground/[0.08] text-foreground",
         success: "border-transparent bg-witnessed-tint text-witnessed",
         warning: "border-transparent bg-acted-tint text-acted",
         destructive: "border-transparent bg-stopped-tint text-stopped",

@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import type { SsoConnection } from "@/lib/types";
 import { deleteSsoConnection, disableScim, enableScim, saveSsoConnection, type SsoState } from "./actions";
 import { askConfirm } from "@/components/app/ask-dialog";
+import { keepTyped } from "@/lib/keep-typed";
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -34,7 +35,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
             setTimeout(() => setCopied(false), 1500);
           }}
         >
-          {copied ? <Check className="size-4 text-witnessed" /> : <Copy className="size-4" />}
+          {copied ? <Check className="size-4 text-brass-text" /> : <Copy className="size-4" />}
         </Button>
       </div>
     </div>
@@ -89,7 +90,7 @@ export function SsoManager({ connection }: { connection: SsoConnection | null })
             </CardDescription>
           </div>
           {connection && !editing ? (
-            <Badge variant={connection.active ? "success" : "muted"}>
+            <Badge variant={connection.active ? "on" : "muted"}>
               {connection.active ? "active" : "disabled"}
             </Badge>
           ) : null}
@@ -142,7 +143,7 @@ export function SsoManager({ connection }: { connection: SsoConnection | null })
               {removeError ? <p className="text-sm text-destructive">{removeError}</p> : null}
             </div>
           ) : (
-            <form action={action} className="space-y-4">
+            <form {...keepTyped} action={action} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="email_domain">Email domain</Label>
@@ -296,7 +297,7 @@ function ScimCard({ connection }: { connection: SsoConnection }) {
             immediately.
           </CardDescription>
         </div>
-        <Badge variant={enabled ? "success" : "muted"}>{enabled ? "on" : "off"}</Badge>
+        <Badge variant={enabled ? "on" : "muted"}>{enabled ? "on" : "off"}</Badge>
       </CardHeader>
       <CardContent className="space-y-3">
         {enabled ? <CopyRow label="SCIM base URL" value={connection.scim_base_url} /> : null}

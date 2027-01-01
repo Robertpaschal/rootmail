@@ -27,7 +27,7 @@ export function SignupForm({
           : [CheckCircle2, "You're on the list", `${orgName} will finish adding you shortly.`];
     return (
       <div className="text-center">
-        <Icon className="mx-auto mb-3 size-10 text-witnessed" />
+        <Icon className="mx-auto mb-3 size-10 text-brass-text" />
         <h2 className="text-lg font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{body}</p>
         {result.state === "subscribed" && redirectUrl ? (

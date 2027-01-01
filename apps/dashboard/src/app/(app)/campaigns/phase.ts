@@ -26,10 +26,10 @@ export function phaseFor(c: Pick<Campaign, "status" | "sent_at">): CampaignPhase
   return "Delivered";
 }
 
-export const CAMPAIGN_STATUS: Record<Campaign["status"], { label: string; badge: "secondary" | "warning" | "success" | "muted" }> = {
+export const CAMPAIGN_STATUS: Record<Campaign["status"], { label: string; badge: "secondary" | "warning" | "on" | "muted" }> = {
   draft: { label: "Draft", badge: "secondary" },
   scheduled: { label: "Scheduled", badge: "warning" },
   sending: { label: "Sending", badge: "warning" },
-  sent: { label: "Sent", badge: "success" },
+  sent: { label: "Sent", badge: "on" },
   cancelled: { label: "Stopped", badge: "muted" },
 };

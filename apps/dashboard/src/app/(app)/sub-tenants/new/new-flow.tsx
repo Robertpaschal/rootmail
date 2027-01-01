@@ -274,7 +274,7 @@ export function NewClientDomainFlow({ mockDns, ownAccount, ours }: {
                     animate={{ opacity: 1, scale: 1 }}
                     transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 24 }}
                   >
-                    <span className="inline-grid size-12 place-items-center rounded-lg bg-witnessed-tint text-witnessed">
+                    <span className="inline-grid size-12 place-items-center rounded-lg bg-brass-tint text-brass-text">
                       <PartyPopper className="size-6" />
                     </span>
                     <h2 className="mt-3 text-lg font-semibold">{tenant.sending_domain} is live</h2>
