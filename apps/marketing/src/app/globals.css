@@ -2373,9 +2373,9 @@
 .flight[data-live] .bounce-spin { transform: rotate(calc(var(--g) * 744deg - 720deg)); }
 .flight[data-live] .bounce-tag { opacity: clamp(0, calc((var(--f) - 0.92) * 14), 1); }
 /* The two roads. Scrolling flies each plane once; a press flies it again. */
-.two-ways { --lead: 0; }
-/* Stacked, the record sits a screen lower, so everything happens a little sooner. */
-@media (max-width: 1023px) { .two-ways { --lead: 0.11; } }
+.two-ways { --wait: 0; }
+/* Stacked, the record sits a screen lower, so everything waits until it is in view. */
+@media (max-width: 1023px) { .two-ways { --wait: 0.05; } }
 .road-plane { --f: 1; }
 [data-live] .road-plane { --f: clamp(0, calc((var(--p) - var(--t)) * 9), 1); opacity: calc(clamp(0, calc(var(--f) * 30), 1) * clamp(0, calc((1 - var(--f)) * 14), 1)); }
 @media (prefers-reduced-motion: no-preference) {

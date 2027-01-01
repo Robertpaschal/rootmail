@@ -22,8 +22,8 @@ const MAIL = [
 
 /** When each plane flies, along the scene's scroll: first leg, second leg, its row. */
 const T = [
-  { a: 0.3, b: 0.43, row: 0.52 },
-  { a: 0.39, b: 0.52, row: 0.61 },
+  { a: 0.16, b: 0.26, row: 0.34 },
+  { a: 0.22, b: 0.32, row: 0.4 },
 ];
 const v = (o: Record<string, string | number>) => o as CSSProperties;
 
@@ -93,7 +93,7 @@ export function TwoWaysScene({ cap, freeMonthly }: { cap: number | null; freeMon
         <ul className="mt-3 space-y-2">
           {MAIL.map(({ id }, i) => (
             <li key={`${id}-${presses[i]}`} className={cn("rounded-2xl px-3.5 py-3", over(i) ? "bg-stopped-tint" : "bg-well", presses[i] > 0 && "replay-row")}>
-             <div className={presses[i] > 0 ? undefined : "sfx-step"} style={v({ "--t": `calc(${T[i].row} - var(--lead))` })}>
+             <div className={presses[i] > 0 ? undefined : "sfx-step"} style={v({ "--t": `calc(${T[i].row} + var(--wait))` })}>
               <p className="flex items-start gap-2 text-sm font-medium leading-snug">
                 <span className={cn("mt-px grid size-[1.15rem] shrink-0 place-items-center rounded-full", over(i) ? "bg-stopped text-card" : "bg-foreground text-background")}>
                   {over(i) ? <Ban className="size-3" aria-hidden="true" /> : <Check className="size-3" aria-hidden="true" />}
@@ -149,7 +149,7 @@ function Roads({ leg, road, presses, over }: { leg: "a" | "b"; road: Road[]; pre
               <g
                 key={`${i}-${presses[i]}`}
                 className={cn("road-plane", presses[i] > 0 && `replay-${leg}`)}
-                style={v({ "--path": `path("${path(i, road[i])}")`, "--t": `calc(${T[i][leg]} - var(--lead))` })}
+                style={v({ "--path": `path("${path(i, road[i])}")`, "--t": `calc(${T[i][leg]} + var(--wait))` })}
               >
                 <Plane size={size} tone={i === 0 ? "paper" : "brass"} />
               </g>
