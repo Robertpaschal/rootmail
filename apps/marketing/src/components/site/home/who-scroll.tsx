@@ -62,9 +62,9 @@ const SCENES: Scene[] = [
     sub: "text-[hsl(30_40%_10%/0.75)]",
     card: "bg-[hsl(40_33%_98%)] text-[hsl(30_10%_10%)]",
     props: [
-      { Icon: ShoppingBag, x: "8%", y: "12%", depth: 60, size: "size-20", rot: "-rotate-12" },
+      { Icon: ShoppingBag, x: "32%", y: "9%", depth: 60, size: "size-20", rot: "-rotate-12" },
       { Icon: Tag, x: "78%", y: "8%", depth: 120, size: "size-16", rot: "rotate-12" },
-      { Icon: Truck, x: "70%", y: "72%", depth: 90, size: "size-24", rot: "-rotate-6" },
+      { Icon: Truck, x: "70%", y: "79%", depth: 90, size: "size-24", rot: "-rotate-6" },
       { Icon: Receipt, x: "4%", y: "86%", depth: 140, size: "size-14", rot: "rotate-6" },
       { Icon: Package, x: "46%", y: "84%", depth: 40, size: "size-12", rot: "rotate-3" },
     ],
@@ -85,12 +85,12 @@ const SCENES: Scene[] = [
     sub: "text-[hsl(40_20%_80%/0.8)]",
     card: "bg-[hsl(30_6%_14%)] text-[hsl(40_33%_96%)] ring-1 ring-white/10",
     props: [
-      { text: "await rootmail.subTenants.create({", x: "4%", y: "10%", depth: 50, size: "text-sm", rot: "" },
-      { text: "sendingDomain: \"acme.com\",", x: "8%", y: "16%", depth: 50, size: "text-sm", rot: "" },
-      { text: "})", x: "4%", y: "22%", depth: 50, size: "text-sm", rot: "" },
+      { text: "await rootmail.subTenants.create({", x: "4.7%", y: "3%", depth: 50, size: "text-sm", rot: "" },
+      { text: "sendingDomain: \"acme.com\",", x: "6.7%", y: "7%", depth: 50, size: "text-sm", rot: "" },
+      { text: "})", x: "4.7%", y: "11%", depth: 50, size: "text-sm", rot: "" },
       { text: "tenant.reputation  0.04% complaints", x: "62%", y: "80%", depth: 110, size: "text-sm", rot: "" },
       { Icon: Code2, x: "80%", y: "10%", depth: 130, size: "size-16", rot: "rotate-6" },
-      { Icon: Building2, x: "44%", y: "80%", depth: 80, size: "size-20", rot: "-rotate-6" },
+      { Icon: Building2, x: "47%", y: "81%", depth: 80, size: "size-20", rot: "-rotate-6" },
     ],
     mail: [
       { from: "billing@acme.com", subject: "Invoice from Acme" },
@@ -112,8 +112,8 @@ const SCENES: Scene[] = [
     props: [
       { text: "HC", x: "6%", y: "10%", depth: 70, size: "text-2xl", rot: "-rotate-6" },
       { text: "BLOOM", x: "78%", y: "12%", depth: 120, size: "text-xl", rot: "rotate-6" },
-      { text: "N/S", x: "72%", y: "76%", depth: 90, size: "text-2xl", rot: "-rotate-3" },
-      { text: "lumen", x: "5%", y: "78%", depth: 140, size: "text-xl", rot: "rotate-3" },
+      { text: "N/S", x: "72%", y: "82%", depth: 90, size: "text-2xl", rot: "-rotate-3" },
+      { text: "lumen", x: "5%", y: "87%", depth: 140, size: "text-xl", rot: "rotate-3" },
       { text: "◐ Orbit", x: "44%", y: "88%", depth: 40, size: "text-lg", rot: "" },
     ],
     mail: [
@@ -133,11 +133,11 @@ const SCENES: Scene[] = [
     sub: "text-[hsl(220_15%_80%/0.85)]",
     card: "bg-[hsl(222_16%_17%)] text-[hsl(40_33%_96%)] ring-1 ring-white/10",
     props: [
-      { text: "$ aws sesv2 create-tenant --tenant-name acme", x: "4%", y: "10%", depth: 60, size: "text-sm", rot: "" },
-      { text: "connected  ·  your account, your limit", x: "8%", y: "16%", depth: 60, size: "text-sm", rot: "" },
+      { text: "$ aws sesv2 create-tenant --tenant-name acme", x: "4.7%", y: "4%", depth: 60, size: "text-sm", rot: "" },
+      { text: "connected  ·  your account, your limit", x: "4.7%", y: "9%", depth: 60, size: "text-sm", rot: "" },
       { text: "acme.com  ·  paused by Amazon  ·  the rest sending", x: "58%", y: "82%", depth: 120, size: "text-sm", rot: "" },
       { Icon: Terminal, x: "82%", y: "10%", depth: 140, size: "size-16", rot: "-rotate-6" },
-      { Icon: Code2, x: "46%", y: "82%", depth: 90, size: "size-16", rot: "rotate-6" },
+      { Icon: Code2, x: "48%", y: "83%", depth: 90, size: "size-16", rot: "rotate-6" },
     ],
     mail: [
       { from: "hi@lumenhq.dev", subject: "Confirm your email" },
@@ -156,9 +156,9 @@ const SCENES: Scene[] = [
     sub: "text-[hsl(14_55%_9%/0.88)]",
     card: "bg-[hsl(40_33%_98%)] text-[hsl(30_10%_10%)]",
     props: [
-      { Icon: CalendarDays, x: "8%", y: "12%", depth: 70, size: "size-20", rot: "-rotate-12" },
+      { Icon: CalendarDays, x: "32%", y: "7%", depth: 70, size: "size-20", rot: "-rotate-12" },
       { Icon: Trophy, x: "80%", y: "10%", depth: 120, size: "size-16", rot: "rotate-12" },
-      { Icon: BookOpen, x: "72%", y: "74%", depth: 90, size: "size-20", rot: "-rotate-6" },
+      { Icon: BookOpen, x: "72%", y: "80%", depth: 90, size: "size-20", rot: "-rotate-6" },
       { Icon: Bell, x: "5%", y: "86%", depth: 140, size: "size-14", rot: "rotate-6" },
     ],
     mail: [
@@ -336,13 +336,13 @@ function SceneCard({ s, pinned }: { s: Scene; pinned: boolean }) {
           <span
             key={j}
             data-depth={p.depth}
-            // On a phone the words run the full card, so only the icon in the
+            // Below the two-column width the words run the full card, so only the icon in the
             // top right corner has room; the rest would sit behind them.
-            className={`absolute ${p.rot} opacity-25 ${p.Icon && parseInt(p.x) > 75 && parseInt(p.y) < 20 ? "max-sm:!top-5" : "max-sm:hidden"}`}
+            className={`absolute ${p.rot} opacity-25 ${p.Icon && parseInt(p.x) > 75 && parseInt(p.y) < 20 ? "max-lg:!top-5" : "max-lg:hidden"}`}
             style={{ left: p.x, top: p.y }}
           >
             {p.Icon ? (
-              <p.Icon className={`${p.size} max-sm:size-12`} strokeWidth={1.4} />
+              <p.Icon className={`${p.size} max-lg:size-12`} strokeWidth={1.4} />
             ) : (
               <span className={`${p.size} whitespace-nowrap font-mono font-semibold`}>{p.text}</span>
             )}
