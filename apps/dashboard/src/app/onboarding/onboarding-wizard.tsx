@@ -10,10 +10,13 @@ import {
   Check,
   HeartHandshake,
   Loader2,
+  Mail,
   Network,
   Newspaper,
+  Cloud,
   Rocket,
   Send,
+  Split,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -24,15 +27,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { BETA_RESEND_URL, CONFIRM_IN_APP_HREF, type FirstSendNote } from "@/lib/first-send-note";
+import { type OurSetup, ourSetupLimit } from "@/lib/our-setup";
 import { completeOnboarding } from "./actions";
 
 // ---------------------------------------------------------------------------
 // Step data
 
 const BUSINESS_TYPES = [
-  { id: "platform", label: "A platform: my software emails for its customers", desc: "Each customer gets their own domain, results and pause", icon: Network },
   { id: "ecommerce", label: "E-commerce & retail", desc: "Receipts, shipping updates, promotions", icon: ShoppingBag },
   { id: "saas", label: "SaaS or app", desc: "Your own product's receipts, resets and alerts", icon: AppWindow },
+  { id: "platform", label: "Software that emails for its customers", desc: "Each customer gets their own domain, results and pause", icon: Network },
   { id: "agency", label: "Agency: I send for clients", desc: "Each client gets their own sending domain", icon: Briefcase },
   { id: "newsletter", label: "Newsletter & media", desc: "Editions, digests, and subscriber growth", icon: Newspaper },
   { id: "community", label: "Community & nonprofit", desc: "Member updates, events, and appeals", icon: HeartHandshake },
@@ -48,6 +52,9 @@ const PROVIDERS = [
   { id: "smtp", label: "In-house / SMTP" },
   { id: "none", label: "Just starting out" },
 ] as const;
+
+/** Which setup their email goes out through. Every address and client can be moved later. */
+type Setup = "ours" | "own" | "both";
 
 // A curated list keeps the select fast; "Other" accepts free text downstream.
 const COUNTRIES = [
@@ -76,6 +83,7 @@ export function OnboardingWizard({
   userName,
   sendNote = null,
   byoAvailable = false,
+  ours = { perDay: null, confirmed: false },
 }: {
   orgName: string;
   userName: string;
@@ -83,6 +91,8 @@ export function OnboardingWizard({
   sendNote?: FirstSendNote | null;
   /** Bring-your-own-provider is on for this org (beta). */
   byoAvailable?: boolean;
+  /** What Rootmail's own setup takes today, said where they pick it. */
+  ours?: OurSetup;
 }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -101,8 +111,9 @@ export function OnboardingWizard({
   const [types, setTypes] = useState<string[]>([]);
   const [otherType, setOtherType] = useState("");
 
-  // Step 3 — how they send today
+  // Step 3: which setup they want, and where they send from today
   const [provider, setProvider] = useState<string | null>(null);
+  const [setup, setSetup] = useState<Setup | null>(null);
 
   // Smart prefill: country from the browser locale.
   useEffect(() => {
@@ -154,13 +165,14 @@ export function OnboardingWizard({
 
   // It ends on a sent email, not on a price. Someone who has watched one message
   // arrive can judge a plan; before that it is only a gate.
-  // A platform has two things to put in place before its first real send.
+  // Connecting an account or adding a customer comes first for those who asked for it.
+  const connects = setup === "own" || setup === "both";
   const sendsForOthers = types.includes("platform") || types.includes("agency");
-  const steps = ["Your business", "What you do", "How you send", sendsForOthers ? "Your first customer" : "Send your first email"];
+  const steps = ["Your business", "What you do", "How you send", sendsForOthers ? "Your first customer" : connects ? "Connect your account" : "Send your first email"];
 
   return (
     <div>
-      <div className={cn("mx-auto mb-10 flex items-center gap-2", step === 0 ? "max-w-5xl" : "max-w-2xl")}>
+      <div className={cn("mx-auto mb-10 flex items-start gap-2", step === 0 ? "max-w-5xl" : "max-w-2xl")}>
         {steps.map((label, i) => (
           <div key={label} className="flex flex-1 flex-col gap-1.5">
             <div className={cn("h-1 rounded-full", i <= step ? "bg-primary" : "bg-secondary")} />
@@ -274,7 +286,7 @@ export function OnboardingWizard({
                   onClick={() => toggleType(t.id)}
                   className={cn(
                     "flex items-start gap-3 rounded-lg border p-4 text-left transition-colors",
-                    t.id === "platform" && "sm:col-span-2",
+                    t.id === "other" && "sm:col-span-2",
                     active ? "border-primary bg-primary/5" : "hover:border-muted-foreground/40",
                   )}
                 >
@@ -319,47 +331,56 @@ export function OnboardingWizard({
 
       {step === 2 ? (
         <section className="mx-auto max-w-2xl">
-          <h1 className="text-2xl font-semibold tracking-tight">How do you send email today?</h1>
-          <p className="mt-2 text-muted-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {byoAvailable ? "How do you want to send?" : "How do you send email today?"}
+          </h1>
+          {byoAvailable ? (
+            <>
+              <p className="mt-2 text-muted-foreground">
+                You can move any address from one to the other later.
+              </p>
+              <div className="mt-8 grid gap-3 sm:grid-cols-2" role="group" aria-label="How do you want to send?">
+                <SetupCard active={setup === "ours"} onClick={() => setSetup("ours")} Icon={Mail} title="Rootmail's setup" note={ourSetupLimit(ours)}>
+                  Nothing to connect. You can send your first email in the next step.
+                </SetupCard>
+                <SetupCard active={setup === "own"} onClick={() => setSetup("own")} Icon={Cloud} title="My own account">
+                  Connect Amazon SES, Mailgun or your mail server, and keep its sending limit.
+                </SetupCard>
+                <SetupCard active={setup === "both"} onClick={() => setSetup("both")} Icon={Split} title="Both" wide>
+                  Pick one for each address you send from. Everything still lands in one place.
+                </SetupCard>
+              </div>
+              <h2 className="mt-9 font-medium">Where do you send from today?</h2>
+            </>
+          ) : null}
+          <p className={cn("text-muted-foreground", byoAvailable ? "mt-1 text-sm" : "mt-2")}>
             Moving from another provider? Bring your contacts and suppression list from their
             export.
           </p>
 
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {PROVIDERS.map((p) => {
-              const active = provider === p.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setProvider(p.id)}
-                  className={cn(
-                    "rounded-lg border p-4 text-left font-medium transition-colors",
-                    p.id === "none" && "col-span-2 sm:col-span-3",
-                    active ? "border-primary bg-primary/5" : "hover:border-muted-foreground/40",
-                  )}
-                >
-                  <span className="flex items-center justify-between">
-                    {p.label}
-                    {active ? <Check className="size-4 text-brass-text" /> : null}
-                  </span>
-                </button>
-              );
-            })}
+          <div className={cn("flex flex-wrap gap-2", byoAvailable ? "mt-4" : "mt-8")}>
+            {PROVIDERS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={provider === p.id}
+                onClick={() => setProvider(provider === p.id ? null : p.id)}
+                className={cn(
+                  "min-h-11 rounded-full px-4 text-sm font-medium transition-colors",
+                  provider === p.id ? "bg-foreground text-background" : "bg-well text-foreground hover:bg-well/70",
+                )}
+              >
+                {p.label}
+              </button>
+            ))}
           </div>
 
-          {byoAvailable && provider && provider !== "none" ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              You can keep sending through your own Amazon SES, Mailgun or SMTP account, with its
-              own limit. We&apos;ll take you there next.
-            </p>
-          ) : null}
           {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
           <div className="mt-8 flex items-center justify-between">
             <Button type="button" variant="ghost" onClick={() => setStep(1)}>
               <ArrowLeft className="size-4" /> Back
             </Button>
-            <Button type="button" disabled={!provider || pending} onClick={finishProfile}>
+            <Button type="button" disabled={(byoAvailable ? !setup : !provider) || pending} onClick={finishProfile}>
               {pending ? <Loader2 className="size-4 animate-spin" /> : null}
               Continue <ArrowRight className="size-4" />
             </Button>
@@ -367,8 +388,8 @@ export function OnboardingWizard({
         </section>
       ) : null}
 
-      {step === 3 && sendsForOthers ? <PlatformStart router={router} byoAvailable={byoAvailable} /> : null}
-      {step === 3 && !sendsForOthers ? <FirstSend router={router} onSizePlan={() => router.push("/billing/change")} note={sendNote} /> : null}
+      {step === 3 && (sendsForOthers || connects) ? <NextSteps router={router} connects={connects} customers={sendsForOthers} /> : null}
+      {step === 3 && !sendsForOthers && !connects ? <FirstSend router={router} onSizePlan={() => router.push("/billing/change")} note={sendNote} /> : null}
 
     </div>
   );
@@ -508,26 +529,55 @@ function FirstSend({
   );
 }
 
+/** One way to send, picked by pressing the card. What it can't do today is on the card. */
+function SetupCard({ active, onClick, Icon, title, note, wide, children }: {
+  active: boolean; onClick: () => void; Icon: typeof Cloud; title: string; note?: string | null; wide?: boolean; children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "flex items-start gap-3.5 rounded-2xl p-4 text-left transition-[background-color,box-shadow] sm:p-5",
+        wide && "sm:col-span-2",
+        active ? "bg-brass-tint ring-2 ring-brass" : "bg-well hover:bg-well/70",
+      )}
+    >
+      <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", active ? "bg-brass text-brass-ink" : "bg-card text-foreground")}>
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-medium">{title}</span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{children}</span>
+        {note ? <span className="mt-2 block text-sm font-medium">{note}</span> : null}
+      </span>
+    </button>
+  );
+}
+
 /**
- * Step 4 for a platform or agency: the three things between here and a
- * customer's first email, in order, each opening the page that does it.
+ * Step 4 for someone connecting an account or sending for customers: what is
+ * between here and a first email, in order, each opening the page that does it.
  */
-function PlatformStart({ router, byoAvailable }: { router: ReturnType<typeof useRouter>; byoAvailable: boolean }) {
+function NextSteps({ router, connects, customers }: { router: ReturnType<typeof useRouter>; connects: boolean; customers: boolean }) {
   const next = [
-    ...(byoAvailable
-      ? [{ title: "Connect the account you send from", body: "Your own Amazon SES, Mailgun or mail server, with its own sending limit.", href: "/settings/sender" }]
+    ...(connects
+      ? [{ title: "Connect your account", body: "Amazon SES, Mailgun or your mail server, with its own sending limit.", href: "/settings/sender" }]
       : []),
-    { title: "Add your first customer", body: "Give us their domain and we give you the DNS records to pass on.", href: "/sub-tenants/new" },
-    { title: "Send for them", body: "Then follow the email from sent to delivered to answered.", href: "/messages/new" },
+    ...(customers
+      ? [{ title: "Add your first customer", body: "Give us their domain and we give you the DNS records to pass on.", href: "/sub-tenants/new" }]
+      : [{ title: "Add the address you send from", body: "Use one that your account already knows, or verify a new one.", href: "/settings/sender" }]),
+    { title: customers ? "Send for them" : "Send your first email", body: "Then follow it from sent to delivered to answered.", href: "/messages/new" },
   ];
   return (
     <section className="mx-auto max-w-2xl">
       <h1 className="text-2xl font-semibold tracking-tight">
-        Three steps to <em className="accent">their first email.</em>
+        {next.length === 2 ? "Two" : "Three"} steps to <em className="accent">{customers ? "their" : "your"} first email.</em>
       </h1>
       <ol className="mt-8 space-y-3">
         {next.map((n, i) => (
-          <li key={n.href} className="flex items-start gap-4 rounded-2xl bg-well p-4 sm:p-5">
+          <li key={n.title} className="flex items-start gap-4 rounded-2xl bg-well p-4 sm:p-5">
             <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold", i === 0 ? "bg-brass text-brass-ink" : "bg-card text-foreground")}>{i + 1}</span>
             <span className="min-w-0">
               <span className="block font-medium">{n.title}</span>

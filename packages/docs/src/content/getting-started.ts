@@ -3,12 +3,12 @@ import { a, b, c, callout, code, DocPage, endpoint, h, list, p, params } from ".
 export const quickstart: DocPage = {
   slug: "quickstart",
   title: "Quickstart",
-  summary: "From zero to your first send, then a send for one of your customers, over HTTPS from any language.",
+  summary: "From zero to your first send in two steps, over HTTPS from any language.",
   blocks: [
     p(
-      "rootmail sends email for software that emails on behalf of its customers. It has two front doors: the ",
+      "rootmail is one place for the email your product sends, its own and its customers'. It has two front doors: the ",
       a("web dashboard", "https://app.rootmail.io"),
-      " and the REST API. Everything the dashboard does is available in code, and everything you build in code stays editable in the dashboard. This guide sends your first email, then sends one for a customer.",
+      " and the REST API. Everything the dashboard does is available in code, and everything you build in code stays editable in the dashboard. This guide sends your first email in two steps, and shows how to send for a customer.",
     ),
     h("1. Get an API key"),
     p(
@@ -54,7 +54,7 @@ const message = await res.json(); // 202, with the message id`,
       "send.ts",
     ),
     callout("note", "Prefer a typed client? Run ", c("npm install @rootmail/node"), " and see the ", a("Node SDK", "sdk"), ". The CLI isn't on npm yet."),
-    h("3. Send for one of your customers"),
+    h("If you send for customers"),
     p(
       "Each customer is a client domain with its own results, do-not-send list and pause. Add one with the domain they own, and pass them the DNS records in the answer:",
     ),
@@ -83,7 +83,7 @@ const message = await res.json(); // 202, with the message id`,
   }'`,
       "terminal",
     ),
-    callout("tip", "Already on Amazon SES? ", a("Connect your own account", "sending-provider"), " first, and every customer's email goes through it."),
+    callout("tip", "Already on Amazon SES? ", a("Connect your own account", "sending-provider"), " and your email goes through it, all of it or only the addresses you choose."),
     h("What next"),
     list([
       [a("Client domains", "client-domains"), ": verify, pause and resume a customer, and read their results."],

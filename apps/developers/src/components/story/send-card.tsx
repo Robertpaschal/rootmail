@@ -5,7 +5,7 @@ import { Play, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Scene 1, Send. The lines a developer writes to send for one customer, in a card you can run.
+ * Scene 1, Send. The four lines a developer writes, in a card you can run.
  * Press Run (or let it run itself the first time it comes into view): the
  * code dims, an envelope lifts out of the card, drops onto the line under it,
  * and the API's answer writes itself beside it. Run again replays it.
@@ -19,8 +19,7 @@ const CODE: { t: string; c?: string }[][] = [
   [{ t: "  " }, { t: '"https://api.rootmail.io/v1/messages"', c: "s" }, { t: "," }],
   [{ t: "  {" }],
   [{ t: "    method: " }, { t: '"POST"', c: "s" }, { t: "," }],
-  [{ t: "    headers: { ...key, " }],
-  [{ t: "      " }, { t: '"X-Rootmail-Subtenant"', c: "s" }, { t: ": customer }," }],
+  [{ t: "    headers, " }, { t: "// your API key", c: "c" }],
   [{ t: "    body: " }, { t: "JSON", c: "v" }, { t: "." }, { t: "stringify", c: "f" }, { t: "({" }],
   [{ t: "      to: " }, { t: '"ada@example.com"', c: "s" }, { t: "," }],
   [{ t: "      subject: " }, { t: '"Welcome aboard"', c: "s" }, { t: "," }],

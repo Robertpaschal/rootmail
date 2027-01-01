@@ -37,7 +37,8 @@ export async function OnboardingChecklist() {
   let customers = 0;
   let ownAccount = false;
   let canConnect = false;
-  let org: { postal_address?: string | null; reply_mode?: string; business_types?: string[] } | null = null;
+  let wantsOwn = false;
+  let org: { postal_address?: string | null; reply_mode?: string; business_types?: string[]; previous_provider?: string | null } | null = null;
   try {
     const [me, snd, l, t, m, organization, threads, clients, provider] = await Promise.all([
       api.me(),
@@ -69,6 +70,8 @@ export async function OnboardingChecklist() {
     platform = customers > 0 || Boolean(org?.business_types?.some((x) => x === "platform" || x === "agency"));
     canConnect = provider?.byo === true;
     ownAccount = canConnect && (provider?.status === "active" || provider?.status === "awaiting_feedback");
+    // Only for those who have one to connect; Rootmail's setup needs no step.
+    wantsOwn = ownAccount || ["ses", "mailgun", "smtp"].includes(org?.previous_provider ?? "");
     if (platform && clients.data.some((c) => c.verified_at)) hasVerifiedSender = true;
     replyDecided = org?.reply_mode === "own_mailbox" || threads.data.length > 0;
   } catch {
@@ -106,7 +109,7 @@ export async function OnboardingChecklist() {
       href: null,
       minutes: 1,
     },
-    ...(platform && canConnect ? [{
+    ...(canConnect && wantsOwn ? [{
       done: ownAccount,
       label: "Connect the account you send from",
       desc: "Your own Amazon SES, Mailgun or mail server, with its own sending limit.",

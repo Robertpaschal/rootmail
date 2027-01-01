@@ -148,6 +148,7 @@ export const clientDomains: DocPage = {
     endpoint("GET", "/v1/sub-tenants", "List client domains."),
     endpoint("POST", "/v1/sub-tenants", "Provision a client. Returns the DNS records to publish."),
     endpoint("GET", "/v1/sub-tenants/:id", "Fetch a client and its verification state."),
+    endpoint("PATCH", "/v1/sub-tenants/:id", "Rename a client, or move it between your own account and rootmail's setup."),
     endpoint("POST", "/v1/sub-tenants/:id/verify", "Check DNS live and mark the client verified."),
     endpoint("POST", "/v1/sub-tenants/:id/pause", "Stop one client. An optional reason is kept on its history."),
     endpoint("POST", "/v1/sub-tenants/:id/resume", "Let a paused client send again."),
@@ -173,6 +174,12 @@ export const clientDomains: DocPage = {
     }),
     p(
       "In the dashboard this is the client switcher in the top bar: pick a client and every section narrows to them until you leave.",
+    ),
+    h("Your account or rootmail's"),
+    p(
+      "With your own account connected, a client is set up there unless you say otherwise. Send ",
+      c('sends_through: "rootmail"'),
+      " when you add a client, or later with PATCH, and that client goes through rootmail's setup while the rest stay on your account. Moving gives you new DNS records to pass on, and the client sends again once they're in. A paused client has to be resumed before it can move.",
     ),
     h("When a client is paused"),
     p(
@@ -223,6 +230,20 @@ export const sendingProvider: DocPage = {
     endpoint("POST", "/v1/sending-provider", "Connect an account. Credentials are checked before they're stored."),
     endpoint("POST", "/v1/sending-provider/check", "Look at the account again, after changing something there."),
     endpoint("DELETE", "/v1/sending-provider", "Disconnect. Sending returns to rootmail's account."),
+    h("Use both at once"),
+    p(
+      "Connecting an account doesn't close rootmail's setup. Every address and every client has ",
+      c("sends_through"),
+      ", either ",
+      c("own"),
+      " or ",
+      c("rootmail"),
+      ", and you can change it whenever you like. Replies, results and records come back to the same place. During the beta rootmail's setup has a small daily limit and sends only to inboxes you've confirmed; ",
+      c("rootmail_daily_limit"),
+      " on ",
+      c("GET /v1/testing/recipients"),
+      " says what it is today.",
+    ),
     h("Amazon SES"),
     p(
       "Rootmail sends through a role in your AWS account, so there are no keys to store or rotate. ",

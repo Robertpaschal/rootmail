@@ -1176,3 +1176,9 @@ html body .ground-ink .text-stopped { color: hsl(2 82% 70%); }
 /* Inside a pastel tile the page ground is paper in both themes, so ink pills
    (bg-foreground with text-background) keep their white label in dark mode. */
 .tile-tone, .dark .tile-tone { --background: 40 33% 98%; }
+
+/* A row that has just changed sides drops into its new column. */
+@media (prefers-reduced-motion: no-preference) {
+  .road-chip { animation: road-chip 320ms var(--ease-narrative) both; }
+}
+@keyframes road-chip { from { opacity: 0; transform: translateY(-10px) scale(0.96); } to { opacity: 1; transform: none; } }

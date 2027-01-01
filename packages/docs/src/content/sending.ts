@@ -142,7 +142,23 @@ export const senders: DocPage = {
     endpoint("GET", "/v1/senders", "List sender identities and their verification state."),
     endpoint("POST", "/v1/senders", "Add a sender address or domain."),
     endpoint("POST", "/v1/senders/:id/check", "Re-check DNS and flip to verified when records are found."),
+    endpoint("PATCH", "/v1/senders/:id", "Move a sender between your own account and rootmail's setup."),
     endpoint("DELETE", "/v1/senders/:id", "Remove a sender."),
+    h("Which account it goes through"),
+    p(
+      "With ",
+      a("your own account", "sending-provider"),
+      " connected, each address says which one it uses: ",
+      c('sends_through: "own"'),
+      " for your account, which is the default, or ",
+      c('sends_through: "rootmail"'),
+      " for rootmail's setup. Set it when you add the address, or change it later. Without an account of your own, everything goes through rootmail's setup.",
+    ),
+    curl("PATCH", "/v1/senders/:id", {
+      comment: "Mail from this address now leaves through rootmail's setup. Your other addresses stay on your account.",
+      body: { sends_through: "rootmail" },
+      label: "Send one address through rootmail",
+    }),
     callout("tip", "Domain-level verification lets you send from any address at that domain. The dashboard shows the exact records to publish and checks them for you."),
   ],
 };

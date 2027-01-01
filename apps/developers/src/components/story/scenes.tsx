@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Cloud, Network, Webhook } from "lucide-react";
 import { ScrollFx } from "@rootmail/design";
 import { RetrySafe } from "./retry-safe";
+import { TwoRoads } from "./two-roads";
 
 /** Scenes 5 and 6, side by side on wide screens: each customer on their own, and safe to retry. */
 export function CustomersAndRetry() {
@@ -11,7 +12,7 @@ export function CustomersAndRetry() {
       <section className="tile-tone rounded-[2.5rem] md:rounded-[3rem]" style={{ "--tile": "192 70% 82%" } as CSSProperties} aria-labelledby="customers-title">
         <div className="px-6 py-10 sm:px-10 md:py-14">
           <h2 id="customers-title" className="display-m max-w-[16ch] text-balance">
-            One pauses, <em>the rest keep sending.</em>
+            Send for your customers. <em>One pauses, the rest don&apos;t.</em>
           </h2>
           <p className="mt-3 max-w-[42ch] text-[15px] text-ink-muted">
             Every customer has their own domain, bounce rate and do-not-send list. Connect your own Amazon account and
@@ -53,6 +54,29 @@ export function CustomersAndRetry() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** Scene 7: your own Amazon account, Rootmail's setup, or both, a row at a time. */
+export function OwnOrOurs() {
+  return (
+    <section className="tile-tone rounded-[2.5rem] md:rounded-[3rem]" style={{ "--tile": "262 72% 88%" } as CSSProperties} aria-labelledby="roads-title">
+      <div className="container grid gap-8 px-6 py-10 sm:px-10 md:py-16 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-14">
+        <div>
+          <h2 id="roads-title" className="display-m max-w-[15ch] text-balance">
+            Your Amazon account, ours, <em>or both.</em>
+          </h2>
+          <p className="mt-3 max-w-[42ch] text-[15px] text-ink-muted">
+            One field on an address or a customer says which. Your SES limit and reputation stay yours, and the events,
+            replies and records come back the same either way.
+          </p>
+          <Link href="/docs/sending-provider" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
+            Connect an account <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
+        <TwoRoads />
+      </div>
+    </section>
   );
 }
 
