@@ -1,9 +1,10 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { betaSenderAddress, env, Errors, newId, SENDS_THROUGH } from "@rootmail/core";
 import { betaSenderDomain, db, isPlatformBetaFrom, senderIdentities, sendingAccess, threadReplyAddress, type SenderIdentity } from "@rootmail/db";
 import { loadOrg } from "../lib/features";
+import { pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { assertByoFromAllowed, betaSendingDomainReady, ensureDefaultSender, identityVerified, removeIdentity, setDefaultSender, startIdentityVerification } from "../lib/senders";
 import { parse } from "../lib/validate";
@@ -78,13 +79,17 @@ export async function senderRoutes(app: FastifyInstance): Promise<void> {
     return serialize(row);
   });
   app.get("/v1/senders", async (req) => {
+    const q = parse(pageQuery, req.query);
     const org = await loadOrg(req);
-    const rows = await db
-      .select()
-      .from(senderIdentities)
-      .where(eq(senderIdentities.organizationId, org.id))
-      .orderBy(desc(senderIdentities.createdAt));
-    return { object: "list", data: rows.map(serialize) };
+    const { rows, ...page } = await pageOf(q, { at: senderIdentities.createdAt, id: senderIdentities.id }, (p) =>
+      db
+        .select()
+        .from(senderIdentities)
+        .where(and(eq(senderIdentities.organizationId, org.id), p.after))
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    return { object: "list", data: rows.map(serialize), ...page };
   });
 
   app.post("/v1/senders", async (req, reply) => {

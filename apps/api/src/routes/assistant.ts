@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { Errors, newId } from "@rootmail/core";
@@ -11,6 +11,7 @@ import {
 } from "@rootmail/db";
 import { generateChatTitle, type PriorTurn, runAssistant } from "../lib/assistant";
 import { loadOrg } from "../lib/features";
+import { pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { askOneQuestion, questionMeter } from "../lib/questions";
 import { parse } from "../lib/validate";
@@ -136,22 +137,26 @@ export async function assistantRoutes(app: FastifyInstance): Promise<void> {
     await requirePermission(req, "content.manage");
     const org = await loadOrg(req);
     const user = requireUser(req);
-    const rows = await db
-      .select()
-      .from(assistantChats)
-      .where(
-        and(
-          eq(assistantChats.organizationId, org.id),
-          eq(assistantChats.userId, user.id),
-          // Same shape as templates/contacts: a client's chats belong to that
-          // client, and the workspace rail shows only workspace-level ones.
-          req.auth.subTenant
-            ? eq(assistantChats.subTenantId, req.auth.subTenant.id)
-            : isNull(assistantChats.subTenantId),
-        ),
-      )
-      .orderBy(desc(assistantChats.updatedAt));
-    return { object: "list", data: rows.map(serializeChat) };
+    const { rows, ...page } = await pageOf(parse(pageQuery, req.query), { at: assistantChats.updatedAt, id: assistantChats.id }, (p) =>
+      db
+        .select()
+        .from(assistantChats)
+        .where(
+          and(
+            eq(assistantChats.organizationId, org.id),
+            eq(assistantChats.userId, user.id),
+            // Same shape as templates/contacts: a client's chats belong to that
+            // client, and the workspace rail shows only workspace-level ones.
+            req.auth.subTenant
+              ? eq(assistantChats.subTenantId, req.auth.subTenant.id)
+              : isNull(assistantChats.subTenantId),
+            p.after,
+          ),
+        )
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    return { object: "list", data: rows.map(serializeChat), ...page };
   });
 
   // A chat plus its ordered messages.

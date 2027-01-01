@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CONTACT_STAGES, CONTACT_STATUSES, Errors, newId, verifyUnsubscribeToken } from "@rootmail/core";
 import { auditEntries, contactEvents, contactNotes, contacts, db, emitContactEvent, isInternalWorkspace, listContacts, lists, messages, suppressions, users } from "@rootmail/db";
+import { pageFields, pageOf } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { addSuppression, findContact, isSuppressed } from "../lib/queries";
 import { evaluateTriggers, exitEnrollments } from "../lib/sequence-triggers";
@@ -27,7 +28,7 @@ const browseQuery = z.object({
   tag: z.string().max(80).optional(),
   status: z.enum(CONTACT_STATUSES).optional(),
   stage: z.enum(CONTACT_STAGES).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  ...pageFields,
   offset: z.coerce.number().int().min(0).default(0),
 });
 
@@ -117,14 +118,16 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
     if (q.status) where.push(eq(contacts.status, q.status));
     if (q.stage) where.push(eq(contacts.stage, q.stage));
 
-    const [rows, [cnt]] = await Promise.all([
-      db
-        .select()
-        .from(contacts)
-        .where(and(...where))
-        .orderBy(desc(contacts.createdAt))
-        .limit(q.limit)
-        .offset(q.offset),
+    const [{ rows, ...page }, [cnt]] = await Promise.all([
+      pageOf(q, { at: contacts.createdAt, id: contacts.id }, (p) =>
+        db
+          .select()
+          .from(contacts)
+          .where(and(...where, p.after))
+          .orderBy(...p.order)
+          .limit(p.take)
+          .offset(q.cursor ? 0 : q.offset),
+      ),
       db
         .select({ n: sql<number>`count(*)::int` })
         .from(contacts)
@@ -137,6 +140,7 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
       total: cnt?.n ?? 0,
       limit: q.limit,
       offset: q.offset,
+      ...page,
     };
   });
 

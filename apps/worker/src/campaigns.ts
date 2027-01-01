@@ -19,6 +19,9 @@ export async function processCampaignSend(data: CampaignJob): Promise<void> {
     return;
   }
 
+  // Moved to a later time after this job was queued. Its own job will run it.
+  if (c.status === "scheduled" && c.scheduledAt && c.scheduledAt.getTime() > Date.now() + 5_000) return;
+
   await db.update(campaigns).set({ status: "sending", updatedAt: new Date() }).where(eq(campaigns.id, c.id));
 
   const [ws] = await db.select().from(workspaces).where(eq(workspaces.id, c.workspaceId)).limit(1);

@@ -10,15 +10,29 @@ export class Imports {
     return this.client.request({ method: "POST", path: "/v1/imports/suppressions", body: params });
   }
 
-  /** Bulk-import contacts (optionally onto a list). Does NOT fire sequence triggers. */
+  /**
+   * Bulk-import contacts (optionally onto a list), up to 25,000 at a time. Does NOT
+   * fire sequence triggers. A row whose `status` says they left or bounced goes on
+   * the do-not-send list instead.
+   */
   contacts(params: {
-    entries: { email: string; name?: string; tags?: string[] }[];
+    entries: {
+      email: string;
+      name?: string;
+      first_name?: string;
+      last_name?: string;
+      tags?: string[];
+      metadata?: Record<string, unknown>;
+      status?: string;
+    }[];
     listId?: string;
+    /** You confirm everyone here gave you permission to email them. Refused without it. */
+    permissionConfirmed: true;
   }): Promise<ImportResult> {
     return this.client.request({
       method: "POST",
       path: "/v1/imports/contacts",
-      body: { entries: params.entries, list_id: params.listId },
+      body: { entries: params.entries, list_id: params.listId, permission_confirmed: params.permissionConfirmed },
     });
   }
 }

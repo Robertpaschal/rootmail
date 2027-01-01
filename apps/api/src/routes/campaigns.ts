@@ -1,12 +1,13 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { contactVariables, enqueueCampaignSend, env, Errors, newId, render, type SendsThrough } from "@rootmail/core";
+import { contactVariables, enqueueCampaignSend, env, Errors, newId, render, type SendsThrough, unqueueCampaignSend } from "@rootmail/core";
 import { audienceMembers, auditEntries, type Campaign, campaignOverrides, campaigns, contacts, db, defaultFromFor, listContacts, lists, messages, sendsThrough, sequenceEnrollments, sequences, subTenants, templates } from "@rootmail/db";
 import { assertByoFromAllowed, assertSenderAllowed } from "../lib/senders";
 import { loadOrg } from "../lib/features";
-import { assertEmailVerified, assertRoomForPeople, assertRoomToSend, assertWorkspaceCanSend } from "../lib/limits";
+import { assertEmailVerified, assertPostalAddress, assertRoomForPeople, assertRoomToSend, assertWorkspaceCanSend } from "../lib/limits";
 import { messageFunnel } from "../lib/funnel";
+import { decodeCursor, encodeCursor, pageFields, pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { parse, utcTime } from "../lib/validate";
 import { unverifiedSendRecipients, RECIPIENT_VERIFICATION_REQUIRED } from "@rootmail/db";
@@ -86,7 +87,7 @@ function serialize(c: Campaign) {
 }
 
 const previewQuery = z.object({
-  limit: z.coerce.number().int().min(1).max(50).default(25),
+  ...pageFields,
 });
 
 const variantBody = z.object({
@@ -126,18 +127,23 @@ async function getScoped(req: FastifyRequest, id: string): Promise<Campaign> {
 
 export async function campaignRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/campaigns", async (req) => {
+    const q = parse(pageQuery, req.query);
     const subTenantId = scopeOf(req);
-    const rows = await db
-      .select()
-      .from(campaigns)
-      .where(
-        and(
-          eq(campaigns.workspaceId, req.auth.workspace.id),
-          subTenantId ? eq(campaigns.subTenantId, subTenantId) : isNull(campaigns.subTenantId),
-        ),
-      )
-      .orderBy(desc(campaigns.createdAt));
-    return { object: "list", data: rows.map(serialize) };
+    const { rows, ...page } = await pageOf(q, { at: campaigns.createdAt, id: campaigns.id }, (p) =>
+      db
+        .select()
+        .from(campaigns)
+        .where(
+          and(
+            eq(campaigns.workspaceId, req.auth.workspace.id),
+            subTenantId ? eq(campaigns.subTenantId, subTenantId) : isNull(campaigns.subTenantId),
+            p.after,
+          ),
+        )
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    return { object: "list", data: rows.map(serialize), ...page };
   });
 
   app.post("/v1/campaigns", async (req, reply) => {
@@ -219,7 +225,14 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
       ]),
     );
 
-    const data = members.slice(0, q.limit).map((m) => {
+    // The same people the send goes to, in one fixed order, so a page can't skip anyone.
+    members.sort((a, b) => (a.id < b.id ? -1 : 1));
+    const from = q.cursor ? decodeCursor(q.cursor, 1)[0]! : "";
+    const rest = members.filter((m) => m.id > from);
+    const shown = rest.slice(0, q.limit);
+    const has_more = rest.length > shown.length;
+
+    const data = shown.map((m) => {
       // Same rule as the worker: the first variant whose tag they carry wins.
       const hit = defs.find((v) => (m.tags ?? []).includes(v.tag));
       const vTpl = hit ? variantTemplates.get(hit.template_id) : undefined;
@@ -248,7 +261,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
       };
     });
 
-    return { object: "list", total: members.length, data };
+    return { object: "list", total: members.length, data, next_cursor: has_more ? encodeCursor(shown.at(-1)!.id) : null, has_more };
   });
 
   // --- Edit one person's copy ---------------------------------------------
@@ -535,8 +548,10 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
 
     await db
       .update(campaigns)
-      .set({ status: "cancelled", updatedAt: new Date() })
+      .set({ status: "cancelled", scheduledAt: null, ...(c.status === "sending" ? { sentAt: new Date() } : {}), updatedAt: new Date() })
       .where(eq(campaigns.id, c.id));
+    // One that is running has its job locked; it reads the status above and stops.
+    await unqueueCampaignSend(c.id).catch(() => undefined);
 
     return {
       object: "campaign",
@@ -568,7 +583,19 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     if (c.status === "sending" || c.status === "sent") {
       throw Errors.conflict(`Campaign is already ${c.status}.`);
     }
+    // Cancelling before it starts costs nothing, so that one can go again. One
+    // stopped part-way can't: everyone it already reached would get it twice.
+    if (c.status === "cancelled" && c.sentAt) {
+      throw Errors.conflict("This campaign was stopped after it started going out, so it can't be sent again. Make a new one for the people it didn't reach.");
+    }
     if (liveOrg) assertWorkspaceCanSend(req.auth.workspace, c.subTenantId);
+    assertPostalAddress(liveOrg ?? (await loadOrg(req)));
+
+    const scheduledAt = body.scheduled_at ? new Date(body.scheduled_at) : null;
+    // A minute's grace: a form that offers "now" is a few seconds late by the time it's sent.
+    if (scheduledAt && scheduledAt.getTime() < Date.now() - 60_000) {
+      throw Errors.badRequest("That time has already passed. Pick one ahead of now, or leave scheduled_at out to send straight away.");
+    }
 
     const [audience] = await db.select().from(lists).where(eq(lists.id, c.listId)).limit(1);
     const members = audience ? await audienceMembers(audience) : [];
@@ -586,7 +613,6 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
 
     if (liveOrg) await assertRoomToSend(liveOrg, "marketing", through, recipients);
 
-    const scheduledAt = body.scheduled_at ? new Date(body.scheduled_at) : null;
     const delayMs = scheduledAt ? Math.max(0, scheduledAt.getTime() - Date.now()) : 0;
 
     const [updated] = await db

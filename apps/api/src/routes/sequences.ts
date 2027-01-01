@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { Errors, MAX_SEQUENCE_STEPS, newId, SEQUENCE_TRIGGER_TYPES } from "@rootmail/core";
@@ -13,6 +13,7 @@ import {
   sequences,
 } from "@rootmail/db";
 import { messageFunnel } from "../lib/funnel";
+import { pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { findContact } from "../lib/queries";
 import { parse } from "../lib/validate";
@@ -101,18 +102,23 @@ async function getScoped(req: FastifyRequest, id: string): Promise<Sequence> {
 
 export async function sequenceRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/sequences", async (req) => {
+    const q = parse(pageQuery, req.query);
     const subTenantId = scopeOf(req);
-    const rows = await db
-      .select()
-      .from(sequences)
-      .where(
-        and(
-          eq(sequences.workspaceId, req.auth.workspace.id),
-          subTenantId ? eq(sequences.subTenantId, subTenantId) : isNull(sequences.subTenantId),
-        ),
-      )
-      .orderBy(desc(sequences.createdAt));
-    return { object: "list", data: rows.map(serialize) };
+    const { rows, ...page } = await pageOf(q, { at: sequences.createdAt, id: sequences.id }, (p) =>
+      db
+        .select()
+        .from(sequences)
+        .where(
+          and(
+            eq(sequences.workspaceId, req.auth.workspace.id),
+            subTenantId ? eq(sequences.subTenantId, subTenantId) : isNull(sequences.subTenantId),
+            p.after,
+          ),
+        )
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    return { object: "list", data: rows.map(serialize), ...page };
   });
 
   app.post("/v1/sequences", async (req, reply) => {
@@ -280,14 +286,17 @@ export async function sequenceRoutes(app: FastifyInstance): Promise<void> {
 
   app.get("/v1/sequences/:id/enrollments", async (req) => {
     const { id } = req.params as { id: string };
+    const q = parse(pageQuery, req.query);
     const seq = await getScoped(req, id);
-    const rows = await db
-      .select()
-      .from(sequenceEnrollments)
-      .where(eq(sequenceEnrollments.sequenceId, seq.id))
-      .orderBy(desc(sequenceEnrollments.createdAt))
-      .limit(200);
-    return { object: "list", data: rows.map(serializeEnrollment) };
+    const { rows, ...page } = await pageOf(q, { at: sequenceEnrollments.createdAt, id: sequenceEnrollments.id }, (p) =>
+      db
+        .select()
+        .from(sequenceEnrollments)
+        .where(and(eq(sequenceEnrollments.sequenceId, seq.id), p.after))
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    return { object: "list", data: rows.map(serializeEnrollment), ...page };
   });
 
   // Cancel (exit) an active enrollment.

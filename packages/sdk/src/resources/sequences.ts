@@ -1,5 +1,5 @@
 import type { RootMail } from "../client";
-import type { Enrollment, ListResponse, Sequence, SequenceAnalytics } from "../types";
+import type { Enrollment, ListResponse, PageParams, Sequence, SequenceAnalytics } from "../types";
 
 export interface SequenceParams {
   name: string;
@@ -11,8 +11,8 @@ export interface SequenceParams {
 export class Sequences {
   constructor(private readonly client: RootMail) {}
 
-  list(): Promise<ListResponse<Sequence>> {
-    return this.client.request({ method: "GET", path: "/v1/sequences" });
+  list(params: PageParams = {}): Promise<ListResponse<Sequence>> {
+    return this.client.request({ method: "GET", path: "/v1/sequences", query: { ...params } });
   }
 
   get(id: string): Promise<Sequence> {
@@ -40,8 +40,8 @@ export class Sequences {
     return this.client.request({ method: "POST", path: `/v1/sequences/${id}/enroll`, body: { email } });
   }
 
-  enrollments(id: string): Promise<ListResponse<Enrollment>> {
-    return this.client.request({ method: "GET", path: `/v1/sequences/${id}/enrollments` });
+  enrollments(id: string, params: PageParams = {}): Promise<ListResponse<Enrollment>> {
+    return this.client.request({ method: "GET", path: `/v1/sequences/${id}/enrollments`, query: { ...params } });
   }
 
   /** Remove a contact from a sequence (stops further steps). */

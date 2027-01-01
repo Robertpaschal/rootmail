@@ -1,8 +1,9 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { Errors, newId, TEMPLATE_TYPES } from "@rootmail/core";
 import { db, type Template, templates } from "@rootmail/db";
+import { pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { serializeTemplate } from "../lib/serialize";
 import { parse } from "../lib/validate";
@@ -72,18 +73,23 @@ async function slugTaken(
 export async function templateRoutes(app: FastifyInstance): Promise<void> {
   // --- List ---------------------------------------------------------------
   app.get("/v1/templates", async (req) => {
+    const q = parse(pageQuery, req.query);
     const subTenantId = scopeOf(req);
-    const rows = await db
-      .select()
-      .from(templates)
-      .where(
-        and(
-          eq(templates.workspaceId, req.auth.workspace.id),
-          subTenantId ? eq(templates.subTenantId, subTenantId) : isNull(templates.subTenantId),
-        ),
-      )
-      .orderBy(desc(templates.createdAt));
-    return { object: "list", data: rows.map(serializeTemplate) };
+    const { rows, ...page } = await pageOf(q, { at: templates.createdAt, id: templates.id }, (p) =>
+      db
+        .select()
+        .from(templates)
+        .where(
+          and(
+            eq(templates.workspaceId, req.auth.workspace.id),
+            subTenantId ? eq(templates.subTenantId, subTenantId) : isNull(templates.subTenantId),
+            p.after,
+          ),
+        )
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    return { object: "list", data: rows.map(serializeTemplate), ...page };
   });
 
   // --- Create -------------------------------------------------------------
