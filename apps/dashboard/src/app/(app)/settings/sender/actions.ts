@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Organization, ReplyDomainCheck, SenderIdentity } from "@/lib/types";
 
-export type SenderState = { ok?: boolean; error?: string };
+export type SenderState = { ok?: boolean; error?: string; /** Added, and its mailbox still has to confirm it. */ pending?: boolean };
 
 export async function activateBetaSenderAction(): Promise<SenderState & { sender?: SenderIdentity }> {
   try {
@@ -89,14 +89,27 @@ export async function updateSenderAddress(
 export async function addSenderAction(_prev: SenderState, formData: FormData): Promise<SenderState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const displayName = String(formData.get("display_name") ?? "").trim();
+  const through = formData.get("sends_through") === "rootmail" ? "rootmail" : "own";
   if (!email.includes("@")) return { error: "Enter a valid email address." };
   try {
-    await api.addSender({ email, display_name: displayName || undefined });
+    const sender = await api.addSender({ email, display_name: displayName || undefined, sends_through: through });
     revalidatePath("/settings/sender");
-    return { ok: true };
+    return { ok: true, pending: sender.status === "pending" };
   } catch (err) {
     if (err instanceof ApiError || err instanceof ConnectionError) return { error: err.message };
     return { error: "Couldn't add that address." };
+  }
+}
+
+/** Move one address between the connected account and Rootmail's setup. */
+export async function moveSenderAction(id: string, through: "own" | "rootmail"): Promise<{ status?: string; error?: string }> {
+  try {
+    const res = await api.moveSender(id, through);
+    revalidatePath("/settings/sender");
+    return { status: res.status };
+  } catch (err) {
+    if (err instanceof ApiError || err instanceof ConnectionError) return { error: err.message };
+    return { error: "Couldn't change how that address sends." };
   }
 }
 

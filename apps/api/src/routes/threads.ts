@@ -19,6 +19,7 @@ import {
   threadReplyFrom,
   threads,
   defaultFromFor,
+  sendsThrough,
 } from "@rootmail/db";
 import { assertCanSend } from "../lib/limits";
 import { authActor, dispatchMessage } from "../lib/dispatch";
@@ -264,7 +265,9 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
       .from(organizations)
       .where(eq(organizations.id, req.auth.workspace.organizationId))
       .limit(1);
-    if (req.auth.mode === "live" && org) await assertCanSend(org);
+    if (req.auth.mode === "live" && org) {
+      await assertCanSend(org, "transactional", await sendsThrough(org.id, fromEmail, thread.subTenantId));
+    }
 
     const html = body.html ?? `<p>${escapeHtml(body.text ?? "").replace(/\n/g, "<br/>")}</p>`;
     const subject = /^re:/i.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`;

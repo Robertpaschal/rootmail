@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { Errors, newId } from "@rootmail/core";
+import { env, Errors, newId, openTryDailyCap } from "@rootmail/core";
 import { db, verifiedRecipients, sendingAccess } from "@rootmail/db";
 import { loadOrg } from "../lib/features";
 import { seedBetaTestKit } from "../lib/beta-test-kit";
@@ -28,6 +28,7 @@ const addBody = z.object({
 export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/testing/recipients", async (req) => {
     const access = await sendingAccess(req.auth.workspace.id);
+    const org = await loadOrg(req);
     const rows = await db
       .select()
       .from(verifiedRecipients)
@@ -41,7 +42,7 @@ export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<voi
     for (const r of rows) {
       let status = r.status;
       let confirmed = false;
-      if (access.required && status !== "verified") {
+      if (access.rootmail_required && status !== "verified") {
         try { confirmed = await isTesterVerified(r.email, { throwOnUnavailable: true }); }
         catch { verificationUnavailable = true; }
       }
@@ -66,6 +67,9 @@ export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<voi
       // Says WHY this list exists, so the dashboard never has to invent the
       // explanation and can never contradict the API.
       ...access,
+      // What goes through Rootmail's setup a day, for the screen where someone
+      // picks it. Null = no limit of its own.
+      rootmail_daily_limit: org.isInternal ? null : org.isBeta ? env.BETA_DAILY_SEND_CAP : openTryDailyCap({}),
       verification_unavailable: verificationUnavailable,
       data: out,
     };
@@ -74,7 +78,7 @@ export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<voi
   app.post("/v1/testing/recipients", async (req) => {
     await requirePermission(req, "messages.send");
     const access = await sendingAccess(req.auth.workspace.id);
-    if (!access.required) throw Errors.badRequest("Recipient verification is not required for this workspace's sending route.");
+    if (!access.rootmail_required) throw Errors.badRequest("Recipient verification is not required for this workspace's sending route.");
     const body = parse(addBody, req.body);
     const email = body.email.trim().toLowerCase();
 

@@ -4,9 +4,11 @@ import { useState, useTransition } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, PauseCircle, Pencil, Trash2 } from "lucide-react";
-import { pauseSubTenant, removeSubTenant, renameSubTenant } from "../actions";
+import { moveSubTenant, pauseSubTenant, removeSubTenant, renameSubTenant } from "../actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { type SendsThrough, SetupChoice } from "@/components/app/setup-choice";
+import type { OurSetup } from "@/lib/our-setup";
 
 /**
  * Rename and remove, on the client domain itself.
@@ -20,7 +22,17 @@ import { Input } from "@/components/ui/input";
  * record are bound to it, so "changing" it really means removing this one and
  * adding the right one. The copy says that rather than hiding it.
  */
-export function ManageSubTenant({ id, name, domain, paused }: { id: string; name: string; domain: string; paused: boolean }) {
+export function ManageSubTenant({ id, name, domain, paused, through, ownAccount, ours }: {
+  id: string;
+  name: string;
+  domain: string;
+  paused: boolean;
+  through: SendsThrough;
+  /** The connected account's name, when there is one to choose. */
+  ownAccount: string | null;
+  ours: OurSetup;
+}) {
+  const [moving, setMoving] = useState<SendsThrough | null>(null);
   const router = useRouter();
   const [pausing, setPausing] = useState(false);
   const [why, setWhy] = useState("");
@@ -40,6 +52,16 @@ export function ManageSubTenant({ id, name, domain, paused }: { id: string; name
       setEditing(false);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
+    });
+
+  const move = () =>
+    start(async () => {
+      if (!moving) return;
+      setError(null);
+      const res = await moveSubTenant(id, moving);
+      if (res.error) return setError(res.error);
+      setMoving(null);
+      router.refresh();
     });
 
   const pause = () =>
@@ -131,6 +153,27 @@ export function ManageSubTenant({ id, name, domain, paused }: { id: string; name
           </Button>
         ) : null}
       </div>
+
+      {ownAccount && !paused ? (
+        <div className="space-y-3 border-t px-5 py-4">
+          <p className="text-sm font-medium">Sends through</p>
+          <SetupChoice value={moving ?? through} onChange={(next) => setMoving(next === through ? null : next)} ownLabel={ownAccount} ours={ours} disabled={pending} />
+          {moving ? (
+            <div className="flex flex-wrap items-center gap-3 animate-in fade-in-0">
+              <p className="w-full text-xs text-muted-foreground">
+                {moving === "rootmail" ? "Rootmail" : `Your ${ownAccount}`} gives {domain} DNS records of its own, and {name} can&apos;t send until they&apos;re in place.
+              </p>
+              <Button type="button" size="sm" onClick={move} disabled={pending}>
+                {pending ? <Loader2 className="size-4 animate-spin" /> : null}
+                Move {name}
+              </Button>
+              <button type="button" onClick={() => setMoving(null)} className="text-xs text-muted-foreground hover:text-foreground">
+                Leave it
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {paused ? null : (
         <div className="flex flex-wrap items-start justify-between gap-3 border-t px-5 py-4">

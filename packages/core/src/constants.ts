@@ -249,6 +249,13 @@ export const REPUTATION_STATES = ["ok", "warn", "throttled", "paused"] as const;
 export type ReputationState = (typeof REPUTATION_STATES)[number];
 
 /**
+ * Which setup mail leaves through, chosen per address and per client. "own" is the
+ * connected account, or Rootmail's setup while none is connected.
+ */
+export const SENDS_THROUGH = ["own", "rootmail"] as const;
+export type SendsThrough = (typeof SENDS_THROUGH)[number];
+
+/**
  * Who stopped a client. It decides what a resume has to do: a pause Amazon's own
  * team made can't be lifted from here, and one a person made isn't a strike.
  */

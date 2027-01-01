@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { eq } from "drizzle-orm";
 import { closeQueues, closeRedis, env, newId, sealCredentials } from "@rootmail/core";
-import { closeDb, db, entitlementsFor, marketingDailyUsage, organizations, orgSendingProviders, transactionalDailyUsage, users } from "@rootmail/db";
+import { closeDb, db, entitlementsFor, marketingDailyUsage, organizations, orgSendingProviders, sendsThrough, transactionalDailyUsage, users } from "@rootmail/db";
 import { provisionAccount } from "../lib/auth";
 import { checkSendCapacity } from "../../../worker/src/capacity";
 
@@ -14,6 +14,7 @@ const CAP = env.BETA_DAILY_SEND_CAP;
 let a: Awaited<ReturnType<typeof provisionAccount>>;
 const prev = { enabled: env.BYO_PROVIDER_ENABLED, key: env.PROVIDER_CREDENTIALS_KEY };
 
+const through = () => sendsThrough(a.organizationId, "hello@acme.example", null);
 const setOrg = (v: Partial<typeof organizations.$inferInsert>) => db.update(organizations).set(v).where(eq(organizations.id, a.organizationId));
 async function usedToday(n: number) {
   for (const t of [transactionalDailyUsage, marketingDailyUsage]) {
@@ -45,14 +46,14 @@ describe("non-beta orgs — unchanged (characterization)", () => {
     const [org] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId));
     assert.ok(((await entitlementsFor(org)).emailsPerDay ?? Infinity) > CAP, "precondition: the tier allows more than the beta cap");
     await usedToday(CAP);
-    assert.deepEqual(await checkSendCapacity(a.organizationId, "transactional"), { ok: true });
-    assert.deepEqual(await checkSendCapacity(a.organizationId, "marketing"), { ok: true });
+    assert.deepEqual(await checkSendCapacity(a.organizationId, "transactional", await through()), { ok: true });
+    assert.deepEqual(await checkSendCapacity(a.organizationId, "marketing", await through()), { ok: true });
   });
 
   it("internal org flagged beta is not capped (same as the API)", async () => {
     await setOrg({ isBeta: true, isInternal: true });
     await usedToday(CAP);
-    assert.deepEqual(await checkSendCapacity(a.organizationId, "transactional"), { ok: true });
+    assert.deepEqual(await checkSendCapacity(a.organizationId, "transactional", await through()), { ok: true });
   });
 });
 
@@ -61,17 +62,17 @@ describe("beta orgs — the API's daily cap now applies to sequence steps", () =
 
   it("under the cap: sends", async () => {
     await usedToday(CAP - 1);
-    assert.deepEqual(await checkSendCapacity(a.organizationId, "transactional"), { ok: true });
-    assert.deepEqual(await checkSendCapacity(a.organizationId, "marketing"), { ok: true });
+    assert.deepEqual(await checkSendCapacity(a.organizationId, "transactional", await through()), { ok: true });
+    assert.deepEqual(await checkSendCapacity(a.organizationId, "marketing", await through()), { ok: true });
   });
 
   it("at the cap: deferred to tomorrow (never dropped), both wings", async () => {
     await usedToday(CAP);
-    const tx = await checkSendCapacity(a.organizationId, "transactional");
+    const tx = await checkSendCapacity(a.organizationId, "transactional", await through());
     assert.equal(tx.ok, false);
     assert.equal(tx.reason, "emails daily limit reached");
     assert.ok(tx.retryAt && tx.retryAt.getTime() > Date.now());
-    const mk = await checkSendCapacity(a.organizationId, "marketing");
+    const mk = await checkSendCapacity(a.organizationId, "marketing", await through());
     assert.equal(mk.ok, false);
     assert.equal(mk.reason, "marketing daily limit reached");
   });
@@ -99,21 +100,21 @@ describe("BYO (flag on) — the worker reads the same limits as the API", () => 
   it("own provider active: beta cap lifted", async () => {
     await connect("mailgun");
     await usedToday(CAP);
-    assert.deepEqual(await checkSendCapacity(a.organizationId, "transactional"), { ok: true });
+    assert.deepEqual(await checkSendCapacity(a.organizationId, "transactional", await through()), { ok: true });
   });
 
   it("own provider not active yet: beta cap still applies", async () => {
     await connect("ses", "awaiting_feedback");
     await usedToday(CAP);
-    assert.equal((await checkSendCapacity(a.organizationId, "transactional")).ok, false);
+    assert.equal((await checkSendCapacity(a.organizationId, "transactional", await through())).ok, false);
   });
 
   it("SMTP: lifted only to the 500/day ceiling", async () => {
     await connect("smtp");
     await usedToday(CAP);
-    assert.deepEqual(await checkSendCapacity(a.organizationId, "transactional"), { ok: true });
+    assert.deepEqual(await checkSendCapacity(a.organizationId, "transactional", await through()), { ok: true });
     await usedToday(500);
-    assert.equal((await checkSendCapacity(a.organizationId, "transactional")).ok, false);
-    assert.equal((await checkSendCapacity(a.organizationId, "marketing")).ok, false);
+    assert.equal((await checkSendCapacity(a.organizationId, "transactional", await through())).ok, false);
+    assert.equal((await checkSendCapacity(a.organizationId, "marketing", await through())).ok, false);
   });
 });

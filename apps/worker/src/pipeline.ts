@@ -16,19 +16,19 @@ import {
   MAX_ATTACHMENT_BYTES,
   assertPublicUrl,
   BETA_REPLY_CAPTURE_UNAVAILABLE,
-  BYO_BETA_ADDRESS_REFUSED,
   byoFailureMessage,
   byoFromNotVerified,
   byoFromIsAClients,
   ownFromAllowed,
 } from "@rootmail/core";
-import { activeReplyDomain, auditEntries, betaReplyCaptureAvailable, clientDomainIn, db, isAnotherClientsDomain, isPlatformBetaFrom, threadReplyParent, isSuppressed, type Message, type MessageAttachment, messages, openConversationForSend, organizations, orgSendingProviders, resolveReplyTo, type SubTenant, subTenants, suppressions, workspaces } from "@rootmail/db";
+import { activeReplyDomain, auditEntries, betaReplyCaptureAvailable, clientDomainIn, db, isAnotherClientsDomain, isPlatformBetaFrom, threadReplyParent, isSuppressed, type Message, type MessageAttachment, messages, openConversationForSend, organizations, orgSendingProviders, resolveReplyTo, sendsThrough, type SubTenant, subTenants, suppressions, workspaces } from "@rootmail/db";
 import { ByoProviderUnavailable, resolveProviderForMessage, type ResolvedProvider } from "./providers/for-org";
 import { clientTenant, notePauseFromSend } from "./own-accounts";
 import { addSesNoTrack, isInternalWorkspace, isPlatformMessage, platformConfigurationSet } from "./platform-mail";
 import { unverifiedSendRecipients, RECIPIENT_VERIFICATION_REQUIRED } from "@rootmail/db";
 import type { OutboundAttachment } from "./providers/types";
 import { processAuthSend, type AuthSend } from "./auth-send";
+import type { SendsThrough } from "@rootmail/core";
 import { AUTH_SEND_MARGIN_MS, assertAuthLifetime, getAuthContentVault } from "@rootmail/core";
 
 /** Fetch each attachment's bytes from its public asset URL (host-independent). */
@@ -241,6 +241,12 @@ async function reputationGate(message: Message, data: SendJobData): Promise<Repu
   return "deferred";
 }
 
+/** The setup this message leaves by: the sender's own account, or Rootmail's. */
+async function throughFor(message: Message): Promise<SendsThrough> {
+  const [ws] = await db.select({ org: workspaces.organizationId }).from(workspaces).where(eq(workspaces.id, message.workspaceId)).limit(1);
+  return ws ? sendsThrough(ws.org, message.fromEmail, message.subTenantId) : "rootmail";
+}
+
 /** Process one send job: suppression → provider → status + audit transitions. */
 export async function processSend(data: SendJobData, authSend?: AuthSend): Promise<void> {
   const [message] = await db.select().from(messages).where(eq(messages.id, data.messageId)).limit(1);
@@ -265,7 +271,7 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
 
   // Campaigns, sequences and scheduled mail must observe the same restriction
   // as the composer, including recipients removed after the mail was queued.
-  if (!message.sandbox && (await unverifiedSendRecipients(message.workspaceId, [message.toEmail])).length) {
+  if (!message.sandbox && (await unverifiedSendRecipients(message.workspaceId, [message.toEmail], await throughFor(message))).length) {
     const reason = `${message.toEmail} is not confirmed. ${RECIPIENT_VERIFICATION_REQUIRED}`;
     if (!await failBeforeSend(message, reason)) return;
     await audit(message, "failed", { metadata: { reason } });
@@ -508,7 +514,7 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
   const provider = resolved.provider;
 
   // Through a tenant's own provider, the From must be an identity THAT provider
-  // verified, and Rootmail's beta+ address is never allowed (it is ours).
+  // verified. Rootmail's beta+ address never gets here: it leaves through ours.
   // A client's domain is that client's alone.
   let client: SubTenant | null = null;
   let sesTenant: string | null = null;
@@ -517,18 +523,16 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
       client = (await db.select().from(subTenants).where(eq(subTenants.id, message.subTenantId)).limit(1))[0] ?? null;
     }
     const belongsToAnotherClient = await isAnotherClientsDomain(resolved.byo.organizationId, message.fromEmail, message.subTenantId);
-    const refusal = isPlatformBetaFrom(message.fromEmail)
-      ? BYO_BETA_ADDRESS_REFUSED
-      : ownFromAllowed({
-            fromEmail: message.fromEmail,
-            verified: resolved.byo.sendingDomains,
-            clientDomain: clientDomainIn({ accountKey: resolved.byo.accountKey }, client),
-            belongsToAnotherClient,
-          })
-        ? null
-        : belongsToAnotherClient
-          ? byoFromIsAClients(message.fromEmail)
-          : byoFromNotVerified(message.fromEmail, resolved.byo.sendingDomains);
+    const refusal = ownFromAllowed({
+      fromEmail: message.fromEmail,
+      verified: resolved.byo.sendingDomains,
+      clientDomain: clientDomainIn({ accountKey: resolved.byo.accountKey }, client),
+      belongsToAnotherClient,
+    })
+      ? null
+      : belongsToAnotherClient
+        ? byoFromIsAClients(message.fromEmail)
+        : byoFromNotVerified(message.fromEmail, resolved.byo.sendingDomains);
     if (refusal) {
       await failByo(message, null, refusal, "byo_from_not_verified");
       return;

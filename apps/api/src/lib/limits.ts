@@ -9,10 +9,12 @@ import {
   FREE_LIMITS,
   PAID,
   platformReplyTo,
+  type SendsThrough,
 } from "@rootmail/core";
 import {
   activeClientCount,
   activeMemberCount,
+  type Blocked,
   blockedBy,
   type Entitlements,
   entitlementsFor,
@@ -77,10 +79,21 @@ export function noRoomToSend(
   e: Entitlements,
   used: Usage,
   meter: Meter,
+  which: Blocked,
   wanted = 1,
 ) {
-  const which = blockedBy(e, used, meter, wanted) ?? "month";
   const marketing = meter === "marketing";
+
+  if (which === "rootmail_day") {
+    const allowed = e.rootmailPerDay ?? 0;
+    return limitReached(
+      marketing ? "marketing_emails_per_day" : "emails_per_day",
+      wanted > 1
+        ? `This would send ${n(wanted)} emails through Rootmail's setup, which takes ${n(allowed)} a day for now. Nothing was sent. Send it from an address on your own account, which doesn't have this limit.`
+        : `That's the ${n(allowed)} emails a day that go through Rootmail's setup for now. It resets at midnight UTC. Mail from your own account doesn't have this limit and keeps going.`,
+      { used: marketing ? used.marketingRootmailToday : used.emailsRootmailToday, allowed, resetsAt: nextUtcDay(), raise: "/settings/sender" },
+    );
+  }
 
   if (which === "day") {
     const allowed = (marketing ? e.marketingPerDay : e.emailsPerDay) ?? 0;
@@ -170,16 +183,19 @@ export async function reserveOrRefuse(
   org: Organization,
   e: Entitlements,
   type: string,
+  through: SendsThrough,
   weight = 1,
 ): Promise<void> {
   const meter = meterFor(type);
-  if ((await reserveSends(org.id, e, meter, weight)) === null) return;
-  throw noRoomToSend(org, e, await usageForOrg(org.id), meter, weight);
+  const refused = await reserveSends(org.id, e, meter, weight, through);
+  if (refused === null) return;
+  const used = await usageForOrg(org.id);
+  throw noRoomToSend(org, e, used, meter, blockedBy(e, used, meter, weight, through) ?? refused, weight);
 }
 
 /** Give the send back when it was never stored. */
-export async function releaseSend(org: Pick<Organization, "id">, type: string, weight = 1): Promise<void> {
-  await releaseSends(org.id, meterFor(type), weight);
+export async function releaseSend(org: Pick<Organization, "id">, type: string, through: SendsThrough, weight = 1): Promise<void> {
+  await releaseSends(org.id, meterFor(type), weight, through);
 }
 
 /** A client left off the plan keeps everything it has, but can't send. */
@@ -192,12 +208,13 @@ export function assertClientOnPlan(client: { name: string; planPausedAt: Date | 
 }
 
 /** Is there room for `count` more, without counting them? */
-export async function assertRoomToSend(org: Organization, type: string, count = 1): Promise<void> {
+export async function assertRoomToSend(org: Organization, type: string, through: SendsThrough, count = 1): Promise<void> {
   if (count <= 0) return;
   const e = await entitlementsFor(org);
   const used = await usageForOrg(org.id);
   const meter = meterFor(type);
-  if (blockedBy(e, used, meter, count)) throw noRoomToSend(org, e, used, meter, count);
+  const which = blockedBy(e, used, meter, count, through);
+  if (which) throw noRoomToSend(org, e, used, meter, which, count);
 }
 
 /**
@@ -239,7 +256,7 @@ export async function assertEmailVerified(org: Pick<Organization, "id">): Promis
 }
 
 /** Everything that must be true before a retry or a reply goes out. */
-export async function assertCanSend(org: Organization, type = "transactional"): Promise<void> {
+export async function assertCanSend(org: Organization, type: string, through: SendsThrough): Promise<void> {
   // The stop switch outranks everything: a person decided this account must stop.
   if (org.sendingSuspended) {
     throw Errors.forbidden(
@@ -249,7 +266,7 @@ export async function assertCanSend(org: Organization, type = "transactional"): 
     );
   }
   await assertEmailVerified(org);
-  await assertRoomToSend(org, type);
+  await assertRoomToSend(org, type, through);
 }
 
 // --- Things an account keeps ----------------------------------------------------------

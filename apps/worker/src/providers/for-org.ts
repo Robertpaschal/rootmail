@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { byoEffective, byoGloballyEnabled, isPreByoConnection, decideProviderRoute, openCredentials, testRecipientFor } from "@rootmail/core";
-import { db, organizations, orgSendingProviders, workspaces } from "@rootmail/db";
+import { choseRootmail, db, organizations, orgSendingProviders, workspaces } from "@rootmail/db";
 import { accountKeyOf, type Connection } from "@rootmail/db/own-account";
 import { MailgunProvider, type MailgunCredentials } from "./mailgun";
 import { SesProvider, type SesCredentials } from "./ses";
@@ -14,7 +14,8 @@ import type { MailProvider } from "./types";
  *
  * If the organization has connected their own provider, it is theirs: their
  * credentials, their IPs, their reputation, their provider approval. Otherwise
- * it is the platform's.
+ * it is the platform's. An address or a client somebody set to send through
+ * Rootmail leaves from ours even then (see choseRootmail).
  *
  * rootmail's own org (platform/system mail) ALWAYS leaves from ours — decided
  * explicitly in decideProviderRoute, not by the absence of a connection.
@@ -174,6 +175,8 @@ export async function resolveProviderForMessage(message: {
   workspaceId: string;
   sandbox: boolean;
   toEmail: string;
+  fromEmail?: string;
+  subTenantId?: string | null;
 }): Promise<ResolvedProvider> {
   const ours = (): ResolvedProvider => ({ provider: getProviderFor(message.sandbox, message.toEmail), byo: null });
 
@@ -195,7 +198,14 @@ export async function resolveProviderForMessage(message: {
   // switching BYO off takes effect immediately rather than after the cache TTL.
   const flagged = byoEffective(row.byoFlag, byoGloballyEnabled());
   const hit = cache.get(row.orgId);
-  if (hit && hit.flagged === flagged && Date.now() - hit.at < CACHE_MS) {
+  const fresh = hit && hit.flagged === flagged && Date.now() - hit.at < CACHE_MS;
+  // Asked before the connection is opened, so mail somebody chose to send through
+  // Rootmail still goes out while their own account has a problem. Skipped when we
+  // know there is no connection: then it is ours anyway.
+  if (flagged && !row.isInternal && message.fromEmail && !(fresh && !hit.resolved && !hit.failure)) {
+    if (await choseRootmail(row.orgId, message.fromEmail, message.subTenantId ?? null)) return ours();
+  }
+  if (fresh) {
     if (hit.failure) throw hit.failure;
     return hit.resolved ?? ours();
   }

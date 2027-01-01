@@ -15,6 +15,7 @@ import {
   providerOfAccount,
   randomToken,
   REPUTATION_THRESHOLDS,
+  SENDS_THROUGH,
   verifyDnsRecords,
   nextDkimSelector,
 } from "@rootmail/core";
@@ -22,7 +23,7 @@ import { auditEntries, db, type SubTenant, subTenants, workspaces } from "@rootm
 import {
   amazonPauseReason,
   ClientSetupError,
-  ownAccountForWorkspace,
+  ownAccountForClient,
   type OwnAccount,
   setClientSendingAtAmazon,
   setUpClient,
@@ -44,6 +45,7 @@ const createBody = z.object({
     .min(3)
     .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, "Must be a valid domain like sunsetvillas.com"),
   inherits_templates_from: z.enum(["parent", "none"]).default("parent"),
+  sends_through: z.enum(SENDS_THROUGH).optional(),
 });
 
 /** How far back repeat resumes are counted. */
@@ -69,6 +71,27 @@ async function getScopedSubTenant(req: FastifyRequest, id: string): Promise<SubT
     .limit(1);
   if (!st) throw Errors.notFound(`Sub-tenant ${id} not found`);
   return st;
+}
+
+/**
+ * Set a client's domain up in Rootmail's account. SES refuses a From whose domain
+ * is not a verified identity, and this is what turns on Easy DKIM for THEIR
+ * domain, so their mail is signed as them rather than as us.
+ *
+ * Best-effort: if SES can't be reached the client still exists and the verify
+ * route tries again. Nothing to do where SES isn't the provider (local dev,
+ * self-hosters on another one).
+ */
+async function registerWithRootmail(st: SubTenant): Promise<SubTenant> {
+  if (env.MAIL_PROVIDER !== "ses") return st;
+  const identity = await ensureSendingDomainIdentity(st.sendingDomain);
+  if (!identity.ok) return st;
+  const [row] = await db
+    .update(subTenants)
+    .set({ sesDkimTokens: identity.value.tokens, sesIdentityStatus: identity.value.status, updatedAt: new Date() })
+    .where(eq(subTenants.id, st.id))
+    .returning();
+  return row ?? st;
 }
 
 export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
@@ -104,6 +127,7 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
         sendingDomain: domain,
         status: "pending_verification",
         inheritsTemplates: body.inherits_templates_from === "parent",
+        sendsThrough: body.sends_through ?? "own",
         verificationToken: randomToken(),
         dkimSelector: dkim.selector,
         dkimPublicKey: dkim.dnsValue,
@@ -117,42 +141,13 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
     // The platform connected its own account, so this client's domain belongs
     // there. If the account says no, the client is still created and "check
     // again" retries; the reason travels back with it.
-    const own = await ownAccountForWorkspace(workspace);
+    const own = await ownAccountForClient(workspace, row!);
     if (own) {
       const { client, note } = await setUpOwnClient(own, row!);
       return reply.status(201).send({ ...serializeSubTenant(client, { includeDns: true }), setup_note: note });
     }
 
-    // Register the domain with SES straight away. It is required before this
-    // client can send at all — SES refuses a From address whose domain is not a
-    // verified identity — and it is what turns on Easy DKIM for THEIR domain, so
-    // their mail is signed as them rather than as us.
-    //
-    // Best-effort: if SES is unreachable the client is still created and the
-    // verify route retries. What we must not do is fail creation and leave the
-    // operator with nothing.
-    // Nothing to register when SES is not the provider (local dev, self-hosters
-    // on another provider). ensureSendingDomainIdentity already returns a clean
-    // failure in that case; skipping avoids a pointless call on every create.
-    const identity =
-      env.MAIL_PROVIDER === "ses"
-        ? await ensureSendingDomainIdentity(domain)
-        : ({ ok: false, reason: "SES is not the configured provider", retryable: false } as const);
-    const withIdentity = identity.ok
-      ? (
-          await db
-            .update(subTenants)
-            .set({
-              sesDkimTokens: identity.value.tokens,
-              sesIdentityStatus: identity.value.status,
-              updatedAt: new Date(),
-            })
-            .where(eq(subTenants.id, row.id))
-            .returning()
-        )[0]
-      : row;
-
-    return reply.status(201).send(serializeSubTenant(withIdentity, { includeDns: true }));
+    return reply.status(201).send(serializeSubTenant(await registerWithRootmail(row!), { includeDns: true }));
   });
 
   // --- List ---------------------------------------------------------------
@@ -197,9 +192,15 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
         external_id: z.string().max(120).nullable().optional(),
         inherits_templates: z.boolean().optional(),
         active_on_plan: z.boolean().optional(),
+        sends_through: z.enum(SENDS_THROUGH).optional(),
       }),
       req.body,
     );
+    const moving = body.sends_through !== undefined && body.sends_through !== st.sendsThrough;
+    // A pause belongs to the mail that earned it. Changing setup is not a way out of one.
+    if (moving && st.reputationState === "paused") {
+      throw Errors.badRequest(`${st.name} is paused. Resume it first, then change how it sends.`);
+    }
     // Which clients fill the plan is the owner's choice. A client that isn't one
     // of them keeps its domain, people and history, and can't send.
     if (body.active_on_plan && st.planPausedAt) await assertRoomForClient(await loadOrg(req));
@@ -215,12 +216,37 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
         ...(body.active_on_plan === undefined || body.active_on_plan === (st.planPausedAt === null)
           ? {}
           : { planPausedAt: body.active_on_plan ? null : new Date() }),
+        ...(moving ? { sendsThrough: body.sends_through } : {}),
         updatedAt: new Date(),
       })
       .where(eq(subTenants.id, st.id))
       .returning();
+    if (!moving) return serializeSubTenant(updated, { includeDns: true });
 
-    return serializeSubTenant(updated, { includeDns: true });
+    // The domain is proved separately in each account, so it starts again in the
+    // new one. With no account connected both answers mean Rootmail's setup.
+    const own = await ownAccountForClient(req.auth.workspace, updated!);
+    if (own) {
+      const { client, note } = await setUpOwnClient(own, updated!);
+      return { ...serializeSubTenant(client, { includeDns: true }), setup_note: note };
+    }
+    if (!st.identityAccount) return serializeSubTenant(updated, { includeDns: true });
+    const [placed] = await db
+      .update(subTenants)
+      .set({
+        status: "pending_verification",
+        verifiedAt: null,
+        identityAccount: null,
+        providerDns: null,
+        sesDkimTokens: null,
+        sesIdentityStatus: null,
+        sesTenantName: null,
+        sesTenantArn: null,
+        sesTenantIdentities: null,
+      })
+      .where(eq(subTenants.id, st.id))
+      .returning();
+    return serializeSubTenant(await registerWithRootmail(placed!), { includeDns: true });
   });
 
   // --- Remove -------------------------------------------------------------
@@ -258,7 +284,7 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
     const { id } = req.params as { id: string };
     const st = await getScopedSubTenant(req, id);
 
-    const own = await ownAccountForWorkspace(req.auth.workspace);
+    const own = await ownAccountForClient(req.auth.workspace, st);
     if (own) {
       let { client, ready, note } = await setUpOwnClient(own, st, { recheck: true });
       const records = buildDnsRecords(dnsInputFor(client));
@@ -507,7 +533,7 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
       .returning();
     await clearThrottle(st.id).catch(() => {});
 
-    const own = await ownAccountForWorkspace(req.auth.workspace);
+    const own = await ownAccountForClient(req.auth.workspace, st);
     const atAmazon = await setClientSendingAtAmazon(own, st, false);
 
     const { actor, actorId } = authActor(req.auth);
@@ -562,7 +588,7 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
     // not work for the sender.
     //
     // A pause a person made is theirs to lift, as often as they like.
-    const own = await ownAccountForWorkspace(req.auth.workspace);
+    const own = await ownAccountForClient(req.auth.workspace, st);
     if (st.reputationSource === "amazon" && own?.kind === "ses" && st.sesTenantArn) {
       const still = await readTenantPause(own.ses, st.sesTenantArn).catch(() => null);
       if (still?.by === "amazon") throw Errors.badRequest(amazonPauseReason(still));

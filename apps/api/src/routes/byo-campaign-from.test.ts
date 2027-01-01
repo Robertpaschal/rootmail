@@ -69,10 +69,10 @@ describe("flag ON with an active own provider", () => {
     assert.match(res.body, /isn't verified at your provider/);
   });
 
-  it("refuses Rootmail's beta+ address", async () => {
+  it("refuses Rootmail's beta+ address until the account has switched it on", async () => {
     const res = await create(`beta+${a.organizationId}@rootmail.io`);
-    assert.equal(res.statusCode, 400, res.body);
-    assert.match(res.body, /beta\+ address belongs to Rootmail/);
+    assert.equal(res.statusCode, 422, res.body);
+    assert.match(res.body, /isn't a verified sender/);
   });
 
   it("PATCH uses the same rule; a refused update leaves the stored From unchanged", async () => {
@@ -85,7 +85,7 @@ describe("flag ON with an active own provider", () => {
     assert.equal(bad.statusCode, 400, bad.body);
     assert.match(bad.body, /isn't verified at your provider/);
     const beta = await patch(`beta+${a.organizationId}@rootmail.io`);
-    assert.equal(beta.statusCode, 400, beta.body);
+    assert.equal(beta.statusCode, 422, beta.body);
     const [row] = await db.select({ fromEmail: campaigns.fromEmail }).from(campaigns).where(eq(campaigns.id, id));
     assert.equal(row.fromEmail, "news@mg.acme.example");
   });

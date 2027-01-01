@@ -110,6 +110,14 @@ export async function ownAccountForWorkspace(workspace: { organizationId: string
   return flagged && connection ? openOwnAccount(connection) : null;
 }
 
+/** The account this one client belongs in, or null when it sends through Rootmail's setup. */
+export async function ownAccountForClient(
+  workspace: { organizationId: string; environment: string },
+  client: Pick<SubTenant, "sendsThrough">,
+): Promise<OwnAccount | null> {
+  return client.sendsThrough === "rootmail" ? null : ownAccountForWorkspace(workspace);
+}
+
 /** The account key a connection's clients carry, without opening anything when it is stored. */
 export function accountKeyOf(conn: Connection): string | null {
   return conn.accountKey ?? openOwnAccount(conn)?.key ?? null;
@@ -302,10 +310,14 @@ async function mailgunDomain(
 
 // --- All of an organization's clients ------------------------------------------
 
+/** Live clients that follow the connected account. One sent through Rootmail's setup stays where it is. */
 const liveClientsOf = (organizationId: string) =>
-  inArray(
-    subTenants.workspaceId,
-    db.select({ id: workspaces.id }).from(workspaces).where(and(eq(workspaces.organizationId, organizationId), eq(workspaces.environment, "live"))),
+  and(
+    eq(subTenants.sendsThrough, "own"),
+    inArray(
+      subTenants.workspaceId,
+      db.select({ id: workspaces.id }).from(workspaces).where(and(eq(workspaces.organizationId, organizationId), eq(workspaces.environment, "live"))),
+    ),
   );
 
 /**

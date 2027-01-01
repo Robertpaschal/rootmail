@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Organization, SenderIdentity , SendingProvider} from "@/lib/types";
+import { ourSetup } from "@/lib/our-setup";
+import { sendingProviderLabel } from "@/lib/provider-copy";
 import { betaLead, senderCountLine } from "@/lib/sender-beta-first";
 import { SettingsItem, SettingsSection, StateBadge } from "../setting-item";
 import { BetaLeadCard } from "./beta-lead";
@@ -24,6 +26,7 @@ export default async function SenderSettingsPage() {
   let senders: SenderIdentity[] = [];
   let sendingProvider: SendingProvider | null = null;
   let betaAvailable = false;
+  let ours = ourSetup(null);
   try {
     const [o, sn, sp, access] = await Promise.all([
       api.getOrganization(),
@@ -36,7 +39,8 @@ export default async function SenderSettingsPage() {
     org = o;
     senders = sn.data;
     sendingProvider = sp;
-    betaAvailable = Boolean(o.is_beta && access && !access.sandbox && !access.own_provider && access.provider === "ses");
+    betaAvailable = Boolean(o.is_beta && access && !access.sandbox && access.rootmail_required);
+    ours = ourSetup(access);
   } catch (err) {
     return (
       <ConnectionErrorCard
@@ -71,10 +75,10 @@ export default async function SenderSettingsPage() {
           limits apply to all of it. */}
       <SettingsSection
         title="Where your mail sends from"
-        hint="Send through rootmail, or keep the provider you already use."
+        hint="Rootmail's setup, your own account, or both."
       >
         <div className="divide-y rounded-lg border bg-card">
-          <SendingAccount current={sendingProvider} />
+          <SendingAccount current={sendingProvider} ours={ours} />
         </div>
       </SettingsSection>
 
@@ -83,12 +87,12 @@ export default async function SenderSettingsPage() {
         title="Your sending addresses"
         hint={
           ownAccount
-            ? "An address on a domain your own account has verified. It's ready as soon as you add it."
+            ? "On a domain your own account has verified, an address is ready as soon as you add it. Or keep it on Rootmail's setup."
             : "An address your recipients recognise, like hello@yourcompany.com. Confirm it from the link we email, and it appears in the From menu."
         }
       >
         <div className="p-4">
-          <SendersManager senders={senders} ownAccount={ownAccount} />
+          <SendersManager senders={senders} ownAccount={ownAccount ? sendingProviderLabel(sendingProvider?.provider) : null} ours={ours} />
         </div>
       </SettingsSection>
 

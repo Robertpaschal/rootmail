@@ -210,6 +210,8 @@ export function serializeSubTenant(t: SubTenant, opts: { includeDns?: boolean } 
     inherits_templates: t.inheritsTemplates,
     // Where this client's domain is set up: your own account, or Rootmail's.
     sending_account: t.identityAccount ? providerOfAccount(t.identityAccount) : "rootmail",
+    // The choice: "own" follows your connected account, "rootmail" stays on Rootmail's setup.
+    sends_through: t.sendsThrough,
     // The client's own tenant in your Amazon account. Null when it has none.
     ses_tenant: t.sesTenantName,
     dkim_selector: t.dkimSelector,

@@ -10,14 +10,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SenderIdentity } from "@/lib/types";
-import { addSenderAction, checkSenderAction, deleteSenderAction, setDefaultSenderAction, type SenderState } from "./actions";
+import { type SendsThrough, SetupChoice } from "@/components/app/setup-choice";
+import type { OurSetup } from "@/lib/our-setup";
+import { addSenderAction, checkSenderAction, deleteSenderAction, moveSenderAction, setDefaultSenderAction, type SenderState } from "./actions";
 
 // Your own from-addresses. Adding one makes Amazon (our email provider) send a
 // confirmation link to that mailbox; once clicked, the address appears in
 // compose's From menu — and replies go straight to the real inbox. The DEFAULT
 // address is what campaigns and quick composes send from when none is named.
 // The beta address is offered at the top of the page (beta-lead.tsx), not here.
-export function SendersManager({ senders: initialSenders, ownAccount = false }: { senders: SenderIdentity[]; /** Mail leaves through their own provider, which has already verified its domains. */ ownAccount?: boolean }) {
+export function SendersManager({ senders: initialSenders, ownAccount = null, ours }: {
+  senders: SenderIdentity[];
+  /** The connected account's name. Its provider has already verified its domains, and each address picks between it and Rootmail. */
+  ownAccount?: string | null;
+  ours: OurSetup;
+}) {
   const [senders, setSenders] = useState(initialSenders);
   useEffect(() => setSenders(initialSenders), [initialSenders]);
   const [state, action] = useActionState<SenderState, FormData>(addSenderAction, {});
@@ -29,6 +36,7 @@ export function SendersManager({ senders: initialSenders, ownAccount = false }: 
   // leaves room to say what the thing is for first.
   const [adding, setAdding] = useState(false);
   const [email, setEmail] = useState("");
+  const [through, setThrough] = useState<SendsThrough>("own");
 
   // A successful add puts the form away — the new row below is the confirmation.
   useEffect(() => {
@@ -49,6 +57,13 @@ export function SendersManager({ senders: initialSenders, ownAccount = false }: 
       }
     });
 
+  const move = (s: SenderIdentity) =>
+    start(async () => {
+      setRowError(null);
+      const res = await moveSenderAction(s.id, s.sends_through === "own" ? "rootmail" : "own");
+      if (res.error) setRowError(res.error);
+    });
+
   const makeDefault = (id: string) =>
     start(async () => {
       setRowError(null);
@@ -66,14 +81,14 @@ export function SendersManager({ senders: initialSenders, ownAccount = false }: 
 
   return (
     <div className="space-y-4">
-      {ownAccount ? null : <p className="text-sm text-muted-foreground">Verifying an email address confirms ownership, not domain authentication. For branded sending, configure DKIM on a domain you own through <Link href="/sub-tenants" className="text-foreground underline underline-offset-4">Client domains</Link> or your connected provider.</p>}
+      {ownAccount && !senders.some((s) => s.sends_through === "rootmail") && through === "own" ? null : <p className="text-sm text-muted-foreground">Verifying an email address confirms ownership, not domain authentication. For branded sending, configure DKIM on a domain you own through <Link href="/sub-tenants" className="text-foreground underline underline-offset-4">Client domains</Link> or your connected provider.</p>}
       {senders.some(s => isPublicMailboxSender(s.email)) || isPublicMailboxSender(email) ? <p role="note" className="rounded-lg border p-3 text-sm">{PUBLIC_MAILBOX_SENDER_WARNING}</p> : null}
       {senders.length > 0 ? (
         <ul className="divide-y rounded-lg border">
           {senders.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 truncate text-sm font-medium">
+              <div className="min-w-0 flex-1 max-sm:basis-full">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 break-all text-sm font-medium">
                   {s.display_name ? `${s.display_name} · ${s.email}` : s.email}
                   {s.is_default ? (
                     <Badge variant="secondary" className="gap-1"><Star className="size-3 fill-current" /> Default</Badge>
@@ -85,6 +100,19 @@ export function SendersManager({ senders: initialSenders, ownAccount = false }: 
                   </p>
                 ) : s.is_default ? (
                   <p className="text-xs text-muted-foreground">Campaigns and composes send from this address unless you pick another.</p>
+                ) : null}
+                {ownAccount ? (
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Through {s.sends_through === "rootmail" ? "Rootmail" : `your ${ownAccount}`}
+                    {/^beta\+/.test(s.email) ? null : (
+                      <>
+                        {" · "}
+                        <button type="button" disabled={pending} onClick={() => move(s)} className="text-foreground underline underline-offset-4 hover:no-underline disabled:opacity-60">
+                          {s.sends_through === "rootmail" ? `Use your ${ownAccount}` : "Use Rootmail"}
+                        </button>
+                      </>
+                    )}
+                  </p>
                 ) : null}
               </div>
               <Badge variant={s.status === "verified" ? "success" : "warning"}>
@@ -152,6 +180,11 @@ export function SendersManager({ senders: initialSenders, ownAccount = false }: 
             className="overflow-hidden"
           >
             <form action={action} className="flex flex-wrap items-end gap-3">
+              {ownAccount ? (
+                <div className="w-full">
+                  <SetupChoice value={through} onChange={setThrough} ownLabel={ownAccount} ours={ours} name="sends_through" />
+                </div>
+              ) : null}
               <div className="space-y-1.5 max-sm:w-full">
                 <Label htmlFor="snd-email">Email address</Label>
                 <Input id="snd-email" name="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="hello@yourcompany.com" className="max-sm:w-full w-64" required />
@@ -175,7 +208,7 @@ export function SendersManager({ senders: initialSenders, ownAccount = false }: 
       {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
       {state.ok ? (
         <p className="text-sm text-witnessed">
-          {ownAccount ? "Added. It's ready to use." : "Added. A confirmation email is on its way."}
+          {state.pending ? "Added. A confirmation email is on its way." : "Added. It's ready to use."}
         </p>
       ) : null}
     </div>

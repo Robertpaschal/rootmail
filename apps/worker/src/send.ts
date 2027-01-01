@@ -14,7 +14,7 @@ import {
   viewInBrowserUrl,
   WEBHOOK_EVENTS,
 } from "@rootmail/core";
-import { activeReplyDomain, auditEntries, contacts, db, entitlementsFor, messages, meterFor, openConversationForSend, organizations, recordSends, resolveReplyTo, suppressions } from "@rootmail/db";
+import { activeReplyDomain, auditEntries, contacts, db, entitlementsFor, messages, meterFor, openConversationForSend, organizations, recordSends, resolveReplyTo, sendsThrough, suppressions } from "@rootmail/db";
 
 // Shared send primitive for worker-driven automation (sequences + campaigns).
 // Mirrors the API's dispatchMessage (apps/api/src/lib/dispatch.ts) but lives in
@@ -204,7 +204,7 @@ export async function automationSend(
   // Room was checked for the whole campaign, or for this step, before we got
   // here, so this only counts. Suppressed mail isn't sent and isn't counted.
   if (input.mode === "live" && input.organizationId && !suppressed) {
-    await recordSends(input.organizationId, meterFor(input.type));
+    await recordSends(input.organizationId, meterFor(input.type), 1, await sendsThrough(input.organizationId, input.fromEmail, input.subTenantId));
   }
 
   await emitAudit(id, input.workspaceId, input.subTenantId, "queued");

@@ -217,14 +217,14 @@ describe("flag ON", () => {
     assert.equal(leaked.length, 0, "org B untouched");
   });
 
-  it("refuses a From the tenant's provider has not verified, and the beta+ address", async () => {
+  it("refuses a From the tenant's provider has not verified, and a beta+ address never switched on", async () => {
     const send = (from: string) => req("POST", "/v1/messages", { from, to: `t-${stamp}@example.test`, subject: "Hi", html: "<p>Hi</p>" });
     const res = await send("hello@not-verified.example");
     assert.equal(res.statusCode, 400, res.body);
     assert.match(res.body, /isn't verified at your provider/);
     const beta = await send(`beta+${a.organizationId}@rootmail.io`);
-    assert.equal(beta.statusCode, 400, beta.body);
-    assert.match(beta.body, /beta\+ address belongs to Rootmail/);
+    assert.equal(beta.statusCode, 422, beta.body);
+    assert.match(beta.body, /isn't a verified sender/);
     const ok = await send("hello@mg.acme.example");
     assert.doesNotMatch(ok.body, /verified at your provider|isn't a verified sender/);
   });

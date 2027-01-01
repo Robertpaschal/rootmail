@@ -5,9 +5,9 @@ import {
   SESv2Client,
 } from "@aws-sdk/client-sesv2";
 import { and, asc, desc, eq } from "drizzle-orm";
-import { announceProviderChange, BYO_BETA_ADDRESS_REFUSED, byoFromIsAClients, byoFromNotVerified, Errors, env, getRedis, isRootmailOwnedDomain, ownFromAllowed } from "@rootmail/core";
+import { announceProviderChange, byoFromIsAClients, byoFromNotVerified, Errors, env, getRedis, isRootmailOwnedDomain, ownFromAllowed, type SendsThrough } from "@rootmail/core";
 import { listOwnIdentities } from "@rootmail/core/own-ses";
-import { betaAddressOrgId, betaSenderDomain, byoStateForOrg, clientDomainIn, db, isAnotherClientsDomain, isPlatformBetaFrom, orgSendingProviders, senderIdentities, type SenderIdentity, type SubTenant } from "@rootmail/db";
+import { betaAddressOrgId, betaSenderDomain, byoStateForOrg, choseRootmail, clientDomainIn, db, isAnotherClientsDomain, orgSendingProviders, senderIdentities, type SenderIdentity, type SubTenant } from "@rootmail/db";
 import { openOwnAccount } from "@rootmail/db/own-account";
 
 // Own-address sending: an org adds e.g. hello@acme.com, SES emails that mailbox a
@@ -140,18 +140,24 @@ export async function assertSenderAllowed(opts: {
 /**
  * Bring your own provider: when a flagged org's own provider is active, the From
  * must be an identity THAT provider verified (this replaces assertSenderAllowed,
- * which is about OUR account), and Rootmail's beta+ address can never leave
- * through it. Returns true when the org sends via its own provider, false when
- * the caller should apply assertSenderAllowed as before.
+ * which is about OUR account). Returns true when this From leaves through their
+ * provider, false when it leaves through ours, because none is connected or
+ * because it was set up that way, and assertSenderAllowed should decide.
  *
  * One rule for single sends and campaigns, so admission can't drift from the
  * worker. No query at all while BYO_PROVIDER_ENABLED is off.
  */
-export async function assertByoFromAllowed(organizationId: string, fromEmail: string, client: SubTenant | null = null): Promise<boolean> {
+export async function assertByoFromAllowed(
+  organizationId: string,
+  fromEmail: string,
+  client: SubTenant | null = null,
+  /** The choice being made now, before it is saved. */
+  choosing?: SendsThrough,
+): Promise<boolean> {
   const byo = await byoStateForOrg(organizationId);
   if (!(byo.flagged && byo.connection?.status === "active")) return false;
   const connection = byo.connection;
-  if (isPlatformBetaFrom(fromEmail)) throw Errors.badRequest(BYO_BETA_ADDRESS_REFUSED);
+  if (!choosing && (await choseRootmail(organizationId, fromEmail, client?.id ?? null))) return false;
   const clientDomain = clientDomainIn(connection, client);
   const belongsToAnotherClient = await isAnotherClientsDomain(organizationId, fromEmail, client?.id ?? null);
   const allowed = (verified: string[] | null) => ownFromAllowed({ fromEmail, verified, clientDomain, belongsToAnotherClient });
