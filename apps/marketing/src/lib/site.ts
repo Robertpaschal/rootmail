@@ -3,13 +3,14 @@
  * metadata, the search data (schema.ts) and /llms.txt all read these words.
  */
 
-// Platforms first: software that emails on behalf of its customers. Someone
-// sending only for themselves is still served, and the page tells them so, but
-// the search result speaks to the reader rootmail is built for.
+// Both readers, in the order the page argues them. A search result is the first
+// impression for someone who just wants their own email handled AND for a
+// platform sending on behalf of others; a description that only speaks to the
+// second loses the first before they ever arrive.
 export const SITE = {
-  title: "rootmail: email for software that sends for its customers",
+  title: "rootmail: send business email and see what happened to it",
   description:
-    "Keep your own Amazon SES account. Give every customer their own domain, their own results and their own pause, so one bad list doesn't stop the rest.",
+    "Receipts, password resets, newsletters and the replies, from your own address, in one place. Send for your customers too, each from their own domain.",
 };
 
 export const PAGES = {
@@ -31,7 +32,7 @@ export const PAGES = {
   about: {
     title: "About",
     description:
-      "An email passes from you to a provider to a person, and nobody kept the record. rootmail does, for every piece of it, including the email you send on behalf of your customers.",
+      "Why rootmail exists: every email your business sends, from receipts to newsletters, in one place. Simple enough for a non-technical team, deep enough for an engineer.",
   },
   changelog: {
     title: "Changelog",

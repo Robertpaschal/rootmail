@@ -1,51 +1,50 @@
 "use client";
 
 import { useState } from "react";
-import { Receipt, Users } from "lucide-react";
+import { Megaphone, Receipt } from "lucide-react";
 import { bill, fmt, MODEL, STOPS, usd } from "@/lib/plan-model";
 
 /**
- * Two sliders, whose account it goes through, and a total: how many emails your
- * product sends and how many customers it sends for. The sums are the ones
- * /pricing does. Deliberately small: one state hook per control, no animation
- * loop.
+ * Two sliders, whose setup it goes through, and a total: how many emails your app
+ * sends, how many people you write to. The sums are the ones /pricing does. Deliberately small: one state
+ * hook per slider, no animation loop.
  */
 export function PriceDial() {
-  const [si, setSi] = useState<number>(2);
-  const [ci, setCi] = useState<number>(3);
-  const [own, setOwn] = useState(true);
+  const [si, setSi] = useState<number>(1);
+  const [ci, setCi] = useState<number>(0);
+  const [own, setOwn] = useState(false);
   const blocks = STOPS.blocks[si];
-  const clients = STOPS.clients[ci + 1];
-  const b = bill({ blocks, people: 0, clients, own });
-  const [emails, customers] = [b.lines[0].amount, b.lines[2].amount];
+  const people = STOPS.people[ci];
+  const b = bill({ blocks, people, clients: 0, own });
+  const [emails, audience] = [b.lines[0].amount, b.lines[1].amount];
 
   return (
     <div className="mx-auto mt-12 grid max-w-4xl grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] [&>*]:min-w-0">
       <div className="rounded-3xl bg-card p-6 shadow-e2 md:p-8">
         <Slider
           icon={<Receipt className="h-5 w-5" aria-hidden />}
-          label="Emails your product sends a month"
+          label="Emails your app sends a month"
           hint="Receipts, resets, alerts"
-          value={fmt(blocks || b.needsBlockForClients ? Math.max(1, blocks) * MODEL.emails.blockSize : MODEL.free.emailsPerMonth)}
+          value={fmt(blocks ? blocks * MODEL.emails.blockSize : MODEL.free.emailsPerMonth)}
           index={si}
           max={STOPS.blocks.length - 1}
           onChange={setSi}
-          free={blocks === 0 && !b.needsBlockForClients}
+          free={blocks === 0}
         />
         <div className="my-9" />
         <Slider
-          icon={<Users className="h-5 w-5" aria-hidden />}
-          label="Customers you send for"
-          hint="Each with their own domain"
-          value={fmt(clients)}
+          icon={<Megaphone className="h-5 w-5" aria-hidden />}
+          label="People you send marketing to"
+          hint="Newsletters and campaigns"
+          value={fmt(people)}
           index={ci}
-          max={STOPS.clients.length - 2}
+          max={STOPS.people.length - 1}
           onChange={setCi}
-          free={customers === 0}
+          free={people <= MODEL.free.people}
         />
         <div className="my-9" />
-        <div role="group" aria-label="Whose account it goes through" className="grid grid-cols-2 gap-1 rounded-full bg-well p-1 text-sm font-medium">
-          {([true, false] as const).map((o) => (
+        <div role="group" aria-label="Which setup it goes through" className="grid grid-cols-2 gap-1 rounded-full bg-well p-1 text-sm font-medium">
+          {([false, true] as const).map((o) => (
             <button
               key={String(o)}
               type="button"
@@ -53,7 +52,7 @@ export function PriceDial() {
               onClick={() => setOwn(o)}
               className={`press min-h-10 rounded-full px-3 transition-colors duration-interaction ${own === o ? "bg-foreground text-background" : "text-ink-muted hover:text-foreground"}`}
             >
-              {o ? "Your Amazon" : "Rootmail’s"}
+              {o ? "Your Amazon" : "Rootmail’s setup"}
             </button>
           ))}
         </div>
@@ -81,16 +80,13 @@ export function PriceDial() {
             <dd className="tabular-nums">{emails === 0 ? "Free" : usd(emails)}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-white/70">Customers</dt>
-            <dd className="tabular-nums">{customers === 0 ? "Included" : usd(customers)}</dd>
+            <dt className="text-white/70">People</dt>
+            <dd className="tabular-nums">{audience === 0 ? "Free" : usd(audience)}</dd>
           </div>
         </dl>
-        <p className="relative pt-3 text-xs text-white/60">
-          {own ? "You pay Amazon for delivery. " : ""}
-          {b.paid
-            ? `${MODEL.paid.clientsIncluded} customers and your whole team are included.`
-            : `${MODEL.free.clients} customers and a team of ${MODEL.free.teamMembers} are included.`}
-        </p>
+        <p className="relative pt-3 text-xs text-white/60">{own ? "You pay Amazon for delivery. " : ""}{b.paid
+            ? `${MODEL.paid.clientsIncluded} clients and your whole team are included.`
+            : `${MODEL.free.clients} clients and a team of ${MODEL.free.teamMembers} are included.`}</p>
       </div>
     </div>
   );

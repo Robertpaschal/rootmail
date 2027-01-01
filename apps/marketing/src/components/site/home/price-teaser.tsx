@@ -42,7 +42,7 @@ export async function PriceTeaser() {
           Free to start. <em>You pay for volume, not features.</em>
         </h2>
         <p className="lead mt-5 text-ink-muted">
-          Slide to your size. {fmt(MODEL.free.emailsPerMonth)} emails a month and {MODEL.free.clients} customers are free.
+          Slide to your size. {fmt(MODEL.free.emailsPerMonth)} emails a month and {fmt(MODEL.free.people)} people are free.
         </p>
       </div>
 

@@ -44,36 +44,44 @@ import { fmt, MODEL, usd } from "@/lib/plan-model";
  */
 const faqs = [
   {
-    q: "Can I keep my own Amazon account?",
-    a: "Yes. You connect it once from the dashboard and rootmail sends through your account, with your sending limit. Its access covers email only, and you can take it back in Amazon at any time. Each of your customers gets a separate sender inside it, so Amazon counts them one by one too. You pay Amazon for delivery and rootmail half price for the emails. Mailgun and other providers that speak SMTP connect as well.",
+    q: "How do I send to a list?",
+    a: "Import your contacts or paste them in, group them into a list, and send a campaign from the dashboard. Or set up a sequence that emails people over days. Coming from SendGrid, Postmark or Mailgun? Bring your contacts and suppression list straight over from an export, so your history comes with you and everyone who opted out stays opted out.",
   },
   {
-    q: "What happens when one customer sends to a bad list?",
-    a: "We measure each customer's bounces and complaints on their own. Past 5% bounced you get an email, past 8% that customer slows to 60 an hour, and past 10% they're paused until you say otherwise. The others keep sending. If you send through rootmail's account rather than your own, customers share one route, so this lowers the risk of a bad neighbor but can't remove it.",
+    q: "Can I use my own Amazon account?",
+    a: "Yes. Connect it once from the dashboard, and the email you choose goes out through your account, under your own sending limit. Its access covers email only, and you can take it back in Amazon at any time. You pay Amazon for delivery, and half price here for the emails. Mailgun and other providers that speak SMTP connect as well.",
   },
   {
-    q: "What do my customers have to do?",
-    a: "Add a few DNS records at the company where they bought their domain. You get the exact records to pass on, through the API or from the dashboard, and we keep checking until they're in. After that their email comes from their own address and they never need an account here.",
-  },
-  {
-    q: "How is this different from Resend or Mailchimp?",
-    a: "They're built for a company sending its own mail. Resend lets you add many domains, but they share one reputation. Here each customer has their own results, limits, do-not-send list and pause, and replies come back filed under the right one. Product email and newsletters live together, so an unsubscribe is honored in both places it should be and nowhere it shouldn't.",
+    q: "Can I use both setups at once?",
+    a: "Yes. Each of your addresses, and each client you send for, goes through one of the two, and you can move it whenever you like. Replies and results land in the same place whichever way an email left. Rootmail's own setup has a small daily limit during the beta, and the dashboard shows it before you choose.",
   },
   {
     q: "What do you do about deliverability?",
     a: "Four things. We authenticate with DKIM, SPF and DMARC and generate the records to publish. Before each send, we skip addresses that bounced or marked you as spam. We score you 0–100 from the last 7 days of real outcomes and name what is moving it. And we re-check your DNS hourly, so a record that disappears reaches you within the hour.",
   },
   {
-    q: "Are there webhooks?",
-    a: "Yes. Point a webhook endpoint at your app and rootmail sends signed, idempotent events for the full lifecycle (delivered, opened, clicked, bounced, complained) plus inbound replies, with a per-endpoint delivery log you can inspect and replay.",
+    q: "Do I need my own domain?",
+    a: "Start sending right away while you set up. To send from your own address (you@yourbusiness.com), paste a few DNS records we generate into your domain provider. The dashboard walks you through it and tells you the moment everything checks out. We do the waiting, so you never click verify twice.",
+  },
+  {
+    q: "Is my data safe?",
+    a: "Mail is encrypted in transit and credentials are stored only in protected form. Two-factor sign-in, login lockout and per-person permissions protect the account. Every request is scoped to your organization and workspace, and tests fail the build if that scoping ever slips. You can export everything or delete your account at any time.",
   },
   {
     q: "What does it cost?",
     a: `Three things: the emails you send, the people you market to and the clients you send for. ${fmt(MODEL.free.emailsPerMonth)} emails a month, ${fmt(MODEL.free.people)} people and ${MODEL.free.clients} clients are free. After that, ${fmt(MODEL.emails.blockSize)} emails cost ${usd(MODEL.emails.steps[0].price)}, 1,000 people cost ${usd(MODEL.people.steps[0].per1000)}, and the rates drop as you grow. Paid includes ${MODEL.paid.clientsIncluded} clients. Go over and your mail keeps going, up to a spending limit you set. Every feature is on both plans, a year costs ${MODEL.yearlyMonths} months, and nobody pays during the beta.`,
   },
   {
-    q: "Is my data safe?",
-    a: "Mail is encrypted in transit and credentials are stored only in protected form. Two-factor sign-in, login lockout and per-person permissions protect the account. Every request is scoped to your organization and workspace, and tests fail the build if that scoping ever slips. You can export everything or delete your account at any time.",
+    q: "Are there webhooks?",
+    a: "Yes. Point a webhook endpoint at your app and rootmail sends signed, idempotent events for the full lifecycle (delivered, opened, clicked, bounced, complained) plus inbound replies, with a per-endpoint delivery log you can inspect and replay.",
+  },
+  {
+    q: "Can I send for my clients?",
+    a: "Yes, that's what client domains are for. Each client sends under their own name and domain, with their bounces, complaints, contacts and history scored and stored separately. We measure each client on its own and slow, then pause, the one going wrong, while the rest keep sending. Through Rootmail's setup clients share one route, so that lowers the risk of a bad neighbor without removing it. Connect your own Amazon account and each client gets a separate sender inside it.",
+  },
+  {
+    q: "How is this different from Resend or Mailchimp?",
+    a: "Those are separate products for separate jobs: two bills, two contact lists and two sending reputations for the same customers. rootmail puts every email your business sends in one place, so an unsubscribe here means everywhere. And an open is drawn as what it is, a tracking pixel firing, never at the weight of a delivery the provider confirmed.",
   },
 ];
 

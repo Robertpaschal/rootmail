@@ -3,29 +3,27 @@ import { Check, HelpCircle, Sparkles } from "lucide-react";
 import { Aurora, ScrollFx } from "@rootmail/design";
 
 /**
- * The same bad list, landing on two platforms. The section holds still under
- * the header and the reader's own scrolling plays Tuesday forward: the usual
- * setup has one account for everyone, so everyone stops (it fades back), while
- * Rootmail's side fills in one event at a time, its line growing as it goes,
- * and the count climbs to five. The steps are the product's own: told past 5%
- * bounced, slowed past 8%, paused past 10%, looked at every 15 minutes.
+ * The same email, sent two ways. The section holds still under the header
+ * and the reader's own scrolling plays Tuesday forward: the usual setup says
+ * "sent" and goes quiet (it fades back), while Rootmail's side fills in one
+ * event at a time, its line growing as it goes, and the count climbs to five.
  * On a phone the usual way folds to one line so the whole scene fits a screen.
  *
  * With reduced motion (or before the script runs) it is a plain two-column
  * comparison with everything shown.
  */
 const USUAL = [
-  { at: "09:14", text: "One customer uploads a bought list", note: "It goes out beside everyone else's mail." },
-  { at: "—", text: "Whose bounces are these?", note: "There's one number for the whole account." },
-  { at: "—", text: "Amazon pauses your account", note: "Every customer stops at once." },
-  { at: "Next morning", text: "“Why has our email stopped?”", note: "You hear it from the ones who did nothing wrong." },
+  { at: "09:14", text: "Sent", note: "That's the last thing you'll hear." },
+  { at: "—", text: "Did it arrive?", note: "No way to tell." },
+  { at: "—", text: "Did she reply?", note: "It went to a no-reply address." },
+  { at: "3 weeks later", text: "“I never got my confirmation.”", note: "You find out from an unhappy customer." },
 ];
 const OURS = [
-  { at: "09:14", text: "Northlake Gym uploads a bought list", kind: "confirmed" },
-  { at: "09:30", text: "6% bounced, so you get an email", kind: "rootmail" },
-  { at: "09:45", text: "Past 8%, the gym slows to 60 an hour", kind: "rootmail" },
-  { at: "10:00", text: "Past 10%, the gym is paused", kind: "rootmail" },
-  { at: "10:00", text: "Sunset Villas and Harbour Clinic keep sending", kind: "confirmed" },
+  { at: "09:14", text: "Sent from bookings@sunsetvillas.com", kind: "confirmed" },
+  { at: "09:14", text: "Accepted by Ana's mail provider", kind: "confirmed" },
+  { at: "11:47", text: "Ana replied about a late checkout", kind: "confirmed" },
+  { at: "11:47", text: "Tomorrow's reminder cancelled itself", kind: "rootmail" },
+  { at: "3 weeks later", text: "You download a sealed record of it", kind: "rootmail" },
 ] as const;
 
 /** Where each of Rootmail's five events lands along the scroll (0–1). */
@@ -54,10 +52,10 @@ export function TwoTuesdays() {
         <div className="container py-12 md:py-20">
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="display-l text-balance">
-              One bad list, <em>two very different Tuesdays.</em>
+              One email, <em>two very different Tuesdays.</em>
             </h2>
             <p className="lead mt-4 hidden text-ink-muted sm:block">
-              On most setups every customer shares one reputation. Here each has their own, and only one of them has a bad day.
+              Most email tools stop at &ldquo;sent&rdquo;. Rootmail keeps going until there is nothing left to tell you.
             </p>
           </div>
 
@@ -68,10 +66,10 @@ export function TwoTuesdays() {
                 <p className="text-sm font-semibold text-ink-muted">The usual way</p>
                 <p className="flex items-baseline gap-2 md:mt-4 md:gap-3">
                   <span className="display-num text-4xl leading-none text-ink-muted md:text-7xl">1</span>
-                  <span className="text-sm text-ink-muted md:text-base">list stops everyone</span>
+                  <span className="text-sm text-ink-muted md:text-base">thing you hear</span>
                 </p>
               </div>
-              <p className="mt-2 text-sm text-ink-muted md:hidden">One account for everyone. Amazon pauses it, and every customer stops.</p>
+              <p className="mt-2 text-sm text-ink-muted md:hidden">&ldquo;Sent.&rdquo; Then silence, until a customer tells you it never came.</p>
               <ol className="mt-8 hidden space-y-5 md:block">
                 {USUAL.map((r, i) => (
                   <li key={i} className="flex gap-4">
@@ -107,7 +105,7 @@ export function TwoTuesdays() {
                       </span>
                     ))}
                   </span>
-                  <span className="text-sm text-ink-muted md:text-base">things you see, one customer paused</span>
+                  <span className="text-sm text-ink-muted md:text-base">things you know, in plain words</span>
                 </p>
               </div>
               <ol className="relative mt-5 space-y-3 md:mt-8 md:space-y-5">

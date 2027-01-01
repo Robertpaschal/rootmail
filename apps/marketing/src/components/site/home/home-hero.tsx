@@ -29,14 +29,14 @@ export function HomeHero() {
         <PhoneTiles />
 
       <div className="hero-lift container relative py-4 text-center lg:py-10">
-        <h1 className="display-xl mx-auto max-w-[21ch] text-balance">
-          Send email for every customer. {/* The italic line is whole on every phone: one line, never balanced
+        <h1 className="display-xl mx-auto max-w-[18ch] text-balance">
+          Send your business&apos;s email. {/* The italic line is whole on every phone: one line, never balanced
               into two, and on the narrowest phones a touch smaller so it fits. */}
-          <em className="block whitespace-nowrap [font-size:min(1em,calc((100vw-4rem)/9.2))]">See what happens to each.</em>
+          <em className="block whitespace-nowrap [font-size:min(1em,calc((100vw-4rem)/8.4))]">See what happens next.</em>
         </h1>
         <p className="lead mx-auto mt-6 max-w-xl text-ink-muted">
-          For software that emails on behalf of its customers. Keep your own Amazon account, and give each
-          customer their own domain, their own results and their own pause.
+          Receipts, password resets, newsletters and the replies people send back, from your own address,
+          with every step told to you in plain words.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <CtaButton label="Start free" size="lg" arrow />
@@ -66,7 +66,7 @@ export function HomeHero() {
 const PHONE_TILES = [
   // The top two sit in the air above the headline, under the nav: on a phone
   // the headline's first line can run to the screen's edges (600px wide puts
-  // "Send email for every customer." on one line), so beside it they covered it.
+  // "Send your business's email." on one line), so beside it they covered it.
   { Icon: ReceiptText, cls: "left-[3%] top-[-3rem] -rotate-12 bg-brass text-brass-ink", dy: "-9rem" },
   { Icon: CornerDownLeft, cls: "right-[4%] top-[-2.75rem] rotate-12 bg-foreground text-background", dy: "-13rem" },
   { Icon: Megaphone, cls: "left-[7%] bottom-[-4.25rem] rotate-6 bg-card text-foreground", dy: "-3rem" },

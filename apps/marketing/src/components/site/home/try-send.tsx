@@ -8,10 +8,10 @@ import { Tilt } from "@rootmail/design";
 /**
  * THE HERO: try it, don't read about it (owner, 22 December 2026).
  *
- * A visitor picks one of a platform's three customers, changes who the email
- * goes to, presses Send, and watches what happens to it, told in plain
- * sentences and shown arriving on a phone. Each customer sends from their own
- * domain and is counted on their own: that is the product in one gesture.
+ * A visitor picks an email, changes who it goes to, presses Send, and watches
+ * what happens to it, told in plain sentences and shown arriving on a phone.
+ * That is the product in one gesture: you send, and you get told the truth
+ * about what happened next.
  *
  * The honesty rules survive in human form. Every step carries a tag:
  *   confirmed  — the mail provider told us (a solid chip)
@@ -33,7 +33,7 @@ const KINDS: Record<
   { label: string; from: string; sender: string; subject: string; body: (n: string) => string; steps: Step[]; reply?: string }
 > = {
   booking: {
-    label: "Sunset Villas",
+    label: "Booking confirmation",
     from: "bookings@sunsetvillas.com",
     sender: "Sunset Villas",
     subject: "Your booking is confirmed",
@@ -42,13 +42,13 @@ const KINDS: Record<
       { at: "09:14:02", tag: "confirmed", text: () => "Sent from bookings@sunsetvillas.com" },
       { at: "09:14:06", tag: "confirmed", text: (n) => `Accepted by ${n}'s mail provider`, detail: () => "Four seconds, start to finish." },
       { at: "09:41:55", tag: "guess", text: (n) => `${n} probably opened it`, detail: () => "Opens come from a tracking image, and some apps load it for you. So we call it a guess." },
-      { at: "11:47:10", tag: "confirmed", text: (n) => `${n} replied`, detail: () => "Filed under Sunset Villas, with the email underneath." },
+      { at: "11:47:10", tag: "confirmed", text: (n) => `${n} replied`, detail: () => "It landed in your shared inbox, with your email underneath." },
       { at: "11:47:10", tag: "rootmail", text: () => "Tomorrow's reminder was cancelled", detail: (n) => `Because ${n} already wrote back. Nobody had to remember.` },
     ],
     reply: "Lovely, thank you! Could we get a late checkout on the 17th?",
   },
   newsletter: {
-    label: "Northlake Gym",
+    label: "Newsletter",
     from: "news@northlakegym.com",
     sender: "Northlake Gym",
     subject: "New classes this spring",
@@ -57,12 +57,12 @@ const KINDS: Record<
       { at: "06:00:00", tag: "confirmed", text: () => "Sending to 4,812 subscribers" },
       { at: "06:03:41", tag: "confirmed", text: () => "4,786 accepted by their mail providers" },
       { at: "06:03:41", tag: "rootmail", text: () => "22 addresses no longer exist", detail: () => "We've stopped mailing them, so they never count against you twice." },
-      { at: "08:15:12", tag: "rootmail", text: () => "3 people unsubscribed", detail: () => "From the gym's newsletter. Everything else the gym sends them still arrives." },
-      { at: "08:15:12", tag: "rootmail", text: () => "0.5% bounced, counted for the gym alone", detail: () => "Sunset Villas and Harbour Clinic keep numbers of their own." },
+      { at: "08:15:12", tag: "rootmail", text: () => "3 people unsubscribed", detail: () => "The newsletter stops. Their receipts and password resets still arrive." },
+      { at: "09:00:00", tag: "guess", text: () => "About 1,900 probably opened it", detail: () => "A guess, from tracking images. We never show it as fact." },
     ],
   },
   reset: {
-    label: "Harbour Clinic",
+    label: "Password reset",
     from: "security@harbourclinic.com",
     sender: "Harbour Clinic",
     subject: "Reset your password",
@@ -70,7 +70,7 @@ const KINDS: Record<
     steps: [
       { at: "22:41:08", tag: "confirmed", text: (n) => `Sent the moment ${n} asked` },
       { at: "22:41:10", tag: "confirmed", text: (n) => `Accepted by ${n}'s mail provider`, detail: () => "2.1 seconds after the request." },
-      { at: "22:41:10", tag: "rootmail", text: () => "Sent even though they unsubscribed", detail: (n) => `${n} left the clinic's newsletter last month. A reset is a different kind of mail, so it still goes.` },
+      { at: "22:41:10", tag: "rootmail", text: () => "Sent even though they unsubscribed", detail: (n) => `${n} left your newsletter last month. A reset is a different kind of mail, so it still goes.` },
       { at: "—", tag: "guess", text: () => "Not opened yet, as far as we can tell", detail: () => "If we can't see it, we don't pretend we did." },
     ],
   },
@@ -140,13 +140,13 @@ export function TrySend() {
 
       <div className="grid gap-4 rounded-[2rem] border border-ink/10 bg-card/80 p-3 shadow-e3 backdrop-blur-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         {/* ── Compose ───────────────────────────────────────────── */}
-        <section aria-label="Send for a customer" className="rounded-[1.5rem] bg-paper p-5 sm:p-6">
+        <section aria-label="Write an email" className="rounded-[1.5rem] bg-paper p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold">Send for a customer</p>
+            <p className="text-sm font-semibold">Send an email</p>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted"><span className="size-1.5 rounded-full bg-brass motion-safe:animate-pulse" />Live preview</span>
           </div>
 
-          <div role="tablist" aria-label="Customer" className="mt-4 flex flex-wrap gap-2">
+          <div role="tablist" aria-label="Kind of email" className="mt-4 flex flex-wrap gap-2">
             {(Object.keys(KINDS) as Kind[]).map((key) => (
               <button
                 key={key}

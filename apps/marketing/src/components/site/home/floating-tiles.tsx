@@ -50,9 +50,9 @@ export function FloatingTiles() {
           key={label}
           data-hero-tile
           // The two top tiles sit level with the headline's first line, which
-          // runs nearly edge to edge until the screen is about 1,560px wide;
+          // runs nearly edge to edge until the screen is about 1,400px wide;
           // below that they would cover its last word, so they wait for room.
-          className={`absolute ${wide ? "hidden min-[1560px]:block " : ""}${className.split(" ").filter((c) => c.startsWith("left") || c.startsWith("right") || c.startsWith("top")).join(" ")}`}
+          className={`absolute ${wide ? "hidden min-[1400px]:block " : ""}${className.split(" ").filter((c) => c.startsWith("left") || c.startsWith("right") || c.startsWith("top")).join(" ")}`}
           style={{ transform: `translate(calc(var(--px, 0) * ${depth}px), calc(var(--py, 0) * ${depth}px + var(--p, 0) * ${-depth * 9}px))`, transition: "transform 0.6s var(--ease-narrative)" }}
         >
           <div className="animate-float" style={{ animationDelay: `${i * -1.1}s` }}>

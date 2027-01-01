@@ -47,11 +47,11 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
         <div className="relative">
           <h2 className="max-w-[14ch] text-[clamp(2.25rem,3.4vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
-            Send for every customer. <em className="font-accent font-normal italic">See what happens to each.</em>
+            Send it. <em className="font-accent font-normal italic">See what happens next.</em>
           </h2>
           <p className="mt-5 max-w-md text-base leading-relaxed text-ink-muted">
-            Each of your customers sends from their own domain, and you see what happened to every
-            email, step by step.
+            Send receipts, resets and newsletters from your own address, and see what happened to each
+            one, step by step.
           </p>
 
           <figure className="mt-10 rounded-[1.75rem] bg-card p-5 shadow-e3 ring-1 ring-brass/30">
