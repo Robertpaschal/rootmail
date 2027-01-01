@@ -1,8 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { SIGNED_IN_HOME } from "@/lib/home";
 import { ADD_REFUSAL_MESSAGE, adoptToken, refuseAdd } from "@/lib/accounts";
+import { afterSignIn } from "@/lib/pending-invite";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import { writeRoster } from "@/lib/session";
 
@@ -13,6 +13,15 @@ export interface AuthState {
   mfaToken?: string;
   /** Set by forgot-password so the form can show a "check your inbox" message. */
   sent?: boolean;
+  /** What was typed, so an error never clears it. */
+  email?: string;
+  name?: string;
+  organizationName?: string;
+  inviteCode?: string;
+  /** Our provider may ask this inbox to confirm itself before it gets our mail. */
+  confirmFirst?: boolean;
+  /** The reset link is dead: offer a new one. */
+  expired?: boolean;
 }
 
 /** True when this sign-in was started from "Add another account" inside the app. */
@@ -49,22 +58,22 @@ export async function login(_prev: AuthState | null, formData: FormData): Promis
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const add = isAddFlow(formData);
-  if (!email || !password) return { error: "Enter your email and password." };
+  if (!email || !password) return { error: "Enter your email and password.", email };
   if (add) {
     const blocked = await addBlocked();
-    if (blocked) return { error: blocked };
+    if (blocked) return { error: blocked, email };
   }
 
   let result;
   try {
     result = await api.login({ email, password });
   } catch (err) {
-    if (err instanceof ConnectionError) return { error: err.message };
+    if (err instanceof ConnectionError) return { error: err.message, email };
     if (err instanceof ApiError) {
-      if (err.status === 429) return { error: "Too many attempts. Try again in a few minutes." };
-      return { error: err.status === 401 ? "Invalid email or password." : err.message };
+      if (err.status === 429) return { error: "Too many attempts. Try again in a few minutes.", email };
+      return { error: err.status === 401 ? "That email and password don't match." : err.message, email };
     }
-    return { error: "Something went wrong signing in." };
+    return { error: "Something went wrong signing in.", email };
   }
 
   // MFA enabled → hand the challenge to the client; no session yet.
@@ -74,7 +83,7 @@ export async function login(_prev: AuthState | null, formData: FormData): Promis
 
   const failed = await adoptSession(result.session_token, add);
   if (failed) return { error: failed };
-  redirect(SIGNED_IN_HOME);
+  redirect(await afterSignIn());
 }
 
 export async function verifyMfa(_prev: AuthState | null, formData: FormData): Promise<AuthState> {
@@ -104,7 +113,7 @@ export async function verifyMfa(_prev: AuthState | null, formData: FormData): Pr
 
   const failed = await adoptSession(session.session_token, add);
   if (failed) return { error: failed, mfaRequired: true, mfaToken };
-  redirect(SIGNED_IN_HOME);
+  redirect(await afterSignIn());
 }
 
 export async function signup(_prev: AuthState | null, formData: FormData): Promise<AuthState> {
@@ -115,11 +124,14 @@ export async function signup(_prev: AuthState | null, formData: FormData): Promi
   const inviteCode = String(formData.get("invite_code") ?? "").trim();
   const add = isAddFlow(formData);
 
-  if (!email) return { error: "Email is required." };
-  if (password.length < 8) return { error: "Password must be at least 8 characters." };
+  // Sent back with every refusal, so an error never clears the form.
+  const typed = { email, name, organizationName, inviteCode };
+
+  if (!email) return { ...typed, error: "Email is required." };
+  if (password.length < 8) return { ...typed, error: "Password must be at least 8 characters." };
   if (add) {
     const blocked = await addBlocked();
-    if (blocked) return { error: blocked };
+    if (blocked) return { ...typed, error: blocked };
   }
 
   let token: string;
@@ -134,26 +146,32 @@ export async function signup(_prev: AuthState | null, formData: FormData): Promi
       })
     ).session_token;
   } catch (err) {
-    if (err instanceof ConnectionError) return { error: err.message };
+    if (err instanceof ConnectionError) return { ...typed, error: err.message };
     if (err instanceof ApiError) {
-      if (err.status === 409) return { error: "An account with that email already exists." };
+      if (err.status === 409) return { ...typed, error: "An account with that email already exists." };
       // 403 is the closed-beta gate; the API already words it for a person.
-      return { error: err.message };
+      return { ...typed, error: err.message };
     }
-    return { error: "Something went wrong creating your account." };
+    return { ...typed, error: "Something went wrong creating your account." };
   }
 
   const failed = await adoptSession(token, add);
-  if (failed) return { error: failed };
+  if (failed) return { ...typed, error: failed };
   // Signed-in home is Mail. API keys live under Developers.
-  redirect(SIGNED_IN_HOME);
+  redirect(await afterSignIn());
 }
 
-export async function forgotPassword(_prev: AuthState | null, _formData: FormData): Promise<AuthState> {
-  // Hidden this week. The login link is gone; PUBLIC_PATHS does not include
-  // /forgot-password, so a signed-out visit bounces to /login. Do not turn
-  // this into a send — SES sandbox, zero sending identities.
-  return { error: "Password reset is paused this week." };
+export async function forgotPassword(_prev: AuthState | null, formData: FormData): Promise<AuthState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!email) return { error: "Enter your email." };
+  try {
+    const { confirm_first } = await api.forgotPassword(email);
+    return { sent: true, email, confirmFirst: confirm_first };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 429) return { error: "Too many attempts. Try again in a few minutes.", email };
+    if (err instanceof ConnectionError || err instanceof ApiError) return { error: err.message, email };
+    return { error: "Something went wrong. Try again.", email };
+  }
 }
 
 export async function resetPassword(_prev: AuthState | null, formData: FormData): Promise<AuthState> {
@@ -167,7 +185,7 @@ export async function resetPassword(_prev: AuthState | null, formData: FormData)
   } catch (err) {
     if (err instanceof ConnectionError) return { error: err.message };
     if (err instanceof ApiError) {
-      return { error: err.status === 400 ? "This reset link is invalid or has expired." : err.message };
+      return err.status === 400 ? { error: "This link has been used or has expired.", expired: true } : { error: err.message };
     }
     return { error: "Something went wrong resetting your password." };
   }

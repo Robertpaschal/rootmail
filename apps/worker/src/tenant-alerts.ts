@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { env, sendSystemEmail } from "@rootmail/core";
+import { env, houseButton, houseEsc, houseMail, sendSystemEmail } from "@rootmail/core";
 import { db, memberships, organizations, users, workspaces } from "@rootmail/db";
 
 /**
@@ -42,7 +42,10 @@ export async function ownerForWorkspace(
 
 export interface TenantAlert {
   workspaceId: string;
-  tenantId: string;
+  /** The client this is about. Its page is where the email's button goes. */
+  tenantId?: string;
+  /** Where the button goes when this is about the workspace itself. */
+  path?: string;
   tenantName: string;
   /** The one-line headline. Also the subject. */
   headline: string;
@@ -62,7 +65,7 @@ export async function sendTenantAlert(alert: TenantAlert): Promise<void> {
   const owner = await ownerForWorkspace(alert.workspaceId);
   if (!owner) return;
 
-  const link = `${dashUrl()}/sub-tenants/${alert.tenantId}`;
+  const link = `${dashUrl()}${alert.path ?? `/sub-tenants/${alert.tenantId}`}`;
   const greeting = owner.name ? `Hi ${owner.name},` : "Hi,";
 
   await sendSystemEmail({
@@ -73,16 +76,15 @@ export async function sendTenantAlert(alert: TenantAlert): Promise<void> {
       `${greeting}\n\n${alert.headline}.\n\n${alert.reason}\n\n` +
       (alert.detail ? `${alert.detail}\n\n` : "") +
       `${alert.next}\n\n${link}`,
-    html:
-      `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5;color:#111;max-width:480px">` +
-      `<p>${owner.name ? `Hi ${esc(owner.name)},` : "Hi,"}</p>` +
-      `<p><strong>${esc(alert.headline)}.</strong></p>` +
-      `<p>${esc(alert.reason)}</p>` +
-      (alert.detail
-        ? `<pre style="background:#f4f4f5;border-radius:6px;padding:12px;font-size:12px;overflow-x:auto;white-space:pre-wrap;word-break:break-all">${esc(alert.detail)}</pre>`
-        : "") +
-      `<p style="color:#444">${esc(alert.next)}</p>` +
-      `<p><a href="${link}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;border-radius:6px;text-decoration:none;font-weight:600">Open ${esc(alert.tenantName)}</a></p>` +
-      `</div>`,
+    html: houseMail(
+      `<p style="margin:0 0 14px">${owner.name ? `Hi ${houseEsc(owner.name)},` : "Hi,"}</p>` +
+        `<p style="margin:0 0 14px">${houseEsc(alert.reason)}</p>` +
+        (alert.detail
+          ? `<pre style="margin:0 0 14px;background:#f7f5f0;border-radius:14px;padding:14px 16px;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all">${houseEsc(alert.detail)}</pre>`
+          : "") +
+        `<p style="margin:0 0 22px">${houseEsc(alert.next)}</p>` +
+        houseButton(link, `Open ${houseEsc(alert.tenantName)}`),
+      { title: `${houseEsc(alert.headline)}.` },
+    ),
   });
 }

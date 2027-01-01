@@ -31,6 +31,7 @@ import {
   type Usage,
   usageForOrg,
   users,
+  type Workspace,
 } from "@rootmail/db";
 
 /**
@@ -253,6 +254,19 @@ export async function assertEmailVerified(org: Pick<Organization, "id">): Promis
       "Verify your email address before sending live email. The link is in your inbox.",
     );
   }
+}
+
+/**
+ * A workspace's own mail, stopped because of its own bounces or complaints.
+ * Mail sent as a client is not touched: that client has its own numbers.
+ */
+export function assertWorkspaceCanSend(workspace: Workspace, subTenantId: string | null): void {
+  if (subTenantId || workspace.reputationState !== "paused") return;
+  throw Errors.badRequest(
+    `Your own sending is paused. ${workspace.reputationReason ?? "Its bounce or complaint rate crossed the limit."} ` +
+      `Your clients aren't affected. Start it again at ${env.DASHBOARD_URL.replace(/\/$/, "")}/deliverability ` +
+      `(or POST /v1/workspaces/${workspace.id}/resume).`,
+  );
 }
 
 /** Everything that must be true before a retry or a reply goes out. */

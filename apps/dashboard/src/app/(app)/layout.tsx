@@ -7,10 +7,12 @@ import { ImpersonationBanner } from "@/components/app/impersonation-banner";
 import { MobileNav, Sidebar } from "@/components/app/nav";
 import { BetaBanner } from "@/components/app/beta-banner";
 import { SandboxBanner } from "@/components/app/sandbox-banner";
+import { SendingPausedBanner } from "@/components/app/sending-paused-banner";
 import { PeekBackdrop, ShellMain, SidebarProvider } from "@/components/app/sidebar-shell";
 import { Topbar } from "@/components/app/topbar";
 import { VerifyEmailBanner } from "@/components/app/verify-email-banner";
 import { ApiError, api } from "@/lib/rootmail";
+import { getClientContext } from "@/lib/client-context";
 import { getSessionToken } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -91,6 +93,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               // reader — name the person instead.
               email={me.internal ? (me.user.name ?? me.user.email) : me.user.email}
               internal={me.internal}
+            />
+          ) : null}
+          {ws?.reputation?.state === "paused" ? (
+            <SendingPausedBanner
+              workspaceId={ws.id}
+              reason={ws.reputation.reason}
+              hasClients={(await getClientContext()).tenants.length > 0}
             />
           ) : null}
           {me?.beta ? <BetaBanner /> : null}

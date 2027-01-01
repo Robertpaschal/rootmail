@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
@@ -10,11 +10,13 @@ import {
   sendSystemEmail,
   sha256Hex,
 } from "@rootmail/core";
-import { activeMemberCount, db, entitlementsFor, invitations, memberships, organizations, roles, users } from "@rootmail/db";
+import { activeMemberCount, db, entitlementsFor, invitations, memberships, organizations, roles, users, workspaces } from "@rootmail/db";
 import { invitationEmail } from "../lib/emails";
 import { loadOrg } from "../lib/features";
 import { membersFull } from "../lib/limits";
 import { requirePermission } from "../lib/permissions";
+import { platformRecipientsRestricted } from "../lib/platform-recipients";
+import { isTesterVerified } from "../lib/ses-provisioning";
 import { parse } from "../lib/validate";
 
 const inviteBody = z.object({
@@ -24,6 +26,7 @@ const inviteBody = z.object({
 });
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const acceptUrlFor = (token: string) => `${env.DASHBOARD_URL.replace(/\/$/, "")}/accept-invite?token=${token}`;
 
 export async function memberRoutes(app: FastifyInstance): Promise<void> {
   // --- List members + pending invites + seat usage ------------------------
@@ -149,11 +152,15 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
       return inv;
     });
 
-    const acceptUrl = `${env.DASHBOARD_URL.replace(/\/$/, "")}/accept-invite?token=${token}`;
+    const acceptUrl = acceptUrlFor(token);
 
     // Dogfood: deliver the invitation to the invitee through our own pipeline
-    // (best-effort — never fail the invite on a mail hiccup).
-    try {
+    // (best-effort — never fail the invite on a mail hiccup). While our provider
+    // only delivers to addresses that have confirmed with it, a stranger's
+    // invitation would be refused, so the inviter is told to pass the link on
+    // instead of being told it was sent.
+    let emailed = !platformRecipientsRestricted() || (await isTesterVerified(email));
+    if (emailed) try {
       const mail = invitationEmail({
         orgName: org.name,
         inviterName: req.auth.user?.name ?? null,
@@ -170,6 +177,7 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
         cls: "security",
       });
     } catch (err) {
+      emailed = false;
       req.log.warn({ err }, "invitation email enqueue failed");
     }
 
@@ -181,8 +189,67 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
       // Token shown once — the invitee accepts with it (also emailed to them).
       token,
       accept_url: acceptUrl,
+      emailed,
       expires_at: invitation.expiresAt.toISOString(),
     });
+  });
+
+  // --- A fresh link for a pending invite ----------------------------------
+  // Only the hash is kept, so the first link can't be shown again. A new one
+  // replaces it and starts the seven days over.
+  app.post("/v1/invitations/:id/link", async (req) => {
+    const { id } = req.params as { id: string };
+    const org = await loadOrg(req);
+    await requirePermission(req, "members.manage");
+    const token = randomToken(24);
+    const [inv] = await db
+      .update(invitations)
+      .set({ tokenHash: sha256Hex(token), expiresAt: new Date(Date.now() + INVITE_TTL_MS) })
+      .where(
+        and(
+          eq(invitations.id, id),
+          eq(invitations.organizationId, org.id),
+          isNull(invitations.acceptedAt),
+          gt(invitations.expiresAt, new Date()),
+        ),
+      )
+      .returning();
+    if (!inv) throw Errors.notFound(`Invitation ${id} not found`);
+    return {
+      object: "invitation",
+      id: inv.id,
+      email: inv.email,
+      role: inv.role,
+      token,
+      accept_url: acceptUrlFor(token),
+      expires_at: inv.expiresAt.toISOString(),
+    };
+  });
+
+  // --- What an invite link is for (signed out) -----------------------------
+  // Someone opening the link has to know who invited them and which email to
+  // sign in with. Only the link's holder can ask, and a used, revoked or expired
+  // link says nothing at all.
+  app.post("/v1/invitations/preview", async (req) => {
+    const { token } = parse(z.object({ token: z.string().min(1).max(200) }), req.body);
+    const [row] = await db
+      .select({ inv: invitations, orgName: organizations.name, inviter: users.name })
+      .from(invitations)
+      .innerJoin(organizations, eq(organizations.id, invitations.organizationId))
+      .leftJoin(users, eq(users.id, invitations.invitedBy))
+      .where(eq(invitations.tokenHash, sha256Hex(token)))
+      .limit(1);
+    if (!row || row.inv.acceptedAt || row.inv.expiresAt.getTime() <= Date.now()) {
+      throw Errors.notFound("This invitation has been used, withdrawn or has expired.");
+    }
+    return {
+      object: "invitation_preview",
+      organization_name: row.orgName,
+      inviter_name: row.inviter,
+      email: row.inv.email,
+      role: row.inv.role,
+      expires_at: row.inv.expiresAt.toISOString(),
+    };
   });
 
   // --- Change a teammate's role -------------------------------------------
@@ -321,6 +388,19 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
       await db.update(memberships).set({ planPausedAt: null }).where(eq(memberships.id, existing.id));
     }
     await db.update(invitations).set({ acceptedAt: new Date() }).where(eq(invitations.id, inv.id));
-    return { object: "invitation", id: inv.id, accepted: true, organization_id: inv.organizationId };
+    const [home] = await db
+      .select({ id: workspaces.id })
+      .from(workspaces)
+      .where(and(eq(workspaces.organizationId, inv.organizationId), eq(workspaces.environment, "live")))
+      .orderBy(asc(workspaces.createdAt))
+      .limit(1);
+    return {
+      object: "invitation",
+      id: inv.id,
+      accepted: true,
+      organization_id: inv.organizationId,
+      // Where to take them: the team's first live workspace.
+      workspace_id: home?.id ?? null,
+    };
   });
 }

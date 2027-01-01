@@ -11,10 +11,13 @@ export function SignupForm({
   inviteCode,
   add = false,
   inviteRequired = true,
+  joining,
 }: {
   inviteCode?: string;
   add?: boolean;
   inviteRequired?: boolean;
+  /** The address an open team invitation is for. */
+  joining?: string;
 }) {
   const [state, formAction, pending] = useActionState<AuthState | null, FormData>(signup, null);
 
@@ -33,7 +36,7 @@ export function SignupForm({
       {inviteRequired ? (
         <div className="space-y-2">
           <Label htmlFor="invite_code">Invite code</Label>
-          <Input id="invite_code" name="invite_code" placeholder="beta-XXXXXXXX" defaultValue={inviteCode} autoCapitalize="off" spellCheck={false} />
+          <Input id="invite_code" name="invite_code" placeholder="beta-XXXXXXXX" defaultValue={state?.inviteCode ?? inviteCode} autoCapitalize="off" spellCheck={false} />
           <p className="text-xs text-muted-foreground">
             rootmail is in closed beta. Don&apos;t have one?{" "}
             <a href="https://rootmail.io/beta" className="underline underline-offset-2">Ask for access</a>.
@@ -44,15 +47,18 @@ export function SignupForm({
       ) : null}
       <div className="space-y-2">
         <Label htmlFor="name">Name</Label>
-        <Input id="name" name="name" autoComplete="name" placeholder="Ada Lovelace" />
+        <Input id="name" name="name" autoComplete="name" placeholder="Ada Lovelace" defaultValue={state?.name} />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="organization_name">Organization</Label>
-        <Input id="organization_name" name="organization_name" placeholder="Ada Labs" />
-      </div>
+      {/* Someone joining a team isn't naming a company of their own. */}
+      {joining ? null : (
+        <div className="space-y-2">
+          <Label htmlFor="organization_name">Organization</Label>
+          <Input id="organization_name" name="organization_name" placeholder="Ada Labs" defaultValue={state?.organizationName} />
+        </div>
+      )}
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
-        <Input id="email" name="email" type="email" autoComplete="email" required />
+        <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state?.email ?? joining} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">Password</Label>

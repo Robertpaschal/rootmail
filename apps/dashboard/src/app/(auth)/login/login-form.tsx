@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { login, verifyMfa, type AuthState } from "../actions";
@@ -12,7 +13,7 @@ import { Label } from "@/components/ui/label";
  * — the MFA step is a second POST, and losing the flag there would silently
  * turn "add an account" into "replace the one you had" at the last moment.
  */
-export function LoginForm({ add = false }: { add?: boolean }) {
+export function LoginForm({ add = false, email }: { add?: boolean; email?: string }) {
   const [loginState, loginAction, loginPending] = useActionState<AuthState | null, FormData>(login, null);
   const [mfaState, mfaAction, mfaPending] = useActionState<AuthState | null, FormData>(verifyMfa, null);
 
@@ -51,15 +52,23 @@ export function LoginForm({ add = false }: { add?: boolean }) {
     );
   }
 
+  // What they typed survives a wrong password; an invitation fills it in.
+  const typed = loginState?.email ?? email;
+
   return (
     <form action={loginAction} className="space-y-4">
       {add ? <input type="hidden" name="add" value="1" /> : null}
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
-        <Input id="email" name="email" type="email" autoComplete="email" autoFocus required />
+        <Input id="email" name="email" type="email" autoComplete="email" autoFocus={!typed} required defaultValue={typed} />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="password">Password</Label>
+        <div className="flex items-baseline justify-between gap-3">
+          <Label htmlFor="password">Password</Label>
+          <Link href="/forgot-password" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+            Forgot it?
+          </Link>
+        </div>
         <Input
           id="password"
           name="password"

@@ -22,8 +22,8 @@ export default async function ResetPasswordPage({
             ) : (
               <p className="text-sm text-destructive">
                 This reset link is missing its token.{" "}
-                <Link href="/login" className="underline">
-                  Back to sign in
+                <Link href="/forgot-password" className="underline">
+                  Ask for a new one
                 </Link>.
               </p>
             )}
