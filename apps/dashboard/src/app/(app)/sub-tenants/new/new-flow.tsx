@@ -47,8 +47,7 @@ const STAGES: Stage[] = [
   { id: "verify", label: "Verify & send", hint: "We check the records resolve, then the domain goes live." },
 ];
 
-export function NewClientDomainFlow({ mockDns, ownAccount, ours }: {
-  mockDns: boolean;
+export function NewClientDomainFlow({ ownAccount, ours }: {
   /** The connected account's name, when there is one to choose. */
   ownAccount: string | null;
   ours: OurSetup;
@@ -307,7 +306,6 @@ export function NewClientDomainFlow({ mockDns, ownAccount, ours }: {
                     <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
                       We&apos;ll look up {tenant.sending_domain} and confirm the required records are
                       there.
-                      {mockDns ? " (This environment auto-passes verification.)" : ""}
                     </p>
 
                     <AnimatePresence initial={false}>

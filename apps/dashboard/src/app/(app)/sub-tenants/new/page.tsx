@@ -44,7 +44,7 @@ export default async function NewClientDomainPage() {
         backHref="/sub-tenants"
         backLabel="Client domains"
       />
-      <NewClientDomainFlow mockDns={process.env.DNS_VERIFY_MODE === "mock"} ownAccount={ownAccount} ours={ours} />
+      <NewClientDomainFlow ownAccount={ownAccount} ours={ours} />
     </>
   );
 }

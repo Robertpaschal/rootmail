@@ -174,8 +174,7 @@ export default async function SubTenantDetailPage({
               <CardHeader>
                 <CardTitle className="text-base">Email authentication</CardTitle>
                 <CardDescription>
-                  SPF, DKIM, DMARC &amp; BIMI for {auth.domain} · {auth.summary.passing}/{auth.summary.total} passing
-                  {auth.mode === "mock" ? " (mock mode)" : ""}.
+                  SPF, DKIM, DMARC &amp; BIMI for {auth.domain}. {auth.summary.passing} of {auth.summary.total} in place.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
