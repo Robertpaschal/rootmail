@@ -69,8 +69,8 @@ const SCENES: Scene[] = [
       { Icon: Package, x: "46%", y: "84%", depth: 40, size: "size-12", rot: "rotate-3" },
     ],
     mail: [
-      { from: "orders@ridgeline.shop", subject: "Order #4821 is confirmed" },
-      { from: "hello@juniperandsalt.com", subject: "Your parcel is on its way" },
+      { from: "orders@ridgeline.shop", subject: "Order confirmed" },
+      { from: "hello@juniperandsalt.com", subject: "Your parcel is out" },
       { from: "news@fieldhouse.supply", subject: "The winter drop is live" },
     ],
     setup: ["Each shop sends from its own domain", "Order emails go out through one API", "Each shop's newsletter goes to its own list"],
@@ -93,7 +93,7 @@ const SCENES: Scene[] = [
       { Icon: Building2, x: "44%", y: "80%", depth: 80, size: "size-20", rot: "-rotate-6" },
     ],
     mail: [
-      { from: "billing@acme.com", subject: "Invoice 0142 from Acme" },
+      { from: "billing@acme.com", subject: "Invoice from Acme" },
       { from: "team@bloom.co", subject: "Welcome to Bloom" },
       { from: "no-reply@northgate.io", subject: "Reset your password" },
     ],
@@ -117,9 +117,9 @@ const SCENES: Scene[] = [
       { text: "◐ Orbit", x: "44%", y: "88%", depth: 40, size: "text-lg", rot: "" },
     ],
     mail: [
-      { from: "news@harbourclinic.com", subject: "Your spring check-up reminder" },
-      { from: "hello@bloomflowers.com", subject: "Mother's Day orders are open" },
-      { from: "team@northgate.studio", subject: "New work: the Lumen identity" },
+      { from: "news@harbourclinic.com", subject: "Check-up reminder" },
+      { from: "hello@bloomflowers.com", subject: "Mother's Day orders" },
+      { from: "team@northgate.studio", subject: "New work for Lumen" },
     ],
     setup: ["Every client in one login", "Switch between clients in one click", "Hand an account back cleanly when you part"],
   },
@@ -140,9 +140,9 @@ const SCENES: Scene[] = [
       { Icon: Code2, x: "46%", y: "82%", depth: 90, size: "size-16", rot: "rotate-6" },
     ],
     mail: [
-      { from: "hi@lumenhq.dev", subject: "Confirm your email address" },
+      { from: "hi@lumenhq.dev", subject: "Confirm your email" },
       { from: "team@parcelroute.io", subject: "Your sign-in code" },
-      { from: "alerts@tidewater.app", subject: "Someone replied to your post" },
+      { from: "alerts@tidewater.app", subject: "You have a reply" },
     ],
     setup: ["Connect once, and your sending limit comes with you", "Each customer is kept apart inside your account", "If Amazon pauses one, you see which and why"],
   },
@@ -163,8 +163,8 @@ const SCENES: Scene[] = [
     ],
     mail: [
       { from: "office@stmarys.school", subject: "Term starts on Monday" },
-      { from: "coach@riversidefc.org", subject: "Saturday's match has moved" },
-      { from: "hello@northlakegym.com", subject: "Your membership renews in May" },
+      { from: "coach@riversidefc.org", subject: "Your match has moved" },
+      { from: "hello@northlakegym.com", subject: "Membership renewal" },
     ],
     setup: ["A separate list for every school and club", "Replies filed under the right one", "Unsubscribes handled for you"],
   },
@@ -336,11 +336,13 @@ function SceneCard({ s, pinned }: { s: Scene; pinned: boolean }) {
           <span
             key={j}
             data-depth={p.depth}
-            className={`absolute ${p.rot} opacity-25`}
+            // On a phone the words run the full card, so only the icon in the
+            // top right corner has room; the rest would sit behind them.
+            className={`absolute ${p.rot} opacity-25 ${p.Icon && parseInt(p.x) > 75 && parseInt(p.y) < 20 ? "max-sm:!top-5" : "max-sm:hidden"}`}
             style={{ left: p.x, top: p.y }}
           >
             {p.Icon ? (
-              <p.Icon className={p.size} strokeWidth={1.4} />
+              <p.Icon className={`${p.size} max-sm:size-12`} strokeWidth={1.4} />
             ) : (
               <span className={`${p.size} whitespace-nowrap font-mono font-semibold`}>{p.text}</span>
             )}
@@ -349,7 +351,7 @@ function SceneCard({ s, pinned }: { s: Scene; pinned: boolean }) {
       </div>
       ) : null}
 
-      <div className="grid w-full items-center gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
+      <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
         <div>
           <span className="grid size-12 place-items-center rounded-2xl sm:size-14 tint-current-10 ring-1 ring-current/15">
             <s.Icon className="size-7" aria-hidden="true" />
