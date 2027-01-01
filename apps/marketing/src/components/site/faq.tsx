@@ -48,20 +48,20 @@ const faqs = [
     a: "Import your contacts or paste them in, group them into a list, and send a campaign from the dashboard. Or set up a sequence that emails people over days. Coming from SendGrid, Postmark or Mailgun? Bring your contacts and suppression list straight over from an export, so your history comes with you and everyone who opted out stays opted out.",
   },
   {
-    q: "Can I use my own Amazon account?",
-    a: "Yes. Connect it once from the dashboard, and the email you choose goes out through your account, under your own sending limit. Its access covers email only, and you can take it back in Amazon at any time. You pay Amazon for delivery, and half price here for the emails. Mailgun and other providers that speak SMTP connect as well.",
-  },
-  {
-    q: "Can I use both setups at once?",
-    a: "Yes. Each of your addresses, and each client you send for, goes through one of the two, and you can move it whenever you like. Replies and results land in the same place whichever way an email left. Rootmail's own setup has a small daily limit during the beta, and the dashboard shows it before you choose.",
-  },
-  {
     q: "What do you do about deliverability?",
     a: "Four things. We authenticate with DKIM, SPF and DMARC and generate the records to publish. Before each send, we skip addresses that bounced or marked you as spam. We score you 0–100 from the last 7 days of real outcomes and name what is moving it. And we re-check your DNS hourly, so a record that disappears reaches you within the hour.",
   },
   {
     q: "Do I need my own domain?",
     a: "Start sending right away while you set up. To send from your own address (you@yourbusiness.com), paste a few DNS records we generate into your domain provider. The dashboard walks you through it and tells you the moment everything checks out. We do the waiting, so you never click verify twice.",
+  },
+  {
+    q: "Can I use my own Amazon account?",
+    a: "Yes. Connect it once from the dashboard, and the email you choose goes out through your account, under your own sending limit. Its access covers email only, and you can take it back in Amazon at any time. You pay Amazon for delivery, and half price here for the emails. Mailgun and other providers that speak SMTP connect as well.",
+  },
+  {
+    q: "Can I use both setups at once?",
+    a: "Yes. Each of your addresses, and each client you send for, goes through one of the two, and you can move it whenever you like. Replies and results land in the same place whichever way an email left. Rootmail's own setup has a small daily limit during the beta, and the dashboard shows it before you choose.",
   },
   {
     q: "Is my data safe?",

@@ -52,7 +52,7 @@ export function PriceDial() {
               onClick={() => setOwn(o)}
               className={`press min-h-10 rounded-full px-3 transition-colors duration-interaction ${own === o ? "bg-foreground text-background" : "text-ink-muted hover:text-foreground"}`}
             >
-              {o ? "Your Amazon" : "Rootmail’s setup"}
+              {o ? "Your Amazon" : "Rootmail’s"}
             </button>
           ))}
         </div>

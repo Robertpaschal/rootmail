@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Cloud } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ADDRESSES = ["team@yourapp.com", "news@yourapp.com", "northlakegym.com"] as const;
+const ADDRESSES = ["team@acme.com", "news@acme.com", "bloom.co"] as const;
 const ROADS = [
   { id: "own", label: "Your Amazon" },
   { id: "rootmail", label: "Rootmail's setup" },
