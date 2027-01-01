@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, CircleDashed, FlaskConical, Inbox, PenLine, Radio, XCircle } from "lucide-react";
+import { CheckCircle2, CircleDashed, XCircle } from "lucide-react";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
 import { PageHeader } from "@/components/app/page-header";
 import { SandboxToggle } from "@/components/app/sandbox-toggle";
@@ -9,21 +9,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Message, MessageStatus, TestRecipient } from "@/lib/types";
+import { OUTCOME_LABEL, SCENARIO } from "./outcomes";
 import { Scenarios } from "./scenarios";
 import { TestInboxes } from "./test-inboxes";
+import { runsLeft } from "@/lib/runs-left";
 import { RelativeTime } from "@/components/app/local-time";
 
 export const metadata: Metadata = { title: "Testing" };
 
-/**
- * Testing — proving things work before real people are involved.
- *
- * Deliberately NOT two equal halves. The page leads with the part that matters
- * to everyone who sends email: a real send, down the real path, to a place that
- * can't be harmed. The sandbox comes after it, plainly labelled as the
- * developer rehearsal room it is — because presenting the two as peers is what
- * made "what is this for?" the first reaction.
- */
+/** Testing: try it on a real inbox first, then on addresses that always bounce or complain. */
 
 /** Did the send end where the scenario promised? */
 function verdict(expected: TestRecipient["outcome"] | undefined, status: MessageStatus) {
@@ -41,7 +35,7 @@ function verdict(expected: TestRecipient["outcome"] | undefined, status: Message
 }
 
 export default async function TestingPage() {
-  const [identity, access] = await Promise.allSettled([api.me(), api.sendingAccess()]);
+  const [identity, access, bill] = await Promise.allSettled([api.me(), api.sendingAccess(), api.getBilling()]);
   const me = identity.status === "fulfilled" ? identity.value : null;
   let recipients: TestRecipient[] = [];
   let runs: Message[] = [];
@@ -78,91 +72,50 @@ export default async function TestingPage() {
     }
   }
 
+  const cost = runsLeft(bill.status === "fulfilled" ? bill.value : null, sandbox);
   const bySlug = new Map(recipients.map((r) => [r.slug, r]));
 
   return (
     <>
       <PageHeader
         title="Testing"
-        description="Check an email in a real inbox, follow its delivery record, and rehearse a failed send."
+        description="Try an email on a real inbox, and see what a bounce or a complaint looks like before one happens."
       />
 
       <div className="mb-8 space-y-6">
-        {me?.beta ? (
-          <section className="rounded-lg border bg-card p-5 shadow-e1">
-            <h2 className="text-xl font-semibold">Build your first reusable email workflow</h2>
-            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Start with a welcome email, receipt or update your business needs. Everything you build here stays as sending access expands.</p>
-            <ol className="mt-5 grid gap-5 md:grid-cols-3">
-              <li><p className="text-sm font-semibold">1. Set up your sending address</p><p className="mt-1 text-sm text-muted-foreground">Use a Rootmail beta address, or authenticate a domain you own.</p><Link className="mt-2 inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline" href="/settings/sender">Set up sending →</Link></li>
-              <li><p className="text-sm font-semibold">2. Make an email worth keeping</p><p className="mt-1 text-sm text-muted-foreground">Adapt the starter template to your brand. Reuse it in individual emails, campaigns and sequences.</p><Link className="mt-2 inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline" href="/templates">Open templates →</Link></li>
-              <li><p className="text-sm font-semibold">3. Check it with a real person</p><p className="mt-1 text-sm text-muted-foreground">Confirm an inbox below, send your template from the composer, then inspect the delivery record and replies.</p><Link className="mt-2 inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline" href="/messages">Follow your messages →</Link></li>
-            </ol>
-            <p className="mt-5 border-t pt-3 text-sm text-muted-foreground">Already have a provider? <Link href="/settings/sender" className="text-foreground underline underline-offset-4 hover:no-underline">Connect Amazon SES, Mailgun or your mail server</Link> to use its sending access.</p>
-          </section>
-        ) : null}
-        <TestInboxes initial={access.status === "fulfilled" ? access.value : null} email={me?.user.email ?? ""} beta={Boolean(me?.beta)} error={access.status === "rejected" ? "We could not load your test inboxes. Try checking status again." : undefined} />
+        <TestInboxes initial={access.status === "fulfilled" ? access.value : null} email={me?.user.email ?? ""} beta={Boolean(me?.beta)} error={access.status === "rejected" ? "Couldn't load your test inboxes. Press Check again." : undefined} />
       </div>
 
       {failed ? (
         <ConnectionErrorCard message={failed} status={errStatus} />
       ) : (
         <div className="space-y-10">
-          {/* ── The main event: real sends, safe destinations ─────────────── */}
           <section className="space-y-4">
-            <div className="rounded-lg border border-witnessed/30 bg-witnessed/[0.06] p-4">
-              <p className="flex items-center gap-2 text-sm font-semibold">
-                <Radio className="size-4 text-witnessed" /> Delivery scenarios
-              </p>
-              <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                These addresses route to Amazon&apos;s mailbox simulator to trigger delivery, bounce and
-                complaint events. They test event handling, not inbox placement.
-              </p>
-              <p className="mt-2 text-xs font-medium text-witnessed">
-                Each run&apos;s audit trail shows the events actually received.
+            <div>
+              <h2 className="text-lg font-semibold">See what happens when…</h2>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                These addresses belong to Amazon and answer the same way every time.
+                {cost ? ` ${cost.text}` : ""}
               </p>
             </div>
-
-            <Scenarios recipients={recipients} />
-
-            {sandbox ? (
-              <p className="text-sm text-muted-foreground">
-                These runs still go out for real from the sandbox, free, up to 50 a day.
-              </p>
-            ) : null}
-
-            {/* Where an ordinary user actually wants this: while writing. */}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm">
-              <PenLine className="size-4 shrink-0 text-muted-foreground" />
-              <span className="text-muted-foreground">
-                <strong className="font-medium text-foreground">Send a test</strong> sits next to Send in the
-                composer and the template studio.
-              </span>
-              <Link href="/messages/new" className="font-medium hover:underline">
-                Write one →
-              </Link>
-            </div>
+            <Scenarios recipients={recipients} blocked={cost?.none ?? false} />
           </section>
 
-          {/* ── The loop closes: expected outcome vs what actually happened ── */}
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold">What happened</h2>
+            <h2 className="text-lg font-semibold">What happened</h2>
             {runs.length === 0 ? (
-              <div className="rounded-2xl border border-dashed bg-well/50 p-8 text-center">
-                <CircleDashed className="mx-auto size-6 text-muted-foreground" />
-                <p className="mt-2 text-sm font-medium">Each test send shows its expected and actual outcome</p>
-                <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-                  Run a scenario above to start.
-                </p>
-              </div>
+              <p className="rounded-2xl bg-ink/[0.035] p-5 text-sm text-muted-foreground">
+                Run one above and it shows here, with what should happen next to what did.
+              </p>
             ) : (
               <Card>
                 <CardContent className="p-0">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Scenario</TableHead>
-                        <TableHead>Expected</TableHead>
-                        <TableHead>Actual</TableHead>
+                        <TableHead>Test</TableHead>
+                        <TableHead>Should end as</TableHead>
+                        <TableHead>Now</TableHead>
                         <TableHead>Result</TableHead>
                         <TableHead className="text-right">Sent</TableHead>
                       </TableRow>
@@ -175,19 +128,19 @@ export default async function TestingPage() {
                           <TableRow key={m.id}>
                             <TableCell className="font-medium">
                               <Link href={`/messages/${m.id}`} className="hover:underline">
-                                {def?.label ?? m.to}
+                                {def ? SCENARIO[def.outcome].title : m.to}
                               </Link>
                             </TableCell>
                             <TableCell className="text-muted-foreground">
-                              {def ? def.outcome.replace("_", " · ") : "—"}
+                              {def ? OUTCOME_LABEL[def.outcome] : "Nothing set"}
                             </TableCell>
                             <TableCell>
                               <MessageStatusBadge status={m.status} />
                             </TableCell>
                             <TableCell>
                               {v === "match" ? (
-                                <span className="inline-flex items-center gap-1 text-xs font-medium text-witnessed">
-                                  <CheckCircle2 className="size-3.5" /> As expected
+                                <span className="inline-flex items-center gap-1 text-xs font-medium">
+                                  <CheckCircle2 className="size-3.5 text-brass-text" /> As expected
                                 </span>
                               ) : v === "mismatch" ? (
                                 <span className="inline-flex items-center gap-1 text-xs font-medium text-stopped">
@@ -195,7 +148,7 @@ export default async function TestingPage() {
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                                  <CircleDashed className="size-3.5" /> In flight
+                                  <CircleDashed className="size-3.5" /> Waiting
                                 </span>
                               )}
                             </TableCell>
@@ -212,54 +165,34 @@ export default async function TestingPage() {
             )}
             {runs.length > 0 ? (
               <p className="text-xs text-muted-foreground">
-                Bounces and complaints arrive a moment after the send. Refresh if a row still says
-                &ldquo;in flight&rdquo;.
+                A bounce or a complaint comes in a moment after the send. Refresh if one still says Waiting.
               </p>
             ) : null}
           </section>
 
-          {/* ── The developer rehearsal room, clearly labelled as such ─────── */}
-          <section className="space-y-3">
-            <div className="rounded-lg border border-acted/30 bg-acted/[0.05] p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="flex items-center gap-2 text-sm font-semibold">
-                    <FlaskConical className="size-4 text-acted" /> Sandbox
-                    <span className="rounded-full border px-2 py-0.5 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">
-                      For developers
-                    </span>
-                  </p>
-                  <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                    A separate workspace with its own API keys and data, for wiring up an integration. Mail
-                    sent there is rendered and recorded, never handed to a provider.
-                  </p>
-                  <p className="mt-2 text-xs font-medium text-acted">
-                    Tests your integration, templates and rendering. Delivery is tested above.
+          <section className="space-y-4">
+            <Card>
+              <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+                <div className="min-w-0 flex-1 basis-72">
+                  <h2 className="text-lg font-semibold">Sandbox</h2>
+                  <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                    A second workspace for developers, with its own API keys and data. Mail sent there is made and
+                    kept, but never leaves.
                   </p>
                 </div>
-                <SandboxToggle
-                  sandboxId={sandboxId}
-                  liveId={liveId}
-                  liveName={liveName}
-                  inSandbox={sandbox}
-                />
-              </div>
-            </div>
+                <SandboxToggle sandboxId={sandboxId} liveId={liveId} liveName={liveName} inSandbox={sandbox} />
+              </CardContent>
+            </Card>
 
             {sandbox ? (
               <>
                 <div className="flex items-center justify-between gap-2 pt-1">
-                  <h2 className="text-sm font-semibold">Sandbox inbox</h2>
-                  <span className="text-xs text-muted-foreground">Rendered here, sent nowhere</span>
+                  <h2 className="text-lg font-semibold">Sandbox mail</h2>
                 </div>
                 {sandboxMail.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed bg-well/50 p-8 text-center">
-                    <Inbox className="mx-auto size-6 text-muted-foreground" />
-                    <p className="mt-2 text-sm font-medium">Nothing rehearsed yet</p>
-                    <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-                      Send with the sandbox API key or the composer, and the message appears here in full.
-                    </p>
-                  </div>
+                  <p className="rounded-2xl bg-ink/[0.035] p-5 text-sm text-muted-foreground">
+                    Send with the sandbox API key or the composer, and the message shows here in full.
+                  </p>
                 ) : (
                   <Card>
                     <CardContent className="p-0">
