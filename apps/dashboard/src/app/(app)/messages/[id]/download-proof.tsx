@@ -25,9 +25,9 @@ export function DownloadProof({ messageId }: { messageId: string }) {
     });
 
   return (
-    <Button type="button" variant="outline" size="sm" onClick={onClick} disabled={pending} title="Download a signed proof bundle">
+    <Button type="button" variant="outline" size="sm" onClick={onClick} disabled={pending} >
       {pending ? <Loader2 className="size-4 animate-spin" /> : <FileCheck2 className="size-4" />}
-      Proof
+      Download proof
     </Button>
   );
 }

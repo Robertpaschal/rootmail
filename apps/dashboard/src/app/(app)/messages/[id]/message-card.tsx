@@ -16,7 +16,6 @@ import {
   Workflow,
 } from "lucide-react";
 import { MessageContent } from "./message-content";
-import { DownloadProof } from "./download-proof";
 import { CopyButton } from "@/components/app/copy-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -189,8 +188,10 @@ export function MessageCard({
                 </Field>
                 {message.template_id ? (
                   <Field label="template">
-                    {message.template_id}
-                    {message.template_version ? ` · v${message.template_version}` : ""}
+                    <Link href={`/templates/${message.template_id}`} className="text-brass-text hover:underline">
+                      Open it
+                    </Link>
+                    {message.template_version ? ` · version ${message.template_version}` : ""}
                   </Field>
                 ) : null}
 
@@ -243,7 +244,6 @@ export function MessageCard({
                           {message.tags.length > 0 ? <Field label="tags">{message.tags.join(", ")}</Field> : null}
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-3 font-sans">
-                          <DownloadProof messageId={message.id} />
                           <Link href="/docs" className="text-xs text-brass-text hover:underline">
                             Developer docs
                           </Link>

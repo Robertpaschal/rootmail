@@ -18,7 +18,7 @@ import {
   UserX,
 } from "lucide-react";
 import { ScrubbableLine, type ScrubEvent, type Station } from "@rootmail/design";
-import { useHydrated } from "@/components/app/local-time";
+import { LocalTime, useHydrated } from "@/components/app/local-time";
 import { stationsFor } from "@/components/app/message-flow";
 import { type MessageSnapshot, refreshMessage, retryMessage, simulateEvent } from "../actions";
 import type { SimulatableEvent } from "@/lib/rootmail";
@@ -43,6 +43,7 @@ type Tone = "progress" | "success" | "inferred" | "error" | "warn" | "muted";
 
 const STATUS_META: Record<string, { label: string; tone: Tone; blurb: string }> = {
   queued: { label: "Queued", tone: "progress", blurb: "Your email is in line to send." },
+  scheduled: { label: "Scheduled", tone: "progress", blurb: "It goes out on its own" },
   sending: { label: "Sending", tone: "progress", blurb: "Handing your email to the mail servers…" },
   sent: { label: "Sent", tone: "progress", blurb: "Accepted by the mail provider. Delivery shows here once it confirms." },
   delivered: { label: "Delivered", tone: "success", blurb: "The recipient's mail server accepted it. Inbox or spam placement is not reported to us." },
@@ -327,11 +328,13 @@ export function LiveStatus({
   // The headline reflects the furthest thing that happened: engagement (from the
   // trail) outranks the stored status, which caps at "delivered".
   const displayStatus = timeOf(trail, "clicked") ? "clicked" : timeOf(trail, "opened") ? "opened" : message.status;
-  const meta = STATUS_META[displayStatus] ?? STATUS_META.queued;
+  // Waiting for a time somebody chose is not the same as waiting in line.
+  const later = message.status === "queued" && message.scheduled_at && Date.parse(message.scheduled_at) > Date.now() ? message.scheduled_at : null;
+  const meta = later ? STATUS_META.scheduled : (STATUS_META[displayStatus] ?? STATUS_META.queued);
   const hydrated = useHydrated();
   const zone = zoneFor(hydrated);
   const stations = stationsFrom(message, trail, hydrated);
-  const live = INFLIGHT.has(message.status);
+  const live = !later && INFLIGHT.has(message.status);
   // A sandbox send is simulated — UNLESS it went to a reserved test recipient,
   // which takes the real provider path even from the sandbox. Those get a real
   // outcome from the provider, so neither the "didn't go anywhere" note nor the
@@ -377,7 +380,7 @@ export function LiveStatus({
               <h2 className={cn("text-lg font-semibold", TONE_TEXT[meta.tone])}>{meta.label}</h2>
               {live ? <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[12.5px] font-medium text-muted-foreground" data-fact><span className="size-1.5 animate-throb rounded-full bg-ink-muted motion-reduce:animate-none" /> watching</span> : null}
             </div>
-            <p className="text-sm text-muted-foreground">{meta.blurb}</p>
+            <p className="text-sm text-muted-foreground">{meta.blurb}{later ? <> on <LocalTime iso={later} />.</> : null}</p>
             {errorish && operatorReason(message.error) ? <p className="mt-1 text-sm text-muted-foreground">Reason: <span className="text-foreground">{operatorReason(message.error)}</span></p> : null}
             {message.retry_count > 0 ? (
               // The status column is the CURRENT state, so without this a message
