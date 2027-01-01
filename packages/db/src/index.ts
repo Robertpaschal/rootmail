@@ -12,6 +12,7 @@ export * from "./starter-template";
 export * from "./real-sends";
 export * from "./reputation";
 export * from "./suppression";
+export * from "./webhook-delivery";
 export * from "./sending-access";
 export * from "./entitlements";
 export * from "./metering";

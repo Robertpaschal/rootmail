@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
@@ -8,8 +8,12 @@ import {
   randomToken,
   WEBHOOK_ENDPOINT_STATUSES,
   WEBHOOK_EVENTS,
+  WEBHOOK_REPLAY_DAYS,
+  webhookBodies,
+  webhookBody,
 } from "@rootmail/core";
-import { db, type WebhookEndpoint, webhookDeliveries, webhookEndpoints } from "@rootmail/db";
+import { db, deliverWebhook, type WebhookDelivery, type WebhookEndpoint, webhookDeliveries, webhookEndpoints } from "@rootmail/db";
+import { pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { parse } from "../lib/validate";
 
@@ -42,6 +46,24 @@ function serialize(e: WebhookEndpoint, opts: { secret?: boolean } = {}) {
     created_at: e.createdAt.toISOString(),
     // The signing secret is shown ONLY on create (and never again).
     ...(opts.secret ? { secret: e.secret } : {}),
+  };
+}
+
+/** One line of the log. `body` is what was sent, while we still keep it. */
+function serializeDelivery(d: WebhookDelivery, body: string | null) {
+  const payload = body ? (JSON.parse(body) as { id?: string }) : null;
+  return {
+    object: "webhook_delivery",
+    id: d.id,
+    event: d.event,
+    event_id: payload?.id ?? null,
+    status: d.status,
+    attempt: d.attempt,
+    response_status: d.responseStatus,
+    error: d.error,
+    payload,
+    can_replay: payload !== null,
+    created_at: d.createdAt.toISOString(),
   };
 }
 
@@ -86,12 +108,15 @@ export async function webhookRoutes(app: FastifyInstance): Promise<void> {
 
   // --- List ---------------------------------------------------------------
   app.get("/v1/webhook-endpoints", async (req) => {
-    const rows = await db
-      .select()
-      .from(webhookEndpoints)
-      .where(eq(webhookEndpoints.workspaceId, req.auth.workspace.id))
-      .orderBy(desc(webhookEndpoints.createdAt));
-    return { object: "list", data: rows.map((r) => serialize(r)) };
+    const { rows, ...page } = await pageOf(parse(pageQuery, req.query), { at: webhookEndpoints.createdAt, id: webhookEndpoints.id }, (p) =>
+      db
+        .select()
+        .from(webhookEndpoints)
+        .where(and(eq(webhookEndpoints.workspaceId, req.auth.workspace.id), p.after))
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    return { object: "list", data: rows.map((r) => serialize(r)), ...page };
   });
 
   // --- Retrieve -----------------------------------------------------------
@@ -104,25 +129,48 @@ export async function webhookRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/webhook-endpoints/:id/deliveries", async (req) => {
     const { id } = req.params as { id: string };
     await getScoped(req, id); // workspace scope + existence check
-    const rows = await db
+    const { rows, ...page } = await pageOf(parse(pageQuery, req.query), { at: webhookDeliveries.createdAt, id: webhookDeliveries.id }, (p) =>
+      db
+        .select()
+        .from(webhookDeliveries)
+        .where(and(eq(webhookDeliveries.endpointId, id), p.after))
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    const bodies = await webhookBodies(rows.map((d) => d.id));
+    return { object: "list", data: rows.map((d, i) => serializeDelivery(d, bodies[i] ?? null)), ...page };
+  });
+
+  // --- Send a test event, now -----------------------------------------------
+  // Whatever the endpoint is subscribed to, and even while it's disabled: this is
+  // how you find out whether your receiver works before turning it back on.
+  app.post("/v1/webhook-endpoints/:id/test", async (req) => {
+    await requirePermission(req, "webhooks.manage");
+    const endpoint = await getScoped(req, (req.params as { id: string }).id);
+    const body = webhookBody("webhook.test", { endpoint_id: endpoint.id });
+    return serializeDelivery(await deliverWebhook(endpoint, "webhook.test", body), body);
+  });
+
+  // --- Send a past delivery again -------------------------------------------
+  // The same bytes with the same event id, freshly signed, so a receiver that
+  // already has the event can tell.
+  app.post("/v1/webhook-endpoints/:id/deliveries/:deliveryId/replay", async (req) => {
+    await requirePermission(req, "webhooks.manage");
+    const { id, deliveryId } = req.params as { id: string; deliveryId: string };
+    const endpoint = await getScoped(req, id);
+    const [past] = await db
       .select()
       .from(webhookDeliveries)
-      .where(eq(webhookDeliveries.endpointId, id))
-      .orderBy(desc(webhookDeliveries.createdAt))
-      .limit(50);
-    return {
-      object: "list",
-      data: rows.map((d) => ({
-        object: "webhook_delivery",
-        id: d.id,
-        event: d.event,
-        status: d.status,
-        attempt: d.attempt,
-        response_status: d.responseStatus,
-        error: d.error,
-        created_at: d.createdAt.toISOString(),
-      })),
-    };
+      .where(and(eq(webhookDeliveries.id, deliveryId), eq(webhookDeliveries.endpointId, endpoint.id)))
+      .limit(1);
+    if (!past) throw Errors.notFound(`Delivery ${deliveryId} not found`);
+    const [body] = await webhookBodies([past.id]);
+    if (!body) {
+      throw Errors.badRequest(
+        `A delivery can be sent again for ${WEBHOOK_REPLAY_DAYS} days, and this one is older. GET /v1/messages/:id has the message as it stands now.`,
+      );
+    }
+    return serializeDelivery(await deliverWebhook(endpoint, past.event, body), body);
   });
 
   // --- Update (re-validates the URL; can re-enable a disabled endpoint) ----

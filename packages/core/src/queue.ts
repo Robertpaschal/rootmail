@@ -1,5 +1,6 @@
 import { Queue, type ConnectionOptions } from "bullmq";
 import type { Priority, SystemMailClass } from "./constants";
+import { newId } from "./ids";
 import { getRedis } from "./redis";
 
 // BullMQ bundles its own ioredis types; this monorepo may resolve a different
@@ -110,6 +111,8 @@ export interface WebhookEventJob {
   workspaceId: string;
   subTenantId: string | null;
   event: string;
+  /** Set when queued, so a fan-out that runs twice sends the same event twice, not two events. */
+  eventId?: string;
   /** Minimal payload — ids/status only (no content/PII beyond the recipient). */
   data: Record<string, unknown>;
 }
@@ -136,7 +139,7 @@ export function getWebhookQueue(): Queue<WebhookJob> {
  * caller's path (a webhook hiccup must not fail a send or an audit write). */
 export async function enqueueWebhookEvent(data: WebhookEventJob): Promise<void> {
   try {
-    await getWebhookQueue().add("event", data, {
+    await getWebhookQueue().add("event", { eventId: newId("event"), ...data }, {
       attempts: 2,
       removeOnComplete: { age: 3_600, count: 1_000 },
       removeOnFail: { age: 86_400 },
