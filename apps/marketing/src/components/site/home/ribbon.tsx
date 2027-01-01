@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { HeroPlanes } from "./hero-planes";
 
 /**
  * Messy in, clear out. Raw provider replies drift in from the left as grey
@@ -86,7 +87,8 @@ export function Ribbon() {
   }, []);
 
   return (
-    <div ref={box} aria-hidden="true">
+    <div ref={box} aria-hidden="true" className="relative">
+      <HeroPlanes />
       <div className="relative mx-auto -mb-4 mt-8 aspect-[390/250] w-full md:hidden">
         <svg viewBox="0 0 390 250" className="h-auto w-full overflow-visible will-change-transform">
           <defs>

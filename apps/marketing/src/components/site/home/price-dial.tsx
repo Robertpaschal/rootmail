@@ -5,7 +5,7 @@ import { Megaphone, Receipt } from "lucide-react";
 import { bill, fmt, MODEL, STOPS, usd } from "@/lib/plan-model";
 
 /**
- * Two sliders, whose setup it goes through, and a total: how many emails your app
+ * Two sliders, who carries it, and a total: how many emails your app
  * sends, how many people you write to. The sums are the ones /pricing does. Deliberately small: one state
  * hook per slider, no animation loop.
  */
@@ -43,7 +43,7 @@ export function PriceDial() {
           free={people <= MODEL.free.people}
         />
         <div className="my-9" />
-        <div role="group" aria-label="Which setup it goes through" className="grid grid-cols-2 gap-1 rounded-full bg-well p-1 text-sm font-medium">
+        <div role="group" aria-label="Who carries it" className="grid grid-cols-2 gap-1 rounded-full bg-well p-1 text-sm font-medium">
           {([false, true] as const).map((o) => (
             <button
               key={String(o)}
@@ -52,7 +52,7 @@ export function PriceDial() {
               onClick={() => setOwn(o)}
               className={`press min-h-10 rounded-full px-3 transition-colors duration-interaction ${own === o ? "bg-foreground text-background" : "text-ink-muted hover:text-foreground"}`}
             >
-              {o ? "Your Amazon" : "Rootmail’s"}
+              {o ? "Your provider" : "Our setup"}
             </button>
           ))}
         </div>
@@ -84,7 +84,7 @@ export function PriceDial() {
             <dd className="tabular-nums">{audience === 0 ? "Free" : usd(audience)}</dd>
           </div>
         </dl>
-        <p className="relative pt-3 text-xs text-white/60">{own ? "You pay Amazon for delivery. " : ""}{b.paid
+        <p className="relative pt-3 text-xs text-white/60">{own ? "You pay your provider for delivery. " : ""}{b.paid
             ? `${MODEL.paid.clientsIncluded} clients and your whole team are included.`
             : `${MODEL.free.clients} clients and a team of ${MODEL.free.teamMembers} are included.`}</p>
       </div>

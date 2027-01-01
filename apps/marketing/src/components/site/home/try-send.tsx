@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, CornerDownLeft, Inbox, Mail, RotateCcw, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tilt } from "@rootmail/design";
+import { Plane } from "./plane";
 
 /**
  * THE HERO: try it, don't read about it (owner, 22 December 2026).
@@ -104,6 +105,32 @@ export function TrySend() {
   const k = KINDS[kind];
   const who = name.trim() || "Ana";
 
+  const stage = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const phone = useRef<HTMLDivElement>(null);
+  const plane = useRef<HTMLDivElement>(null);
+  /** The press throws it: from the button, up and over, onto the phone. */
+  const fly = () => {
+    const [s, b, t, el] = [stage.current, button.current, phone.current, plane.current];
+    if (!s || !b || !t || !el) return;
+    const [o, f, to] = [s, b, t].map((x) => x.getBoundingClientRect());
+    const a = { x: f.right - o.left - 24, y: f.top - o.top + f.height / 2 };
+    const z = { x: to.left - o.left + to.width / 2, y: to.top - o.top + to.height * 0.45 };
+    const side = z.x - a.x > 120;
+    // One bend: over the top beside each other, out to the right when stacked.
+    const c = side ? { x: a.x + (z.x - a.x) * 0.45, y: Math.min(a.y, z.y) - 170 } : { x: o.width - 10, y: (a.y + z.y) / 2 - 40 };
+    const frames: Keyframe[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const p = i / 24;
+      const u = 1 - p;
+      const x = u * u * a.x + 2 * u * p * c.x + p * p * z.x;
+      const y = u * u * a.y + 2 * u * p * c.y + p * p * z.y;
+      const deg = (Math.atan2(u * (c.y - a.y) + p * (z.y - c.y), u * (c.x - a.x) + p * (z.x - c.x)) * 180) / Math.PI;
+      frames.push({ transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${deg.toFixed(1)}deg) scale(${(1 - p * p * 0.35).toFixed(3)})`, opacity: p > 0.92 ? 0 : Math.min(1, p * 8) });
+    }
+    el.animate(frames, { duration: 1150, easing: "cubic-bezier(.45,.05,.35,1)" });
+  };
+
   const clear = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
@@ -118,9 +145,10 @@ export function TrySend() {
       setShown(k.steps.length);
       return;
     }
+    fly();
     setShown(0);
     k.steps.forEach((_, i) => {
-      timers.current.push(window.setTimeout(() => setShown(i + 1), 450 + i * 900));
+      timers.current.push(window.setTimeout(() => setShown(i + 1), 250 + i * 900));
     });
   };
   const reset = (next?: Kind) => {
@@ -134,7 +162,10 @@ export function TrySend() {
   const replied = kind === "booking" && shown >= 4;
 
   return (
-    <div className="relative mx-auto max-w-6xl">
+    <div ref={stage} className="relative mx-auto max-w-6xl">
+      <div ref={plane} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-20 opacity-0">
+        <svg viewBox="-30 -30 60 60" className="absolute size-[4.5rem] -translate-x-1/2 -translate-y-1/2 overflow-visible"><Plane /></svg>
+      </div>
       {/* A warm light under the stage. Decoration. */}
       <div aria-hidden="true" className="pointer-events-none absolute -inset-x-10 -top-10 bottom-0 -z-10 rounded-[3rem] bg-[radial-gradient(50%_60%_at_50%_30%,hsl(var(--brass)/0.18),transparent_70%)]" />
 
@@ -190,11 +221,12 @@ export function TrySend() {
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {sent ? (
-              <button type="button" onClick={() => send()} className="press inline-flex h-12 items-center gap-2 rounded-full border border-ink/15 bg-card px-5 text-sm font-semibold hover:border-ink/30">
+              <button ref={button} type="button" onClick={() => send()} className="press inline-flex h-12 items-center gap-2 rounded-full border border-ink/15 bg-card px-5 text-sm font-semibold hover:border-ink/30">
                 <RotateCcw className="size-4" aria-hidden="true" /> Send it again
               </button>
             ) : (
               <button
+                ref={button}
                 type="button"
                 onClick={send}
                 className="press group inline-flex h-12 items-center gap-2.5 rounded-full bg-foreground pl-5 pr-2 text-sm font-semibold text-background shadow-[0_8px_24px_-10px_hsl(var(--ink)/0.6)]"
@@ -212,7 +244,7 @@ export function TrySend() {
         <section aria-label="What happened to it" className="relative flex flex-col gap-4 rounded-[1.5rem] bg-well p-5 sm:p-6">
           {/* The recipient's phone, small. */}
           <Tilt className="mx-auto w-full max-w-[19rem] rounded-[2.25rem]" max={10}>
-          <div className="rounded-[2.25rem] bg-[hsl(30_8%_9%)] p-2 shadow-e3 ring-1 ring-white/10">
+          <div ref={phone} className="rounded-[2.25rem] bg-[hsl(30_8%_9%)] p-2 shadow-e3 ring-1 ring-white/10">
             <div className="relative overflow-hidden rounded-[1.75rem] bg-[linear-gradient(165deg,hsl(44_92%_84%),hsl(32_70%_74%)_55%,hsl(16_70%_76%))] px-3 pb-4 pt-3 text-[hsl(30_10%_12%)]">
               <div className="flex items-center justify-between px-2 text-[11px] font-semibold opacity-80">
                 <span>{k.steps[0].at.slice(0, 5)}</span>

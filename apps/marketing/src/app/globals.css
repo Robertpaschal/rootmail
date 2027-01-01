@@ -2351,7 +2351,7 @@
   transform: translate3d(0, calc((1 - var(--s)) * 0.3em), 0) scale(calc(0.8 + var(--s) * 0.2));
 }
 
-/* One email, followed down the page (home/flight.tsx, home/two-ways-scene.tsx).
+/* One email, followed down the page (home/flight.tsx, home/carriers-scene.tsx).
    --f is how far along its path the plane is. Landed is the default, so without
    motion the picture is finished. Each plane is its own small layer. */
 .flight { --f: 1; }
@@ -2546,3 +2546,21 @@
 .seal-mark[data-intact="false"] { rotate: 9deg; color: hsl(var(--stopped)); border-color: hsl(var(--stopped) / 0.8); border-style: dashed; }
 .seal-mark[data-intact="false"]::after { content: ""; position: absolute; inset: 0.55rem 48%; width: 2px; border-radius: 2px; background: hsl(var(--stopped)); rotate: 24deg; }
 @media (prefers-reduced-motion: reduce) { .seal-mark { transition: none; } }
+
+/* The plane beside the record's line, at the end of what has been drawn (two-tuesdays.tsx). */
+.tt-plane { transform: translate3d(0, 100%, 0); }
+[data-live] .tt-plane { transform: translate3d(0, calc(var(--p) * 100%), 0); }
+/* The usual way's plane: gone before the second thing happens. */
+.tt-gone { opacity: 0.5; }
+[data-live] .tt-gone { opacity: clamp(0, calc((0.3 - var(--p)) * 5), 0.8); transform: translate3d(calc(var(--p) * 16rem), calc(var(--p) * -9rem), 0); }
+/* The plane that brings each email in (every-email.tsx). */
+.plane-lands { transform: rotate(14deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .plane-lands { animation: plane-lands 900ms cubic-bezier(.2, .7, .2, 1) both; }
+}
+@keyframes plane-lands {
+  from { transform: translate3d(-15rem, 5rem, 0) rotate(-24deg); opacity: 0; }
+  20% { opacity: 1; }
+  70% { transform: translate3d(-.5rem, -1.2rem, 0) rotate(-6deg); }
+  to { transform: rotate(14deg); }
+}

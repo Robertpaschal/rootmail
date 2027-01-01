@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BadList } from "./bad-list";
+import { Plane } from "./plane";
 import {
   Bell,
   BookOpen,
@@ -16,17 +18,16 @@ import {
   Terminal,
   Trophy,
   Truck,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 
 /**
  * Who it's for, told as a journey you scroll through sideways.
  *
- * On a wide screen the section pins and five scenes slide past from right to
+ * On a wide screen the section pins and four scenes slide past from right to
  * left as you scroll down, the background changing with each: a shop's warm
- * counter, a software company's code, an agency's wall of client marks, a
- * builder's terminal, a school's noticeboard. Each scene shows the first
+ * counter, the customers a software company or agency
+ * sends for, a builder's terminal, a school's noticeboard. Each scene shows the first
  * emails that sender would send and what they'd set up. Icons in each scene
  * drift at their own speed (parallax).
  *
@@ -76,52 +77,23 @@ const SCENES: Scene[] = [
     setup: ["Your own address, like orders@yourshop.com", "Order emails sent by your site through the API", "A newsletter to everyone who has bought"],
   },
   {
-    id: "saas",
-    who: "Software that emails for its customers",
-    line: "Every customer sends from their own domain. If one goes wrong, only that one stops.",
+    id: "others",
+    who: "Software and agencies that send for their customers",
+    line: "Every customer gets a record, a domain and a stop of their own.",
     Icon: Building2,
-    bg: "bg-[hsl(30_8%_9%)]",
-    fg: "text-[hsl(40_33%_96%)]",
-    sub: "text-[hsl(40_20%_80%/0.8)]",
-    card: "bg-[hsl(30_6%_14%)] text-[hsl(40_33%_96%)] ring-1 ring-white/10",
-    props: [
-      { text: "await rootmail.subTenants.create({", x: "4.7%", y: "3%", depth: 50, size: "text-sm", rot: "" },
-      { text: "sendingDomain: \"acme.com\" })", x: "6.7%", y: "7%", depth: 50, size: "text-sm", rot: "" },
-      { text: "tenant.reputation  0.04% complaints", x: "62%", y: "80%", depth: 110, size: "text-sm", rot: "" },
-      { Icon: Code2, x: "80%", y: "10%", depth: 130, size: "size-16", rot: "rotate-6" },
-      { Icon: Building2, x: "47%", y: "81%", depth: 80, size: "size-20", rot: "-rotate-6" },
-    ],
-    mail: [
-      { from: "billing@acme.com", subject: "Invoice from Acme" },
-      { from: "team@bloom.co", subject: "Welcome to Bloom" },
-      { from: "no-reply@northgate.io", subject: "Reset your password" },
-    ],
-    setup: ["Add a customer and their domain with one call", "Each has their own score, and you can pause just one", "Some through your Amazon account, some through ours"],
-    mailTitle: "Three of your customers",
-  },
-  {
-    id: "agency",
-    who: "Agencies",
-    line: "Run every client from one login, and hand an account back cleanly.",
-    Icon: Users,
     bg: "bg-[hsl(262_72%_86%)]",
     fg: "text-[hsl(262_40%_14%)]",
     sub: "text-[hsl(262_40%_14%/0.78)]",
-    card: "bg-[hsl(40_33%_98%)] text-[hsl(30_10%_10%)]",
-    // Made-up client marks: plain monograms, no real companies.
+    card: "bg-[hsl(262_60%_95%)] text-[hsl(30_10%_10%)]",
     props: [
-      { text: "HC", x: "6%", y: "10%", depth: 70, size: "text-2xl", rot: "-rotate-6" },
-      { text: "BLOOM", x: "78%", y: "12%", depth: 120, size: "text-xl", rot: "rotate-6" },
-      { text: "N/S", x: "72%", y: "82%", depth: 90, size: "text-2xl", rot: "-rotate-3" },
-      { text: "lumen", x: "5%", y: "87%", depth: 140, size: "text-xl", rot: "rotate-3" },
-      { text: "◐ Orbit", x: "44%", y: "88%", depth: 40, size: "text-lg", rot: "" },
+      { text: "sunsetvillas.com", x: "5%", y: "6%", depth: 70, size: "text-base", rot: "-rotate-3" },
+      { Icon: Building2, x: "80%", y: "4%", depth: 120, size: "size-14", rot: "rotate-6" },
+      { text: "northlakegym.com", x: "66%", y: "92%", depth: 90, size: "text-base", rot: "-rotate-2" },
+      { text: "harbourclinic.com", x: "5%", y: "92%", depth: 140, size: "text-base", rot: "rotate-2" },
     ],
-    mail: [
-      { from: "news@harbourclinic.com", subject: "Check-up reminder" },
-      { from: "hello@bloomflowers.com", subject: "Mother's Day orders" },
-      { from: "team@northgate.studio", subject: "New work for Lumen" },
-    ],
-    setup: ["Every client in one login", "Switch between clients in one click", "Hand an account back cleanly when you part"],
+    mail: [],
+    mailTitle: "Your customers today",
+    setup: ["Add a customer and their domain with one call, or by hand", "Each goes through your provider or our setup, you choose", "Hand an account back cleanly when you part"],
   },
   {
     id: "builder",
@@ -262,7 +234,7 @@ export function WhoScroll() {
               <h2 className="display-l text-balance">
                 If somebody is waiting on your email, <em>it fits.</em>
               </h2>
-              <p className={`lead mt-4 text-ink-muted ${pinned ? "max-sm:hidden" : ""}`}>Five very different senders, one product underneath.</p>
+              <p className={`lead mt-4 text-ink-muted ${pinned ? "max-sm:hidden" : ""}`}>Four very different senders, each with a record of their own.</p>
             </div>
             {/* Where you are in the journey. */}
             <ol aria-hidden="true" className={pinned ? "flex gap-1.5" : "hidden"}>
@@ -348,6 +320,8 @@ function SceneCard({ s, pinned }: { s: Scene; pinned: boolean }) {
             )}
           </span>
         ))}
+        {/* One plane crosses each scene as it passes, faster than everything else. */}
+        <svg data-depth="420" viewBox="-30 -30 60 60" className="absolute right-[46%] top-[9%] size-14 overflow-visible max-lg:hidden"><g transform="rotate(-14)"><Plane tone={s.id === "shop" ? "paper" : "brass"} /></g></svg>
       </div>
       ) : null}
 
@@ -369,7 +343,8 @@ function SceneCard({ s, pinned }: { s: Scene; pinned: boolean }) {
         </div>
         <div className={`${s.card} rounded-3xl p-4 shadow-e2 sm:p-5`}>
           <p className="px-1 text-sm font-semibold">{s.mailTitle ?? "Your first three emails"}</p>
-          <ul className="mt-3 space-y-2">
+          {s.id === "others" ? <BadList /> : null}
+          <ul className={s.mail.length ? "mt-3 space-y-2" : "hidden"}>
             {s.mail.map((m) => (
               <li key={m.subject} data-mail="" className="who-mail flex items-center gap-3 rounded-2xl tint-current-4 px-3 py-3 ring-1 ring-current/10">
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[hsl(41_90%_58%)] text-[hsl(30_60%_8%)]">

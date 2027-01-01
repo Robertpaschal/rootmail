@@ -4,9 +4,8 @@ import { Navbar } from "@/components/site/navbar";
 import { HomeHero } from "@/components/site/home/home-hero";
 import { EveryEmail } from "@/components/site/home/every-email";
 import { BouncedFlight, Flight } from "@/components/site/home/flight";
-import { TwoWays } from "@/components/site/home/two-ways";
+import { Carriers } from "@/components/site/home/carriers";
 import { TwoTuesdays } from "@/components/site/home/two-tuesdays";
-import { HandsOn } from "@/components/site/home/hands-on";
 import { WhoCards } from "@/components/site/home/who-cards";
 import { ProofBand } from "@/components/site/home/proof-band";
 import { PriceTeaser } from "@/components/site/home/price-teaser";
@@ -37,7 +36,7 @@ const jsonLd = {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: "https://rootmail.io",
-      description: "Send your business's email and know what happened to every one: transactional and marketing email, one record per message.",
+      description: "Send your business's email and keep the record of every one: what was sent, what happened to it and what came back. Through Rootmail's setup, your own provider, or both.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free: 3,000 emails a month and 500 contacts" },
       publisher: { "@id": "https://rootmail.io/#org" },
     },
@@ -53,16 +52,19 @@ const jsonLd = {
  *   1. HomeHero     What is this?          write an email, press send, watch it
  *                                          arrive and what rootmail tells you
  *   2. EveryEmail   What can I send?       one sentence of tappable email types
- *   3. TwoWays      How does it leave?     two roads, yours and ours, and a switch
+ *   3. Carriers     How does it leave?     anyone can carry it, one record
  *   4. TwoTuesdays  Why not what I use?    the same email, the usual way vs ours
- *   5. HandsOn      How does it behave?    four small working demos
- *   6. WhoCards     Is it for me?          five postcards of real senders
- *   7. ProofBand    Can I trust it?        the house rule, and a sealed record
- *   8. Pricing      What does it cost?
- *   9. Faq          What am I still worried about?
- *   10. Cta          What do I do now?
+ *   5. WhoCards     Is it for me?          four senders, one of them for others
+ *   6. ProofBand    Can I rely on it?      what it says, proves and lets you take
+ *   7. Pricing      What does it cost?
+ *   8. Faq          What am I still worried about?
+ *   9. Cta          What do I do now?
  *
- * Between the sections, one email flies down the page (flight.tsx).
+ * One idea runs through all nine (owner, 1 Jan 2027: "holistic ideation and
+ * complete ... not noisy"): whoever carries your email, the record stays yours.
+ * The paper planes are the carriers. They take off around the headline, fly from
+ * your press of Send, cross the gaps between sections (flight.tsx), and land on
+ * the footer's letters.
  *
  * The honesty rules hold in plain language: "confirmed" is solid, "a guess"
  * is dashed, unknown is left blank, every example is labelled as one, and no
@@ -87,13 +89,11 @@ export default function HomePage() {
         <Flight leg="leaves" />
         <Suspense><EveryEmail /></Suspense>
         {/* Not wrapped, like the prices below: it reads today's limit. */}
-        <TwoWays />
-        <Flight leg="arrives" />
+        <Carriers />
         <Suspense><TwoTuesdays /></Suspense>
         <BouncedFlight />
-        <Suspense><HandsOn /></Suspense>
-        <Flight leg="reply" />
         <Suspense><WhoCards /></Suspense>
+        <Flight leg="reply" />
         <Suspense><ProofBand /></Suspense>
         {/* Not wrapped: it is async (it reads the live prices), and a boundary
             around it would stream it in late and push the footer down. */}

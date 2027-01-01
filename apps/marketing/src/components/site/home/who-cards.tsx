@@ -2,7 +2,7 @@ import Link from "next/link";
 import { WhoScroll } from "./who-scroll";
 
 /**
- * Who it's for: five senders as scenes that slide past sideways while you
+ * Who it's for: four senders as scenes that slide past sideways while you
  * scroll (who-scroll.tsx). The section clips sideways with `overflow-x: clip`
  * rather than `hidden`, because `hidden` would make it a scroll container and
  * stop the pinned scene from sticking.

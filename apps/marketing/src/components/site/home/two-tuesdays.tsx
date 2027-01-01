@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Check, HelpCircle, Sparkles } from "lucide-react";
 import { Aurora, ScrollFx } from "@rootmail/design";
+import { Plane } from "./plane";
 
 /**
  * The same email, sent two ways. The section holds still under the header
@@ -16,14 +17,14 @@ const USUAL = [
   { at: "09:14", text: "Sent", note: "That's the last thing you'll hear." },
   { at: "—", text: "Did it arrive?", note: "No way to tell." },
   { at: "—", text: "Did she reply?", note: "It went to a no-reply address." },
-  { at: "3 weeks later", text: "“I never got my confirmation.”", note: "You find out from an unhappy customer." },
+  { at: "3 months later", text: "“I never got my confirmation.”", note: "The log was cleared weeks ago." },
 ];
 const OURS = [
   { at: "09:14", text: "Sent from bookings@sunsetvillas.com", kind: "confirmed" },
   { at: "09:14", text: "Accepted by Ana's mail provider", kind: "confirmed" },
   { at: "11:47", text: "Ana replied about a late checkout", kind: "confirmed" },
   { at: "11:47", text: "Tomorrow's reminder cancelled itself", kind: "rootmail" },
-  { at: "3 weeks later", text: "You download a sealed record of it", kind: "rootmail" },
+  { at: "3 months later", text: "It's all still here, and you can prove it", kind: "rootmail" },
 ] as const;
 
 /** Where each of Rootmail's five events lands along the scroll (0–1). */
@@ -54,14 +55,18 @@ export function TwoTuesdays() {
             <h2 className="display-l text-balance">
               One email, <em>two very different Tuesdays.</em>
             </h2>
-            <p className="lead mt-4 hidden text-ink-muted sm:block">
-              Most email tools stop at &ldquo;sent&rdquo;. Rootmail keeps going until there is nothing left to tell you.
+            <p className="lead mt-4 hidden text-balance text-ink-muted sm:block">
+              Most email tools stop at &ldquo;sent&rdquo;, and many forget it within weeks. Rootmail keeps the whole story.
             </p>
           </div>
 
           <div className="mx-auto mt-8 grid max-w-5xl gap-3 md:mt-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-4">
             {/* The usual way: says one thing, then fades into silence. */}
-            <div className="sfx-fade rounded-[1.75rem] bg-white/[0.1] p-5 ring-1 ring-inset ring-white/10 sm:p-8" style={v({ "--t": T[1], "--to": 0.62 })}>
+            <div className="sfx-fade relative rounded-[1.75rem] bg-white/[0.1] p-5 ring-1 ring-inset ring-white/10 sm:p-8" style={v({ "--t": T[1], "--to": 0.62 })}>
+              {/* Its plane leaves, and that's the last anyone sees of it. */}
+              <svg aria-hidden="true" viewBox="-30 -30 60 60" className="tt-gone pointer-events-none absolute right-8 top-10 hidden size-14 overflow-visible md:block">
+                <g transform="rotate(-38)"><Plane /></g>
+              </svg>
               <div className="flex items-center justify-between gap-4 md:block">
                 <p className="text-sm font-semibold text-ink-muted">The usual way</p>
                 <p className="flex items-baseline gap-2 md:mt-4 md:gap-3">
@@ -69,7 +74,7 @@ export function TwoTuesdays() {
                   <span className="text-sm text-ink-muted md:text-base">thing you hear</span>
                 </p>
               </div>
-              <p className="mt-2 text-sm text-ink-muted md:hidden">&ldquo;Sent.&rdquo; Then silence, until a customer tells you it never came.</p>
+              <p className="mt-2 text-sm text-ink-muted md:hidden">&ldquo;Sent.&rdquo; Then silence, and a log that clears itself.</p>
               <ol className="mt-8 hidden space-y-5 md:block">
                 {USUAL.map((r, i) => (
                   <li key={i} className="flex gap-4">
@@ -110,6 +115,10 @@ export function TwoTuesdays() {
               </div>
               <ol className="relative mt-5 space-y-3 md:mt-8 md:space-y-5">
                 <span aria-hidden="true" className="sfx-grow absolute bottom-3 left-[13px] top-3 w-0.5 rounded-full bg-brass/50" />
+                {/* The plane that draws the line: it stays with the email to the end. */}
+                <span aria-hidden="true" className="tt-plane pointer-events-none absolute -left-[1.1rem] bottom-3 top-3 md:-left-[1.35rem]">
+                  <svg viewBox="-30 -30 60 60" className="size-8 overflow-visible"><g transform="rotate(82)"><Plane tone="brass" /></g></svg>
+                </span>
                 {OURS.map((r, i) => (
                   <li key={i} className="sfx-step tt-step relative flex gap-4" style={v({ "--t": T[i] - 0.06, "--t2": i < OURS.length - 1 ? T[i + 1] - 0.06 : 2 })}>
                     <span
