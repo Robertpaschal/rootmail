@@ -93,7 +93,7 @@ export function CarriersScene({ cap, freeMonthly }: { cap: number | null; freeMo
               aria-pressed={on}
               onClick={() => carry(c)}
               className={cn(
-                "press flex flex-col gap-2 rounded-[1.5rem] p-3.5 text-left shadow-e2 transition-colors duration-interaction sm:p-4 lg:flex-row lg:items-center lg:gap-3.5 lg:px-5 lg:py-3",
+                "press flex items-center gap-2.5 rounded-[1.5rem] p-3 text-left shadow-e2 transition-colors duration-interaction sm:flex-col sm:items-start sm:gap-2 sm:p-4 lg:flex-row lg:items-center lg:gap-3.5 lg:px-5 lg:py-3",
                 on ? "bg-brass text-brass-ink" : "bg-card ring-1 ring-ink/5 hover:shadow-e3",
               )}
             >
@@ -104,11 +104,13 @@ export function CarriersScene({ cap, freeMonthly }: { cap: number | null; freeMo
               </span>
               <span className="min-w-0">
                 <span className="block text-[15px] font-semibold leading-snug">{NAME[c]}</span>
-                <span className={cn("mt-0.5 block text-[13px] leading-snug", on ? "text-brass-ink/80" : "text-ink-muted")}>{about[c]}</span>
+                <span className={cn("mt-0.5 hidden text-[13px] leading-snug sm:block", on ? "text-brass-ink/80" : "text-ink-muted")}>{about[c]}</span>
               </span>
             </button>
           );
         })}
+        {/* On a phone only the one in use says its piece, so the record stays in view. */}
+        <p className="col-span-2 min-h-[2.5em] text-balance px-2 text-center text-[13px] leading-snug text-ink-muted sm:hidden">{about[by[held]]}</p>
       </div>
 
       <Roads leg="b" by={by} presses={presses} over={over} />

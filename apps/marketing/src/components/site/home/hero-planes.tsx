@@ -26,34 +26,45 @@ type Route = {
   above?: boolean;
   /** Mostly right to left, so it is drawn the other way up. */
   back?: boolean;
-  /** Seconds for one turn, air and rest, and how far into it the page opens. */
+  /** Seconds for one turn, air and rest, and how far into it the page opens.
+   *  Equal turns keep neighbours as far apart as they start. */
   turn: number;
   at: number;
 };
 /** The part of a turn spent in the air. */
-const AIR = 0.72;
+const AIR = 0.86;
 
 const WIDE: Route[] = [
   {
     from: [690, 96],
     curves: [[[560, 20], [330, 84], [205, -44]], [[100, -150], [40, -330], [130, -392]], [[214, -440], [236, -284], [136, -262]], [[10, -236], [-60, -420], [-110, -520]]],
-    tag: "Mailgun", back: true, turn: 17, at: 0.42,
+    tag: "Mailgun", back: true, turn: 15, at: 0.36,
   },
   {
     from: [752, 92],
     curves: [[[900, -10], [1120, 62], [1240, -70]], [[1330, -170], [1424, -300], [1338, -342]], [[1262, -376], [1246, -246], [1346, -232]], [[1420, -220], [1480, -400], [1560, -480]]],
-    tag: "Amazon SES", turn: 18, at: 0.34,
+    tag: "Amazon SES", turn: 15, at: 0.24,
   },
-  { from: [756, 96], curves: [[[880, 14], [1060, 34], [1230, 4]], [[1380, -24], [1480, -40], [1570, -92]]], tag: "your own server", above: true, turn: 14, at: 0.97 },
-  { from: [-120, -40], curves: [[[60, -110], [180, 40], [380, 22]], [[540, 6], [650, 20], [708, 84]]], tag: "a reply", above: true, tone: "brass", turn: 14, at: 0.52 },
+  { from: [756, 96], curves: [[[880, 14], [1060, 34], [1230, 4]], [[1380, -24], [1480, -40], [1570, -92]]], tag: "your own server", above: true, turn: 15, at: 0.9 },
+  { from: [-120, -40], curves: [[[60, -110], [180, 40], [380, 22]], [[540, 6], [650, 20], [708, 84]]], tag: "a reply", above: true, tone: "brass", turn: 15, at: 0.34 },
+];
+/** A tablet's margins are too narrow beside the words, so they loop beside the buttons. */
+const TABLET: Route[] = [
+  { from: [392, 52], curves: [[[300, 10], [160, 50], [120, -30]], [[92, -104], [190, -126], [172, -62]], [[152, 0], [40, -40], [-50, -124]]], tag: "Mailgun", back: true, turn: 14, at: 0.3 },
+  { from: [430, 52], curves: [[[500, -10], [610, 0], [692, -50]], [[740, -116], [642, -150], [654, -86]], [[668, -40], [780, -70], [880, -160]]], tag: "Amazon SES", turn: 14, at: 0.3 },
+  { from: [900, 0], curves: [[[760, 28], [600, 22], [452, 54]]], tone: "brass", back: true, turn: 14, at: 0.12 },
 ];
 const PHONE: Route[] = [
-  { from: [176, 112], curves: [[[120, 60], [58, 96], [46, 40]], [[36, -14], [112, -34], [112, 10]], [[112, 52], [20, 40], [-40, -14]]], tag: "Mailgun", back: true, turn: 13, at: 0.36 },
-  { from: [216, 112], curves: [[[250, 50], [280, 70], [316, 34]], [[346, 4], [380, -20], [440, -40]]], tag: "Amazon SES", turn: 14, at: 0.34 },
-  { from: [440, 62], curves: [[[372, 20], [316, 40], [222, 106]]], tone: "brass", back: true, turn: 11, at: 0.8 },
+  { from: [176, 112], curves: [[[120, 60], [58, 96], [46, 40]], [[36, -14], [112, -34], [112, 10]], [[112, 52], [20, 40], [-40, -14]]], tag: "Mailgun", back: true, turn: 12, at: 0.34 },
+  { from: [216, 112], curves: [[[232, 40], [262, 6], [306, -6]], [[346, -18], [390, -30], [440, -50]]], tag: "Amazon SES", turn: 12, at: 0.24 },
+  { from: [440, 70], curves: [[[372, 44], [316, 52], [222, 106]]], tone: "brass", back: true, turn: 12, at: 0.1 },
 ];
+/** The strip of sky above the headline, on the widths with no room beside it. */
 const PHONE_TOP: Route[] = [
-  { from: [-50, 18], curves: [[[60, 30], [150, -4], [226, 12]], [[300, 26], [360, 12], [440, 2]]], tag: "your own server", beside: true, turn: 15, at: 0.3 },
+  { from: [-50, 18], curves: [[[60, 30], [150, -4], [226, 12]], [[300, 26], [360, 12], [440, 2]]], tag: "your own server", beside: true, turn: 14, at: 0.3 },
+];
+const TABLET_TOP: Route[] = [
+  { from: [-60, 26], curves: [[[140, 44], [330, -6], [480, 14]], [[620, 32], [760, 12], [900, -10]]], tag: "your own server", beside: true, turn: 15, at: 0.34 },
 ];
 
 const along = (r: Route) => {
@@ -82,7 +93,7 @@ function pose({ pts, len }: ReturnType<typeof along>, f: number) {
   const [a, b] = [pts[i - 1], pts[i]];
   return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, deg: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI };
 }
-const seen = (f: number) => Math.min(1, f * 14, (1 - f) * 10);
+const seen = (f: number) => Math.max(0, Math.min(1, f * 14, (1 - f) * 10));
 const n = (v: number) => Number(v.toFixed(2));
 
 function Squadron({ routes, width, size, className }: { routes: Route[]; width: number; size: number; className: string }) {
@@ -179,13 +190,19 @@ function Squadron({ routes, width, size, className }: { routes: Route[]; width: 
 export function HeroPlanes() {
   return (
     <>
-      <Squadron routes={WIDE} width={1440} size={46} className="top-0 mx-auto hidden max-w-[90rem] md:block" />
+      <Squadron routes={WIDE} width={1440} size={46} className="top-0 mx-auto hidden max-w-[90rem] lg:block" />
+      <Squadron routes={TABLET} width={820} size={38} className="top-0 hidden md:block lg:hidden" />
       <Squadron routes={PHONE} width={390} size={32} className="top-0 md:hidden" />
     </>
   );
 }
 
-/** On a phone the air above the headline is its own sky. */
+/** On a phone and a tablet the air above the headline is its own sky. */
 export function PhoneSky() {
-  return <Squadron routes={PHONE_TOP} width={390} size={32} className="-top-12 md:hidden" />;
+  return (
+    <>
+      <Squadron routes={PHONE_TOP} width={390} size={32} className="-top-12 md:hidden" />
+      <Squadron routes={TABLET_TOP} width={820} size={38} className="-top-14 hidden md:block lg:hidden" />
+    </>
+  );
 }
