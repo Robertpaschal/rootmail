@@ -2,7 +2,7 @@ import { and, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzl
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CONTACT_STAGES, CONTACT_STATUSES, Errors, newId, verifyUnsubscribeToken } from "@rootmail/core";
-import { auditEntries, contactEvents, contactNotes, contacts, db, emitContactEvent, isInternalWorkspace, listContacts, lists, messages, sameAddress, suppressions, users } from "@rootmail/db";
+import { auditEntries, contactEvents, contactNotes, contacts, db, emitContactEvent, isInternalWorkspace, listContacts, lists, messages, organizations, sameAddress, subTenants, suppressions, users, workspaces } from "@rootmail/db";
 import { pageFields, pageOf } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { addSuppression, findContact, isSuppressed, suppressionFor } from "../lib/queries";
@@ -35,6 +35,14 @@ const browseQuery = z.object({
 });
 
 type UnsubscribePayload = NonNullable<ReturnType<typeof verifyUnsubscribeToken>>;
+
+/** The name they know: the client's, for a client's mail, else the account's. */
+async function senderOf(p: UnsubscribePayload): Promise<string> {
+  const [client] = p.s ? await db.select({ name: subTenants.name }).from(subTenants).where(eq(subTenants.id, p.s)).limit(1) : [];
+  if (client) return client.name;
+  const [org] = await db.select({ name: organizations.name }).from(organizations).innerJoin(workspaces, eq(workspaces.organizationId, organizations.id)).where(eq(workspaces.id, p.w)).limit(1);
+  return org?.name ?? "This sender";
+}
 
 /** Active `unsubscribe` suppression in exactly this token's scope? */
 async function hasUnsubscribeSuppression(p: UnsubscribePayload): Promise<boolean> {
@@ -294,22 +302,29 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
       return reply
         .type("text/html")
         .code(400)
-        .send(unsubPage("Invalid link", "<p>This unsubscribe link is invalid or has expired.</p>"));
+        .send(unsubPage("This link doesn't", "<p>It may have been cut short. Open the email again and press the whole link.</p>", "work"));
     }
 
     if (confirm === "1") {
       await applyUnsubscribe(payload, "unsubscribe_link");
       return reply
         .type("text/html")
-        .send(unsubPage("Unsubscribed", "<p>You've been unsubscribed and won't receive further emails.</p>"));
+        .send(
+          unsubPage(
+            "You're",
+            `<p><strong>${escapeHtml(payload.e)}</strong> won't get marketing email from ${escapeHtml(await senderOf(payload))} again. Messages about something you did, like a receipt or a password reset, can still reach you.</p>`,
+            "unsubscribed",
+          ),
+        );
     }
 
     const confirmHref = `/v1/unsubscribe?token=${encodeURIComponent(token!)}&confirm=1`;
     return reply.type("text/html").send(
       unsubPage(
-        "Unsubscribe",
-        `<p>Unsubscribe <strong>${escapeHtml(payload.e)}</strong> from these emails?</p>` +
-          `<p><a class="btn" href="${confirmHref}">Confirm unsubscribe</a></p>`,
+        "Stop these",
+        `<p>${escapeHtml(await senderOf(payload))} will stop sending marketing email to <strong>${escapeHtml(payload.e)}</strong>.</p>` +
+          `<p><a class="btn" href="${confirmHref}">Unsubscribe</a></p>`,
+        "emails?",
       ),
     );
   });
