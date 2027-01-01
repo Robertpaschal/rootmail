@@ -50,10 +50,10 @@ export function SandboxToggle({
         disabled={pending}
         onClick={() => go(liveId)}
         className={cn(
-          "inline-flex shrink-0 items-center gap-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-60",
+          "inline-flex shrink-0 items-center gap-1.5 font-medium transition-colors disabled:opacity-60",
           variant === "banner"
-            ? "border border-acted/40 px-2.5 py-1 text-acted hover:bg-acted/20"
-            : "border px-3 py-1.5 hover:bg-accent",
+            ? "min-h-8 text-sm text-foreground underline underline-offset-4 hover:no-underline sm:ml-auto"
+            : "rounded-full border px-3 py-1.5 text-xs hover:bg-accent",
         )}
       >
         {pending ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowLeft className="size-3.5" />}
