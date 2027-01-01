@@ -145,12 +145,12 @@ export function GrowAudience({
 
   const insight =
     net > 0
-      ? { text: `Growing: ${net} net new ${net === 1 ? "contact" : "contacts"} in the last 30 days.`, tone: "text-foreground" }
+      ? { text: `Growing: ${net} more ${net === 1 ? "person" : "people"} than 30 days ago.`, tone: "text-foreground" }
       : net < 0
         ? { text: `Down ${Math.abs(net)} this month. More people left than joined.`, tone: "text-stopped" }
         : sub > 0
           ? { text: "Steady. Joins and unsubscribes balanced out this month.", tone: "text-muted-foreground" }
-          : { text: "No signups yet.", tone: "text-muted-foreground" };
+          : { text: "Nobody has joined through the page yet.", tone: "text-muted-foreground" };
 
   return (
     <Card>
@@ -172,7 +172,7 @@ export function GrowAudience({
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-2">
               <Stat
-                label="Net (30d)"
+                label="Change"
                 value={net > 0 ? `+${net}` : `${net}`}
                 tone={net > 0 ? "text-foreground" : net < 0 ? "text-stopped" : undefined}
                 icon={net > 0 ? <ArrowUpRight className="size-3" /> : net < 0 ? <ArrowDownRight className="size-3" /> : <Minus className="size-3" />}
@@ -212,6 +212,27 @@ export function GrowAudience({
             </div>
 
             <p className={cn("text-sm", insight.tone)}>{insight.text}</p>
+
+            {growth.waiting?.total ? (
+              <div className="rounded-2xl bg-acted-tint/60 p-4 text-sm">
+                <p className="font-medium">
+                  {growth.waiting.total === 1 ? "1 person is" : `${growth.waiting.total.toLocaleString("en-US")} people are`} waiting for their
+                  confirmation email
+                </p>
+                <ul className="mt-1 space-y-1">
+                  {growth.waiting.reasons.map((r) => (
+                    <li key={r.reason}>
+                      {growth.waiting!.reasons.length > 1 ? `${r.people}: ` : ""}
+                      {r.message}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 break-words text-muted-foreground">
+                  {growth.waiting.people.slice(0, 3).map((w) => w.email).join(", ")}
+                  {growth.waiting.total > 3 ? ` and ${(growth.waiting.total - 3).toLocaleString("en-US")} more` : ""}
+                </p>
+              </div>
+            ) : null}
           </div>
 
           {/* Share it */}
@@ -234,8 +255,7 @@ export function GrowAudience({
                 <CopyBtn value={embedSnippet(growth.subscribe_endpoint, list.id)} label="Copy embed form" />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                Share the link anywhere, or paste the embed form into your site and style it however you like.
-                Only the field names matter.
+                Share the link, or paste the form into your own site and style it how you like.
               </p>
             </div>
           </div>
@@ -252,9 +272,9 @@ export function GrowAudience({
                 className="mt-0.5 size-4 accent-[hsl(var(--primary))]"
               />
               <span>
-                <span className="font-medium">Confirm by email first (double opt-in)</span>
+                <span className="font-medium">Ask them to confirm by email</span>
                 <span className="block text-xs text-muted-foreground">
-                  A branded confirmation from your verified address before they join. Recommended.
+                  They join once they press the link in it, so nobody is added by someone else.
                 </span>
               </span>
             </label>
