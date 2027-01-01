@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sendHistoryLabel, stopMethod } from "./send-history-label";
+import { sendHistoryLabel, stepSource, stopMethod } from "./send-history-label";
 
 test("a send blocked by the suppression list reads as not sent", () => {
   assert.equal(sendHistoryLabel("suppressed"), "Not sent (suppressed)");
@@ -22,4 +22,13 @@ test("a suppression stop is not attributed to the provider; real stops still are
   assert.equal(stopMethod("bounced"), "provider feedback");
   assert.equal(stopMethod("complained"), "provider feedback");
   assert.equal(stopMethod("failed"), "provider feedback");
+});
+
+test("names where a step came from without printing an id", () => {
+  assert.equal(stepSource({ actor: "user:usr_123" }), "from the dashboard");
+  assert.equal(stepSource({ actor: "api_key:key_123" }), "through the API");
+  assert.equal(stepSource({ actor: "system", provider: "ses" }), "through Amazon SES");
+  assert.equal(stepSource({ actor: "system", provider: "smtp" }), "through your mail server");
+  assert.equal(stepSource({ actor: "system", provider: "mock" }), null);
+  assert.equal(stepSource({ simulated: true, provider: "ses" }), "simulated");
 });

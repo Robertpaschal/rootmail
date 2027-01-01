@@ -18,13 +18,13 @@ import {
 import { MessageContent } from "./message-content";
 import { DownloadProof } from "./download-proof";
 import { CopyButton } from "@/components/app/copy-button";
-import { LocalTime } from "@/components/app/local-time";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { relativeTime } from "@/lib/format";
 import { STAGE_META } from "@/lib/stages";
 import type { ContactDetail, Message } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { LocalTime, RelativeTime } from "@/components/app/local-time";
+import { sendingProviderLabel } from "@/lib/provider-copy";
 
 function fmtSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -226,7 +226,7 @@ export function MessageCard({
                             <Field label="idempotency">{message.idempotency_key}</Field>
                           ) : null}
                           <Field label="priority">{message.priority}</Field>
-                          {message.provider ? <Field label="provider">{message.provider}</Field> : null}
+                          {message.provider ? <Field label="provider">{sendingProviderLabel(message.provider)}</Field> : null}
                           {message.provider_message_id ? (
                             <Field label="provider id">{message.provider_message_id}</Field>
                           ) : null}
@@ -334,7 +334,7 @@ export function MessageCard({
                     >
                       <span className="min-w-0 flex-1 truncate">{m.subject || "(no subject)"}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">{sendHistoryLabel(m.status)}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground">{relativeTime(m.sent_at)}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground"><RelativeTime iso={m.sent_at} /></span>
                     </Link>
                   </li>
                 ))}

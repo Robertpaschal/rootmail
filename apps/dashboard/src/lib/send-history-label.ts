@@ -1,3 +1,5 @@
+import { sendingProviderLabel } from "./provider-copy";
+
 /**
  * The label for one row of a recipient's send history ("More to …" on the
  * message page).
@@ -27,4 +29,15 @@ export function sendHistoryLabel(status: string): string {
  */
 export function stopMethod(status: string): string {
   return status === "suppressed" ? "blocked before sending" : "provider feedback";
+}
+
+/** Who or what made a step in the record happen, in the reader's words. */
+export function stepSource(e: { actor?: string | null; provider?: string | null; simulated?: boolean }): string | null {
+  if (e.simulated) return "simulated";
+  if (e.provider && e.provider !== "mock") {
+    return e.provider === "smtp" ? "through your mail server" : `through ${sendingProviderLabel(e.provider)}`;
+  }
+  // The actor arrives as "user:<id>" or "api_key:<id>"; the id means nothing here.
+  const who = e.actor?.split(":")[0];
+  return who === "user" ? "from the dashboard" : who === "api_key" ? "through the API" : null;
 }
