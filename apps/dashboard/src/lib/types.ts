@@ -695,10 +695,10 @@ export interface Campaign {
   from_email: string | null;
   segment_tag: string | null;
   variants: CampaignVariant[];
-  status: "draft" | "scheduled" | "sending" | "sent";
+  status: "draft" | "scheduled" | "sending" | "sent" | "cancelled";
   scheduled_at: string | null;
   sent_at: string | null;
-  stats: { recipients: number; sent: number; suppressed: number; failed: number };
+  stats: { recipients: number; sent: number; suppressed: number; failed: number; not_sent?: number };
   created_at: string;
 }
 
@@ -852,6 +852,9 @@ export interface WebhookDelivery {
   attempt: number;
   response_status: number | null;
   error: string | null;
+  /** What was sent, while it is still kept. */
+  payload?: unknown;
+  can_replay?: boolean;
   created_at: string;
 }
 
@@ -975,6 +978,9 @@ export interface CreatedApiKey extends ApiKey {
 export interface ListResponse<T> {
   object: "list";
   data: T[];
+  /** Pass back as `cursor` for what comes after; null at the end. */
+  next_cursor?: string | null;
+  has_more?: boolean;
 }
 
 /** Paged contact browse (GET /v1/contacts). */
@@ -1051,6 +1057,11 @@ export interface ImportResult {
   invalid: number;
   duplicates?: number;
   existing?: number;
+  updated?: number;
+  /** Marked as unsubscribed, bounced or complained where they came from. */
+  suppressed?: number;
+  /** A status we could not read, so they were left out. */
+  skipped?: number;
   list_id?: string | null;
   added_to_list?: number;
 }

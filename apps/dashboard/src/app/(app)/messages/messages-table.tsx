@@ -30,10 +30,13 @@ export function MessagesTable({
   messages,
   campaignNames = {},
   sequenceNames = {},
+  part = false,
 }: {
   messages: Message[];
   campaignNames?: Record<string, string>;
   sequenceNames?: Record<string, string>;
+  /** True when these are one page of a longer history. */
+  part?: boolean;
 }) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort<SortKey>>({ key: "created_at", dir: "desc" });
@@ -81,7 +84,7 @@ export function MessagesTable({
           className="h-9 max-w-xs"
         />
         <span aria-live="polite" className="ml-auto text-sm text-muted-foreground">
-          {filtered.length} message{filtered.length === 1 ? "" : "s"}
+          {filtered.length} message{filtered.length === 1 ? "" : "s"}{part ? " on this page" : ""}
         </span>
       </div>
 
@@ -116,7 +119,7 @@ export function MessagesTable({
                     <TableCell>
                       <MessageFlow message={m} />
                     </TableCell>
-                    <TableCell className="font-medium">
+                    <TableCell className="font-medium max-sm:col-span-2">
                       <span className="inline-flex items-center gap-1.5">
                         <Link href={`/messages/${m.id}`} className="hover:underline">
                           {m.to}
@@ -144,7 +147,7 @@ export function MessagesTable({
                         ) : null}
                       </span>
                     </TableCell>
-                    <TableCell className="max-w-sm sm:min-w-[200px]">
+                    <TableCell className="max-w-sm max-sm:col-span-2 sm:min-w-[200px]">
                       <Link href={`/messages/${m.id}`} className="block py-1 font-medium leading-relaxed hover:underline">{m.subject || "(No subject)"}</Link>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">

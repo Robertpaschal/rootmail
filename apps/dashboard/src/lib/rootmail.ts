@@ -189,6 +189,25 @@ async function rmFetch<T>(path: string, opts: FetchOpts = {}): Promise<T> {
   return json as T;
 }
 
+/**
+ * A whole list, read page by page. Our screens and pickers need every template
+ * or audience, not the newest fifty; the stop is only there so a list that never
+ * ends can't hold the page forever.
+ */
+async function everyPage<R extends { data: unknown[] }>(path: string): Promise<R> {
+  const first = await rmFetch<R & Paged>(path, { query: { limit: 100 } });
+  let { next_cursor: cursor } = first;
+  for (let i = 0; cursor && i < 50; i++) {
+    const page: R & Paged = await rmFetch<R & Paged>(path, { query: { limit: 100, cursor } });
+    first.data.push(...page.data);
+    cursor = page.next_cursor;
+  }
+  return first;
+}
+interface Paged {
+  next_cursor?: string | null;
+}
+
 export interface SendBody {
   to: string;
   type?: MessageType;
@@ -204,6 +223,8 @@ export interface SendBody {
   idempotency_key?: string;
   sub_tenant_id?: string;
   attachments?: { id: string }[];
+  /** ISO instant. Left out, it goes now. */
+  send_at?: string;
 }
 
 export type SimulatableEvent = "delivered" | "opened" | "clicked" | "bounced" | "complained";
@@ -212,7 +233,7 @@ type MessageType = "transactional" | "marketing" | "sales";
 type Priority = "high" | "normal" | "low";
 
 export const api = {
-  listMessages: (q: { limit?: number; status?: MessageStatus; sandbox?: boolean; test?: boolean } = {}) =>
+  listMessages: (q: { limit?: number; cursor?: string; status?: MessageStatus; sandbox?: boolean; test?: boolean } = {}) =>
     rmFetch<ListResponse<Message>>("/v1/messages", {
       query: {
         ...q,
@@ -239,7 +260,7 @@ export const api = {
   disconnectSendingProvider: () =>
     rmFetch<{ disconnected: boolean; note: string }>("/v1/sending-provider", { method: "DELETE" }),
 
-  listSubTenants: () => rmFetch<ListResponse<SubTenant>>("/v1/sub-tenants"),
+  listSubTenants: () => everyPage<ListResponse<SubTenant>>("/v1/sub-tenants"),
   getSubTenant: (id: string) => rmFetch<SubTenant>(`/v1/sub-tenants/${id}`),
   getSubTenantAuth: (id: string) => rmFetch<EmailAuthReport>(`/v1/sub-tenants/${id}/auth`),
   rotateSubTenantDkim: (id: string) =>
@@ -282,7 +303,7 @@ export const api = {
   checkSuppression: (email: string) =>
     rmFetch<{ email: string; suppressed: boolean }>("/v1/suppressions/check", { query: { email } }),
 
-  listTemplates: () => rmFetch<ListResponse<Template>>("/v1/templates"),
+  listTemplates: () => everyPage<ListResponse<Template>>("/v1/templates"),
   getTemplate: (id: string) => rmFetch<Template>(`/v1/templates/${id}`),
   createTemplate: (body: {
     name: string;
@@ -324,7 +345,7 @@ export const api = {
   assistantCredits: () => rmFetch<AiCredits>("/v1/assistant/credits"),
   // Persistent assistant chats (per user). The dashboard's chat UI runs on these;
   // `assistant` above stays as the single-shot path for the SDK / back-compat.
-  listAssistantChats: () => rmFetch<ListResponse<AssistantChat>>("/v1/assistant/chats"),
+  listAssistantChats: () => everyPage<ListResponse<AssistantChat>>("/v1/assistant/chats"),
   getAssistantChat: (id: string) => rmFetch<AssistantChatDetail>(`/v1/assistant/chats/${id}`),
   createAssistantChat: (title?: string) =>
     rmFetch<AssistantChat>("/v1/assistant/chats", { method: "POST", body: title ? { title } : {} }),
@@ -422,7 +443,7 @@ export const api = {
   cardPage: () => rmFetch<{ object: "card_page"; url: string }>("/v1/billing/card", { method: "POST" }),
   getInvoices: () => rmFetch<{ object: "list"; data: Invoice[] }>("/v1/billing/invoices"),
 
-  listSequences: () => rmFetch<ListResponse<Sequence>>("/v1/sequences"),
+  listSequences: () => everyPage<ListResponse<Sequence>>("/v1/sequences"),
   getSequence: (id: string) => rmFetch<Sequence>(`/v1/sequences/${id}`),
   createSequence: (body: {
     name: string;
@@ -439,7 +460,7 @@ export const api = {
   enrollContact: (id: string, email: string) =>
     rmFetch<Enrollment>(`/v1/sequences/${id}/enroll`, { method: "POST", body: { email } }),
   listEnrollments: (id: string) =>
-    rmFetch<ListResponse<Enrollment>>(`/v1/sequences/${id}/enrollments`),
+    everyPage<ListResponse<Enrollment>>(`/v1/sequences/${id}/enrollments`),
   sequenceAnalytics: (id: string) =>
     rmFetch<SequenceAnalytics>(`/v1/sequences/${id}/analytics`),
 
@@ -448,7 +469,7 @@ export const api = {
     rmFetch<ContactsBrowse>("/v1/contacts", { query: q }),
   contactTags: () => rmFetch<ListResponse<ListTag>>("/v1/contacts/tags"),
 
-  listLists: () => rmFetch<ListResponse<ContactList>>("/v1/lists"),
+  listLists: () => everyPage<ListResponse<ContactList>>("/v1/lists"),
   getList: (id: string) => rmFetch<ContactList>(`/v1/lists/${id}`),
   createList: (body: { name: string; description?: string; from_tag?: string }) =>
     rmFetch<ContactList>("/v1/lists", { method: "POST", body }),
@@ -503,7 +524,7 @@ export const api = {
   deleteContactNote: (id: string, noteId: string) =>
     rmFetch<{ deleted: boolean }>(`/v1/contacts/id/${id}/notes/${noteId}`, { method: "DELETE" }),
 
-  listCampaigns: () => rmFetch<ListResponse<Campaign>>("/v1/campaigns"),
+  listCampaigns: () => everyPage<ListResponse<Campaign>>("/v1/campaigns"),
   getCampaign: (id: string) => rmFetch<Campaign>(`/v1/campaigns/${id}`),
   campaignAnalytics: (id: string) =>
     rmFetch<CampaignAnalytics>(`/v1/campaigns/${id}/analytics`),
@@ -527,11 +548,15 @@ export const api = {
       method: "POST",
       body: scheduledAt ? { scheduled_at: scheduledAt } : {},
     }),
+  /** Stops one that is going out; takes a scheduled one off the clock. */
+  cancelCampaign: (id: string) =>
+    rmFetch<{ id: string; status: "cancelled"; note: string }>(`/v1/campaigns/${id}/cancel`, { method: "POST", body: {} }),
   deleteCampaign: (id: string) =>
     rmFetch<{ deleted: boolean }>(`/v1/campaigns/${id}`, { method: "DELETE" }),
 
-  updateMember: (id: string, body: { active_on_plan?: boolean }) =>
+  updateMember: (id: string, body: { active_on_plan?: boolean; role?: string; custom_role_id?: string }) =>
     rmFetch<{ object: "membership"; id: string }>(`/v1/members/${id}`, { method: "PATCH", body }),
+  removeMember: (id: string) => rmFetch<{ deleted: boolean }>(`/v1/members/${id}`, { method: "DELETE" }),
   getMembers: () => rmFetch<MembersResult>("/v1/members"),
   invite: (email: string, role = "member", customRoleId?: string) =>
     rmFetch<{ id: string; email: string; accept_url: string; emailed: boolean }>("/v1/invitations", {
@@ -553,7 +578,7 @@ export const api = {
   revokeInvite: (id: string) =>
     rmFetch<{ deleted: boolean }>(`/v1/invitations/${id}`, { method: "DELETE" }),
 
-  listWebhooks: () => rmFetch<ListResponse<WebhookEndpoint>>("/v1/webhook-endpoints"),
+  listWebhooks: () => everyPage<ListResponse<WebhookEndpoint>>("/v1/webhook-endpoints"),
   createWebhook: (body: { url: string; events?: string[]; description?: string }) =>
     rmFetch<CreatedWebhookEndpoint>("/v1/webhook-endpoints", { method: "POST", body }),
   updateWebhook: (
@@ -565,7 +590,12 @@ export const api = {
   webhookDeliveries: (id: string) =>
     rmFetch<ListResponse<WebhookDelivery>>(`/v1/webhook-endpoints/${id}/deliveries`),
 
-  listApiKeys: () => rmFetch<ListResponse<ApiKey>>("/v1/api-keys"),
+  testWebhook: (id: string) =>
+    rmFetch<WebhookDelivery>(`/v1/webhook-endpoints/${id}/test`, { method: "POST", body: {} }),
+  replayWebhook: (id: string, deliveryId: string) =>
+    rmFetch<WebhookDelivery>(`/v1/webhook-endpoints/${id}/deliveries/${deliveryId}/replay`, { method: "POST", body: {} }),
+
+  listApiKeys: () => everyPage<ListResponse<ApiKey>>("/v1/api-keys"),
   createApiKey: (body: { name: string; sub_tenant_id?: string }) =>
     rmFetch<CreatedApiKey>("/v1/api-keys", { method: "POST", body }),
   revokeApiKey: (id: string) => rmFetch<ApiKey>(`/v1/api-keys/${id}`, { method: "DELETE" }),
@@ -672,7 +702,7 @@ export const api = {
     rmFetch<Organization>("/v1/onboarding", { method: "POST", body }),
 
   // Own from-addresses (SES email-identity verification).
-  listSenders: () => rmFetch<ListResponse<SenderIdentity>>("/v1/senders"),
+  listSenders: () => everyPage<ListResponse<SenderIdentity>>("/v1/senders"),
   activateBetaSender: () => rmFetch<SenderIdentity>("/v1/senders/beta", { method: "POST" }),
   addSender: (body: { email: string; display_name?: string; sends_through?: "own" | "rootmail" }) =>
     rmFetch<SenderIdentity>("/v1/senders", { method: "POST", body }),
@@ -732,7 +762,7 @@ export const api = {
       { query: { limit: String(limit) } },
     ),
 
-  sendingAccess: () => rmFetch<SendingAccess>("/v1/testing/recipients"),
+  sendingAccess: () => everyPage<SendingAccess>("/v1/testing/recipients"),
   addTestInbox: (email: string) => rmFetch("/v1/testing/recipients", { method: "POST", body: { email } }),
   removeTestInbox: (id: string) => rmFetch(`/v1/testing/recipients/${encodeURIComponent(id)}`, { method: "DELETE" }),
   prepareBetaAudience: () => rmFetch<{ list_id: string; added: number }>("/v1/testing/beta-kit", { method: "POST", body: {} }),

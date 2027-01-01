@@ -34,23 +34,33 @@ const STATUSES = [
 /** The four that ended. Everything else is still on its way, or arrived. */
 const STOPPED = new Set(["bounced", "complained", "failed", "suppressed"]);
 
+function pageHref(status: string, before?: string): string {
+  const q = new URLSearchParams();
+  if (status !== "all") q.set("status", status);
+  if (before) q.set("before", before);
+  return q.size ? `/messages?${q}` : "/messages";
+}
+
 export default async function MessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; before?: string }>;
 }) {
-  const { status } = await searchParams;
+  const { status, before } = await searchParams;
   const active = status && (STATUSES as readonly string[]).includes(status) ? status : "all";
 
   let messages: Message[] = [];
+  let older: string | null = null;
   let failed: string | null = null;
   let errStatus: number | undefined;
   try {
     const res = await api.listMessages({
-      limit: 100, // the API's validation cap (max 100 per request)
+      limit: 100, // the most one request may ask for; "Older messages" asks for the next
+      cursor: before,
       status: active === "all" ? undefined : (active as MessageStatus),
     });
     messages = res.data;
+    older = res.next_cursor ?? null;
   } catch (err) {
     if (err instanceof ConnectionError || err instanceof ApiError) {
       failed = err.message;
@@ -92,7 +102,7 @@ export default async function MessagesPage({
               <span aria-hidden className="mx-1 h-4 w-px bg-rule" />
             ) : null}
             <Link
-              href={s === "all" ? "/messages" : `/messages?status=${s}`}
+              href={pageHref(s)}
               aria-current={active === s ? "page" : undefined}
               className={cn(
                 "inline-flex min-h-10 items-center rounded-md border px-3 py-2 text-sm font-medium capitalize transition-colors duration-interaction ease-interaction",
@@ -136,7 +146,23 @@ export default async function MessagesPage({
           }
         />
       ) : (
-        <MessagesTable messages={messages} campaignNames={campaignNames} sequenceNames={sequenceNames} />
+        <>
+          <MessagesTable messages={messages} campaignNames={campaignNames} sequenceNames={sequenceNames} part={Boolean(older || before)} />
+          {older || before ? (
+            <nav aria-label="Older and newer messages" className="mt-5 flex flex-wrap justify-center gap-2">
+              {before ? (
+                <Link href={pageHref(active)} className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
+                  Back to the newest
+                </Link>
+              ) : null}
+              {older ? (
+                <Link href={pageHref(active, older)} className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
+                  Older messages
+                </Link>
+              ) : null}
+            </nav>
+          ) : null}
+        </>
       )}
     </>
   );
