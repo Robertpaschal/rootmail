@@ -40,6 +40,8 @@ export function CarriersScene({ cap, freeMonthly }: { cap: number | null; freeMo
     setBy((r) => r.map((x, j) => (j === held ? c : x)));
     setPresses((p) => p.map((x, j) => (j === held ? x + 1 : x)));
   };
+  // Once it has been pressed it is no longer the scroll's to reveal.
+  const touched = presses.some((n) => n > 0);
   const over = (i: number) => i === 1 && by[1] === "rootmail" && cap !== null;
 
   const said = (i: number): [string, string] => {
@@ -122,7 +124,7 @@ export function CarriersScene({ cap, freeMonthly }: { cap: number | null; freeMo
             const [what, how] = said(i);
             return (
               <li key={`${id}-${presses[i]}`} className={cn("rounded-2xl px-3.5 py-3", over(i) ? "bg-stopped-tint" : "bg-well", presses[i] > 0 && "replay-row")}>
-                <div className={presses[i] > 0 ? undefined : "sfx-step"} style={v({ "--t": `calc(${T[i].row} + var(--wait))` })}>
+                <div className={touched ? undefined : "sfx-step"} style={v({ "--t": `calc(${T[i].row} + var(--wait))` })}>
                   <p className="pl-[1.65rem] text-xs text-ink-muted">{subject}</p>
                   <p className="mt-0.5 flex items-start gap-2 text-sm font-medium leading-snug">
                     <span className={cn("mt-px grid size-[1.15rem] shrink-0 place-items-center rounded-full", over(i) ? "bg-stopped text-card" : "bg-foreground text-background")}>
