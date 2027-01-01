@@ -1,9 +1,9 @@
-import { a, b, c, callout, code, DocPage, endpoint, h, list, p, params } from "../types";
+import { a, b, c, callout, code, curl, DocPage, endpoint, h, list, p, params } from "../types";
 
 export const quickstart: DocPage = {
   slug: "quickstart",
   title: "Quickstart",
-  summary: "From zero to your first send in two steps, over HTTPS from any language.",
+  summary: "Your first send in two steps, over HTTPS from any language.",
   blocks: [
     p(
       "rootmail is one place for the email your product sends, its own and its customers'. It has two front doors: the ",
@@ -16,9 +16,9 @@ export const quickstart: DocPage = {
       b("Developers → API keys"),
       ". Keys are scoped to a single workspace and environment. ",
       c("rm_live_…"),
-      " keys send real mail, ",
+      " keys send real mail from Production, ",
       c("rm_test_…"),
-      " keys run in the sandbox (never delivered, never billed). A key's secret is shown once, so store it somewhere safe.",
+      " keys run in the sandbox, which is never delivered or billed and works straight away. A key's secret is shown once, so store it somewhere safe.",
     ),
     callout("tip", "Keep keys server-side. Never ship a live key in a browser bundle or mobile app."),
     h("2. Send your first email"),
@@ -52,6 +52,21 @@ export const quickstart: DocPage = {
 });
 const message = await res.json(); // 202, with the message id`,
       "send.ts",
+    ),
+    p("With a test key, that's it: the email is accepted, rendered and stored, and your webhooks fire. Read it under ", b("Developers → Testing"), "."),
+    h("3. Send to a real inbox"),
+    p(
+      "During the beta, rootmail's own setup sends only to inboxes you've confirmed, a few a day. Add one with your live key and open the link Amazon emails it:",
+    ),
+    curl("POST", "/v1/testing/recipients", { body: { email: "ada@example.com" }, label: "Confirm an inbox" }),
+    curl("GET", "/v1/testing/recipients", {
+      comment: "status turns to verified once the link is opened. rootmail_daily_limit is how many emails you can send today.",
+      label: "Is it confirmed?",
+    }),
+    p(
+      "Then send the same request with your live key. An inbox that isn't confirmed is refused with a 400, and one email past the daily number with a 402. ",
+      a("Connect your own provider", "sending-provider"),
+      " and neither applies: you send to anyone, at the limit your provider gives you.",
     ),
     callout("note", "Prefer a typed client? Run ", c("npm install @rootmail/node"), " and see the ", a("Node SDK", "sdk"), ". The CLI isn't on npm yet."),
     h("If you send for customers"),
@@ -88,7 +103,7 @@ const message = await res.json(); // 202, with the message id`,
     list([
       [a("Client domains", "client-domains"), ": verify, pause and resume a customer, and read their results."],
       [a("Authentication", "authentication"), ": keys, environments, and scoping."],
-      [a("Send a template", "messages"), ": author reusable templates, send by slug with variables."],
+      [a("Templates", "templates"), ": write an email once, send it by slug with variables."],
       [a("Webhooks", "webhooks"), ": get delivery, open, click, bounce, and inbound-reply events."],
       [a("Idempotency", "idempotency"), ": make retries safe so you never double-send."],
     ]),
@@ -150,8 +165,8 @@ export const baseUrl: DocPage = {
     h("Conventions"),
     list([
       ["JSON in, JSON out. Request and response bodies are ", b("snake_case"), "."],
-      ["Every resource has a prefixed id (", c("msg_…"), ", ", c("tmpl_…"), ", ", c("cmp_…"), "), so an id is self-describing."],
-      ["Responses wrap single objects as ", c("{ object: \"message\", … }"), " and collections as ", c("{ object: \"list\", data: [...], next_cursor }"), "."],
+      ["Every resource has a prefixed id (", c("msg_…"), ", ", c("tpl_…"), ", ", c("cmp_…"), "), so an id is self-describing."],
+      ["Responses wrap single objects as ", c("{ object: \"message\", … }"), " and collections as ", c("{ object: \"list\", data: [...], next_cursor, has_more }"), ". See ", a("Pagination", "pagination"), "."],
       ["Timestamps are ISO 8601 UTC strings."],
       ["Writes validate strictly and fail closed with a ", a("structured error", "errors"), "."],
     ]),

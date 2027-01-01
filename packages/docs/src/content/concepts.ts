@@ -8,7 +8,7 @@ export const idempotency: DocPage = {
     p(
       "Networks are unreliable: a request times out, a process restarts, a queue retries. Pass an ",
       c("idempotency_key"),
-      " on a send and rootmail guarantees a single message even if the request arrives more than once. A replay returns the ",
+      " on a send and rootmail makes a single message even if the request arrives more than once. A replay returns the ",
       b("original"),
       " message instead of sending again.",
     ),
@@ -23,7 +23,7 @@ export const idempotency: DocPage = {
     h("Choosing a key"),
     list([
       ["Derive it from the ", b("action"), ", not the attempt. E.g. the order id, not a random per-request value."],
-      ["Keys are scoped to your workspace and remembered for 24 hours."],
+      ["Keys are scoped to your workspace and kept for as long as the message is, so a retry a week later is still safe."],
       ["Reusing a key with a different body returns the first result; it does not send the new one."],
     ]),
     callout("tip", "For transactional mail tied to a database row, the row's id (plus a purpose) makes a perfect key."),
@@ -38,22 +38,38 @@ export const pagination: DocPage = {
     p(
       "List endpoints return up to ",
       c("limit"),
-      " items (default 20, max 100) plus a ",
+      " items, newest first, plus a ",
       c("next_cursor"),
       ". Pass it back as ",
       c("cursor"),
-      " to fetch the next page; a ",
-      c("null"),
-      " cursor means you've reached the end.",
+      " to fetch the next page. When ",
+      c("has_more"),
+      " is false, you've reached the end and ",
+      c("next_cursor"),
+      " is null.",
     ),
-    curl("GET", "/v1/messages?limit=100&cursor=msg_1a2b3c4d5e", {
-      comment: "Pass next_cursor from each page as cursor. Stop when it comes back null.",
+    curl("GET", "/v1/messages?limit=100&cursor=$NEXT_CURSOR", {
+      comment: "NEXT_CURSOR is the next_cursor of the page before.",
       label: "The next page",
     }),
+    code(
+      "ts",
+      `const headers = { Authorization: \`Bearer \${process.env.ROOTMAIL_API_KEY}\` };
+let cursor: string | null = null;
+do {
+  const url = new URL("https://api.rootmail.io/v1/messages?limit=100");
+  if (cursor) url.searchParams.set("cursor", cursor);
+  const page = await (await fetch(url, { headers })).json();
+  for (const message of page.data) console.log(message.id, message.status);
+  cursor = page.next_cursor;
+} while (cursor);`,
+      "every-message.ts",
+    ),
     params([
-      { name: "limit", type: "integer", desc: ["1–100. Defaults to 20."] },
-      { name: "cursor", type: "string", desc: ["The ", c("next_cursor"), " from the previous page. Omit for the first page."] },
+      { name: "limit", type: "integer", desc: ["1 to 100. Defaults to 50."] },
+      { name: "cursor", type: "string", desc: ["The ", c("next_cursor"), " from the previous page, exactly as it came. Omit for the first page."] },
     ]),
+    p("A page stays put while new items arrive, so you never read one twice or miss one. A cursor belongs to the list it came from, and anything else in its place is a 400."),
   ],
 };
 
@@ -95,18 +111,20 @@ if (!res.ok) {
     ),
     h("Status codes"),
     params([
-      { name: "400", type: "bad_request", desc: ["Invalid or missing parameters. The message says which."] },
+      { name: "400", type: "bad_request", desc: ["The request can't be carried out as things stand, like a campaign with no postal address or an inbox that isn't confirmed. The message says what to do."] },
       { name: "401", type: "unauthorized", desc: ["Missing, malformed, or revoked API key."] },
       { name: "402", type: "quota_exceeded", desc: ["A limit is used up and nothing was sent. ", c("details"), " says which one, when it resets and where to raise it."] },
       { name: "402", type: "feature_locked", desc: ["A company sign-in, compliance or dedicated address request on an account without that extra. ", c("details"), " carries its price and the page to add it. Every other feature is on every plan."] },
       { name: "403", type: "forbidden", desc: ["Authenticated, but your role or scope isn't allowed."] },
       { name: "404", type: "not_found", desc: ["No such resource in this workspace."] },
       { name: "409", type: "conflict", desc: ["A uniqueness or state conflict. E.g. a duplicate slug."] },
-      { name: "429", type: "rate_limited", desc: ["Too many requests. Back off and retry. See Rate limits."] },
+      { name: "422", type: "validation_error", desc: ["A field is missing or wrong, or a placeholder has no value. The message and ", c("details"), " say which."] },
+      { name: "429", type: "rate_limited", desc: ["Too many requests. Wait for the seconds in ", c("Retry-After"), ". See ", a("Rate limits", "rate-limits"), "."] },
+      { name: "503", type: "assistant_unavailable", desc: ["The assistant can't answer right now. Nothing was made or changed."] },
     ]),
     callout(
       "note",
-      "Validation is strict and fails closed: a paid feature is never silently granted, and a bad write never partially applies.",
+      "A request that is refused changes nothing and sends nothing.",
     ),
   ],
 };
@@ -119,9 +137,9 @@ export const sandbox: DocPage = {
     p(
       "Testing email splits cleanly in two. The ",
       b("sandbox"),
-      " proves your integration. That you're calling the API correctly and your templates render. ",
+      " proves your integration: that you're calling the API correctly and your templates render. ",
       b("Test recipients"),
-      " prove the outside world. That mail actually goes out, gets signed, delivers, bounces and comes back through your webhooks.",
+      " prove the outside world: that mail goes out, gets signed, delivers, bounces and comes back through your webhooks.",
     ),
 
     h("The sandbox: a free rehearsal"),
@@ -143,7 +161,7 @@ export const sandbox: DocPage = {
     ]),
     callout(
       "warn",
-      "What the sandbox can't prove: delivery. Nothing is handed to a provider, so a green sandbox run says your code is right. Not that your mail arrives.",
+      "What the sandbox can't prove: delivery. Nothing is handed to a provider, so a sandbox run that passes says your code is right, not that your mail arrives.",
     ),
 
     h("Test recipients: the real path, safely"),
@@ -152,7 +170,7 @@ export const sandbox: DocPage = {
       c("test.rootmail.dev"),
       " is a scenario. Mail sent to one takes the ",
       b("real"),
-      " send path (your DKIM key, your sending provider, your webhooks) but is delivered to the provider's mailbox simulator. No person receives it, and it's excluded from your sender reputation, so you can force a hard bounce as often as you like at no cost.",
+      " send path (your DKIM key, your sending provider, your webhooks) but is delivered to the provider's mailbox simulator. No person receives it, and it's excluded from your sender reputation, so a forced bounce costs you nothing.",
     ),
     params(
       [
@@ -194,7 +212,7 @@ export const sandbox: DocPage = {
     }),
     callout(
       "note",
-      "Test recipients work from a live workspace (an ordinary send against your quota) and from the sandbox, where they still go out for real. Free, up to 50 a day.",
+      "From the sandbox, test recipients still go out for real. They're free, up to 50 a day. From a live workspace each one is an ordinary email: it counts toward your plan, and toward the daily number during the beta.",
     ),
     callout("tip", "Point your CI's ROOTMAIL_API_KEY at a test key, and assert on real responses without emailing anyone. Reach for a test recipient when the thing under test is delivery itself."),
   ],
@@ -206,25 +224,29 @@ export const rateLimits: DocPage = {
   summary: "How throttling works and how to handle a 429.",
   blocks: [
     p(
-      "The API is rate-limited per key to keep the platform fast and fair. When you exceed the limit you get a ",
+      "Each key can make 300 requests a minute, and an account can send 120 single emails a minute. A campaign isn't held to that: it is one request. Past either limit you get a ",
       c("429 rate_limited"),
-      "; back off and retry.",
+      " and a ",
+      c("Retry-After"),
+      " header with the seconds to wait. Every answer carries ",
+      c("X-RateLimit-Remaining"),
+      " and ",
+      c("X-RateLimit-Reset"),
+      ".",
     ),
-    p("A resilient client retries 429s with exponential backoff and jitter:"),
+    p("Wait that long, then send the same request again:"),
     code(
       "ts",
-      `async function withRetry<T>(fn: () => Promise<T>, tries = 5): Promise<T> {
-  for (let i = 0; ; i++) {
-    try {
-      return await fn();
-    } catch (e) {
-      if (i >= tries || !(e instanceof RootMailError) || e.status !== 429) throw e;
-      await new Promise((r) => setTimeout(r, 2 ** i * 200 + Math.random() * 100));
-    }
+      `async function request(url: string, init: RequestInit, tries = 5): Promise<Response> {
+  for (let i = 1; ; i++) {
+    const res = await fetch(url, init);
+    if (res.status !== 429 || i >= tries) return res;
+    const seconds = Number(res.headers.get("retry-after")) || 2 ** i;
+    await new Promise((r) => setTimeout(r, seconds * 1000));
   }
 }`,
       "retry.ts",
     ),
-    callout("note", "How many emails you can send comes from your plan, not from this limit. Running out of emails is a 402, and asking too fast is a 429."),
+    callout("note", "How many emails you can send comes from your plan, not from this limit. During the beta a daily number applies too, and ", c("GET /v1/testing/recipients"), " shows it. Running out of emails is a 402, and asking too fast is a 429."),
   ],
 };

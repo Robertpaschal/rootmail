@@ -1,4 +1,4 @@
-import { curl, a, c, callout, code, DocPage, endpoint, h, p } from "../types";
+import { curl, a, c, callout, code, DocPage, endpoint, h, list, p } from "../types";
 
 export const contacts: DocPage = {
   slug: "contacts",
@@ -6,7 +6,7 @@ export const contacts: DocPage = {
   summary: "The people you email. Created, updated, and looked up by address.",
   blocks: [
     p("Contacts are the individuals in your audience. Create them directly, import in bulk, or let them arrive through sign-up flows."),
-    endpoint("POST", "/v1/contacts", "Create or upsert a contact."),
+    endpoint("POST", "/v1/contacts", "Add a contact, or update the one with that address."),
     endpoint("GET", "/v1/contacts", "Browse contacts. Paged, with q (email/name search), tag, status, and stage filters; returns total."),
     endpoint("GET", "/v1/contacts/tags", "Distinct tags across your contacts, with how many carry each."),
     endpoint("GET", "/v1/contacts/:email", "Look a contact up by email address."),
@@ -19,7 +19,7 @@ export const contacts: DocPage = {
     ),
     endpoint("GET", "/v1/contacts/id/:id", "The full CRM view. Profile, stage, audiences, notes, lifecycle events, recent sends."),
     endpoint("GET", "/v1/contacts/stages", "How many contacts sit at each lifecycle stage. The pipeline at a glance."),
-    endpoint("PATCH", "/v1/contacts/id/:id", "Edit name, phone, tags, metadata, status (active | unsubscribed), or lifecycle stage (subscriber | engaged | customer | champion | at_risk. Changes land on the timeline)."),
+    endpoint("PATCH", "/v1/contacts/id/:id", "Edit name, phone, tags, metadata, status (active | unsubscribed), or stage (subscriber | engaged | customer | champion | at_risk)."),
     endpoint("DELETE", "/v1/contacts/id/:id", "Delete a contact (memberships and notes go too; send history stays)."),
     endpoint("POST", "/v1/contacts/id/:id/notes", "Add a note to a contact."),
     endpoint("DELETE", "/v1/contacts/id/:id/notes/:noteId", "Remove a note."),
@@ -27,6 +27,11 @@ export const contacts: DocPage = {
       body: { email: "ada@example.com", name: "Ada Lovelace", metadata: { plan: "pro", signup_source: "docs" } },
       label: "Add or update a contact",
     }),
+    list([
+      ["Sending a contact again adds to it: new ", c("metadata"), " fields join the ones already there, and a field you leave out stays. ", c("tags"), " replaces the whole set."],
+      ["PATCH replaces ", c("metadata"), " and ", c("tags"), " with what you send."],
+      ["A sync can't bring back someone who left. To resubscribe a person who asked you to, PATCH their ", c("status"), " to ", c("active"), "."],
+    ]),
     callout("note", "Your marketing plan is priced by contact size. See ", a("Pricing", "https://rootmail.io/pricing"), "."),
   ],
 };
@@ -42,8 +47,8 @@ export const lists: DocPage = {
     endpoint("GET", "/v1/lists/:id", "Fetch one audience."),
     endpoint("PATCH", "/v1/lists/:id", "Rename or edit an audience."),
     endpoint("DELETE", "/v1/lists/:id", "Delete an audience."),
-    endpoint("GET", "/v1/lists/:id/contacts", "List the contacts in an audience. Paged (q, stage, limit, offset); returns total and the audience's lifecycle-stage breakdown."),
-    endpoint("POST", "/v1/lists/:id/contacts", "Add contacts to an audience."),
+    endpoint("GET", "/v1/lists/:id/contacts", "List the contacts in an audience. Paged, with q and stage filters; returns total and how many are at each stage."),
+    endpoint("POST", "/v1/lists/:id/contacts", "Add a contact to an audience."),
     endpoint("DELETE", "/v1/lists/:id/contacts/:contactId", "Remove a contact from an audience."),
     endpoint("GET", "/v1/lists/:id/tags", "Distinct tags carried by this audience's members, with counts. Feeds campaign segments and A/B variants."),
     curl("POST", "/v1/lists/lst_8f21c4/contacts", {
@@ -80,7 +85,7 @@ export const lists: DocPage = {
     ),
     callout(
       "note",
-      "Always check the size before you send. A rule matching nobody looks exactly like a rule that works. The campaign goes out to an empty audience and reports success. ",
+      "Always check the size before you send. A rule matching nobody looks exactly like a rule that works. A campaign to it goes out to nobody and still says it's sent. ",
       c("preview-segment"),
       " is there so that never happens quietly.",
     ),
@@ -92,9 +97,18 @@ export const lists: DocPage = {
     p(
       "Enable signup on an audience and it grows itself: every audience gets a hosted, branded signup page plus an embeddable HTML form for your own site. Double opt-in (default) sends a confirmation email from your verified sender; the signup tag is applied to every subscriber. A sequence triggered by that tag is your welcome automation. Every signup is saved, even when you have more people than your plan covers: new campaigns wait until there's room, and nobody is turned away.",
     ),
+    p(
+      "With double opt-in on, nobody joins until they press the link. When the confirmation can't go out yet, because the day's emails are used up or, during the beta, because rootmail's setup can't reach that inbox, the answer's ",
+      c("state"),
+      " is ",
+      c("waitlisted"),
+      " and we try again for 30 days. ",
+      c("waiting"),
+      " on the growth endpoint lists who, and why.",
+    ),
     endpoint("PATCH", "/v1/lists/:id", "Enable signup: signup_enabled, double_opt_in, signup_tag, signup_redirect_url."),
     endpoint("POST", "/v1/subscribe", "PUBLIC. Subscribe someone: { list_id, email, name? }. Also accepts a plain HTML form post."),
-    endpoint("GET", "/v1/lists/:id/growth", "Daily subscribes vs unsubscribes (30d), and the hosted page + embed endpoint URLs."),
+    endpoint("GET", "/v1/lists/:id/growth", "Who joined, left and is waiting over 30 days, and the address of the sign-up page."),
     code(
       "html",
       `<!-- Drop this on your site. Style it however you like -->
@@ -114,21 +128,38 @@ export const lists: DocPage = {
 export const imports: DocPage = {
   slug: "imports",
   title: "Imports & migration",
-  summary: "Bring contacts and your do-not-email list over. No reputation lost.",
+  summary: "Bring your contacts and your do-not-email list over.",
   blocks: [
     p("Move in from another provider in one step. Import contacts and, crucially, your suppression list so you never email someone who already opted out."),
-    endpoint("POST", "/v1/imports/contacts", "Import contacts (CSV/JSON or a provider export)."),
-    endpoint("POST", "/v1/imports/suppressions", "Import a suppression/unsubscribe list."),
+    endpoint("POST", "/v1/imports/contacts", "Import contacts as JSON, up to 25,000 at a time."),
+    endpoint("POST", "/v1/imports/suppressions", "Import a do-not-email list as JSON, up to 25,000 at a time."),
     // The affirmation was enforced in the API and mentioned nowhere here, so the
     // most sensitive ingestion path in the product read as a frictionless bulk
     // upload from an arbitrary CSV. Anyone assessing whether we are a responsible
     // sender reads the docs, not the source.
     callout(
       "warn",
-      "Importing contacts requires `permission_confirmed: true`: your explicit confirmation that everyone on the list gave you permission to email them. Purchased, rented, scraped and appended lists aren't allowed, and the request is refused without the confirmation. We record it against the import.",
+      "Importing contacts requires ", c("permission_confirmed: true"), ": your explicit confirmation that everyone on the list gave you permission to email them. Purchased, rented, scraped and appended lists aren't allowed, and the request is refused without the confirmation. We record it against the import.",
+    ),
+    curl("POST", "/v1/imports/contacts", {
+      comment: "list_id is optional. Without it they join your contacts and no audience.",
+      body: {
+        list_id: "lst_8f21c4",
+        permission_confirmed: true,
+        entries: [
+          { email: "ada@example.com", first_name: "Ada", last_name: "Lovelace", tags: ["customer"], metadata: { plan: "pro" } },
+          { email: "grace@example.com", name: "Grace Hopper", status: "unsubscribed" },
+        ],
+      },
+      label: "Import contacts",
+    }),
+    p(
+      "Anyone whose ",
+      c("status"),
+      " says they unsubscribed, bounced or complained goes on your do-not-send list, not into your audience. Someone you already have keeps their details and gains the new ones. An import never starts a sequence. The answer counts who was imported, updated, suppressed and skipped. For a CSV file, use Import in the dashboard.",
     ),
     h("From SendGrid, Postmark, or Mailgun"),
-    p("Export your contacts and suppressions from your current provider, then import both. Your history and reputation come with you."),
+    p("Export your contacts and suppressions from your current provider, then import both."),
     curl("POST", "/v1/imports/suppressions", {
       comment: "Bring your old provider's do-not-send list first, so nobody who opted out hears from you.",
       body: {

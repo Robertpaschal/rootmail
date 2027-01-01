@@ -44,14 +44,16 @@ await mail.send({
 });
 ```
 
-`send()` returns the created `Message`. Reusing an `idempotencyKey` returns the
+`send()` returns the created `Message`. A `{{placeholder}}` with no value is
+refused rather than sent with a gap. Reusing an `idempotencyKey` returns the
 original message instead of sending again.
 
 ### Messages
 
 ```ts
 const message = await mail.messages.get(id);
-const { data } = await mail.messages.list({ limit: 20, status: "delivered" });
+const page = await mail.messages.list({ limit: 100, status: "delivered" });
+if (page.has_more) await mail.messages.list({ limit: 100, status: "delivered", cursor: page.next_cursor! });
 const { trail } = await mail.messages.audit(id);  // full lifecycle
 await mail.messages.recordEvent(id, { event: "opened", ip: "102.x.x.x" });
 ```
@@ -106,7 +108,9 @@ await mail.sequences.create({ name, steps });                       // + enroll/
 await mail.threads.list();                                          // + get/reply
 const hook = await mail.webhooks.create({ url, events: ["message.delivered"] });
 //      hook.secret — signing secret, shown once; verify it on inbound deliveries
-await mail.webhooks.deliveries(hook.id);                            // + list/get/update/delete
+await mail.webhooks.test(hook.id);                                  // one signed webhook.test, now
+await mail.webhooks.deliveries(hook.id);                            // + replay/list/get/update/delete
+await mail.imports.contacts({ listId, permissionConfirmed: true, entries: [{ email, name }] });
 ```
 
 ## Error handling
