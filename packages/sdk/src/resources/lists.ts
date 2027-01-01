@@ -1,11 +1,11 @@
 import type { RootMail } from "../client";
-import type { Contact, ContactList, ListResponse, SegmentFilter } from "../types";
+import type { Contact, ContactList, ListResponse, PageParams, SegmentFilter } from "../types";
 
 export class Lists {
   constructor(private readonly client: RootMail) {}
 
-  list(): Promise<ListResponse<ContactList>> {
-    return this.client.request({ method: "GET", path: "/v1/lists" });
+  list(params: PageParams = {}): Promise<ListResponse<ContactList>> {
+    return this.client.request({ method: "GET", path: "/v1/lists", query: { ...params } });
   }
 
   get(id: string): Promise<ContactList> {
@@ -49,8 +49,8 @@ export class Lists {
     return this.client.request({ method: "DELETE", path: `/v1/lists/${id}` });
   }
 
-  contacts(id: string): Promise<ListResponse<Contact>> {
-    return this.client.request({ method: "GET", path: `/v1/lists/${id}/contacts` });
+  contacts(id: string, params: PageParams = {}): Promise<ListResponse<Contact>> {
+    return this.client.request({ method: "GET", path: `/v1/lists/${id}/contacts`, query: { ...params } });
   }
 
   addContact(id: string, email: string): Promise<{ contact_id: string }> {

@@ -1,5 +1,5 @@
 import type { RootMail } from "../client";
-import type { CreateSubTenantParams, EmailAuthReport, ListResponse, SubTenant, VerifyResult } from "../types";
+import type { CreateSubTenantParams, EmailAuthReport, ListResponse, PageParams, SubTenant, VerifyResult } from "../types";
 
 export class SubTenants {
   constructor(private readonly client: RootMail) {}
@@ -22,8 +22,8 @@ export class SubTenants {
     return this.client.request<SubTenant>({ method: "GET", path: `/v1/sub-tenants/${id}` });
   }
 
-  list(): Promise<ListResponse<SubTenant>> {
-    return this.client.request<ListResponse<SubTenant>>({ method: "GET", path: "/v1/sub-tenants" });
+  list(params: PageParams = {}): Promise<ListResponse<SubTenant>> {
+    return this.client.request<ListResponse<SubTenant>>({ method: "GET", path: "/v1/sub-tenants", query: { ...params } });
   }
 
   /** Check the domain's DNS records and flip the sub-tenant to `verified` when they pass. */

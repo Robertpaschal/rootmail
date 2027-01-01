@@ -91,7 +91,7 @@ Usage: rootmail <command> [options]   (auth via ROOTMAIL_API_KEY)
   usage                                          Plan, included quota + usage this period
   suppressions:check <email>                     Is an address suppressed?
   import:suppressions <file.csv> [--source <s>]  Bulk-import a suppression list
-  import:contacts <file.csv> [--list <id>]       Bulk-import contacts
+  import:contacts <file.csv> --permission-confirmed [--list <id>]  Bulk-import contacts
   assistant <prompt…>                            Ask the in-app agent
   help                                           Show this help
 
@@ -204,7 +204,11 @@ async function main() {
       const file = positional[0];
       if (!file) throw new Error("import:contacts: a CSV file path is required");
       const entries = csvEntries(file, "contacts").map((e) => ({ email: e.email, name: e.name }));
-      const r = await c.imports.contacts({ entries, listId: str(flags.list) });
+      if (!flags["permission-confirmed"]) {
+        console.error("rootmail: add --permission-confirmed to say everyone on this list gave you permission to email them.");
+        process.exit(1);
+      }
+      const r = await c.imports.contacts({ entries, listId: str(flags.list), permissionConfirmed: true });
       show(r, () =>
         console.log(`Imported ${r.imported} contacts (${r.existing ?? 0} existing, ${r.invalid} invalid${r.added_to_list ? `, ${r.added_to_list} added to list` : ""}).`),
       );

@@ -1,5 +1,5 @@
 import type { RootMail } from "../client";
-import type { AuditTrail, ListResponse, Message, ProofBundle, SendParams } from "../types";
+import type { AuditTrail, ListResponse, Message, PageParams, ProofBundle, SendParams } from "../types";
 
 export class Messages {
   constructor(private readonly client: RootMail) {}
@@ -25,11 +25,11 @@ export class Messages {
     return this.client.request<Message>({ method: "GET", path: `/v1/messages/${id}` });
   }
 
-  list(params: { limit?: number; status?: string } = {}): Promise<ListResponse<Message>> {
+  list(params: PageParams & { status?: string } = {}): Promise<ListResponse<Message>> {
     return this.client.request<ListResponse<Message>>({
       method: "GET",
       path: "/v1/messages",
-      query: params,
+      query: { ...params },
     });
   }
 
