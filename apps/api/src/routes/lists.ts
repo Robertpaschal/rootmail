@@ -2,7 +2,7 @@ import { and, eq, gte, ilike, inArray, isNull, or, sql, type SQL } from "drizzle
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CONTACT_STAGES, env, Errors, newId } from "@rootmail/core";
-import { audienceSize, contactEvents, contacts, db, describeSegment, isSegment, type List, listContacts, lists, segmentWhere, validateSegmentFilter } from "@rootmail/db";
+import { audienceSize, contactEvents, contacts, db, describeSegment, isSegment, type List, listContacts, lists, segmentWhere, validateSegmentFilter, WAITING_BECAUSE, waitingSignups } from "@rootmail/db";
 import { pageFields, pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { findContact } from "../lib/queries";
@@ -257,6 +257,8 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
           eq(contactEvents.listId, list.id),
           gte(contactEvents.occurredAt, since),
           inArray(contactEvents.kind, ["subscribed", "unsubscribed", "admitted"]),
+          // Asking isn't joining: it counts when they confirm.
+          sql`${contactEvents.metadata} -> 'pending_confirmation' is null`,
         ),
       )
       .groupBy(sql`1`, contactEvents.kind);
@@ -274,6 +276,10 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
       days.push({ day, ...(byDay.get(day) ?? { subscribed: 0, unsubscribed: 0 }) });
     }
 
+    // People who asked to join and haven't been sent their confirmation, and why.
+    const waiting = await waitingSignups(list.id);
+    const reasons = [...new Set(waiting.map((w) => w.reason))];
+
     return {
       object: "list_growth",
       list_id: list.id,
@@ -281,6 +287,11 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
       totals: {
         subscribed_30d: days.reduce((a, d) => a + d.subscribed, 0),
         unsubscribed_30d: days.reduce((a, d) => a + d.unsubscribed, 0),
+      },
+      waiting: {
+        total: waiting.length,
+        reasons: reasons.map((reason) => ({ reason, people: waiting.filter((w) => w.reason === reason).length, message: WAITING_BECAUSE[reason] })),
+        people: waiting.slice(0, 20).map((w) => ({ email: w.email, name: w.name, reason: w.reason, since: w.since.toISOString() })),
       },
       // Ready-to-share growth surfaces (the API knows the public bases).
       hosted_url: `${env.DASHBOARD_URL.replace(/\/$/, "")}/subscribe/${list.id}`,

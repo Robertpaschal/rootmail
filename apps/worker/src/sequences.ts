@@ -15,6 +15,7 @@ import {
   subTenants,
   templates,
   workspaces,
+  workspaceSenderName,
 } from "@rootmail/db";
 import { checkSendCapacity } from "./capacity";
 import { automationSend } from "./send";
@@ -63,7 +64,7 @@ async function messageSentAt(messageId: string): Promise<Date | null> {
 async function buildCtx(enr: SequenceEnrollment): Promise<SendCtx> {
   const [ws] = await db.select().from(workspaces).where(eq(workspaces.id, enr.workspaceId)).limit(1);
   let fromEmail = `no-reply@${env.ROOTMAIL_DOMAIN}`;
-  let fromName: string | null = ws?.name ?? null;
+  let fromName: string | null = ws ? await workspaceSenderName(ws) : null;
   if (enr.subTenantId) {
     const [st] = await db.select().from(subTenants).where(eq(subTenants.id, enr.subTenantId)).limit(1);
     if (st) {
@@ -76,7 +77,7 @@ async function buildCtx(enr: SequenceEnrollment): Promise<SendCtx> {
     const own = await defaultFromFor(ws.organizationId);
     if (own) {
       fromEmail = own.email;
-      fromName = own.displayName ?? ws.name;
+      fromName = own.displayName ?? fromName;
     }
   }
   // The enrollee's saved details personalize every step's template — name,

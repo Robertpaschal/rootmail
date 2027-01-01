@@ -5,12 +5,14 @@ import {
   appendBrandingFooter,
   appendComplianceFooter,
   contactVariables,
+  describeMissing,
   emailsForBytes,
   enqueueSend,
   env,
   Errors,
   MESSAGE_STATUSES,
   MESSAGE_TYPES,
+  missingPlaceholders,
   newId,
   PRIORITIES,
   render,
@@ -41,6 +43,7 @@ import {
   entitlementsFor,
   organizations,
   resolveReplyTo,
+  savedSenderName,
   subTenants,
   type SubTenant,
   type Workspace,
@@ -48,6 +51,7 @@ import {
   RECIPIENT_VERIFICATION_REQUIRED,
   defaultFromFor,
   sendsThrough,
+  workspaceSenderName,
 } from "@rootmail/db";
 import { writeAudit } from "../lib/audit";
 import {
@@ -118,14 +122,16 @@ async function resolveFrom(
   subTenant: SubTenant | null,
   workspace: Workspace,
 ): Promise<{ email: string; name?: string }> {
-  if (typeof from === "string") return { email: from };
-  if (from) return { email: from.email, name: from.name };
+  // An address saved as a sender brings its own name, unless this request gives one.
+  const saved = async (email: string) => (await savedSenderName(workspace.organizationId, email)) ?? undefined;
+  if (typeof from === "string") return { email: from, name: await saved(from) };
+  if (from) return { email: from.email, name: from.name ?? (await saved(from.email)) };
   if (subTenant) return { email: `no-reply@${subTenant.sendingDomain}`, name: subTenant.name };
   // No address named → send from the org's own verified sender if it set one up
   // (the whole point of "send from your own email"); else the rootmail no-reply.
   const own = await defaultFromFor(workspace.organizationId);
-  if (own) return { email: own.email, name: own.displayName ?? workspace.name };
-  return { email: `no-reply@${env.ROOTMAIL_DOMAIN}`, name: workspace.name };
+  if (own) return { email: own.email, name: own.displayName ?? (await workspaceSenderName(workspace)) };
+  return { email: `no-reply@${env.ROOTMAIL_DOMAIN}`, name: await workspaceSenderName(workspace) };
 }
 
 /**
@@ -373,6 +379,17 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       unsubscribe_url: unsubscribeUrl({ w: workspace.id, e: toEmail, s: subTenantId }),
       view_in_browser_url: viewInBrowserUrl(id),
     };
+
+    // "Welcome to , !" can't be taken back, so a placeholder nobody gave a value
+    // is refused here. An empty string is a value: the caller meant it.
+    const gaps = missingPlaceholders({ subject: subjectSrc, html: htmlSrc, text: textSrc }, variables);
+    if (gaps.length) {
+      const { list, fallback } = describeMissing(gaps);
+      throw Errors.validation(
+        `There's no value for ${list}, so this email would go out with a gap. Nothing was sent. Pass ${gaps.length > 1 ? "them" : "it"} in variables, or write what to say instead, like ${fallback}.`,
+        { missing: gaps },
+      );
+    }
 
     let rendered = render({
       subject: subjectSrc,

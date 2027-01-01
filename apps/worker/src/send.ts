@@ -14,7 +14,7 @@ import {
   viewInBrowserUrl,
   WEBHOOK_EVENTS,
 } from "@rootmail/core";
-import { activeReplyDomain, auditEntries, contacts, db, entitlementsFor, messages, meterFor, openConversationForSend, organizations, recordSends, resolveReplyTo, sendsThrough, suppressions } from "@rootmail/db";
+import { activeReplyDomain, auditEntries, contacts, db, entitlementsFor, isSuppressed, messages, meterFor, openConversationForSend, organizations, recordSends, resolveReplyTo, sendsThrough, suppressions } from "@rootmail/db";
 
 // Shared send primitive for worker-driven automation (sequences + campaigns).
 // Mirrors the API's dispatchMessage (apps/api/src/lib/dispatch.ts) but lives in
@@ -130,10 +130,10 @@ export async function automationSend(
   const contentHash = sha256Hex(rendered.html);
 
   const suppRows = await db
-    .select({ s: suppressions.subTenantId })
+    .select({ subTenantId: suppressions.subTenantId, reason: suppressions.reason })
     .from(suppressions)
     .where(and(eq(suppressions.workspaceId, input.workspaceId), eq(suppressions.email, input.to)));
-  const suppressed = suppRows.some((r) => r.s === null || r.s === input.subTenantId);
+  const suppressed = isSuppressed(suppRows, { type: input.type, subTenantId: input.subTenantId });
 
   const [contact] = await db
     .select({ id: contacts.id })

@@ -13,6 +13,7 @@ import {
   messages,
   organizations,
   resolveReplyTo,
+  savedSenderName,
   subTenants,
   type Thread,
   threadMessages,
@@ -42,10 +43,12 @@ const listQuery = z.object({
   ...pageFields,
 });
 
-const replyBody = z.object({
-  html: z.string().optional(),
-  text: z.string().optional(),
-});
+const replyBody = z
+  .object({
+    html: z.string().optional(),
+    text: z.string().optional(),
+  })
+  .refine((b) => b.html?.trim() || b.text?.trim(), "Write something to send: pass html, text or both.");
 
 const inboundBody = z.object({
   from: z.string().email(),
@@ -284,6 +287,7 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
       type: "transactional",
       to: thread.contactEmail,
       fromEmail,
+      fromName: await savedSenderName(req.auth.workspace.organizationId, fromEmail),
       // Keep the conversation captured: the recipient's next reply should route
       // back here too, honoring the org's reply mode (not silently to the sender).
       replyTo: resolveReplyTo({
@@ -338,9 +342,14 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
     return serializeThread(await getScopedThread(req, id), msgs);
   });
 
-  // --- Inbound ingestion (provider webhook target) ------------------------
-  // Matches the reply to its thread via `in_reply_to` (a message or thread id).
+  // --- Hand in a reply yourself (a SANDBOX tool) ----------------------------
+  // Real replies arrive from the mail provider and are checked there. This takes
+  // whatever it's given, so in a live workspace it would let anyone holding a key
+  // put words in a customer's mouth.
   app.post("/v1/inbound", async (req) => {
+    if (req.auth.mode === "live") {
+      throw Errors.forbidden("Replies to live mail arrive on their own. Handing one in is for testing, with a rm_test_ key.");
+    }
     const body = parse(inboundBody, req.body);
     const thread = await findThreadForReply(req.auth.workspace.id, body.in_reply_to);
     if (!thread) throw Errors.notFound(`No thread matches in_reply_to "${body.in_reply_to}"`);

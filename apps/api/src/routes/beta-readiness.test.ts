@@ -81,7 +81,7 @@ after(async () => {
   await closeDb();
 });
 
-const request = (method: "GET" | "POST" | "DELETE", url: string, payload?: Record<string, unknown>) => app.inject({ method, url, headers: auth, payload });
+const request = (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, payload?: Record<string, unknown>) => app.inject({ method, url, headers: auth, payload });
 const send = (to: string) => request("POST", "/v1/messages", { to, subject: "Beta rehearsal", html: "<p>Rehearsal</p>" });
 
 describe("closed beta — a verified inbox, a reusable audience and honest sending gates", () => {
@@ -131,12 +131,14 @@ describe("closed beta — a verified inbox, a reusable audience and honest sendi
 
   it("rejects a whole campaign before changing its draft when one inbox is unconfirmed", async () => {
     const [audience] = await db.select().from(lists).where(eq(lists.workspaceId, account.production.id));
-    const [template] = await db.select().from(templates).where(eq(templates.workspaceId, account.production.id));
+    const made = await request("POST", "/v1/templates", { name: "News", slug: `news-${stamp}`, subject: "News", html: "<p>Hi</p>" });
+    const template = made.json() as { id: string };
     const extra = newId("contact");
     await db.insert(contacts).values({ id: extra, workspaceId: account.production.id, email: "unconfirmed@example.test" });
     await db.insert(listContacts).values({ id: newId("listContact"), listId: audience.id, contactId: extra });
     const created = await request("POST", "/v1/campaigns", { name: "Rehearsal", list_id: audience.id, template_id: template.id });
     assert.equal(created.statusCode, 201, created.body);
+    assert.equal((await request("PATCH", "/v1/organization", { postal_address: "1 Main St, London" })).statusCode, 200);
     const refused = await request("POST", `/v1/campaigns/${created.json().id}/send`, {});
     assert.equal(refused.statusCode, 400, refused.body);
     assert.match(refused.body, /unconfirmed@example.test/);

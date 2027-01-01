@@ -148,3 +148,24 @@ export async function defaultFromFor(organizationId: string): Promise<{ email: s
   }
   return null;
 }
+
+/** The name saved with one of the account's own addresses, if it has one. */
+export async function savedSenderName(organizationId: string, email: string): Promise<string | null> {
+  const [row] = await db
+    .select({ name: senderIdentities.displayName })
+    .from(senderIdentities)
+    .where(and(eq(senderIdentities.organizationId, organizationId), eq(senderIdentities.email, email.trim().toLowerCase())))
+    .limit(1);
+  return row?.name?.trim() || null;
+}
+
+/**
+ * Who mail is from when the sender has no name of its own. Every account's first
+ * workspace is called "Production", which is our word and means nothing to the
+ * person reading, so that one goes out under the account's name.
+ */
+export async function workspaceSenderName(workspace: { name: string; slug: string; organizationId: string }): Promise<string> {
+  if (workspace.slug !== "production") return workspace.name;
+  const [org] = await db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, workspace.organizationId)).limit(1);
+  return org?.name ?? workspace.name;
+}

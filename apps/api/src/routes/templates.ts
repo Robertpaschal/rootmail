@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { Errors, newId, TEMPLATE_TYPES } from "@rootmail/core";
+import { assertRenderable, Errors, newId, TEMPLATE_TYPES } from "@rootmail/core";
 import { db, type Template, templates } from "@rootmail/db";
 import { pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
@@ -96,6 +96,7 @@ export async function templateRoutes(app: FastifyInstance): Promise<void> {
   app.post("/v1/templates", async (req, reply) => {
     await requirePermission(req, "content.manage");
     const body = parse(createBody, req.body);
+    assertRenderable(body);
     const subTenantId = scopeOf(req);
     const slug = body.slug.toLowerCase();
 
@@ -147,6 +148,7 @@ export async function templateRoutes(app: FastifyInstance): Promise<void> {
     await requirePermission(req, "content.manage");
     const { id } = req.params as { id: string };
     const body = parse(updateBody, req.body);
+    assertRenderable(body);
     const existing = await getScoped(req, id);
 
     const nextSlug = body.slug ? body.slug.toLowerCase() : existing.slug;

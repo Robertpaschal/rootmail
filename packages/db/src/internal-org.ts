@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { newId } from "@rootmail/core";
 import { db } from "./client";
 import { contacts, organizations, suppressions, templates, workspaces } from "./schema";
-import { STARTER_TEMPLATE } from "./starter-template";
+import { starterTemplate } from "./starter-template";
 
 /**
  * rootmail's own account — the one we reach our customers from.
@@ -121,7 +121,7 @@ async function ensureInternalWorkspace(organizationId: string): Promise<string> 
     id: newId("template"),
     workspaceId: created.id,
     subTenantId: null,
-    ...STARTER_TEMPLATE,
+    ...starterTemplate("rootmail"),
   });
 
   return created.id;
