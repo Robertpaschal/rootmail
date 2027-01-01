@@ -34,7 +34,7 @@ export async function unverifiedSendRecipients(workspaceId: string, emails: stri
 }
 
 export const RECIPIENT_VERIFICATION_REQUIRED =
-  "During the beta, Rootmail's setup only sends to inboxes you've confirmed. Confirm one under Testing, or with POST /v1/testing/recipients. Or connect your own provider in Settings → Sending.";
+  "During the beta, Rootmail's setup only sends to inboxes you've confirmed. Confirm one under Testing → Test inboxes, or with POST /v1/testing/recipients. Or connect your own provider in Settings → Sending.";
 
 /**
  * The org's BYO state, for the paths that only exist behind the flag.

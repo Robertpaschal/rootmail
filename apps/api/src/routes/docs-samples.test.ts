@@ -162,6 +162,11 @@ for (const page of ALL_PAGES.filter((p) => requests(p).length > 0)) {
           const res = await app.inject({ method: call.method, url: path, headers, ...(payload ? { payload } : {}) });
           assert.ok(res.statusCode < 300, `${sample.label}: ${call.method} ${call.path} answered ${res.statusCode} ${res.body.slice(0, 400)}`);
           last = res.body;
+          // "Request and response bodies are snake_case."
+          const answer = res.json();
+          for (const o of [answer, ...(Array.isArray(answer.data) ? answer.data : [])]) {
+            assert.deepEqual(Object.keys(o).filter((k) => /[a-z][A-Z]/.test(k)), [], `${call.method} ${call.path}`);
+          }
           if (call.path === "/v1/proof/verify") assert.equal(res.json().valid, true);
           if (call.method === "POST" && call.path === "/v1/sub-tenants") {
             const client = res.json().id as string;

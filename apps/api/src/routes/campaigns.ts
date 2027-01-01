@@ -151,6 +151,15 @@ const variantBody = z.object({
   subject: z.string().max(300).optional().nullable(),
 });
 
+const serializeOverride = (o: typeof campaignOverrides.$inferSelect) => ({
+  object: "campaign_override" as const,
+  id: o.id,
+  campaign_id: o.campaignId,
+  email: o.email,
+  subject: o.subject,
+  html: o.html,
+});
+
 const createBody = z.object({
   name: z.string().min(1).max(120),
   list_id: z.string().optional(),
@@ -317,7 +326,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
         })
         .where(eq(campaignOverrides.id, existing.id))
         .returning();
-      return { object: "campaign_override", ...row };
+      return serializeOverride(row!);
     }
 
     const [row] = await db
@@ -331,7 +340,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
         html: body.html ?? null,
       })
       .returning();
-    return { object: "campaign_override", ...row };
+    return serializeOverride(row!);
   });
 
   app.delete("/v1/campaigns/:id/overrides", async (req) => {

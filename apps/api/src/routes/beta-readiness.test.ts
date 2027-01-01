@@ -102,6 +102,7 @@ describe("closed beta — a verified inbox, a reusable audience and honest sendi
     const pending = await request("POST", "/v1/testing/recipients", { email: ownerEmail });
     assert.equal(pending.statusCode, 200, pending.body);
     assert.equal(pending.json().status, "pending");
+    assert.deepEqual(Object.keys(pending.json()), ["object", "id", "email", "label", "status", "verified_at"]);
     await request("POST", "/v1/testing/recipients", { email: ownerEmail });
     assert.equal(verificationRequests, 1);
     states.set(ownerEmail, true);
