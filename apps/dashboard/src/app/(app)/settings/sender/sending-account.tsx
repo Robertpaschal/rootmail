@@ -79,7 +79,7 @@ export function SendingAccount({ current, ours }: { current: SendingProvider | n
         byo
           ? connected
             ? "Your provider carries it, unless you keep an address or a client on Rootmail's setup. The record, suppression list and proof are here for both."
-            : `Rootmail's setup does. ${ourSetupLimit(ours) ?? ""} Connect your own provider to send without that, and use both if you like.`
+            : `Rootmail's setup carries it. ${ourSetupLimit(ours) ?? ""} Connect your own provider to send without that, and use both if you like.`
           : connected
           ? "Your mail sends through your own provider, on your domains and your limits."
           : "Your mail sends through rootmail's account today. Connect your own and it sends from yours instead."

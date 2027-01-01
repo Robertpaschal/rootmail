@@ -77,9 +77,7 @@ export default async function SenderSettingsPage() {
         title="Where your mail sends from"
         hint="Rootmail's setup, your own account, or both."
       >
-        <div className="divide-y rounded-lg border bg-card">
-          <SendingAccount current={sendingProvider} ours={ours} />
-        </div>
+        <SendingAccount current={sendingProvider} ours={ours} />
       </SettingsSection>
 
       {/* A collection, not a setting — it gets room to be a list. */}

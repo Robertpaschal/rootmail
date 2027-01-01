@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { Line, type Station } from "@rootmail/design";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -229,12 +230,11 @@ export function OnboardingWizard({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ob-country">Country</Label>
-              <select
+              <Select
                 id="ob-country"
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 required
-                className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm focus:outline-none focus:ring-4 focus:ring-ring/15 focus:border-ring"
               >
                 <option value="" disabled>
                   Select your country
@@ -244,7 +244,7 @@ export function OnboardingWizard({
                     {c}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <p className="flex items-start gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
@@ -319,7 +319,7 @@ export function OnboardingWizard({
           ) : null}
 
           <div className="mt-8 flex items-center justify-between">
-            <Button type="button" variant="ghost" onClick={() => setStep(0)}>
+            <Button type="button" variant="ghost" className="-ml-4" onClick={() => setStep(0)}>
               <ArrowLeft className="size-4" /> Back
             </Button>
             <Button type="button" disabled={types.length === 0} onClick={() => setStep(2)}>
@@ -377,7 +377,7 @@ export function OnboardingWizard({
 
           {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
           <div className="mt-8 flex items-center justify-between">
-            <Button type="button" variant="ghost" onClick={() => setStep(1)}>
+            <Button type="button" variant="ghost" className="-ml-4" onClick={() => setStep(1)}>
               <ArrowLeft className="size-4" /> Back
             </Button>
             <Button type="button" disabled={(byoAvailable ? !setup : !provider) || pending} onClick={finishProfile}>
