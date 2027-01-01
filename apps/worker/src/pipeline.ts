@@ -19,10 +19,12 @@ import {
   BYO_BETA_ADDRESS_REFUSED,
   byoFailureMessage,
   byoFromNotVerified,
-  fromAllowedForByo,
+  byoFromIsAClients,
+  ownFromAllowed,
 } from "@rootmail/core";
-import { activeReplyDomain, auditEntries, betaReplyCaptureAvailable, db, isPlatformBetaFrom, threadReplyParent, isSuppressed, type Message, type MessageAttachment, messages, openConversationForSend, organizations, orgSendingProviders, resolveReplyTo, subTenants, suppressions, workspaces } from "@rootmail/db";
+import { activeReplyDomain, auditEntries, betaReplyCaptureAvailable, clientDomainIn, db, isAnotherClientsDomain, isPlatformBetaFrom, threadReplyParent, isSuppressed, type Message, type MessageAttachment, messages, openConversationForSend, organizations, orgSendingProviders, resolveReplyTo, type SubTenant, subTenants, suppressions, workspaces } from "@rootmail/db";
 import { ByoProviderUnavailable, resolveProviderForMessage, type ResolvedProvider } from "./providers/for-org";
+import { clientTenant, notePauseFromSend } from "./own-accounts";
 import { addSesNoTrack, isInternalWorkspace, isPlatformMessage, platformConfigurationSet } from "./platform-mail";
 import { unverifiedSendRecipients, RECIPIENT_VERIFICATION_REQUIRED } from "@rootmail/db";
 import type { OutboundAttachment } from "./providers/types";
@@ -126,6 +128,8 @@ const PAUSED_ERROR =
 
 const SUSPENDED_ERROR =
   "Sending is suspended for this account. Contact support to resolve it.";
+const OFF_PLAN_ERROR =
+  "This client isn't one of those kept active on the account's plan, so the message wasn't sent. Make the client active again under Clients, or move to Paid, then retry it.";
 
 const DNS_SUSPENDED_ERROR =
   "Sending is stopped for this client because its DNS records no longer resolve. Restore the record and sending resumes automatically at the next check.";
@@ -134,7 +138,7 @@ const DNS_SUSPENDED_ERROR =
 // stop. Two different causes with two different fixes, so they must not share a
 // message — an operator told "paused for reputation" would go and look at bounce
 // rates that are fine.
-type ReputationGate = "ok" | "deferred" | "paused" | "dns_suspended" | "suspended";
+type ReputationGate = "ok" | "deferred" | "paused" | "dns_suspended" | "suspended" | "off_plan";
 
 /** Auth gate failures may only transition queued rows, never another worker's claim. */
 async function failBeforeSend(message: Message, reason: string): Promise<boolean> {
@@ -167,7 +171,7 @@ async function reputationGate(message: Message, data: SendJobData): Promise<Repu
 
   if (message.subTenantId) {
     const [st] = await db
-      .select({ state: subTenants.reputationState, status: subTenants.status })
+      .select({ state: subTenants.reputationState, status: subTenants.status, planPausedAt: subTenants.planPausedAt })
       .from(subTenants)
       .where(eq(subTenants.id, message.subTenantId))
       .limit(1);
@@ -179,6 +183,8 @@ async function reputationGate(message: Message, data: SendJobData): Promise<Repu
     // which is precisely the unauthenticated mail the suspension exists to
     // prevent. The queue is exactly where the check was missing.
     if (st.status !== "verified") return "dns_suspended";
+    // Not one of the clients kept active on the account's plan.
+    if (st.planPausedAt) return "off_plan";
 
     scopeId = message.subTenantId;
     state = st.state;
@@ -278,9 +284,15 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
   // showing "sending" for an hour without anything being sent.
   const gate = await reputationGate(message, data);
   if (gate === "deferred") return;
-  if (gate === "paused" || gate === "dns_suspended" || gate === "suspended") {
+  if (gate !== "ok") {
     const reason =
-      gate === "paused" ? PAUSED_ERROR : gate === "suspended" ? SUSPENDED_ERROR : DNS_SUSPENDED_ERROR;
+      gate === "paused"
+        ? PAUSED_ERROR
+        : gate === "suspended"
+          ? SUSPENDED_ERROR
+          : gate === "off_plan"
+            ? OFF_PLAN_ERROR
+            : DNS_SUSPENDED_ERROR;
     if (!await failBeforeSend(message, reason)) return;
     await audit(message, "failed", { metadata: { reason } });
     return;
@@ -497,16 +509,31 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
 
   // Through a tenant's own provider, the From must be an identity THAT provider
   // verified, and Rootmail's beta+ address is never allowed (it is ours).
+  // A client's domain is that client's alone.
+  let client: SubTenant | null = null;
+  let sesTenant: string | null = null;
   if (resolved.byo) {
+    if (message.subTenantId) {
+      client = (await db.select().from(subTenants).where(eq(subTenants.id, message.subTenantId)).limit(1))[0] ?? null;
+    }
+    const belongsToAnotherClient = await isAnotherClientsDomain(resolved.byo.organizationId, message.fromEmail, message.subTenantId);
     const refusal = isPlatformBetaFrom(message.fromEmail)
       ? BYO_BETA_ADDRESS_REFUSED
-      : fromAllowedForByo(message.fromEmail, resolved.byo.sendingDomains)
+      : ownFromAllowed({
+            fromEmail: message.fromEmail,
+            verified: resolved.byo.sendingDomains,
+            clientDomain: clientDomainIn({ accountKey: resolved.byo.accountKey }, client),
+            belongsToAnotherClient,
+          })
         ? null
-        : byoFromNotVerified(message.fromEmail, resolved.byo.sendingDomains);
+        : belongsToAnotherClient
+          ? byoFromIsAClients(message.fromEmail)
+          : byoFromNotVerified(message.fromEmail, resolved.byo.sendingDomains);
     if (refusal) {
       await failByo(message, null, refusal, "byo_from_not_verified");
       return;
     }
+    if (client) sesTenant = await clientTenant(resolved.byo, client, message.fromEmail);
   }
   try {
     // Inside the try: if an attachment can't be fetched, the send fails cleanly
@@ -524,6 +551,7 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
       dkim,
       sandbox: message.sandbox,
       configurationSet,
+      sesTenant,
       headers,
       attachments,
     });
@@ -574,6 +602,13 @@ export async function processSend(data: SendJobData, authSend?: AuthSend): Promi
     }
   } catch (err) {
     const raw = err instanceof Error ? err.message : String(err);
+    // Amazon stopped this one client, not the account. Say that, on the client
+    // and on the message, and leave the account's own card alone.
+    const pausedReason = resolved.byo && client && sesTenant ? await notePauseFromSend(resolved.byo, client, err) : null;
+    if (pausedReason) {
+      await failByo(message, null, pausedReason, "client_paused_at_amazon");
+      return;
+    }
     // A tenant's own provider refusing the send is shown in the product's words
     // on the message AND recorded on the connection so the settings card shows it.
     const errorMessage = resolved.byo ? byoFailureMessage(resolved.byo.providerName, raw) : raw;

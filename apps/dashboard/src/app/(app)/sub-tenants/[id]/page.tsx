@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { LocalTime } from "@/components/app/local-time";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { EmailAuthReport, ReputationReport, SubTenant } from "@/lib/types";
+import { sendingProviderLabel } from "@/lib/provider-copy";
 import { cn } from "@/lib/utils";
 import { ManageSubTenant } from "./manage";
 
@@ -71,6 +72,9 @@ export default async function SubTenantDetailPage({
     );
   }
 
+  // In the platform's own account, its provider signs for the domain and holds the key.
+  const ownAccount = Boolean(st.sending_account && st.sending_account !== "rootmail");
+
   return (
     <>
       <PageHeader
@@ -93,13 +97,17 @@ export default async function SubTenantDetailPage({
       <div className="space-y-6">
           <DnsDriftPanel st={st} />
           <ReputationPanel st={st} report={reputation} />
-          <DkimRotation st={st} />
+          {ownAccount ? null : <DkimRotation st={st} />}
 
           <Card>
             <CardHeader className="flex-row items-start justify-between space-y-0">
               <div>
                 <CardTitle className="text-base">DNS records</CardTitle>
-                <CardDescription>Publish these at your DNS provider, then verify.</CardDescription>
+                <CardDescription>
+                  {ownAccount
+                    ? `Publish these where ${st.sending_domain}'s DNS lives. They come from your own ${sendingProviderLabel(st.sending_account)}${st.sending_account === "smtp" ? "" : " account"}.`
+                    : "Publish these at your DNS provider, then verify."}
+                </CardDescription>
               </div>
               <ActionForm action={verifySubTenant}>
                 <input type="hidden" name="id" value={st.id} />
@@ -146,8 +154,8 @@ export default async function SubTenantDetailPage({
                 </div>
               ) : st.reputation.state === "paused" ? (
                 <div className="flex items-center gap-2 rounded-lg bg-stopped-tint px-3 py-2.5 text-sm text-stopped">
-                  <PauseCircle className="size-4" /> DNS is valid. Sending is stopped for reputation; see
-                  Sending reputation above.
+                  <PauseCircle className="size-4" /> Sending is stopped for this client; see Sending
+                  reputation above.
                 </div>
               ) : null}
             </CardContent>
@@ -200,7 +208,7 @@ export default async function SubTenantDetailPage({
 
         {/* Rename / remove — the rest of this resource's life, which until now
             simply didn't exist (no PATCH, no DELETE). */}
-        <ManageSubTenant id={st.id} name={st.name} domain={st.sending_domain} />
+        <ManageSubTenant id={st.id} name={st.name} domain={st.sending_domain} paused={st.reputation.state === "paused"} />
 
         {/* Identifiers and dates — the deeper layer, on request. */}
         <details className="group rounded-lg border bg-card">
@@ -229,9 +237,18 @@ export default async function SubTenantDetailPage({
                 <span className="font-mono text-xs">{st.external_id}</span>
               </DetailRow>
             ) : null}
-            <DetailRow label="DKIM selector">
-              <span className="font-mono text-xs">{st.dkim_selector}</span>
-            </DetailRow>
+            {ownAccount ? (
+              <DetailRow label="Set up in">Your {sendingProviderLabel(st.sending_account)}{st.sending_account === "smtp" ? "" : " account"}</DetailRow>
+            ) : (
+              <DetailRow label="DKIM selector">
+                <span className="font-mono text-xs">{st.dkim_selector}</span>
+              </DetailRow>
+            )}
+            {st.ses_tenant ? (
+              <DetailRow label="SES tenant">
+                <span className="font-mono text-xs">{st.ses_tenant}</span>
+              </DetailRow>
+            ) : null}
             <DetailRow label="Inherits templates">{st.inherits_templates ? "Yes" : "No"}</DetailRow>
             <DetailRow label="Created"><LocalTime iso={st.created_at} /></DetailRow>
             {st.verified_at ? (

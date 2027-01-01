@@ -24,8 +24,8 @@ export function WaitlistForm() {
 
   if (state.ok) {
     return (
-      <div className="rounded-2xl border bg-card p-8 text-center shadow-sm">
-        <CheckCircle2 className="mx-auto size-10 text-primary" />
+      <div className="rounded-[2rem] bg-card p-8 text-center shadow-e2">
+        <CheckCircle2 className="mx-auto size-10 text-brass-text" />
         <h2 className="mt-4 text-xl font-semibold">You&apos;re on the list.</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
           We let people in a handful at a time. When it&apos;s your turn, your invite code arrives
@@ -61,7 +61,7 @@ export function WaitlistForm() {
   }
 
   return (
-    <form action={action} className="space-y-5 rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
+    <form action={action} className="space-y-5 rounded-[2rem] bg-card p-6 shadow-e2 md:p-9">
       {/* Honeypot — off-screen for humans; bots that fill it are dropped server-side. */}
       <div
         aria-hidden="true"

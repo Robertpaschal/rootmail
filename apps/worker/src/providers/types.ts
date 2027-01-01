@@ -11,6 +11,8 @@ export interface OutboundEmail {
   /** SES configuration set to send through — the org's dedicated-IP set when it
    * has one active, else the provider falls back to the shared default. */
   configurationSet?: string | null;
+  /** The client's SES tenant in the platform's own account. Needs a configuration set beside it. */
+  sesTenant?: string | null;
   /** Extra top-level headers, e.g. RFC 8058 one-click unsubscribe on bulk mail. */
   headers?: { name: string; value: string }[];
   /** File attachments (bytes already fetched), MIME-attached to the message. */

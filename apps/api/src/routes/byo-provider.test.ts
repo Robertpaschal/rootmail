@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { after, before, describe, it, mock } from "node:test";
-import { SESv2Client } from "@aws-sdk/client-sesv2";
 import { and, eq } from "drizzle-orm";
 import { closeQueues, closeRedis, encryptSecret, env, isEnvelope, newId, sealCredentials } from "@rootmail/core";
-import { byoActiveForOrg, closeDb, db, messages, organizations, orgSendingProviders, suppressions, users } from "@rootmail/db";
+import { byoActiveForOrg, byoStateForOrg, closeDb, db, entitlementsFor, messages, organizations, orgSendingProviders, suppressions, users } from "@rootmail/db";
 import { createSession, provisionAccount } from "../lib/auth";
-import { capOrg } from "../lib/billing";
-import { txDailyLimitForOrg } from "../lib/wings";
 import { buildServer } from "../server";
+import { FakeAws } from "../test-support/fake-aws";
 import { processSend } from "../../../worker/src/pipeline";
 import { forgetOrgProvider } from "../../../worker/src/providers/for-org";
 
@@ -40,17 +38,6 @@ before(async () => {
   mock.method(globalThis, "fetch", async (url: string | URL) => {
     if (String(url).includes("/domains/")) return new Response(JSON.stringify({ domain: { state: "active" } }), { status: 200 });
     throw new Error(`unexpected fetch ${String(url)}`);
-  });
-  mock.method(SESv2Client.prototype, "send", async (command: { constructor: { name: string } }) => {
-    if (command.constructor.name === "GetAccountCommand") return { ProductionAccessEnabled: true };
-    if (command.constructor.name === "ListEmailIdentitiesCommand") {
-      return { EmailIdentities: [
-        { IdentityName: "acme.example", SendingEnabled: true, VerificationStatus: "SUCCESS" },
-        { IdentityName: "pending.example", SendingEnabled: false, VerificationStatus: "PENDING" },
-        { IdentityName: "rootmail.io", SendingEnabled: true, VerificationStatus: "SUCCESS" },
-      ] };
-    }
-    throw new Error(`unexpected SES ${command.constructor.name}`);
   });
 });
 
@@ -107,9 +94,7 @@ describe("flag OFF — prod behaviour preserved (characterization)", () => {
   it("the beta daily cap is untouched", async () => {
     const [org] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId));
     assert.equal(await byoActiveForOrg(a.organizationId), false);
-    const capped = await capOrg(org);
-    assert.equal(capped, org, "same object, no extra work");
-    assert.equal(txDailyLimitForOrg(capped), env.BETA_DAILY_SEND_CAP);
+    assert.equal((await entitlementsFor(org)).emailsPerDay, env.BETA_DAILY_SEND_CAP);
   });
 
   it("per-tenant webhook routes do not exist", async () => {
@@ -184,10 +169,9 @@ describe("flag ON", () => {
   it("SES: lists only verified, send-enabled identities and drops Rootmail's", async () => {
     // on org B, so A keeps its Mailgun connection for the webhook tests
     const authB = { authorization: `Bearer ${(await createSession(b.user.id, b.production.id)).token}` };
-    const noTopic = await app.inject({ method: "POST", url: "/v1/sending-provider", headers: authB, payload: {
-      provider: "ses", access_key_id: "AKIAEXAMPLE12345678", secret_access_key: "secretsecretsecret1234",
-    } });
-    assert.equal(noTopic.statusCode, 400, "SNS topic required");
+    const aws = new FakeAws("123456789012").addIdentity("acme.example").addIdentity("pending.example", false).addIdentity("rootmail.io");
+    aws.sets.add("their-set");
+    aws.install();
     const res = await app.inject({ method: "POST", url: "/v1/sending-provider", headers: authB, payload: {
       provider: "ses", access_key_id: "AKIAEXAMPLE12345678", secret_access_key: "secretsecretsecret1234",
       sns_topic_arn: "arn:aws:sns:us-east-1:123456789012:feedback", configuration_set: "their-set",
@@ -197,18 +181,18 @@ describe("flag ON", () => {
     assert.equal(res.json().configuration_set, "their-set");
     assert.equal(res.json().status, "awaiting_feedback", "no sending until the SNS subscription confirms");
     const [org] = await db.select().from(organizations).where(eq(organizations.id, b.organizationId));
-    assert.equal(txDailyLimitForOrg(await capOrg(org)), env.BETA_DAILY_SEND_CAP, "cap stays until feedback is live");
+    assert.equal((await entitlementsFor(org)).emailsPerDay, env.BETA_DAILY_SEND_CAP, "cap stays until feedback is live");
     assert.equal(res.body.includes("secretsecretsecret1234"), false);
   });
 
   it("lifts the beta daily cap only for a flagged org on an ACTIVE own provider", async () => {
     const [org] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId));
     assert.equal(org.isBeta, true);
-    const capped = await capOrg(org);
-    assert.equal((capped as { byoActive?: boolean }).byoActive, true);
-    assert.notEqual(txDailyLimitForOrg(capped), env.BETA_DAILY_SEND_CAP);
+    const own = await entitlementsFor(org);
+    assert.equal(own.ownProviderActive, true);
+    assert.notEqual(own.emailsPerDay, env.BETA_DAILY_SEND_CAP);
     await db.update(orgSendingProviders).set({ status: "pending" }).where(eq(orgSendingProviders.organizationId, a.organizationId));
-    assert.equal(txDailyLimitForOrg(await capOrg(org)), env.BETA_DAILY_SEND_CAP);
+    assert.equal((await entitlementsFor(org)).emailsPerDay, env.BETA_DAILY_SEND_CAP);
     await db.update(orgSendingProviders).set({ status: "active" }).where(eq(orgSendingProviders.organizationId, a.organizationId));
   });
 
@@ -308,5 +292,34 @@ describe("flag ON", () => {
       .where(eq(orgSendingProviders.organizationId, a.organizationId));
     forgetOrgProvider(a.organizationId);
     assert.equal(await byoActiveForOrg(a.organizationId), true);
+  });
+});
+
+describe("open to every org, without a flag", () => {
+  before(async () => {
+    env.BYO_PROVIDER_ENABLED = "true";
+    env.BYO_OPEN = "true";
+    await flagOrg(b.organizationId, false);
+    await db.delete(orgSendingProviders).where(eq(orgSendingProviders.organizationId, b.organizationId));
+  });
+  after(() => {
+    env.BYO_PROVIDER_ENABLED = undefined;
+    env.BYO_OPEN = undefined;
+  });
+
+  it("an unflagged org is in, and closing it takes effect at once", async () => {
+    assert.equal((await byoStateForOrg(b.organizationId)).flagged, true);
+    env.BYO_OPEN = "false";
+    assert.equal((await byoStateForOrg(b.organizationId)).flagged, false);
+    env.BYO_OPEN = "true";
+  });
+
+  it("a connection saved before BYO keeps its old path", async () => {
+    await db.insert(orgSendingProviders).values({
+      id: newId("sendingProvider"), organizationId: b.organizationId, provider: "mailgun", credentials: "enc:v1:x", status: "active",
+    });
+    assert.equal((await byoStateForOrg(b.organizationId)).flagged, false);
+    assert.equal(await byoActiveForOrg(b.organizationId), false);
+    await db.delete(orgSendingProviders).where(eq(orgSendingProviders.organizationId, b.organizationId));
   });
 });

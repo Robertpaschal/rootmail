@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { withShare } from "@/lib/share-meta";
 import { DocPage } from "@/components/site/doc-page";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare({
   alternates: { canonical: "/legal/security" },
   title: "Security",
   description: "How rootmail protects your data and your sending.",
-};
+}, "/legal/security");
 
 export default function SecurityPage() {
   return (

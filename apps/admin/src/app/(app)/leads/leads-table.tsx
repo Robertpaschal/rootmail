@@ -109,7 +109,7 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
                     title={leads.length === 0 ? "Enquiries from the contact form land here" : "Nothing matches that search"}
                     description={
                       leads.length === 0
-                        ? "Enterprise and custom-plan requests arrive in this view as they come in."
+                        ? "People who ask us for a price land here."
                         : "Try another company, name or email."
                     }
                   />

@@ -32,7 +32,7 @@ export default async function ApiKeysPage() {
     <>
       <PageHeader
         title="API keys"
-        description="Authenticate the REST API, the @rootmail/node SDK and the CLI. Treat a key like a password; the secret is shown once."
+        description="Authenticate requests to the REST API. Treat a key like a password; the secret is shown once."
       />
 
       {failed ? (

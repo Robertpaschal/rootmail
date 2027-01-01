@@ -19,7 +19,7 @@ export function DownloadProof({ messageId }: { messageId: string }) {
         a.click();
         URL.revokeObjectURL(url);
       } else if (res.error) {
-        window.alert(res.locked ? `${res.error} Upgrade under Plan & usage.` : res.error);
+        window.alert(res.error);
       }
     });
 

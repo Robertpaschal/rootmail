@@ -51,7 +51,6 @@ async function seed() {
     id: ORG,
     name: "Idempotency Fixture",
     slug: SUFFIX,
-    plan: "enterprise",
   });
   await db.insert(workspaces).values({
     id: WS,

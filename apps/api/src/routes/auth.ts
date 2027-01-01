@@ -31,6 +31,7 @@ import {
   provisionAccount,
   resolveSession,
   upsertOAuthUser,
+  noWorkspaceReason,
   userWorkspaces,
   workspaceForUser,
 } from "../lib/auth";
@@ -126,6 +127,10 @@ async function sessionResponse(
   opts: { impersonatedByStaffId?: string; ttlMs?: number; activeWorkspaceId?: string | null } = {},
 ) {
   const workspaces = await userWorkspaces(user.id);
+  if (workspaces.length === 0) {
+    const reason = await noWorkspaceReason(user.id);
+    if (reason) throw Errors.forbidden(reason);
+  }
   // A caller may pin where the session lands (the staff door into our own
   // workspace does). Otherwise fall back to the first live workspace — fine for
   // a normal login, but NOT something to rely on for an identity that belongs

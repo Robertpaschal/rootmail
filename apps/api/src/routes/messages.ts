@@ -5,7 +5,7 @@ import {
   appendBrandingFooter,
   appendComplianceFooter,
   contactVariables,
-  wingBrandingRequired,
+  emailsForBytes,
   enqueueSend,
   env,
   Errors,
@@ -38,6 +38,7 @@ import {
   type Message,
   type MessageAttachment,
   openConversationForSend,
+  entitlementsFor,
   organizations,
   resolveReplyTo,
   subTenants,
@@ -45,27 +46,22 @@ import {
   type Workspace,
   unverifiedSendRecipients,
   RECIPIENT_VERIFICATION_REQUIRED,
+  defaultFromFor,
 } from "@rootmail/db";
 import { writeAudit } from "../lib/audit";
 import {
-  assertEmailVerified,
-  assertMarketingSendCapacity,
-  assertTransactionalSendCapacity,
   assertCanSend,
-  recordMarketingSend,
-  recordTransactionalDaily,
-  recordSend,
-  sendKindOf,
-  tryConsumeMarketing,
-  tryConsumeQuota,
-} from "../lib/billing";
+  assertClientOnPlan,
+  assertEmailVerified,
+  releaseSend,
+  reserveOrRefuse,
+} from "../lib/limits";
 import { authActor } from "../lib/dispatch";
-import { requireFeature } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
-import { assertByoFromAllowed, assertSenderAllowed, defaultSenderFor } from "../lib/senders";
+import { assertByoFromAllowed, assertSenderAllowed } from "../lib/senders";
 import { addSuppression, findContact, isSuppressed, loadTemplate } from "../lib/queries";
 import { serializeAudit, serializeMessage } from "../lib/serialize";
-import { parse } from "../lib/validate";
+import { parse, utcTime } from "../lib/validate";
 
 const emailAddress = z.object({ email: z.string().email(), name: z.string().optional() });
 
@@ -77,13 +73,13 @@ const sendBody = z.object({
   subject: z.string().optional(),
   template: z.string().optional(),
   template_id: z.string().optional(),
-  variables: z.record(z.unknown()).default({}),
+  variables: z.record(z.string(), z.unknown()).default({}),
   html: z.string().optional(),
   text: z.string().optional(),
-  send_at: z.string().datetime().optional(),
+  send_at: utcTime().optional(),
   priority: z.enum(PRIORITIES).default("normal"),
   tags: z.array(z.string()).default([]),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   idempotency_key: z.string().min(1).optional(),
   sub_tenant_id: z.string().optional(),
   // File attachments — each references an uploaded asset (POST /v1/assets) by id.
@@ -124,7 +120,7 @@ async function resolveFrom(
   if (subTenant) return { email: `no-reply@${subTenant.sendingDomain}`, name: subTenant.name };
   // No address named → send from the org's own verified sender if it set one up
   // (the whole point of "send from your own email"); else the rootmail no-reply.
-  const own = await defaultSenderFor(workspace.organizationId);
+  const own = await defaultFromFor(workspace.organizationId);
   if (own) return { email: own.email, name: own.displayName ?? workspace.name };
   return { email: `no-reply@${env.ROOTMAIL_DOMAIN}`, name: workspace.name };
 }
@@ -232,10 +228,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       }
     }
 
-    // Downgrade guard: sending through a sub-tenant requires the subtenants
-    // feature on the current plan, so an org that downgraded away from it can't
-    // keep sending through its existing sub-tenants. 402 feature_locked.
-    if (subTenant) await requireFeature(req, "subtenants");
+    if (subTenant) assertClientOnPlan(subTenant);
 
     // Reputation pause. Checked BEFORE the verification guard and in BOTH modes:
     // a paused client is paused, and a sandbox that pretended otherwise would send
@@ -282,10 +275,6 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       }
     }
 
-    // Per-wing enforcement: TRANSACTIONAL sends reserve against the block
-    // allowance; marketing/sales sends are covered by the contact-priced marketing
-    // wing (recorded for visibility, never billed against blocks).
-    const sendKind = sendKindOf(body.type);
     const [org] = await db
       .select()
       .from(organizations)
@@ -319,27 +308,12 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
           : "Sending is suspended for this account. Contact support to resolve it.",
       );
     }
-    // Verify the sender, then atomically reserve quota (transactional only). The
-    // reserve is the single source of truth for the cap (no read-then-write race);
-    // replays are short-circuited by the idempotency check above.
     // A sandbox send to a reserved test recipient is REAL — bound it.
     if (mode === "test" && testRecipientFor(toEmail)) {
       await assertSandboxTestCapacity(workspace.id);
     }
-    if (mode === "live" && org) {
-      await assertEmailVerified(org);
-      if (sendKind === "transactional") {
-        // Transactional volume is metered against the monthly allowance AND the
-        // per-day burst cap — same two walls whether this call came from the web
-        // app, the SDK, the CLI, or a raw HTTP request.
-        if (!(await tryConsumeQuota(org))) {
-          await assertTransactionalSendCapacity(org, 1); // throws the specific 402 (monthly vs daily)
-        }
-      } else if (!(await tryConsumeMarketing(org))) {
-        // Marketing volume is metered against the contact-scaled monthly + daily caps.
-        await assertMarketingSendCapacity(org, 1); // throws the specific 402 (monthly vs daily)
-      }
-    }
+    if (mode === "live" && org) await assertEmailVerified(org);
+    const entitlements = org ? await entitlementsFor(org) : null;
 
     // Resolve content from a template or inline html.
     let subjectSrc = body.subject;
@@ -427,9 +401,9 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
         }),
       };
     }
-    // Free-plan live mail carries the small "Sent with rootmail" footer (removed by
-    // upgrading). After compliance, before the hash — so proof matches what's sent.
-    if (mode === "live" && org && wingBrandingRequired(body.type, org)) {
+    // Free mail carries the small "Sent with rootmail" footer. After compliance,
+    // before the hash, so proof matches what's sent.
+    if (mode === "live" && entitlements?.footer) {
       rendered = { ...rendered, ...appendBrandingFooter(rendered, { url: env.MARKETING_URL }) };
     }
     const contentHash = sha256Hex(rendered.html);
@@ -441,7 +415,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     // provider verified (that replaces our sender-identity check, which is about
     // OUR account), and our beta+ address can never leave through it.
     // No query at all while BYO_PROVIDER_ENABLED is off.
-    const viaOwnProvider = mode === "live" && org ? await assertByoFromAllowed(org.id, from.email) : false;
+    const viaOwnProvider = mode === "live" && org ? await assertByoFromAllowed(org.id, from.email, subTenant) : false;
     if (body.from && !viaOwnProvider) {
       await assertSenderAllowed({ fromEmail: from.email, organizationId: org?.id ?? null, subTenantDomain: subTenant?.sendingDomain });
     }
@@ -518,6 +492,12 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
 
     const sendAt = body.send_at ? new Date(body.send_at) : null;
 
+    // Counted last, once nothing else can refuse this message, so a refused send
+    // never uses up the allowance. Suppressed mail isn't sent, so it isn't counted.
+    const counted = mode === "live" && !suppressed && org && entitlements ? org : null;
+    const weight = emailsForBytes(messageAttachments.reduce((sum, a) => sum + a.size, 0));
+    if (counted) await reserveOrRefuse(counted, entitlements!, body.type, weight);
+
     const insertedRows = await db
       .insert(messages)
       .values({
@@ -550,7 +530,11 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
         sandbox: mode === "test",
       })
       .onConflictDoNothing()
-      .returning();
+      .returning()
+      .catch(async (err) => {
+        if (counted) await releaseSend(counted, body.type, weight);
+        throw err;
+      });
 
     // Lost an idempotency race — return the winner.
     if (insertedRows.length === 0) {
@@ -565,15 +549,8 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
         )
         .limit(1);
       if (!existing) throw Errors.internal("Insert conflict could not be resolved");
-      // This request reserved quota above but produced no new send (the winner
-      // did) — refund the reservation so the duplicate doesn't over-count.
-      if (mode === "live" && org) {
-        if (sendKind === "marketing") await recordMarketingSend(org.id, -1);
-        else {
-          await recordSend(org.id, -1, sendKind);
-          await recordTransactionalDaily(org.id, -1); // the day counter too
-        }
-      }
+      // The winner is the one that counts.
+      if (counted) await releaseSend(counted, body.type, weight);
       if (existing.authExpiresAt) throw Errors.conflict("Use the authentication endpoint for this request");
       void reply.header("Idempotent-Replayed", "true");
       return reply.status(200).send(serializeMessage(existing));
@@ -737,7 +714,10 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       .from(organizations)
       .where(eq(organizations.id, req.auth.workspace.organizationId))
       .limit(1);
-    if (req.auth.mode === "live" && org) await assertCanSend(org);
+    if (req.auth.mode === "live" && org) {
+      await assertCanSend(org, message.type);
+      await reserveOrRefuse(org, await entitlementsFor(org), message.type);
+    }
 
     const attempt = message.retryCount + 1;
     const [updated] = await db
@@ -779,10 +759,9 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     return { message_id: message.id, status: message.status, trail: trail.map(serializeAudit) };
   });
 
-  // --- Layer 3 proof bundle (Enterprise) ----------------------------------
+  // --- Layer 3 proof bundle -----------------------------------------------
   // An Ed25519-signed, exportable record of what was sent + its full lifecycle.
   app.get("/v1/messages/:id/proof", async (req) => {
-    await requireFeature(req, "proof");
     await requirePermission(req, "proof.read");
     const { id } = req.params as { id: string };
     const message = await getScopedMessage(req, id);

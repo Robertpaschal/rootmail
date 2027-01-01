@@ -410,11 +410,11 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
               {/* Search + filters (plain GET — the URL is the state). */}
               <form action="/contacts" method="get" className="flex flex-wrap items-center gap-2">
                 {sp.tag ? <input type="hidden" name="tag" value={sp.tag} /> : null}
-                <div className="relative">
+                <div className="relative w-full sm:w-auto">
                   <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input name="q" defaultValue={sp.q ?? ""} placeholder="Search by email or name…" className="w-64 pl-8" />
+                  <Input name="q" defaultValue={sp.q ?? ""} placeholder="Search by email or name…" className="w-full pl-8 sm:w-64" />
                 </div>
-                <Select name="status" defaultValue={status ?? ""} className="w-40">
+                <Select name="status" defaultValue={status ?? ""} className="flex-1 sm:w-40 sm:flex-none">
                   <option value="">Any status</option>
                   {STATUSES.map((s) => (
                     <option key={s} value={s}>{s}</option>

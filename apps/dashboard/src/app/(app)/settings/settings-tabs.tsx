@@ -11,10 +11,10 @@ import { cn } from "@/lib/utils";
 // which is a map rather than a tab — pointing at them is honest; navigating you
 // out of the section mid-tab-strip is not.
 const tabs = [
-  { href: "/settings", label: "All settings", exact: true },
-  { href: "/settings/profile", label: "Profile" },
-  { href: "/settings/security", label: "Security & login" },
-  { href: "/settings/sender", label: "Sending" },
+  { href: "/settings", label: "All settings", short: "All", exact: true },
+  { href: "/settings/profile", label: "Profile", short: "Profile" },
+  { href: "/settings/security", label: "Security & login", short: "Security" },
+  { href: "/settings/sender", label: "Sending", short: "Sending" },
 ];
 
 export function SettingsTabs() {
@@ -36,13 +36,14 @@ export function SettingsTabs() {
               href={t.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors duration-interaction",
+                "inline-flex min-h-10 items-center whitespace-nowrap rounded-full px-3 text-sm sm:px-4 font-medium transition-colors duration-interaction",
                 active
                   ? "bg-card text-foreground shadow-e1"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {t.label}
+              <span className="sm:hidden">{t.short}</span>
+              <span className="max-sm:hidden">{t.label}</span>
             </Link>
           );
         })}

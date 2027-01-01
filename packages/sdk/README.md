@@ -1,8 +1,8 @@
 # @rootmail/node
 
-Official Node.js SDK for [rootmail](https://rootmail.io) — unified email
-infrastructure for transactional, marketing, and sales mail, with sub-tenancy
-and full audit trails.
+The Node.js client for [Rootmail](https://rootmail.io). Send your product's
+email, give each of your customers their own sending domain, and see what
+happened to every message.
 
 ```bash
 npm install @rootmail/node
@@ -15,11 +15,12 @@ Requires Node.js ≥ 18 (uses the global `fetch`).
 ```ts
 import { RootMail } from "@rootmail/node";
 
-const mail = new RootMail({
-  apiKey: process.env.ROOTMAIL_API_KEY!,
-  baseUrl: "http://localhost:4000", // defaults to http://localhost:4000
-});
+const mail = new RootMail({ apiKey: process.env.ROOTMAIL_API_KEY! });
 ```
+
+Create a key in the [dashboard](https://app.rootmail.io), under Developers. A
+test key (`rm_test_…`) runs everything and sends nothing. The full reference is
+at [developers.rootmail.io](https://developers.rootmail.io/docs/sdk).
 
 ### Send
 
@@ -124,3 +125,7 @@ try {
   }
 }
 ```
+
+## License
+
+MIT

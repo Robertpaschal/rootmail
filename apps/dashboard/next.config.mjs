@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { withSecurityHeaders } from "@rootmail/design/security-headers";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -6,6 +7,7 @@ const nextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
   reactStrictMode: true,
   poweredByHeader: false,
+  headers: withSecurityHeaders,
   // Metadata goes in the <head> of the first byte for every visitor, not
   // streamed into the body after it: link previews, Lighthouse and older
   // crawlers read only the head. Every page here has static metadata (one
@@ -28,7 +30,12 @@ const nextConfig = {
       { source: "/roles", destination: "/members?tab=roles", permanent: false },
       { source: "/import", destination: "/contacts?add=import", permanent: false },
       { source: "/settings/sso", destination: "/members?tab=sso", permanent: false },
-      { source: "/billing/platform", destination: "/billing/addons", permanent: false },
+      // One screen for choosing a plan; these were four. Old emails link to them.
+      { source: "/billing", has: [{ type: "query", key: "tab", value: "plans" }], destination: "/billing/change", permanent: false },
+      { source: "/billing/addons", has: [{ type: "query", key: "focus", value: "sso_scim" }], destination: "/billing/change?extra=sso_scim", permanent: false },
+      { source: "/billing/addons", has: [{ type: "query", key: "focus", value: "proof_exports" }], destination: "/billing/change?extra=compliance", permanent: false },
+      { source: "/billing/addons", has: [{ type: "query", key: "focus", value: "ai_credit_pack" }], destination: "/billing/change?extra=assistant_pack", permanent: false },
+      { source: "/billing/:old(transactional|marketing|platform|addons|wings)", destination: "/billing/change", permanent: false },
     ];
   },
   experimental: {

@@ -139,17 +139,14 @@ export async function sendMessage(
   redirect(`/messages/${id}`);
 }
 
-/** Fetch a signed Layer-3 proof bundle (Enterprise) for download. */
+/** Fetch a signed Layer-3 proof bundle for download. */
 export async function getProofAction(
   id: string,
-): Promise<{ proof?: string; error?: string; locked?: boolean }> {
+): Promise<{ proof?: string; error?: string }> {
   try {
     const p = await api.getProof(id);
     return { proof: JSON.stringify(p, null, 2) };
   } catch (err) {
-    if (err instanceof ApiError && err.code === "feature_locked") {
-      return { error: "Proof bundles are an Enterprise feature.", locked: true };
-    }
     if (err instanceof ApiError || err instanceof ConnectionError) return { error: err.message };
     return { error: "Failed to generate the proof bundle." };
   }

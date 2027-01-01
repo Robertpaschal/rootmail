@@ -1,4 +1,4 @@
-import { a, b, c, callout, code, DocPage, endpoint, h, list, p, params } from "../types";
+import { curl, a, b, c, callout, code, DocPage, endpoint, h, list, p, params } from "../types";
 
 export const webhooks: DocPage = {
   slug: "webhooks",
@@ -136,57 +136,55 @@ export const clientDomains: DocPage = {
   summary: "Send on behalf of your own customers, each from their verified domain.",
   blocks: [
     p(
-      "If you're an agency or a platform, client domains let each of your customers send from their own address, with their own DKIM keys, their own suppression list, and their own reputation score measured separately from everyone else's. Provision a client, hand back the DNS records, verify them, then send scoped to that client.",
+      "If your customers send email through your product, each of them gets a client domain: their own address, their own DKIM signature, their own suppression list and their own reputation. Add a client, hand them the DNS records, verify, then send as that client. With your own Amazon account connected, the client's domain and its tenant are made there.",
     ),
     endpoint("GET", "/v1/sub-tenants", "List client domains."),
     endpoint("POST", "/v1/sub-tenants", "Provision a client. Returns the DNS records to publish."),
     endpoint("GET", "/v1/sub-tenants/:id", "Fetch a client and its verification state."),
     endpoint("POST", "/v1/sub-tenants/:id/verify", "Check DNS live and mark the client verified."),
+    endpoint("POST", "/v1/sub-tenants/:id/pause", "Stop one client. An optional reason is kept on its history."),
+    endpoint("POST", "/v1/sub-tenants/:id/resume", "Let a paused client send again."),
     h("Send as a client"),
     p(
-      "Scope any request to a client with ",
-      c("mail.withSubTenant(id)"),
-      " (SDK) or the ",
+      "Scope any request to a client with the ",
       c("X-Rootmail-Subtenant"),
-      " header (HTTP). The client's contacts, suppression list, audit trail, and reputation all stay their own.",
+      " header. The client's contacts, suppression list, audit trail, and reputation all stay their own.",
     ),
-    code(
-      "ts",
-      `const client = await mail.subTenants.create({
-  name: "Sunset Villas",
-  sendingDomain: "sunsetvillas.com",
-});
-// hand client.dns_records to your customer, then:
-await mail.subTenants.verify(client.id);
-
-await mail.withSubTenant(client.id).messages.create({
-  to: "guest@example.com",
-  subject: "Your booking is confirmed",
-  html: "<h1>See you soon!</h1>",
-});`,
-      "client-domain.ts",
-    ),
+    curl("POST", "/v1/sub-tenants", {
+      comment: "Hand the dns_records in the response to your customer, then POST /v1/sub-tenants/:id/verify.",
+      body: { name: "Sunset Villas", sending_domain: "sunsetvillas.com" },
+      label: "Add a client domain",
+    }),
     p(
       "The scope applies to READS as well as sends. With the header set, listing messages, or asking for analytics or deliverability, returns that client's numbers alone. So you can build a per-client view without filtering client-side. Leave it off and you get the whole workspace, every client included.",
     ),
-    code(
-      "ts",
-      `const acme = mail.withSubTenant(client.id);
-
-await acme.messages.list();      // only Acme's mail
-await acme.analytics.get();      // only Acme's funnel
-await acme.deliverability.get(); // only Acme's reputation
-
-await mail.messages.list();      // everything, all clients`,
-      "per-client-reads.ts",
-    ),
+    curl("POST", "/v1/messages", {
+      comment: "The header scopes any request to one client: their mail, contacts, analytics and reputation.\nLeave it off to work across every client.",
+      headers: ['-H "X-Rootmail-Subtenant: sub_7q2ktd"'],
+      body: { to: "guest@example.com", subject: "Your booking is confirmed", html: "<h1>See you soon</h1>" },
+      label: "Send as one client",
+    }),
     p(
       "In the dashboard this is the client switcher in the top bar: pick a client and every section narrows to them until you leave.",
+    ),
+    h("When a client is paused"),
+    p(
+      "A client whose bounces or complaints get too high is slowed down, then paused, and the others carry on. ",
+      c("reputation.paused_by"),
+      " says who stopped it: ",
+      c("rootmail"),
+      " for the numbers, ",
+      c("person"),
+      " for your team, ",
+      c("amazon_policy"),
+      " for the reputation policy on your AWS account, or ",
+      c("amazon"),
+      " for Amazon's own team. We send tenant.paused and tenant.resumed to your webhooks each time.",
     ),
     list([
       ["Each client's bounces and complaints are scored on their own, so a reputation problem points at the client causing it."],
       ["Everything rolls up to you for billing and oversight."],
-      ["Client domains are sold per-domain. Buy them with a plan or on their own."],
+      ["Free includes three clients and a paid plan ten. After that each is $1 a month, and never more than $40 in all."],
     ]),
   ],
 };
@@ -199,45 +197,54 @@ export const insights: DocPage = {
     h("Deliverability"),
     p("A 0–100 reputation score computed from your real sending outcomes, with specific fixes and the exact DNS records to publish."),
     endpoint("GET", "/v1/deliverability", "Your score, grade, rates, and recommendations."),
-    code("ts", `const rep = await mail.deliverability.get();
-console.log(rep.score, rep.grade); // 96 "A"`, "deliverability.ts"),
+    curl("GET", "/v1/deliverability", { label: "Reputation score" }),
     h("Analytics"),
     p("The engagement funnel (sent → delivered → opened → clicked), platform-wide, or per campaign and per sequence."),
     endpoint("GET", "/v1/analytics", "The funnel and rates over a window."),
-    code("ts", `const stats = await mail.analytics.get({ windowDays: 30 });
-console.log(stats.rates.open, stats.rates.click);`, "analytics.ts"),
+    curl("GET", "/v1/analytics?window_days=30", { label: "Last 30 days" }),
   ],
 };
 
 export const sendingProvider: DocPage = {
   slug: "sending-provider",
   title: "Your own sending account",
-  summary: "Send through your own Amazon SES or Mailgun instead of rootmail's.",
+  summary: "Send through your own Amazon SES, Mailgun or mail server instead of rootmail's.",
   blocks: [
     p("rootmail can deliver your mail, or you can keep the provider you already use. Connect your own account and messages send on your credentials, your IPs and your reputation. Rootmail stays the layer above it: per-client domains, per-client reputation scoring, suppression, threading and proof."),
     p("This is usually the right choice if you already send email at any scale. Your deliverability history is an asset; there is no reason to start a new one."),
     endpoint("GET", "/v1/sending-provider", "What's connected, if anything."),
     endpoint("POST", "/v1/sending-provider", "Connect an account. Credentials are checked before they're stored."),
+    endpoint("POST", "/v1/sending-provider/check", "Look at the account again, after changing something there."),
     endpoint("DELETE", "/v1/sending-provider", "Disconnect. Sending returns to rootmail's account."),
-    code(
-      "ts",
-      `// Amazon SES. The key needs ses:SendEmail and ses:GetAccount.
-await mail.sendingProvider.connect({
-  provider: "ses",
-  access_key_id: "AKIA…",
-  secret_access_key: "…",
-  region: "us-east-1",
-});
-
-// Or Mailgun — the domain must already be verified there.
-await mail.sendingProvider.connect({
-  provider: "mailgun",
-  api_key: "…",
-  domain: "mg.yourcompany.com",
-  region: "us",
-});`,
-      "sending-provider.ts",
+    h("Amazon SES"),
+    p(
+      "Rootmail sends through a role in your AWS account, so there are no keys to store or rotate. ",
+      c("GET /v1/sending-provider"),
+      " returns ",
+      c("assume_role.setup_command"),
+      ". Paste it in AWS CloudShell, and it makes the role and prints its ARN.",
     ),
+    curl("POST", "/v1/sending-provider", {
+      comment: "Sending starts when Amazon confirms that bounces reach us, usually within a minute.\nTo use keys instead, send provider: ses with access_key_id and secret_access_key.",
+      body: { provider: "ses_role", role_arn: "arn:aws:iam::123456789012:role/rootmail-sender", region: "us-east-1" },
+      label: "Connect your Amazon account",
+    }),
+    p("We make one SNS topic and one configuration set in your account, both called rootmail-events. If you already run your own, name them with sns_topic_arn and configuration_set and we use those."),
+    h("Your clients, inside your account"),
+    p("Each client domain you add becomes an identity in your account, and each client gets its own SES tenant. Every message names its tenant, so Amazon measures each client separately and stops only the one that misbehaves. Amazon charges your account half a cent a month for each tenant."),
+    p(
+      "If the role is missing a permission for this, mail still goes out and ",
+      c("clients.missing_permissions"),
+      " names it. Add it, then call ",
+      c("/check"),
+      ".",
+    ),
+    h("Mailgun or a mail server"),
+    curl("POST", "/v1/sending-provider", {
+      comment: "For a mail server send provider: smtp, host, port, username, password and sending_domains.",
+      body: { provider: "mailgun", api_key: "…", domain: "mg.yourcompany.com", region: "us", webhook_signing_key: "…" },
+      label: "Connect Mailgun",
+    }),
     callout(
       "note",
       "Credentials are encrypted at rest and never returned by the API. Reads tell you whether they work, not what they are.",
@@ -246,8 +253,10 @@ await mail.sendingProvider.connect({
       "warn",
       "A connected SES account that is still in its own sandbox can only reach addresses it has verified. We check for that when you connect and say so, rather than letting you find out on a campaign.",
     ),
+    h("Bounces have to reach us"),
+    p("Rootmail keeps your suppression list, so a connected account has to report bounces and complaints. Amazon SES does it through the topic above. Mailgun does it through its webhooks. A mail server has no such report: its bounces go to your own mailbox, and it is held to 500 emails a day."),
     h("What stays on rootmail"),
-    p("Sandbox sends never leave, whoever is connected, and our reserved test addresses always take the real path so a bounce test is a real bounce. If a connected account's credentials stop working we fall back to rootmail's own sending rather than failing your messages, and report it on the settings page."),
+    p("Sandbox sends never leave, whoever is connected, and our reserved test addresses always take the real path so a bounce test is a real bounce. If a connected account stops accepting mail, the message fails with the reason and nothing leaves through rootmail's account instead. The settings page says what to fix."),
   ],
 };
 
@@ -258,33 +267,28 @@ export const compliance: DocPage = {
   blocks: [
     p("For disputes, audits, and regulators: export a cryptographically signed record of exactly what was sent and when. Anyone can verify it without trusting you."),
     endpoint("GET", "/v1/messages/:id/proof", "A signed proof bundle for one message."),
-    endpoint("GET", "/v1/exports/compliance", "A signed export over a date range (Enterprise)."),
+    endpoint("GET", "/v1/exports/compliance", "A signed export over a date range. Part of the compliance pack."),
     endpoint("POST", "/v1/proof/verify", "Verify a bundle + signature. Offline-checkable."),
-    endpoint("GET", "/v1/retention", "Your data-retention policy."),
+    endpoint("GET", "/v1/retention", "Your data-retention policy. Part of the compliance pack."),
     endpoint("PUT", "/v1/retention", "Set redact/delete retention rules."),
     h("Data-subject requests"),
     p("When one of your recipients asks what you hold about them, or asks you to delete it, these answer it directly. GDPR gives you 30 days, which is not time to be writing database queries."),
     endpoint("POST", "/v1/privacy/export", "Everything held about one email address."),
     endpoint("POST", "/v1/privacy/erase", "Erase a recipient. Requires confirm: true."),
-    code(
-      "ts",
-      `// What do we hold about them?
-const data = await mail.privacy.export({ email: "ada@example.com" });
-
-// Erase it. The confirmation is required, not a formality.
-await mail.privacy.erase({ email: "ada@example.com", confirm: true });`,
-      "privacy.ts",
-    ),
+    curl("POST", "/v1/privacy/erase", {
+      comment: "POST /v1/privacy/export { email } shows what you hold first. The confirm field is required.",
+      body: { email: "ada@example.com", confirm: true },
+      label: "Erase someone's data",
+    }),
     callout(
       "note",
       "Erasing a recipient keeps their suppression entry, deliberately. Deleting it would mean your next campaign emails them again. The opposite of what they asked for. Messages they were sent are redacted rather than deleted, so you keep the proof you were entitled to send them without keeping them.",
     ),
-    code(
-      "ts",
-      `const proof = await mail.messages.proof(msg.id);   // { bundle, signature }
-const valid = await mail.compliance.verify(proof);  // true — verifiable without us`,
-      "proof.ts",
-    ),
+    curl("POST", "/v1/proof/verify", {
+      comment: "Get the bundle from GET /v1/messages/:id/proof. Verifying needs no key, so anyone can check it.",
+      body: { bundle: "…", signature: "…" },
+      label: "Verify a proof bundle",
+    }),
     callout("note", "Proof bundles are Ed25519-signed; any edit to the recorded events breaks the signature."),
   ],
 };
@@ -302,8 +306,10 @@ export const assistant: DocPage = {
     endpoint("GET", "/v1/assistant/chats/:id", "Fetch a chat's history."),
     endpoint("PATCH", "/v1/assistant/chats/:id", "Rename a chat."),
     endpoint("DELETE", "/v1/assistant/chats/:id", "Delete a chat."),
-    code("ts", `const res = await mail.assistant.ask("why did my last campaign bounce?");
-console.log(res.reply);`, "assistant.ts"),
-    callout("note", "A failed model call bills 0 credits. The agent only ever acts within the permissions of the key or user making the request."),
+    curl("POST", "/v1/assistant", {
+      body: { prompt: "why did my last campaign bounce?" },
+      label: "Ask the assistant",
+    }),
+    callout("note", "A question that fails is not counted. The agent only ever acts within the permissions of the key or user making the request."),
   ],
 };

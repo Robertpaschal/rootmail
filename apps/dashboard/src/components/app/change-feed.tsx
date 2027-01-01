@@ -132,7 +132,7 @@ export function ChangeFeed({
 }) {
   if (changes.length === 0) {
     return (
-      <div className={cn("border-t py-8", className)}>
+      <div className={cn("py-6", className)}>
         <div className="flex items-center gap-3">
           <Line
             stations={[

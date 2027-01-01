@@ -73,6 +73,8 @@ else if(open && url.endsWith('/onboarding')) { fs.writeFileSync(out, '<li>Send y
 else if(open && (url.endsWith('/messages') || url.endsWith('/compose')) && !url.includes('/v1/')) { fs.writeFileSync(out, '<main>Mail</main>'); process.stdout.write('307 https://app.rootmail.io/onboarding'); process.exit(0); }
 else if(open && method==='DELETE' && url.endsWith('/v1/account')) { if(S==='open-delete-fails') { code = 500; body = { error: { message: 'boom' } }; } else body = { object: 'account', deleted: true }; }
 else if(open && url.endsWith('/v1/auth/login')) code = 401;
+else if(open && url.endsWith('/v1/billing')) body = { object: 'billing', purchases_open: false, plan: { standing: 'free' }, limits: { clients: S==='open-no-clients' ? 0 : 3 } };
+else if(open && url.endsWith('/v1/sub-tenants')) { code = S==='open-clients-locked' ? 402 : 422; body = { error: { message: 'x' } }; }
 else if(url.endsWith('/health')) body = { status: S==='canary-unhealthy'&&canary ? 'degraded' : 'ok', service: 'rootmail-api' };
 else if(url.includes('/v1/messages?limit=1')) { code = fs.existsSync('revoked') && S!=='key-still-live' ? 401 : 200; }
 else if(url.endsWith('/v1/auth/signup') && (a[a.indexOf('--data')+1]||'').includes('not-an-address')) { code = 422; body = { error: { message: 'Request validation failed' } }; }
@@ -280,6 +282,7 @@ test('mint + open signup: stranger check signs up, follows the email link, opens
   assert.match(r.stderr, /verification email sent and its link confirmed the address/);
   assert.match(r.stderr, /the dashboard opens for the new account \(lands on onboarding\)/);
   assert.match(r.stderr, /first send msg_1 delivered/);
+  assert.match(r.stderr, /the plan has room for clients; paid plans are closed/);
   assert.match(r.stderr, /stranger check passed/);
   assert.doesNotMatch(r.signupBody, /invite_code/, 'no invite code');
   assert.match(r.signupBody, /"email":"success\+signup-probe-\d{14}-[0-9a-f]{8}@simulator\.amazonses\.com"/);
@@ -303,7 +306,7 @@ test('mint + signup closed: stranger check skipped, nothing created', () => {
   assert.equal(r.probe, '');
 });
 
-for (const scenario of ['open-no-mail', 'open-dashboard-down', 'open-delete-fails']) {
+for (const scenario of ['open-no-mail', 'open-dashboard-down', 'open-no-clients', 'open-clients-locked', 'open-delete-fails']) {
   test(`mint + ${scenario}: release stops before the swap and the probe account is removed`, () => {
     const r = run(scenario, SIM, false, { CANARY_KEY: 'mint' });
     assert.equal(r.status, 1);

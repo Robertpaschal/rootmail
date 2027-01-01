@@ -1,0 +1,12 @@
+import { ImageResponse } from "next/og";
+import { SHARE_SIZE, pageCard, shareFonts } from "@rootmail/design/share";
+
+// The share card for this page, drawn by the one card system in
+// packages/design/src/share/cards.tsx (real fonts, the page's own picture).
+export const size = SHARE_SIZE;
+export const contentType = "image/png";
+export const alt = 'Careers at rootmail';
+
+export default function Image() {
+  return new ImageResponse(pageCard({ kicker: "Careers", lead: "Help us rebuild email", accent: "from the ground up.", tone: "sage", domain: "rootmail.io/careers" }), { ...SHARE_SIZE, fonts: shareFonts() });
+}

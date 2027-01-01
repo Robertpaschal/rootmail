@@ -1,12 +1,45 @@
+"use client";
+
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+/**
+ * On a phone a table becomes a stack of rows: the first cell is the row's
+ * title and every other cell sits under its column's name, two to a line
+ * (globals.css, "phone-table"). This labels each cell with its column's
+ * heading so the stack can show it, and keeps the labels right when rows
+ * change.
+ */
+function useCellLabels(wrap: React.RefObject<HTMLDivElement | null>) {
+  React.useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const label = () => {
+      const heads = Array.from(el.querySelectorAll("thead th")).map((th) => (th.textContent ?? "").trim());
+      el.querySelectorAll("tbody tr").forEach((tr) => {
+        Array.from(tr.children).forEach((td, i) => {
+          const name = heads[i] ?? "";
+          if (td.getAttribute("data-label") !== name) td.setAttribute("data-label", name);
+        });
+      });
+    };
+    label();
+    const mo = new MutationObserver(label);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [wrap]);
+}
+
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
-  ({ className, ...props }, ref) => (
-    <div className="phone-table relative w-full overflow-x-auto">
-      <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
-    </div>
-  ),
+  ({ className, ...props }, ref) => {
+    const wrap = React.useRef<HTMLDivElement>(null);
+    useCellLabels(wrap);
+    return (
+      <div ref={wrap} className="phone-table relative w-full overflow-x-auto">
+        <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
+      </div>
+    );
+  },
 );
 Table.displayName = "Table";
 

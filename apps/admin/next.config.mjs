@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { securityHeaders } from "@rootmail/design/security-headers";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -10,7 +11,7 @@ const nextConfig = {
   transpilePackages: ["@rootmail/design"],
   // Staff pages are never indexed, whatever the page itself says.
   async headers() {
-    return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] }];
+    return [{ source: "/:path*", headers: [...securityHeaders, { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] }];
   },
   experimental: {
     optimizePackageImports: ["@rootmail/design"],

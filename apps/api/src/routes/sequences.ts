@@ -12,7 +12,6 @@ import {
   sequenceEnrollments,
   sequences,
 } from "@rootmail/db";
-import { requireFeature } from "../lib/features";
 import { messageFunnel } from "../lib/funnel";
 import { requirePermission } from "../lib/permissions";
 import { findContact } from "../lib/queries";
@@ -34,15 +33,24 @@ const triggerSchema = z.object({
   tag: z.string().optional(),
 });
 
-const createBody = z.object({
+const fields = z.object({
   name: z.string().min(1).max(120),
-  status: z.enum(["active", "paused"]).default("active"),
-  trigger: triggerSchema.default({ type: "manual" }),
-  steps: z.array(stepSchema).max(MAX_SEQUENCE_STEPS).default([]),
-  exit_on: z.array(z.enum(["replied", "unsubscribed"])).default(["replied", "unsubscribed"]),
+  status: z.enum(["active", "paused"]),
+  trigger: triggerSchema,
+  steps: z.array(stepSchema).max(MAX_SEQUENCE_STEPS),
+  exit_on: z.array(z.enum(["replied", "unsubscribed"])),
 });
 
-const updateBody = createBody.partial();
+const createBody = fields.extend({
+  status: fields.shape.status.default("active"),
+  trigger: fields.shape.trigger.default({ type: "manual" }),
+  steps: fields.shape.steps.default([]),
+  exit_on: fields.shape.exit_on.default(["replied", "unsubscribed"]),
+});
+
+// Built from the fields without defaults: a partial of createBody would fill
+// them in, so renaming a sequence would empty its steps.
+export const updateBody = fields.partial();
 
 function scopeOf(req: FastifyRequest): string | null {
   return req.auth.subTenant?.id ?? null;
@@ -92,11 +100,6 @@ async function getScoped(req: FastifyRequest, id: string): Promise<Sequence> {
 }
 
 export async function sequenceRoutes(app: FastifyInstance): Promise<void> {
-  // Sequences are a Pro+ capability — gate the whole plugin.
-  app.addHook("preHandler", async (req) => {
-    await requireFeature(req, "sequences");
-  });
-
   app.get("/v1/sequences", async (req) => {
     const subTenantId = scopeOf(req);
     const rows = await db

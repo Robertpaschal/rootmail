@@ -1,4 +1,4 @@
-import { buildDnsRecords, testRecipientFor } from "@rootmail/core";
+import { buildDnsRecords, providerOfAccount, testRecipientFor } from "@rootmail/core";
 import { distinctConversationMessages } from "@rootmail/db";
 import type {
   ApiKey,
@@ -178,6 +178,24 @@ export function serializeAudit(e: AuditEntry) {
   };
 }
 
+/** Everything a client's DNS records are built from, wherever its domain lives. */
+export function dnsInputFor(t: SubTenant): Parameters<typeof buildDnsRecords>[0] {
+  return {
+    domain: t.sendingDomain,
+    verificationToken: t.verificationToken,
+    dkimSelector: t.dkimSelector,
+    dkimValue: t.dkimPublicKey,
+    // During a rotation the caller must see BOTH records — the list is what
+    // the dashboard renders, and showing only the new one would read as
+    // "replace this", which is the one instruction that breaks signing.
+    pendingDkimSelector: t.nextDkimSelector,
+    pendingDkimValue: t.nextDkimPublicKey,
+    sesDkimTokens: t.sesDkimTokens,
+    identityAccount: t.identityAccount,
+    providerDns: t.providerDns,
+  };
+}
+
 export function serializeSubTenant(t: SubTenant, opts: { includeDns?: boolean } = {}) {
   const base = {
     id: t.id,
@@ -186,7 +204,14 @@ export function serializeSubTenant(t: SubTenant, opts: { includeDns?: boolean } 
     external_id: t.externalId,
     sending_domain: t.sendingDomain,
     status: t.status,
+    // False: left out when the account moved to a plan with fewer clients. It
+    // keeps everything and can't send until it is made active again.
+    active_on_plan: t.planPausedAt === null,
     inherits_templates: t.inheritsTemplates,
+    // Where this client's domain is set up: your own account, or Rootmail's.
+    sending_account: t.identityAccount ? providerOfAccount(t.identityAccount) : "rootmail",
+    // The client's own tenant in your Amazon account. Null when it has none.
+    ses_tenant: t.sesTenantName,
     dkim_selector: t.dkimSelector,
     verified_at: t.verifiedAt,
     last_checked_at: t.lastCheckedAt,
@@ -198,6 +223,8 @@ export function serializeSubTenant(t: SubTenant, opts: { includeDns?: boolean } 
       state: t.reputationState,
       score: t.reputationScore,
       reason: t.reputationReason,
+      // While paused: "rootmail" (the numbers), "person", "amazon_policy" or "amazon".
+      paused_by: t.reputationState === "paused" ? (t.reputationSource ?? "rootmail") : null,
       metrics: t.reputationMetrics,
       checked_at: t.reputationCheckedAt,
       changed_at: t.reputationChangedAt,
@@ -229,18 +256,7 @@ export function serializeSubTenant(t: SubTenant, opts: { includeDns?: boolean } 
   if (!opts.includeDns) return base;
   return {
     ...base,
-    dns_records: buildDnsRecords({
-      domain: t.sendingDomain,
-      verificationToken: t.verificationToken,
-      dkimSelector: t.dkimSelector,
-      dkimValue: t.dkimPublicKey,
-      // During a rotation the caller must see BOTH records — the list is what
-      // the dashboard renders, and showing only the new one would read as
-      // "replace this", which is the one instruction that breaks signing.
-      pendingDkimSelector: t.nextDkimSelector,
-      pendingDkimValue: t.nextDkimPublicKey,
-      sesDkimTokens: t.sesDkimTokens,
-    }),
+    dns_records: buildDnsRecords(dnsInputFor(t)),
   };
 }
 

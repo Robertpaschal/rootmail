@@ -1,4 +1,4 @@
-import { a, b, c, callout, code, DocPage, h, list, p, params, reqres } from "../types";
+import { curl, a, b, c, callout, code, DocPage, h, list, p, params, reqres } from "../types";
 
 export const idempotency: DocPage = {
   slug: "idempotency",
@@ -12,16 +12,12 @@ export const idempotency: DocPage = {
       b("original"),
       " message instead of sending again.",
     ),
-    code(
-      "ts",
-      `await mail.messages.create({
-  to: user.email,
-  template: "password-reset",
-  variables: { reset_url },
-  idempotencyKey: \`pwd-reset-\${user.id}-\${tokenId}\`, // stable per logical action
-});`,
-      "idempotent-send.ts",
-    ),
+    curl("POST", "/v1/messages", {
+      comment: "One key per logical action, so a retry can never send twice.",
+      headers: ['-H "Idempotency-Key: pwd-reset-42-7f3a"'],
+      body: { to: "ada@example.com", template: "password-reset", variables: { reset_url: "https://acme.com/reset/7f3a" } },
+      label: "An idempotent send",
+    }),
     p("Over HTTP, send it as a header or in the body:"),
     code("bash", `Idempotency-Key: pwd-reset-8821-4c1`, "header"),
     h("Choosing a key"),
@@ -50,16 +46,10 @@ export const pagination: DocPage = {
       c("null"),
       " cursor means you've reached the end.",
     ),
-    code(
-      "ts",
-      `let cursor: string | undefined;
-do {
-  const page = await mail.messages.list({ limit: 100, cursor });
-  for (const m of page.data) process(m);
-  cursor = page.nextCursor ?? undefined;
-} while (cursor);`,
-      "paginate.ts",
-    ),
+    curl("GET", "/v1/messages?limit=100&cursor=msg_1a2b3c4d5e", {
+      comment: "Pass next_cursor from each page as cursor. Stop when it comes back null.",
+      label: "The next page",
+    }),
     params([
       { name: "limit", type: "integer", desc: ["1–100. Defaults to 20."] },
       { name: "cursor", type: "string", desc: ["The ", c("next_cursor"), " from the previous page. Omit for the first page."] },
@@ -77,35 +67,28 @@ export const errors: DocPage = {
       "json",
       `{
   "error": {
-    "type": "feature_locked",
-    "message": "Sequences are on the Marketing Growth plan.",
-    "details": { "required_plan": "mk_growth", "upgrade_url": "…" }
+    "type": "quota_exceeded",
+    "message": "You've used your 3,000 free emails for this month. Add a block of 25,000 to keep sending, or wait for the 1st.",
+    "details": {
+      "limit": "emails_per_month",
+      "used": 3000,
+      "allowed": 3000,
+      "resets_at": "2027-02-01T00:00:00.000Z",
+      "raise_url": "https://app.rootmail.io/billing/change"
+    }
   }
 }`,
       "error.json",
     ),
-    p(
-      "The SDK throws a single ",
-      c("RootMailError"),
-      " with ",
-      c(".status"),
-      ", ",
-      c(".type"),
-      ", and ",
-      c(".details"),
-      " so you can branch on the machine-readable ",
-      c("type"),
-      " rather than parsing messages.",
-    ),
+    p("Branch on the machine-readable ", c("type"), " rather than parsing the message:"),
     code(
       "ts",
-      `import { RootMailError } from "@rootmail/node";
-
-try {
-  await mail.sequences.create({ /* … */ });
-} catch (e) {
-  if (e instanceof RootMailError && e.type === "feature_locked") {
-    // send them to e.details.upgrade_url
+      `const res = await fetch("https://api.rootmail.io/v1/messages", { method: "POST", headers, body });
+if (!res.ok) {
+  const { error } = await res.json();
+  if (error.type === "quota_exceeded") {
+    // nothing was sent: hold it until error.details.resets_at,
+    // or raise the limit at error.details.raise_url
   }
 }`,
       "handle-error.ts",
@@ -114,7 +97,8 @@ try {
     params([
       { name: "400", type: "bad_request", desc: ["Invalid or missing parameters. The message says which."] },
       { name: "401", type: "unauthorized", desc: ["Missing, malformed, or revoked API key."] },
-      { name: "402", type: "feature_locked", desc: ["The feature needs a higher plan or an add-on. ", c("details"), " carries the upgrade path."] },
+      { name: "402", type: "quota_exceeded", desc: ["A limit is used up and nothing was sent. ", c("details"), " says which one, when it resets and where to raise it."] },
+      { name: "402", type: "feature_locked", desc: ["A company sign-in, compliance or dedicated address request on an account without that extra. ", c("details"), " carries its price and the page to add it. Every other feature is on every plan."] },
       { name: "403", type: "forbidden", desc: ["Authenticated, but your role or scope isn't allowed."] },
       { name: "404", type: "not_found", desc: ["No such resource in this workspace."] },
       { name: "409", type: "conflict", desc: ["A uniqueness or state conflict. E.g. a duplicate slug."] },
@@ -180,24 +164,11 @@ export const sandbox: DocPage = {
       ],
       "Scenarios",
     ),
-    code(
-      "ts",
-      `// Prove your bounce handling, end to end.
-const { data } = await mail.testing.list();
-const bounce = data.find((t) => t.slug === "bounced")!;
-
-await mail.messages.create({
-  to: bounce.email,             // bounced@test.rootmail.dev
-  subject: "Bounce me",
-  html: "<p>This should never arrive.</p>",
-});
-// → message.sent, then message.bounced on your webhook,
-//   and the address lands on your suppression list.
-
-// Bounce tests suppress the address. Clear them to run again:
-await mail.testing.reset();`,
-      "test-recipients.ts",
-    ),
+    curl("POST", "/v1/messages", {
+      comment: "Prove your bounce handling end to end. You get message.sent, then message.bounced\non your webhook, and the address lands on your suppression list.\nBounce tests suppress the address: POST /v1/test-recipients/reset clears them.",
+      body: { to: "bounced@test.rootmail.dev", subject: "Bounce me", html: "<p>This should never arrive.</p>" },
+      label: "Send to the bounce address",
+    }),
     ...reqres("GET", "/v1/test-recipients", "List every scenario and the address that triggers it.", {
       response: `{
   "object": "list",
@@ -254,6 +225,6 @@ export const rateLimits: DocPage = {
 }`,
       "retry.ts",
     ),
-    callout("note", "Send volume itself is governed by your plan's blocks and daily caps, not the request rate limit. The two are separate."),
+    callout("note", "How many emails you can send comes from your plan, not from this limit. Running out of emails is a 402, and asking too fast is a 429."),
   ],
 };

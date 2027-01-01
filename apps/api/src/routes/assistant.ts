@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { env, Errors, newId } from "@rootmail/core";
+import { Errors, newId } from "@rootmail/core";
 import {
   type AssistantChat,
   type AssistantMessage,
@@ -10,45 +10,12 @@ import {
   db,
 } from "@rootmail/db";
 import { generateChatTitle, type PriorTurn, runAssistant } from "../lib/assistant";
-import { getAiUsage, recordAiUse, tryConsumeAiCredit } from "../lib/billing";
-import { aiCreditsForOrg } from "../lib/plans";
 import { loadOrg } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
+import { askOneQuestion, questionMeter } from "../lib/questions";
 import { parse } from "../lib/validate";
 
 const DEFAULT_TITLE = "New chat";
-
-/** Atomically reserve one AI credit, or throw 402 (with the upgrade path) when the
- * org is at its monthly cap. Returns the reserved usage count (-1 when unlimited). */
-async function reserveAiCreditOrThrow(orgId: string, allowance: number): Promise<number> {
-  const reserved = await tryConsumeAiCredit(orgId, allowance);
-  if (reserved === null) {
-    throw Errors.quotaExceeded(
-      `You've used all ${allowance} AI credits this month. Upgrade your plan or add an AI credit pack.`,
-      {
-        feature: "ai_credits",
-        used: allowance,
-        allowance,
-        upgrade_url: `${env.DASHBOARD_URL.replace(/\/$/, "")}/billing?tab=plans`,
-      },
-    );
-  }
-  return reserved;
-}
-
-/** Reconcile the reserved credit against the real model-call count (calls=0 for a
- * keyless/failed run refunds it), and return the used count to report in the reply. */
-async function settleAiCredits(
-  orgId: string,
-  allowance: number,
-  reserved: number,
-  calls: number,
-): Promise<number> {
-  if (allowance === -1) return getAiUsage(orgId); // unlimited: report raw usage
-  const delta = calls - 1; // one credit was already reserved atomically
-  if (delta !== 0) await recordAiUse(orgId, delta);
-  return reserved + delta;
-}
 
 /** Identify the session user behind a request; chats are owned per-user. */
 function requireUser(req: FastifyRequest): { id: string } {
@@ -102,12 +69,11 @@ function serializeMessage(m: AssistantMessage) {
 }
 
 export async function assistantRoutes(app: FastifyInstance): Promise<void> {
-  // Current AI-credit balance — a cheap read so the dashboard can show the meter
-  // and nudge proactively (not only after a send). allowance -1 = unlimited.
+  // Questions asked this month, so the dashboard can show the meter before
+  // someone runs out. allowance -1 = no limit.
   app.get("/v1/assistant/credits", async (req) => {
     const org = await loadOrg(req);
-    const allowance = await aiCreditsForOrg(org);
-    const used = await getAiUsage(org.id);
+    const { used, allowance } = await questionMeter(org);
     return {
       object: "ai_credits" as const,
       used,
@@ -116,8 +82,8 @@ export async function assistantRoutes(app: FastifyInstance): Promise<void> {
     };
   });
 
-  // The assistant runs agentically and calls other routes; meter it against AI
-  // credits (per-tier allocation + buyable packs) and cap bursts per-route.
+  // The assistant acts through our other routes. One prompt is one question,
+  // and bursts are capped per route.
   app.post(
     "/v1/assistant",
     { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } },
@@ -126,15 +92,10 @@ export async function assistantRoutes(app: FastifyInstance): Promise<void> {
       const { prompt } = parse(z.object({ prompt: z.string().min(1).max(2000) }), req.body);
       const org = await loadOrg(req);
 
-      const allowance = await aiCreditsForOrg(org);
-      const reserved = await reserveAiCreditOrThrow(org.id, allowance);
-
-      // Charge 1 credit per model call the assistant actually made (1 for a quick
-      // reply, up to 10 for a multi-step build/operate/diagnose run). One credit is
-      // reserved atomically above; settleAiCredits reconciles the rest and refunds a
-      // keyless/failed run (which makes no model calls and is free).
-      const result = await runAssistant(app, req, prompt);
-      const used = await settleAiCredits(org.id, allowance, reserved, result.calls);
+      const { result, used, allowance } = await askOneQuestion(org, async () => {
+        const result = await runAssistant(app, req, prompt);
+        return { result, answered: result.calls > 0 };
+      });
 
       return {
         object: "assistant_response",
@@ -221,9 +182,6 @@ export async function assistantRoutes(app: FastifyInstance): Promise<void> {
       const chat = await getOwnedChat(req, org.id, id);
       const { prompt } = parse(z.object({ prompt: z.string().min(1).max(2000) }), req.body);
 
-      const allowance = await aiCreditsForOrg(org);
-      const reserved = await reserveAiCreditOrThrow(org.id, allowance);
-
       // Replay this chat's prior text turns for context.
       const priors = await db
         .select()
@@ -232,8 +190,10 @@ export async function assistantRoutes(app: FastifyInstance): Promise<void> {
         .orderBy(asc(assistantMessages.createdAt));
       const history: PriorTurn[] = priors.map((m) => ({ role: m.role, content: m.content }));
 
-      const result = await runAssistant(app, req, prompt, history);
-      const used = await settleAiCredits(org.id, allowance, reserved, result.calls);
+      const { result, used, allowance } = await askOneQuestion(org, async () => {
+        const result = await runAssistant(app, req, prompt, history);
+        return { result, answered: result.calls > 0 };
+      });
 
       // Persist the turn pair (user prompt, then assistant reply + actions).
       const now = new Date();
@@ -300,9 +260,6 @@ export async function assistantRoutes(app: FastifyInstance): Promise<void> {
       const chat = await getOwnedChat(req, org.id, id);
       const { prompt } = parse(z.object({ prompt: z.string().min(1).max(2000) }), req.body);
 
-      const allowance = await aiCreditsForOrg(org);
-      const reserved = await reserveAiCreditOrThrow(org.id, allowance);
-
       const priors = await db
         .select()
         .from(assistantMessages)
@@ -310,24 +267,33 @@ export async function assistantRoutes(app: FastifyInstance): Promise<void> {
         .orderBy(asc(assistantMessages.createdAt));
       const history: PriorTurn[] = priors.map((m) => ({ role: m.role, content: m.content }));
 
-      reply.raw.writeHead(200, {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache, no-transform",
-        Connection: "keep-alive",
-        // nginx buffers proxied responses by default, which would hold every
-        // event until the run ended and defeat the whole exercise.
-        "X-Accel-Buffering": "no",
-      });
+      // Opened only once the question is counted, so a full meter is still an
+      // ordinary 402 and not a stream that starts with bad news.
+      let open = false;
+      const openStream = () => {
+        open = true;
+        reply.raw.writeHead(200, {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          // nginx buffers proxied responses by default, which would hold every
+          // event until the run ended and defeat the whole exercise.
+          "X-Accel-Buffering": "no",
+        });
+      };
       const send = (event: string, data: unknown) => {
         reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
       };
 
       try {
-        const result = await runAssistant(app, req, prompt, history, (e) => {
-          if (e.type === "delta") send("delta", { text: e.text });
-          else send("tool", { tool: e.tool, status: e.status });
+        const { result, used, allowance } = await askOneQuestion(org, async () => {
+          openStream();
+          const result = await runAssistant(app, req, prompt, history, (e) => {
+            if (e.type === "delta") send("delta", { text: e.text });
+            else send("tool", { tool: e.tool, status: e.status });
+          });
+          return { result, answered: result.calls > 0 };
         });
-        const used = await settleAiCredits(org.id, allowance, reserved, result.calls);
 
         const now = new Date();
         await db.insert(assistantMessages).values([
@@ -364,13 +330,11 @@ export async function assistantRoutes(app: FastifyInstance): Promise<void> {
           credits: { used, allowance },
         });
       } catch (err) {
-        // The reserve already happened, so settle at zero rather than leaving a
-        // credit held against a run that produced nothing.
-        await settleAiCredits(org.id, allowance, reserved, 0).catch(() => {});
+        if (!open) throw err;
         req.log.error({ err }, "assistant stream failed");
-        send("error", { error: "The assistant couldn't finish that. Nothing was charged." });
+        send("error", { error: "The assistant couldn't finish that. Try asking again." });
       } finally {
-        reply.raw.end();
+        if (open) reply.raw.end();
       }
     },
   );

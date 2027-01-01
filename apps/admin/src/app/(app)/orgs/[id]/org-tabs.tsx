@@ -16,11 +16,12 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { SubmitButton } from "@/components/app/submit-button";
 import { DedicatedIpForm } from "./dedicated-ip-form";
 import { ReplyDomainForm } from "./reply-domain-form";
-import { formatDate, formatDateTime, formatMoney, formatUnix } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { AdminBilling, CustomerOutreach, MessageSummary, OrgDetail, Suppression } from "@/lib/types";
+import { type AdminBilling, type CustomerOutreach, type MessageSummary, type OrgDetail, STANDING_LABEL, type Suppression } from "@/lib/types";
 import { clearSuppression } from "./actions";
 import { CustomPlanForm } from "./custom-plan-form";
+import { LimitsForm } from "./limits-form";
 import { GrantCreditForm } from "./grant-credit-form";
 import { ImpersonateButton } from "./impersonate-button";
 import { CustomerOutreachPanel } from "./customer-outreach";
@@ -111,16 +112,9 @@ function OverviewTab({ org }: { org: OrgDetail }) {
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <Row label="Plan">
-            <span className="capitalize">{org.plan}</span> · {org.plan_status}
+            {STANDING_LABEL[org.standing]}
           </Row>
           <Row label="Created">{formatDate(org.created_at)}</Row>
-          <Row label="Stripe customer">
-            {org.stripe_customer_id ? (
-              <span className="font-mono text-xs">{org.stripe_customer_id}</span>
-            ) : (
-              <span className="text-muted-foreground">Not created yet</span>
-            )}
-          </Row>
           <Row label="Postal address">
             {org.postal_address ? (
               <span className="whitespace-pre-wrap">{org.postal_address}</span>
@@ -284,125 +278,78 @@ function BillingTab({
 }) {
   return (
     <div className="space-y-5">
-      {billing ? (
+      <Card>
+        <CardHeader>
+          <CardTitle>Invoices</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          {!billing ? (
+            <p className="text-sm text-muted-foreground">The payment company isn&apos;t answering. Reload in a minute.</p>
+          ) : billing.invoices.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Their first payment puts an invoice here.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Date</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {billing.invoices.map((v) => (
+                  <TableRow key={v.id}>
+                    <TableCell className="font-medium">
+                      {v.url ? (
+                        <a href={v.url} target="_blank" rel="noreferrer" className="hover:underline">
+                          {v.number ?? v.id}
+                        </a>
+                      ) : (
+                        (v.number ?? v.id)
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={v.status === "paid" ? "witnessed" : "muted"}>{v.status}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{formatMoney(v.cents, v.currency)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(v.created_at)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+          {org.billing.customer_id ? (
+            <div className="rounded-2xl bg-well/60 p-4">
+              <div className="mb-2 text-sm font-medium">Take money off their next bill</div>
+              <GrantCreditForm orgId={org.id} />
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      {/* An account with no limit has nothing to raise. */}
+      {org.limits.members !== null && org.limits.workspaces !== null ? (
         <Card>
           <CardHeader>
-            <CardTitle>Billing</CardTitle>
+            <CardTitle>More room, at no charge</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="flex flex-wrap gap-8 text-sm">
-              <div>
-                <div className="text-muted-foreground">Account balance</div>
-                <div className="text-lg font-semibold">
-                  {billing.balance < 0
-                    ? `${formatMoney(-billing.balance)} credit`
-                    : billing.balance > 0
-                      ? `${formatMoney(billing.balance)} due`
-                      : "$0.00"}
-                </div>
-              </div>
-              <div>
-                <div className="text-muted-foreground">Subscription</div>
-                <div className="mt-0.5">
-                  {billing.subscription ? (
-                    <Badge variant={billing.subscription.status === "active" ? "witnessed" : "muted"}>
-                      {billing.subscription.status}
-                    </Badge>
-                  ) : (
-                    <span className="text-muted-foreground">none</span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {billing.subscription && billing.subscription.items.length > 0 ? (
-              <div>
-                <div className="mb-1.5 text-sm font-medium">Subscription items</div>
-                <ul className="space-y-1 text-sm text-muted-foreground">
-                  {billing.subscription.items.map((it, i) => (
-                    <li key={`${it.description}-${i}`}>
-                      {it.description}
-                      {it.quantity && it.quantity > 1 ? ` ×${it.quantity}` : ""}
-                      {it.unit_amount != null
-                        ? ` · ${formatMoney(it.unit_amount)}${it.interval ? `/${it.interval}` : ""}`
-                        : " · metered"}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            {billing.invoices.length > 0 ? (
-              <div>
-                <div className="mb-2 text-sm font-medium">Recent invoices</div>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Invoice</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Total</TableHead>
-                      <TableHead>Date</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {billing.invoices.map((v) => (
-                      <TableRow key={v.id}>
-                        <TableCell className="font-medium">
-                          {v.url ? (
-                            <a href={v.url} target="_blank" rel="noreferrer" className="hover:underline">
-                              {v.number ?? v.id}
-                            </a>
-                          ) : (
-                            (v.number ?? v.id)
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={v.status === "paid" ? "witnessed" : "muted"}>
-                            {v.status ?? "unknown"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatMoney(v.total, v.currency)}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">
-                          {formatUnix(v.created)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : null}
-
-            <div className="rounded-2xl bg-well/60 p-4">
-              <div className="mb-2 text-sm font-medium">Grant account credit</div>
-              {billing.stripe_customer_id ? (
-                <GrantCreditForm orgId={org.id} />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  No Stripe customer yet. Available once the org is on a paid plan.
-                </p>
-              )}
-            </div>
+          <CardContent>
+            <LimitsForm orgId={org.id} members={org.billing.limit_overrides?.members ?? org.limits.members} workspaces={org.billing.limit_overrides?.workspaces ?? org.limits.workspaces} />
           </CardContent>
         </Card>
       ) : null}
 
       <Card>
         <CardHeader>
-          <CardTitle>Custom / enterprise plan</CardTitle>
+          <CardTitle>Agreed price</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="mb-4 text-sm text-muted-foreground">
-            {org.custom_plan
-              ? "This org is on a bespoke enterprise plan. Changes below apply immediately."
-              : "Put this customer on the enterprise tier with the economics you set. It can also convert their lead into a customer."}
-          </p>
           <CustomPlanForm
             orgId={org.id}
             plan={org.custom_plan}
             openLeads={openLeads}
-            hasStripeCustomer={!!org.stripe_customer_id}
+            billed={org.billing.subscription_id !== null}
           />
         </CardContent>
       </Card>

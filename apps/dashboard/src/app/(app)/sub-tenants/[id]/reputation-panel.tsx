@@ -77,7 +77,7 @@ function HistoryRow({ e }: { e: ReputationEvent }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-sm font-medium">{label}</span>
         <span className="text-xs text-muted-foreground">
-          <LocalTime iso={e.occurred_at} /> · {byHuman ? "by a person" : "automatic"}
+          <LocalTime iso={e.occurred_at} /> · {byHuman ? "by a person" : e.actor === "amazon" ? "by Amazon" : "automatic"}
         </span>
       </div>
       {e.reason ? <p className="mt-0.5 text-xs text-muted-foreground">{e.reason}</p> : null}
@@ -113,6 +113,7 @@ export function ReputationPanel({
   const history = report?.history ?? [];
 
   const paused = state === "paused";
+  const pausedBy = rep.paused_by ?? "rootmail";
   // Below the floor we show no score at all. A client six sends into its life is
   // not "94/100" or "0/100" — it is unjudged, and printing a number implies we are
   // already scoring them when enforcement deliberately isn't.
@@ -132,7 +133,9 @@ export function ReputationPanel({
             <ReputationBadge state={state} />
           </CardTitle>
           <CardDescription>
-            {state === "ok" && (!reading.judged || reading.staleSinceResume)
+            {paused && pausedBy === "amazon"
+              ? "Amazon stopped this client. Your other clients are still sending."
+              : state === "ok" && (!reading.judged || reading.staleSinceResume)
               ? "Nothing is restricted. This client hasn't been scored yet."
               : visual.effect}
           </CardDescription>
@@ -174,7 +177,8 @@ export function ReputationPanel({
           </div>
         ) : null}
 
-        {reading.staleSinceResume ? (
+        {/* Stopped by a person or by Amazon: our score isn't why, and isn't the way back. */}
+        {paused && pausedBy !== "rootmail" ? null : reading.swept && reading.staleSinceResume ? (
           /* Resumed, not yet re-scored. The stored numbers are the ones that
              caused the pause — showing them here beside "sending normally" was
              the panel contradicting itself in two adjacent sentences. */
@@ -265,7 +269,9 @@ export function ReputationPanel({
 
         {/* THE LADDER OUT. Only where it belongs — next to the numbers that
             justify the decision, never as a button on a list row. */}
-        {paused ? <ResumeClient id={st.id} name={st.name} domain={st.sending_domain} /> : null}
+        {paused && pausedBy !== "amazon" ? (
+          <ResumeClient id={st.id} name={st.name} domain={st.sending_domain} byPerson={pausedBy === "person"} />
+        ) : null}
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">

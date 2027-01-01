@@ -25,7 +25,7 @@ from ._resources import (
 
 __all__ = ["RootMail"]
 
-_DEFAULT_BASE_URL = "http://localhost:4000"
+_DEFAULT_BASE_URL = "https://api.rootmail.io"
 
 
 class RootMail:

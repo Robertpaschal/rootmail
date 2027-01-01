@@ -428,7 +428,7 @@ export function AssistantLauncher() {
           </p>
           {pane === "assistant" ? (
             credits ? (
-              <span className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">AI credits <CreditMeter credits={credits} /></span>
+              <span className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"><CreditMeter credits={credits} /></span>
             ) : (
               <span className="text-[12.5px] text-muted-foreground">Here to help with {ctx.hint}</span>
             )
@@ -665,8 +665,8 @@ export function AssistantLauncher() {
             placeholder={
               out
                 ? floating
-                  ? "Out of AI credits"
-                  : "Out of AI credits. Add more to continue."
+                  ? "No questions left"
+                  : "No questions left this month"
                 : floating
                   ? "Ask the assistant…"
                   : "Ask the assistant to do something…"

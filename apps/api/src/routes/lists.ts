@@ -2,16 +2,13 @@ import { and, desc, eq, gte, ilike, inArray, isNull, or, sql } from "drizzle-orm
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CONTACT_STAGES, env, Errors, newId } from "@rootmail/core";
-import { audienceSize, contactEvents, contacts, db, describeSegment, type List, listContacts, lists, pendingWaitlist, segmentWhere, validateSegmentFilter } from "@rootmail/db";
-import { assertAudienceCapacity, assertContactCapacity } from "../lib/billing";
-import { loadOrg } from "../lib/features";
+import { audienceSize, contactEvents, contacts, db, describeSegment, type List, listContacts, lists, segmentWhere, validateSegmentFilter } from "@rootmail/db";
 import { requirePermission } from "../lib/permissions";
 import { findContact } from "../lib/queries";
 import { serializeContact } from "../lib/serialize";
 import { parse } from "../lib/validate";
 
-// Lists are available on ALL plans (basic contact organization). Sending a
-// campaign to a list is the Pro-gated bit — see routes/campaigns.ts.
+// Lists are on every plan.
 
 function scopeOf(req: FastifyRequest): string | null {
   return req.auth.subTenant?.id ?? null;
@@ -106,7 +103,7 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
    */
   app.post("/v1/lists/preview-segment", async (req) => {
     await requirePermission(req, "read");
-    const body = parse(z.object({ filter: z.record(z.unknown()) }), req.body);
+    const body = parse(z.object({ filter: z.record(z.string(), z.unknown()) }), req.body);
     let filter;
     try {
       filter = validateSegmentFilter(body.filter);
@@ -130,12 +127,10 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
         from_tag: z.string().min(1).max(80).optional(),
         // A live rule instead of a membership. Validated below before it is
         // stored, so a bad rule fails here rather than at send time.
-        filter: z.record(z.unknown()).optional(),
+        filter: z.record(z.string(), z.unknown()).optional(),
       }),
       req.body,
     );
-    // Audiences are a per-tier marketing dimension — enforce the count.
-    await assertAudienceCapacity(await loadOrg(req));
     // Compile the rule NOW. A rule that only fails at send time fails against a
     // real campaign, in front of a real audience.
     if (body.filter) {
@@ -199,7 +194,7 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
         double_opt_in: z.boolean().optional(),
         signup_tag: z.string().trim().max(60).nullable().optional(),
         signup_redirect_url: z.string().url().max(500).nullable().optional(),
-        filter: z.record(z.unknown()).nullable().optional(),
+        filter: z.record(z.string(), z.unknown()).nullable().optional(),
       }),
       req.body,
     );
@@ -264,11 +259,6 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
       days.push({ day, ...(byDay.get(day) ?? { subscribed: 0, unsubscribed: 0 }) });
     }
 
-    // People still waiting for contact room (kept, never lost).
-    const org = await loadOrg(req);
-    const pending = await pendingWaitlist(org.id, 500);
-    const waitlisted = pending.filter((p) => p.listId === list.id).length;
-
     return {
       object: "list_growth",
       list_id: list.id,
@@ -277,7 +267,6 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
         subscribed_30d: days.reduce((a, d) => a + d.subscribed, 0),
         unsubscribed_30d: days.reduce((a, d) => a + d.unsubscribed, 0),
       },
-      waitlisted,
       // Ready-to-share growth surfaces (the API knows the public bases).
       hosted_url: `${env.DASHBOARD_URL.replace(/\/$/, "")}/subscribe/${list.id}`,
       subscribe_endpoint: `${env.PUBLIC_API_URL.replace(/\/$/, "")}/v1/subscribe`,
@@ -406,8 +395,8 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
       if (!c) throw Errors.notFound(`Contact ${contactId} not found`);
     }
 
-    // Audience growth is what the marketing wing prices — gate on the bracket.
-    await assertContactCapacity(await loadOrg(req), 1);
+    // Never refused for the size of the account: people are saved, and new
+    // campaigns wait instead (assertRoomForPeople).
     await db
       .insert(listContacts)
       .values({ id: newId("listContact"), listId: l.id, contactId })

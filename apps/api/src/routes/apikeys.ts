@@ -3,7 +3,6 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { Errors, generateApiKey, newId } from "@rootmail/core";
 import { apiKeys, db, subTenants } from "@rootmail/db";
-import { requireFeature } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
 import { serializeApiKey } from "../lib/serialize";
 import { parse } from "../lib/validate";
@@ -50,7 +49,6 @@ export async function apiKeyRoutes(app: FastifyInstance): Promise<void> {
     // another workspace's tenant.
     let subTenantId: string | null = null;
     if (body.sub_tenant_id) {
-      await requireFeature(req, "subtenants");
       const [st] = await db
         .select({ id: subTenants.id })
         .from(subTenants)

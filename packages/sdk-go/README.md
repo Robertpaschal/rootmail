@@ -78,7 +78,7 @@ client := rootmail.New("rm_live_...", rootmail.WithSubTenant("subt_123"))
 _, err := client.Messages.Send(ctx, params)
 var apiErr *rootmail.Error
 if errors.As(err, &apiErr) {
-	fmt.Println(apiErr.Status, apiErr.Code, apiErr.Message) // e.g. 402 feature_locked
+	fmt.Println(apiErr.Status, apiErr.Code, apiErr.Message) // e.g. 402 quota_exceeded
 }
 ```
 

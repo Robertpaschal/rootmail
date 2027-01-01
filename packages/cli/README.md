@@ -3,10 +3,11 @@
 Command-line interface for [rootmail](https://rootmail.io) — send, inspect, import, and
 ask the assistant from your terminal or CI.
 
+The CLI isn't on npm yet. From a clone of this repo, run `pnpm --filter @rootmail/cli build`.
+
 ```bash
-npm i -g @rootmail/cli
 export ROOTMAIL_API_KEY=rm_live_…          # required
-export ROOTMAIL_API_URL=https://api.rootmail.io   # optional (default http://localhost:4000)
+export ROOTMAIL_API_URL=https://api.rootmail.io   # optional (default https://api.rootmail.io)
 ```
 
 ## Commands

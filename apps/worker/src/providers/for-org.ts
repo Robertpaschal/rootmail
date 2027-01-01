@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
-import { byoEffective, byoGloballyEnabled, decideProviderRoute, openCredentials, testRecipientFor } from "@rootmail/core";
+import { byoEffective, byoGloballyEnabled, isPreByoConnection, decideProviderRoute, openCredentials, testRecipientFor } from "@rootmail/core";
 import { db, organizations, orgSendingProviders, workspaces } from "@rootmail/db";
+import { accountKeyOf, type Connection } from "@rootmail/db/own-account";
 import { MailgunProvider, type MailgunCredentials } from "./mailgun";
 import { SesProvider, type SesCredentials } from "./ses";
 import { SmtpProvider } from "./smtp";
@@ -47,6 +48,9 @@ export interface ResolvedProvider {
     organizationId: string;
     providerName: string;
     sendingDomains: string[];
+    connection: Connection;
+    /** Which account this is, as clients record it. Null for a connection that can't be placed. */
+    accountKey: string | null;
   };
 }
 
@@ -209,15 +213,18 @@ export async function resolveProviderForMessage(message: {
     .where(eq(orgSendingProviders.organizationId, row.orgId))
     .limit(1);
 
+  // The cache is keyed on the switch; the route is decided on the connection too.
+  const asByo = flagged && !isPreByoConnection(row.byoFlag, conn);
+
   let own: MailProvider | null = null;
   let buildError: string | null = null;
   // SMTP and IAM-role connections exist only behind the flag: with the flag off
   // they are neither used nor silently swapped for our SES (rollback must not
   // move their volume onto us).
   const byoOnly = conn ? isByoOnlyConnection(conn.provider, conn.credentials, conn.credentialHint ?? null) : false;
-  if (conn && conn.status === "active" && (flagged || !byoOnly)) {
+  if (conn && conn.status === "active" && (asByo || !byoOnly)) {
     try {
-      own = build(row.orgId, conn.provider, conn.credentials, conn.configurationSet ?? null, flagged);
+      own = build(row.orgId, conn.provider, conn.credentials, conn.configurationSet ?? null, asByo);
       if (!own) buildError = `"${conn.provider}" is not a provider Rootmail can send through`;
     } catch (e) {
       // Undecryptable or malformed. The message never includes the value —
@@ -229,7 +236,7 @@ export async function resolveProviderForMessage(message: {
 
   const route = decideProviderRoute({
     isInternal: row.isInternal,
-    flagged,
+    flagged: asByo,
     connection: conn ? { status: conn.status } : null,
     buildError,
     byoOnly,
@@ -243,8 +250,8 @@ export async function resolveProviderForMessage(message: {
   if (route.kind === "own" && own) {
     const resolved: ResolvedProvider = {
       provider: own,
-      byo: flagged
-        ? { organizationId: row.orgId, providerName: conn!.provider, sendingDomains: conn!.sendingDomains ?? (conn!.sendingDomain ? [conn!.sendingDomain] : []) }
+      byo: asByo
+        ? { organizationId: row.orgId, providerName: conn!.provider, sendingDomains: conn!.sendingDomains ?? (conn!.sendingDomain ? [conn!.sendingDomain] : []), connection: conn!, accountKey: accountKeyOf(conn!) }
         : null,
     };
     remember(row.orgId, gen, { flagged, resolved, failure: null });

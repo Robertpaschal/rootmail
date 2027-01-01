@@ -1,8 +1,6 @@
 "use client";
 
-import type React from "react";
-
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Bell,
   BookOpen,
@@ -185,14 +183,18 @@ export function WhoScroll() {
     const tr = track.current;
     if (!sec || !tr) return;
     let frame = 0;
+    let last = "";
     const update = () => {
       frame = 0;
       const r = sec.getBoundingClientRect();
       const total = sec.offsetHeight - window.innerHeight;
       const p = Math.min(1, Math.max(0, -r.top / Math.max(1, total)));
       const distance = tr.scrollWidth - window.innerWidth + (window.innerWidth < 640 ? 32 : 64);
-      tr.style.transform = `translate3d(${(-p * distance).toFixed(1)}px,0,0)`;
-      sec.style.setProperty("--p", p.toFixed(4));
+      const x = (-p * distance).toFixed(1);
+      if (x === last) return;
+      last = x;
+      tr.style.transform = `translate3d(${x}px,0,0)`;
+      pose(tr, p);
       setActive(Math.min(SCENES.length - 1, Math.round(p * (SCENES.length - 1))));
     };
     const onScroll = () => {
@@ -200,6 +202,7 @@ export function WhoScroll() {
     };
     const apply = () => {
       setPinned(mq.matches);
+      last = "";
       if (mq.matches) {
         window.addEventListener("scroll", onScroll, { passive: true });
         window.addEventListener("resize", onScroll, { passive: true });
@@ -208,6 +211,9 @@ export function WhoScroll() {
         window.removeEventListener("scroll", onScroll);
         window.removeEventListener("resize", onScroll);
         tr.style.transform = "";
+        for (const el of tr.querySelectorAll<HTMLElement>("[data-card], [data-mail]")) {
+          el.style.transform = el.style.opacity = "";
+        }
       }
     };
     apply();
@@ -220,12 +226,21 @@ export function WhoScroll() {
     };
   }, []);
 
+  // The drifting props mount with the pinned stage, so place them the moment
+  // they exist rather than on the next scroll.
+  useLayoutEffect(() => {
+    const sec = section.current;
+    if (!pinned || !sec || !track.current) return;
+    const total = sec.offsetHeight - window.innerHeight;
+    pose(track.current, Math.min(1, Math.max(0, -sec.getBoundingClientRect().top / Math.max(1, total))));
+  }, [pinned]);
+
   return (
     <div
       ref={section}
       className="relative"
       data-who={pinned ? "" : undefined}
-      style={pinned ? ({ height: `${SCENES.length * 80}vh`, "--n": SCENES.length } as React.CSSProperties) : undefined}
+      style={pinned ? { height: `${SCENES.length * 80}vh` } : undefined}
     >
       <div className={pinned ? "sticky top-[calc(var(--beta-notice-h,0px)+4rem)] flex h-[calc(100svh-var(--beta-notice-h,0px)-4rem)] flex-col justify-center overflow-hidden" : ""}>
         {/* The backdrop takes on each sender's colour as their card arrives. */}
@@ -268,8 +283,8 @@ export function WhoScroll() {
               : "mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:px-6"
           }
         >
-          {SCENES.map((s, i) => (
-            <SceneCard key={s.id} s={s} index={i} pinned={pinned} />
+          {SCENES.map((s) => (
+            <SceneCard key={s.id} s={s} pinned={pinned} />
           ))}
         </div>
       </div>
@@ -277,10 +292,38 @@ export function WhoScroll() {
   );
 }
 
-function SceneCard({ s, index, pinned }: { s: Scene; index: number; pinned: boolean }) {
+/**
+ * Where every moving part of the stage is at progress `p`. The card in the
+ * middle is full size and level; the ones arriving and leaving are smaller,
+ * tipped and dimmer, a card's three emails drop in one after another as it
+ * reaches the centre, and its background props drift at their own depth.
+ *
+ * Written straight onto the parts that move. Handing `p` down as a CSS
+ * variable restyled every element in the section (366 of them) on every
+ * frame, which is what made this stretch of the page heavy to scroll.
+ */
+function pose(track: HTMLElement, p: number) {
+  const at = p * (SCENES.length - 1);
+  track.querySelectorAll<HTMLElement>("[data-card]").forEach((card, i) => {
+    const d = at - i;
+    const away = Math.min(1, Math.abs(d));
+    card.style.transform = `scale(${(1 - away * 0.09).toFixed(4)}) rotate(${(d * -2.5).toFixed(3)}deg)`;
+    card.style.opacity = (1 - away * 0.4).toFixed(3);
+    card.querySelectorAll<HTMLElement>("[data-mail]").forEach((mail, j) => {
+      const s = Math.min(1, Math.max(0, 1.5 - away * 2.2 - j * 0.22));
+      mail.style.opacity = s.toFixed(3);
+      mail.style.transform = `translate3d(0,${((1 - s) * 18).toFixed(2)}px,0)`;
+    });
+    card.querySelectorAll<HTMLElement>("[data-depth]").forEach((prop) => {
+      prop.style.transform = `translate3d(${(d * -Number(prop.dataset.depth)).toFixed(1)}px,0,0)`;
+    });
+  });
+}
+
+function SceneCard({ s, pinned }: { s: Scene; pinned: boolean }) {
   return (
     <article
-      style={{ "--i": index } as React.CSSProperties}
+      data-card=""
       className={`who-card ${s.bg} ${s.fg} relative isolate flex w-[84vw] shrink-0 snap-center overflow-hidden rounded-[2rem] p-5 shadow-e3 sm:w-[34rem] sm:p-8 lg:h-[min(34rem,70vh)] lg:w-[min(64rem,78vw)] lg:rounded-[2.5rem] lg:p-12`}
     >
       {/* Drifting props: each moves at its own rate as the section scrolls. */}
@@ -291,12 +334,9 @@ function SceneCard({ s, index, pinned }: { s: Scene; index: number; pinned: bool
         {s.props.map((p, j) => (
           <span
             key={j}
+            data-depth={p.depth}
             className={`absolute ${p.rot} opacity-25`}
-            style={{
-              left: p.x,
-              top: p.y,
-              transform: `translate3d(calc((var(--p, 0) * ${SCENES.length - 1} - ${index}) * ${-p.depth}px), 0, 0)`,
-            }}
+            style={{ left: p.x, top: p.y }}
           >
             {p.Icon ? (
               <p.Icon className={p.size} strokeWidth={1.4} />
@@ -327,8 +367,8 @@ function SceneCard({ s, index, pinned }: { s: Scene; index: number; pinned: bool
         <div className={`${s.card} rounded-3xl p-4 shadow-e2 sm:p-5`}>
           <p className="px-1 text-sm font-semibold">Your first three emails</p>
           <ul className="mt-3 space-y-2">
-            {s.mail.map((m, j) => (
-              <li key={m.subject} style={{ "--j": j } as React.CSSProperties} className="who-mail flex items-center gap-3 rounded-2xl tint-current-4 px-3 py-3 ring-1 ring-current/10">
+            {s.mail.map((m) => (
+              <li key={m.subject} data-mail="" className="who-mail flex items-center gap-3 rounded-2xl tint-current-4 px-3 py-3 ring-1 ring-current/10">
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[hsl(41_90%_58%)] text-[hsl(30_60%_8%)]">
                   <s.Icon className="size-4" aria-hidden="true" />
                 </span>

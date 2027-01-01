@@ -118,10 +118,10 @@ export function DocBlockView({ block }: { block: DocBlock }) {
         </p>
       );
     case "code":
-      return <CodeBlock code={block.code} filename={block.label ?? block.lang} className="text-left" />;
+      return <CodeBlock code={block.code} filename={block.label ?? block.lang} className="text-left" collapseAfter={14} />;
     case "endpoint":
       return (
-        <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3 shadow-e1 ring-1 ring-rule/70">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-card px-4 py-3 shadow-e1 ring-1 ring-rule/70">
           <span
             className={cn(
               "shrink-0 rounded-sm px-2 py-0.5 font-mono text-[12.5px] font-medium",
@@ -133,42 +133,39 @@ export function DocBlockView({ block }: { block: DocBlock }) {
           <code className="min-w-0 break-all font-mono text-sm text-foreground" data-fact>
             {block.path}
           </code>
-          <span className="ml-auto hidden truncate text-xs text-ink-muted sm:block">
+          <span className="w-full text-xs text-ink-muted sm:ml-auto sm:w-auto sm:truncate">
             {block.summary}
           </span>
         </div>
       );
     case "params":
+      // Rows, not a table: on a phone the description drops under the name
+      // instead of running off the screen; from sm up it sits beside it.
       return (
-        <div className="overflow-x-auto rounded-2xl bg-card p-1.5 shadow-e1 ring-1 ring-rule/70">
+        <div className="rounded-2xl bg-card p-1.5 shadow-e1 ring-1 ring-rule/70">
           {block.title ? (
-            <p className="px-3 pb-1 pt-2.5 text-[13px] font-medium text-foreground">
-              {block.title}
-            </p>
+            <p className="px-3 pb-1 pt-2.5 text-[13px] font-medium text-foreground">{block.title}</p>
           ) : null}
-          {/* Alternate grounds instead of a rule under every row. */}
-          <table className="w-full min-w-[30rem] text-sm">
-            <tbody className="[&>tr:nth-child(odd)>td:first-child]:rounded-l-xl [&>tr:nth-child(odd)>td:last-child]:rounded-r-xl [&>tr:nth-child(odd)>td]:bg-muted/50">
-              {block.rows.map((r) => (
-                <tr key={r.name} className="align-top">
-                  <td className="w-40 p-3">
-                    <code className="font-mono text-[13px] text-foreground" data-fact>
-                      {r.name}
-                    </code>
-                    {r.required ? (
-                      <span className="ml-1.5 align-[0.15em] font-mono text-[12px] font-medium uppercase tracking-wide text-foreground">
-                        required
-                      </span>
-                    ) : null}
-                    <span className="mt-0.5 block font-mono text-[12.5px] text-ink-muted">{r.type}</span>
-                  </td>
-                  <td className="p-3 text-ink-muted">
-                    <Runs content={r.desc} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <dl className="[&>div:nth-child(odd)]:bg-muted/50">
+            {block.rows.map((r) => (
+              <div key={r.name} className="grid gap-1 rounded-xl p-3 sm:grid-cols-[11rem_1fr] sm:gap-4">
+                <dt className="min-w-0">
+                  <code className="break-words font-mono text-[13px] text-foreground" data-fact>
+                    {r.name}
+                  </code>
+                  {r.required ? (
+                    <span className="ml-1.5 align-[0.15em] font-mono text-[11.5px] font-medium uppercase tracking-wide text-foreground">
+                      required
+                    </span>
+                  ) : null}
+                  <span className="mt-0.5 block font-mono text-[12.5px] text-ink-muted">{r.type}</span>
+                </dt>
+                <dd className="text-sm leading-relaxed text-ink-muted">
+                  <Runs content={r.desc} />
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       );
     case "list":

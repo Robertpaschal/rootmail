@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Organizations" };
 
 export default async function OrgsPage() {
   const { data } = await adminApi.listOrgs();
-  const paid = data.filter((o) => o.plan !== "free").length;
+  const paid = data.filter((o) => o.standing === "paid" || o.standing === "late" || o.standing === "custom").length;
   const members = data.reduce((a, o) => a + o.members, 0);
   const usage = data.reduce((a, o) => a + o.usage_this_period, 0);
 

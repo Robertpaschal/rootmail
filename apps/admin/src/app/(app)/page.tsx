@@ -6,22 +6,15 @@ import { StatCard } from "@/components/app/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { adminApi } from "@/lib/admin-api";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
-import type { Lead, OrgSummary, ProvisioningQueue, SupportTicketListItem } from "@/lib/types";
+import { type AdminAnalytics, type Lead, type OrgSummary, type ProvisioningQueue, STANDING_LABEL, type SupportTicketListItem } from "@/lib/types";
 
-// The wing-era customer mix — what orgs actually hold, not a retired plan ladder.
-//
-// These rows used to be five saturated bars: violet, blue, emerald, amber. A
-// wing is not a state — nothing here was witnessed, acted on or stopped — so
-// under §9.7 it gets told apart by its label, which was already sitting right
-// next to it doing that job. The bars are ink; the colour budget is spent
-// elsewhere, on the two sections below that report what we have and have not
-// done for a paying customer.
-const MIX_ROWS: { key: "free" | "transactional" | "marketing" | "both_wings" | "custom"; label: string }[] = [
+// What customers pay for. A category, not a state, so its bar is ink (§9.7).
+const MIX_ROWS: { key: keyof AdminAnalytics["orgs"]["mix"]; label: string }[] = [
   { key: "free", label: "Free" },
-  { key: "transactional", label: "Transactional" },
-  { key: "marketing", label: "Marketing" },
-  { key: "both_wings", label: "Both wings" },
-  { key: "custom", label: "Custom" },
+  { key: "emails", label: "Emails" },
+  { key: "people", label: "People" },
+  { key: "both", label: "Emails and people" },
+  { key: "agreed", label: "Agreed price" },
 ];
 
 export default async function OverviewPage() {
@@ -39,11 +32,10 @@ export default async function OverviewPage() {
   const replyQueue = provisioning.reply_domain ?? [];
 
   const paid = analytics?.orgs.paid ?? 0;
-  // Wing MRR + add-ons — computed by the API from what each org actually holds.
-  const mrr = analytics?.revenue.total_recurring ?? 0;
+  const mrr = analytics?.revenue.mrr_estimate ?? 0;
   const members = orgs.reduce((a, o) => a + o.members, 0);
   const usage = orgs.reduce((a, o) => a + o.usage_this_period, 0);
-  const mix = analytics?.orgs.mix ?? { free: 0, transactional: 0, marketing: 0, both_wings: 0, custom: 0 };
+  const mix = analytics?.orgs.mix ?? { free: 0, emails: 0, people: 0, both: 0, agreed: 0 };
   const mixTotal = Object.values(mix).reduce((a, b) => a + b, 0);
   const recentOrgs = [...orgs].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 6);
   const owed = ipQueue.length + replyQueue.length;
@@ -64,7 +56,7 @@ export default async function OverviewPage() {
       >
       <div className="rise grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <StatCard label="organizations" value={formatNumber(orgs.length)} window="all time" method={`orgs table · ${paid} paid`} icon={Building2} href="/orgs" />
-        <StatCard label="est. recurring" value={formatMoney(mrr * 100)} window="this period" method="wings + add-ons" caveat="estimate from what each org holds" icon={CreditCard} href="/pricing" />
+        <StatCard label="est. recurring" value={formatMoney(mrr * 100)} window="this period" method="price list and agreed prices" caveat="estimate from what each org holds" icon={CreditCard} href="/pricing" />
         <StatCard label="emails" value={formatNumber(usage)} window="this period" method="api+worker" icon={Mail} />
         <StatCard label="members" value={formatNumber(members)} window="all time" method="org memberships" icon={Users} />
         <StatCard label="open tickets" value={formatNumber(openTickets.length)} window="now" method="support inbox" icon={LifeBuoy} href="/support" />
@@ -178,7 +170,7 @@ export default async function OverviewPage() {
               const pct = mixTotal ? Math.round((count / mixTotal) * 100) : 0;
               return (
                 <div key={key} className="flex items-center gap-3 text-sm">
-                  <span className="w-28 shrink-0 text-muted-foreground">{label}</span>
+                  <span className="w-36 shrink-0 text-muted-foreground">{label}</span>
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-foreground/[0.07]">
                     <div className="h-full rounded-full bg-ink/75" style={{ width: `${pct}%` }} />
                   </div>
@@ -208,9 +200,7 @@ export default async function OverviewPage() {
                     {o.name}
                   </Link>
                   <span className="flex shrink-0 items-center gap-2">
-                    <Badge variant="muted" className="capitalize">
-                      {o.plan}
-                    </Badge>
+                    <Badge variant={o.past_due_since ? "stopped" : "muted"}>{STANDING_LABEL[o.past_due_since ? "late" : o.standing]}</Badge>
                     <span className="font-mono text-xs text-muted-foreground">{formatDate(o.created_at)}</span>
                   </span>
                 </li>

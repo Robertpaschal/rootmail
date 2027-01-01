@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { Errors, hashApiKey } from "@rootmail/core";
 import { apiKeys, db, subTenants, type Workspace, workspaces } from "@rootmail/db";
 import type { AuthContext } from "../context";
-import { defaultWorkspaceForUser, resolveSession, workspaceForUser } from "../lib/auth";
+import { defaultWorkspaceForUser, noWorkspaceReason, resolveSession, workspaceForUser } from "../lib/auth";
 
 // Paths that don't require an API key (auth endpoints carry their own session).
 // /v1/admin is exempt from the CUSTOMER auth hook so the admin routes can run
@@ -111,7 +111,7 @@ async function authenticateSession(req: FastifyRequest, token: string): Promise<
     workspace = await workspaceForUser(user.id, session.activeWorkspaceId);
   }
   if (!workspace) workspace = await defaultWorkspaceForUser(user.id);
-  if (!workspace) throw Errors.unauthorized("No workspace available for this account");
+  if (!workspace) throw Errors.unauthorized((await noWorkspaceReason(user.id)) ?? "No workspace available for this account");
 
   const subTenant = await resolveSubTenant(req, workspace.id);
   req.auth = { apiKey: null, user, workspace, subTenant, mode: workspace.environment };

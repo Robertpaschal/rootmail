@@ -42,7 +42,7 @@ export default async function LeadsPage({
     <div className="space-y-6">
       <PageHeader
         title="Leads"
-        description="Enterprise and custom-plan enquiries from the contact form."
+        description="People who asked us for a price, from the contact form."
       >
       <div className="rise grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="leads" value={formatNumber(total)} window="all time" method="leads table" icon={Contact} />

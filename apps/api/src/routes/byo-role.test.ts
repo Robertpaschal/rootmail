@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it, mock } from "node:test";
-import { SESv2Client } from "@aws-sdk/client-sesv2";
 import { eq } from "drizzle-orm";
 import { closeQueues, closeRedis, env, isEnvelope, newId, openCredentials } from "@rootmail/core";
 import { awsAssume } from "@rootmail/core/aws-assume";
 import { closeDb, db, messages, organizations, orgSendingProviders, users } from "@rootmail/db";
 import { createSession, provisionAccount } from "../lib/auth";
 import { buildServer } from "../server";
+import { FakeAws } from "../test-support/fake-aws";
 import { processSend } from "../../../worker/src/pipeline";
 import { forgetOrgProvider } from "../../../worker/src/providers/for-org";
 
@@ -21,7 +21,7 @@ let authA: { authorization: string };
 const prev = { enabled: env.BYO_PROVIDER_ENABLED, key: env.PROVIDER_CREDENTIALS_KEY, assumer: env.BYO_ASSUMER_ROLE_ARN };
 const assumes: { orgId: string; roleArn: string; externalId: string }[] = [];
 let assumeFails = false;
-const sesCalls: { name: string; creds: unknown }[] = [];
+const aws = new FakeAws().addIdentity("acme.example");
 
 const roleBody = (over: Record<string, unknown> = {}) => ({
   provider: "ses_role", role_arn: ROLE, region: "us-east-1", sns_topic_arn: "arn:aws:sns:us-east-1:111122223333:feedback", ...over,
@@ -41,16 +41,7 @@ before(async () => {
     if (assumeFails) throw new Error("AWS refused to let Rootmail assume that role. Check its trust policy names Rootmail's role and the external ID exactly");
     return { accessKeyId: `ASIA${assumes.length}`, secretAccessKey: "s", sessionToken: "t", expiration: new Date(Date.now() + 900_000) };
   });
-  mock.method(SESv2Client.prototype, "send", async function (this: SESv2Client, command: { constructor: { name: string } }) {
-    const creds = await (this.config.credentials as () => Promise<unknown>)();
-    sesCalls.push({ name: command.constructor.name, creds });
-    if (command.constructor.name === "GetAccountCommand") return { ProductionAccessEnabled: true };
-    if (command.constructor.name === "ListEmailIdentitiesCommand") {
-      return { EmailIdentities: [{ IdentityName: "acme.example", SendingEnabled: true, VerificationStatus: "SUCCESS" }] };
-    }
-    if (command.constructor.name === "SendEmailCommand") return { MessageId: `ses-${sesCalls.length}` };
-    throw new Error(`unexpected SES ${command.constructor.name}`);
-  });
+  aws.install();
 });
 
 after(async () => {
@@ -118,12 +109,6 @@ describe("flag ON", () => {
     assert.equal(setup.trust_policy.Statement[0].Principal.AWS, ASSUMER);
   });
 
-  it("needs the SNS topic, like keys", async () => {
-    const res = await req("POST", "/v1/sending-provider", roleBody({ sns_topic_arn: undefined }));
-    assert.equal(res.statusCode, 400);
-    assert.match(res.body, /SNS topic/);
-  });
-
   it("a role AWS won't let us assume is refused with the reason", async () => {
     assumeFails = true;
     const res = await req("POST", "/v1/sending-provider", roleBody());
@@ -132,15 +117,14 @@ describe("flag ON", () => {
     assert.match(res.body, /trust policy/);
   });
 
-  it("connects: assumed with OUR external ID, checked by READ only, stored as SES awaiting SNS confirmation", async () => {
-    const before = sesCalls.length;
+  it("connects: assumed with OUR external ID, nothing sent, stored as SES awaiting SNS confirmation", async () => {
     const res = await req("POST", "/v1/sending-provider", roleBody());
     assert.equal(res.statusCode, 200, res.body);
     const body = res.json();
     const setup = (await req("GET", "/v1/sending-provider")).json().assume_role;
     assert.equal(assumes.at(-1)!.externalId, setup.external_id);
     assert.equal(assumes.at(-1)!.roleArn, ROLE);
-    assert.deepEqual(sesCalls.slice(before).map((c) => c.name), ["GetAccountCommand", "ListEmailIdentitiesCommand"]);
+    assert.equal(aws.sent.length, 0);
     assert.equal(body.provider, "ses");
     assert.equal(body.status, "awaiting_feedback");
     assert.deepEqual(body.sending_domains, ["acme.example"]);
@@ -163,7 +147,7 @@ describe("flag ON", () => {
       assert.match(m.providerMessageId ?? "", /^ses-/);
     }
     assert.equal(assumes.length - n0, 1, "cached between sends");
-    assert.match(String((sesCalls.at(-1)!.creds as { accessKeyId: string }).accessKeyId), /^ASIA/);
+    assert.equal(aws.sent.length, 2);
     forgetOrgProvider(a.organizationId);
     await processSend({ messageId: await queue(`r3-${stamp}@example.test`) } as Parameters<typeof processSend>[0]);
     assert.equal(assumes.length - n0, 2, "provider change clears the cache");
@@ -197,12 +181,12 @@ describe("flag ON", () => {
     await db.update(orgSendingProviders).set({ credentials: "garbage" }).where(eq(orgSendingProviders.id, row.id));
     env.BYO_PROVIDER_ENABLED = undefined;
     forgetOrgProvider(a.organizationId);
-    const s0 = sesCalls.length;
+    const s0 = aws.sent.length;
     const id = await queue(`unread-${stamp}@example.test`);
     await processSend({ messageId: id } as Parameters<typeof processSend>[0]);
     const [m] = await db.select().from(messages).where(eq(messages.id, id));
     assert.equal(m.status, "failed");
-    assert.equal(sesCalls.length, s0);
+    assert.equal(aws.sent.length, s0);
     env.BYO_PROVIDER_ENABLED = "true";
     await db.update(orgSendingProviders).set({ credentials: row.credentials }).where(eq(orgSendingProviders.id, row.id));
     forgetOrgProvider(a.organizationId);
@@ -226,14 +210,14 @@ describe("flag ON", () => {
       else await flagOrg(false);
       forgetOrgProvider(a.organizationId);
       const n0 = assumes.length;
-      const s0 = sesCalls.length;
+      const s0 = aws.sent.length;
       const id = await queue(`off-${which.length}-${stamp}@example.test`);
       await processSend({ messageId: id } as Parameters<typeof processSend>[0]);
       const [m] = await db.select().from(messages).where(eq(messages.id, id));
       assert.equal(m.status, "failed");
       assert.match(m.error ?? "", /switched off/);
       assert.equal(assumes.length, n0);
-      assert.equal(sesCalls.length, s0);
+      assert.equal(aws.sent.length, s0);
       env.BYO_PROVIDER_ENABLED = "true";
       await flagOrg(true);
     });

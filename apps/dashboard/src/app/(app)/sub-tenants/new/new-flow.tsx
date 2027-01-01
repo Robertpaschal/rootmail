@@ -73,7 +73,8 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
       if (res.error) return setError(res.error);
       if (res.subTenant) {
         setTenant(res.subTenant);
-        go(1);
+        // A domain already verified in the platform's own account has nothing left to do.
+        go(res.subTenant.status === "verified" ? 2 : 1);
       }
     });
   };
@@ -114,8 +115,8 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
               </span>
               <h2 className="mt-3 text-lg font-semibold">Whose domain are we setting up?</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Their mail sends from this domain with its own DKIM key, and their bounces and
-                complaints are scored separately.
+                Their mail is signed as this domain, and their bounces and complaints are scored on
+                their own.
               </p>
 
               <div className="mt-5 space-y-4">
@@ -216,7 +217,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                 ))}
                 {records.length === 0 ? (
                   <p className="rounded-2xl border border-dashed bg-well/50 p-4 text-sm text-muted-foreground">
-                    No records came back for this domain. Open it from the list and try verifying there.
+                    {tenant.setup_note ?? "No records came back for this domain. Open it from the list and try verifying there."}
                   </p>
                 ) : null}
               </div>
@@ -284,7 +285,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                     </span>
                     <h2 className="mt-3 text-lg font-semibold">Let&apos;s check the records</h2>
                     <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                      We&apos;ll look up {tenant.sending_domain} and confirm the DKIM and SPF records are
+                      We&apos;ll look up {tenant.sending_domain} and confirm the required records are
                       there.
                       {mockDns ? " (This environment auto-passes verification.)" : ""}
                     </p>
@@ -301,7 +302,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                         >
                           <span className="mx-auto mt-4 flex max-w-sm items-start gap-2 rounded-lg bg-acted/10 px-3 py-2 text-left text-xs text-acted">
                             <Clock className="mt-0.5 size-3.5 shrink-0" />
-                            Not showing up yet. Give DNS a few minutes and check again, or double-check the
+                            {tenant.setup_note ?? "Not showing up yet."} Give DNS a few minutes and check again, or double-check the
                             records on the previous step.
                           </span>
                         </motion.p>

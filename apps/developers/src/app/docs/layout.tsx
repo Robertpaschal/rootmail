@@ -1,5 +1,6 @@
 import { DevFooter, DevNavbar } from "@/components/site/dev-shell";
 import { DocsSidebar } from "@/components/site/docs-sidebar";
+import { DocsPhoneNav } from "@/components/site/docs-phone-nav";
 
 // The docs shell: navbar on top, a sticky sidebar on the left, content on the
 // right, and the site footer beneath the whole container rather than inside the
@@ -24,18 +25,12 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
           keeps working — the article carries its own sticky table of contents,
           and `hidden` would create a scroll container and kill it. */}
       <div className="container flex flex-col gap-6 py-6 md:py-8 lg:flex-row lg:gap-10">
-        <details className="group rounded-3xl bg-card p-2 shadow-e1 ring-1 ring-rule/70 lg:hidden">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between rounded-2xl px-3 text-base font-medium [&::-webkit-details-marker]:hidden">
-            All docs
-            <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-muted text-sm transition-transform duration-interaction group-open:rotate-45">+</span>
-          </summary>
-          <div className="mt-2 max-h-[60dvh] overflow-y-auto px-1 pb-2"><DocsSidebar /></div>
-        </details>
         <aside className="sticky top-[calc(var(--beta-notice-h,0px)+5.5rem)] hidden h-[calc(100vh-var(--beta-notice-h,0px)-7rem)] w-56 shrink-0 overflow-y-auto pb-10 lg:block">
           <DocsSidebar />
         </aside>
         <main id="main-content" tabIndex={-1} className="slab min-w-0 flex-1 px-5 py-8 sm:px-8 md:px-10 md:py-12">{children}</main>
       </div>
+      <DocsPhoneNav />
       <DevFooter />
     </>
   );

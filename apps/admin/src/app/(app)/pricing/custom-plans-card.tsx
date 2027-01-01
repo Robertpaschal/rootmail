@@ -12,8 +12,7 @@ export function CustomPlansCard({ plans }: { plans: CustomPlanListItem[] }) {
   if (plans.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No custom plans yet. Create one from an organization&apos;s page (Organizations → pick an
-        org → Custom plan), or convert a won sales lead.
+        Agree a price from an organization&apos;s Billing &amp; plan tab, and it shows here.
       </p>
     );
   }
@@ -26,8 +25,8 @@ export function CustomPlansCard({ plans }: { plans: CustomPlanListItem[] }) {
             <th className="py-2 pr-3 font-medium">Organization</th>
             <th className="py-2 pr-3 font-medium">Plan</th>
             <th className="py-2 pr-3 font-medium">Price</th>
-            <th className="py-2 pr-3 font-medium">Quota / mo</th>
-            <th className="py-2 pr-3 font-medium">Overage</th>
+            <th className="py-2 pr-3 font-medium">Emails a month</th>
+            <th className="py-2 pr-3 font-medium">Extra emails</th>
             <th className="py-2 pr-3 font-medium">Status</th>
             <th className="py-2 pr-3" />
           </tr>
@@ -46,10 +45,10 @@ export function CustomPlansCard({ plans }: { plans: CustomPlanListItem[] }) {
               </td>
               <td className="py-2 pr-3 tabular-nums">{p.monthly_quota.toLocaleString()}</td>
               <td className="py-2 pr-3 tabular-nums">
-                {p.allow_overage ? `${money(p.overage_per_1000_cents)}/1k` : "capped"}
+                {p.allow_overage ? `${money(p.overage_per_1000_cents)} for 1,000` : "Stop"}
               </td>
               <td className="py-2 pr-3">
-                {p.active ? <Badge variant="witnessed">active</Badge> : <Badge variant="muted">ended</Badge>}
+                {!p.active ? <Badge variant="muted">Ended</Badge> : p.organization.past_due_since ? <Badge variant="stopped">Payment failed</Badge> : <Badge variant="witnessed">Active</Badge>}
               </td>
               <td className="py-2 pr-3 text-right">
                 {p.active ? (

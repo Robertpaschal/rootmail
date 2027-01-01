@@ -1,5 +1,5 @@
-import { and, eq, isNull, lt, or } from "drizzle-orm";
-import { defaultTierId, generateSessionToken, newId, sha256Hex } from "@rootmail/core";
+import { and, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { generateSessionToken, newId, sha256Hex } from "@rootmail/core";
 import { seedBetaTestKit } from "./beta-test-kit";
 import {
   STARTER_TEMPLATE,
@@ -127,11 +127,6 @@ export async function provisionAccount(params: {
       // back to the code — and the person — we gave it to.
       isBeta: Boolean(params.betaInviteId),
       betaInviteId: params.betaInviteId ?? null,
-      // Per-wing pricing from day one: Free on each wing (transactional starts on
-      // the free allowance; blocks are purchased when they scale).
-      transactionalTier: defaultTierId("transactional"),
-      marketingTier: defaultTierId("marketing"),
-      platformTier: defaultTierId("platform"),
     });
 
     await tx.insert(memberships).values({
@@ -230,8 +225,9 @@ export async function userWorkspaces(userId: string): Promise<Workspace[]> {
     .select({ workspace: workspaces })
     .from(memberships)
     .innerJoin(workspaces, eq(workspaces.organizationId, memberships.organizationId))
-    // An inactive membership (SCIM-deprovisioned) grants no workspace access.
-    .where(and(eq(memberships.userId, userId), eq(memberships.active, true)));
+    // No access for someone their company's directory switched off, or someone
+    // the owner left out when the account moved to a plan with fewer places.
+    .where(and(eq(memberships.userId, userId), eq(memberships.active, true), isNull(memberships.planPausedAt)));
   return rows.map((r) => r.workspace);
 }
 
@@ -249,10 +245,26 @@ export async function workspaceForUser(
         eq(workspaces.id, workspaceId),
         eq(memberships.userId, userId),
         eq(memberships.active, true),
+        isNull(memberships.planPausedAt),
       ),
     )
     .limit(1);
   return row?.workspace ?? null;
+}
+
+/**
+ * Why someone with a real account has no workspace to open. When an owner left
+ * them out of a smaller plan, "no workspace" would send them to support instead
+ * of to the one person who can fix it.
+ */
+export async function noWorkspaceReason(userId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ name: organizations.name })
+    .from(memberships)
+    .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
+    .where(and(eq(memberships.userId, userId), eq(memberships.active, true), isNotNull(memberships.planPausedAt)))
+    .limit(1);
+  return row ? `${row.name} is on a plan with fewer places on the team, and yours isn't one of the active ones. Ask its owner to make you active again.` : null;
 }
 
 /** The user's default workspace — their live one, else any. */

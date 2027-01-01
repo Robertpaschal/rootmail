@@ -40,7 +40,8 @@ export function useBetaStatus(): BetaStatus | null {
   useEffect(() => {
     let cancelled = false;
     loadBetaStatus().then((s) => {
-      if (!cancelled) setStatus(s);
+      // No answer from the API: keep what the build knew, never fall back to "invite only".
+      if (!cancelled && s) setStatus(s);
     });
     return () => {
       cancelled = true;

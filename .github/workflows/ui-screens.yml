@@ -21,6 +21,11 @@ on:
       - "apps/api/src/lib/emails.ts"
       - "apps/api/scripts/render-system-mail.ts"
       - "scripts/ui-screens.cjs"
+      - "scripts/check-frames.cjs"
+      - "scripts/check-hero-tiles.cjs"
+      - "scripts/lib/**"
+      - "scripts/share-preview.cjs"
+      - "scripts/share-capture.cjs"
       - ".github/workflows/ui-screens.yml"
   workflow_dispatch:
 
@@ -37,7 +42,7 @@ concurrency:
 jobs:
   screens:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     services:
       postgres:
         image: postgres:18-alpine
@@ -99,9 +104,9 @@ jobs:
         run: |
           pnpm --filter @rootmail/api exec tsx src/index.ts > /tmp/api.log 2>&1 &
           pnpm --filter @rootmail/worker exec tsx src/index.ts > /tmp/worker.log 2>&1 &
-          (cd apps/marketing && PORT=3001 pnpm exec next start > /tmp/marketing.log 2>&1 &)
-          (cd apps/dashboard && PORT=3002 pnpm exec next start > /tmp/dashboard.log 2>&1 &)
-          (cd apps/developers && PORT=3003 pnpm exec next start > /tmp/developers.log 2>&1 &)
+          (cd apps/marketing && RM_SCREENS=1 PORT=3001 pnpm exec next start > /tmp/marketing.log 2>&1 &)
+          (cd apps/dashboard && RM_SCREENS=1 PORT=3002 pnpm exec next start > /tmp/dashboard.log 2>&1 &)
+          (cd apps/developers && RM_SCREENS=1 PORT=3003 pnpm exec next start > /tmp/developers.log 2>&1 &)
           (cd apps/admin && PORT=3004 pnpm exec next start > /tmp/admin.log 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://localhost:4000/health >/dev/null && break; sleep 2; done
           for p in 3001 3002 3003 3004; do for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:$p/ && break; sleep 2; done; done
@@ -167,6 +172,20 @@ jobs:
           if [ -f ui-screens/app/phone-tab-bar/tab-bar.webm ] && command -v ffmpeg >/dev/null; then
             ffmpeg -loglevel error -y -i ui-screens/app/phone-tab-bar/tab-bar.webm -vf "fps=15,scale=390:-1:flags=lanczos" ui-screens/app/phone-tab-bar/tab-bar.gif || true
           fi
+      - name: Touch audit (WebKit, iPhone size)
+        continue-on-error: true
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          DASHBOARD_URL: http://localhost:3002
+          SESSION_TOKENS: ${{ steps.account.outputs.token }}
+          OUT: ui-screens
+        run: |
+          mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit chromium >/dev/null)
+          sleep 61
+          node scripts/ui-touch.cjs
+          if command -v ffmpeg >/dev/null; then
+            for f in ui-screens/touch/*.webm; do [ -f "$f" ] && ffmpeg -loglevel error -y -i "$f" -c:v libx264 -pix_fmt yuv420p -movflags +faststart "${f%.webm}.mp4" || true; done
+          fi
       - name: Lighthouse (mobile)
         env:
           NODE_PATH: /tmp/pw/node_modules
@@ -185,10 +204,84 @@ jobs:
               rows.push(`${f.replace(".json","")}: perf ${Math.round(c.performance.score*100)} a11y ${Math.round(c.accessibility.score*100)} bp ${Math.round(c["best-practices"].score*100)} seo ${Math.round(c.seo.score*100)} | LCP ${a["largest-contentful-paint"].displayValue} CLS ${a["cumulative-layout-shift"].displayValue} TBT ${a["total-blocking-time"].displayValue}`);
             }
             fs.writeFileSync(d+"/summary.txt",rows.join("\n")+"\n");console.log(rows.join("\n"));'
+      - name: Header fits a phone (WebKit)
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: http://localhost:3001
+          DEVELOPERS_URL: http://localhost:3003
+        run: |
+          mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
+          node scripts/check-header-fit.cjs
+      - name: Hero tiles clear the headline (WebKit, every width)
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: http://localhost:3001
+          OUT: ui-screens
+        run: node scripts/check-hero-tiles.cjs
+      - name: Share cards, live beside new
+        continue-on-error: true
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          MARKETING_URL: http://localhost:3001
+          DEVELOPERS_URL: http://localhost:3003
+          DASHBOARD_URL: http://localhost:3002
+          OUT: ui-screens
+        run: node scripts/share-preview.cjs
+      - name: Share cards from the real pages (WebKit, 1200x630)
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: http://localhost:3001
+          DEVELOPERS_URL: http://localhost:3003
+          OUT: ui-screens
+        run: node scripts/share-capture.cjs
+      - name: Every frame on a phone (WebKit)
+        continue-on-error: true
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: http://localhost:3001
+          DEVELOPERS_URL: http://localhost:3003
+          FRAME_PAGES: "marketing:/pricing,developers:/"
+          COMPARE_PAGES: "marketing:/,marketing:/about"
+          OUT: ui-screens
+        run: |
+          mkdir -p /tmp/pwk && (cd /tmp/pwk && npm init -y >/dev/null && npm i playwright@latest pngjs >/dev/null && sudo npx playwright install-deps webkit >/dev/null && npx playwright install webkit >/dev/null)
+          node scripts/check-frames.cjs
+          if command -v ffmpeg >/dev/null; then
+            for f in ui-screens/frames/*.webm; do [ -f "$f" ] && ffmpeg -loglevel error -y -i "$f" -c:v libx264 -pix_fmt yuv420p -movflags +faststart "${f%.webm}.mp4" && rm "$f" || true; done
+          fi
+      - name: Footer paper planes (WebKit, phone and desktop)
+        continue-on-error: true
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: http://localhost:3001
+          DEVELOPERS_URL: http://localhost:3003
+          FOOTER_PAGES: "developers:/,marketing:/pricing"
+          FOOTER_TAKES: "phone:dark,desktop:dark,phone:light,desktop:light"
+          OUT: ui-screens
+        timeout-minutes: 12
+        run: |
+          node scripts/record-footer.cjs
+          for f in ui-screens/footer/*.webm; do [ -f "$f" ] && ffmpeg -loglevel error -y -i "$f" -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart "${f%.webm}.mp4" && rm "$f" || true; done
+      - name: Live site, every frame on a phone (WebKit, for comparison)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          NODE_PATH: /tmp/pwk/node_modules
+          MARKETING_URL: https://rootmail.io
+          DEVELOPERS_URL: https://developers.rootmail.io
+          FRAME_PAGES: "marketing:/pricing"
+          COMPARE_PAGES: ""
+          OUT: ui-screens/live
+        run: node scripts/check-frames.cjs
       - name: Summary
         if: always()
         run: |
-          { echo '### UI screens'; echo '```'; cat ui-screens/report.txt 2>/dev/null; cat ui-screens/lighthouse/summary.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          set +e
+          { echo '### UI screens'; echo '```'; cat ui-screens/report.txt 2>/dev/null; cat ui-screens/touch/report.txt 2>/dev/null; cat ui-screens/lighthouse/summary.txt 2>/dev/null; cat ui-screens/frames/report.txt 2>/dev/null; cat ui-screens/live/frames/report.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

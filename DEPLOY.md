@@ -12,7 +12,7 @@ What ships and how to run it in production. (CI gates every change — see
 | `apps/marketing` | Next.js marketing site | Docker (`apps/marketing/Dockerfile`), port 3000 |
 | `apps/admin` | Next.js internal staff console | Docker (`apps/admin/Dockerfile`), port 3000; separate staff session |
 | Postgres | primary store | managed (e.g. RDS) |
-| Redis | queue + idempotency + rate limits | managed (e.g. ElastiCache) |
+| Redis | queue + idempotency + rate limits | Valkey on the app host (`docker-compose.queue.yml`), or any Redis 7 with `noeviction` |
 
 All five images build from the **repo root** (they need the whole workspace).
 `docker-compose.prod.yml` defines the lot — bring up everything, or just the one
@@ -69,7 +69,7 @@ One-time setup:
 
 ## Infrastructure
 - Postgres + Redis must be reachable from the api/worker. Managed instances are
-  typically **VPC-only** (ElastiCache always; RDS unless made public) — run the
+  typically **VPC-only** (RDS unless made public) — run the
   api/worker **inside the VPC**. Use `?sslmode=require` on `DATABASE_URL` for RDS.
 - Scale the worker horizontally (BullMQ concurrency); the api is stateless.
 
@@ -125,23 +125,29 @@ no hardcoded login in any environment. Roles: `superadmin` (everything), `billin
 `readonly` (view only).
 
 
-## Bring your own provider (beta)
+## Customers' own sending accounts
 
-Off by default. With `BYO_PROVIDER_ENABLED` unset nothing changes for any org.
+Open to every organization (`BYO_OPEN=true` in `docker-compose.prod.yml`).
 
 | Env (api + worker) | Purpose |
 |---|---|
 | `BYO_PROVIDER_ENABLED` | Global switch, `true` to enable. Rollback = unset + restart. |
-| `PROVIDER_CREDENTIALS_KEY` | KEK for tenant credentials (`openssl rand -base64 32`). Same value on api and worker. |
+| `BYO_OPEN` | `true`: every org. Otherwise only orgs with `organizations.byo_provider`. |
+| `BYO_ASSUMER_ROLE_ARN` | Our role that customers' AWS roles trust. Unset: only keys can connect, not a role. |
+| `PROVIDER_CREDENTIALS_KEY` | KEK for customer credentials (`openssl rand -base64 32`). Same value on api and worker. |
 | `PROVIDER_CREDENTIALS_KEY_PREVIOUS` | Only during a rotation window. |
 | `BYO_WEBHOOK_BASE_URL` | Optional; defaults to `PUBLIC_API_URL`. |
 
-- Migration `0082_byo_provider` is additive (`organizations.byo_provider`, new nullable columns on `org_sending_providers`).
-- Enable for one org (staff, SQL): `UPDATE organizations SET byo_provider = true WHERE id = '<org_id>';`
+- Migrations `0082_byo_provider` and `0087_own_account_clients` are additive.
 - Rotation: set `_PREVIOUS` = old, `PROVIDER_CREDENTIALS_KEY` = new, deploy, `pnpm db:rewrap-provider-creds`, remove `_PREVIOUS`, deploy.
-- No AWS, DNS or Caddy change on our side. Tenants point their own SNS topic / Mailgun webhooks at
-  `https://<api>/v1/webhooks/byo/<token>/{ses|mailgun}` (shown on their Settings → Sender card).
-- SMTP (flagged orgs only): the **worker and api** need outbound TCP to the tenant's server on 465 or 587
+- No AWS, DNS or Caddy change on our side. In a customer's Amazon account we make the topic and
+  configuration set `rootmail-events`, one identity per client domain and one SES tenant per client
+  (`rootmail-<client id>`), all through their role. Feedback arrives at
+  `https://<api>/v1/webhooks/byo/<token>/{ses|mailgun}`.
+- The worker's 15-minute reputation job also keeps those accounts in step: clients not set up yet, and
+  pauses Amazon made or lifted. Nothing is ever deleted from a customer's account.
+- To see it without AWS: `pnpm --filter @rootmail/api exec tsx scripts/local-own-account.ts`.
+- SMTP: the **worker and api** need outbound TCP to the tenant's server on 465 or 587
   (2525 allowed, untested from prod; 25 is never used). The host is re-resolved and vetted (no private,
   loopback, link-local, metadata, CGNAT or ULA addresses) before every connect, TLS is mandatory, and no
   test mail is sent on connect. SMTP has no event feed: DSNs go to the tenant's own mailbox, and an SMTP

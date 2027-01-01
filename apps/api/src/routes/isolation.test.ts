@@ -58,8 +58,6 @@ async function seed() {
     id: ORG,
     name: "Isolation Fixture",
     slug: SUFFIX,
-    // Sub-tenancy comes with the plan…
-    plan: "enterprise",
   });
   // …no: both of the things this suite exercises are separately purchased
   // add-ons, even on enterprise. Without them the gated routes answer 402 and the

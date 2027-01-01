@@ -183,7 +183,7 @@ function Resting() {
       </div>
       <p className="font-mono text-[12.5px] text-muted-foreground">nothing checked yet</p>
 
-      <div className="ruled border-y border-rule">
+      <div className="ruled">
         {MECHANISMS.map((m) => (
           <div key={m} className="grid grid-cols-[5.5rem_1fr] gap-x-4 py-3.5 sm:grid-cols-[7rem_1fr]">
             <span className="font-mono text-[13px] text-foreground">{MECHANISM_LABEL[m]}</span>
@@ -236,7 +236,7 @@ function ReportBody({ result }: { result: Extract<CheckResult, { ok: true }> }) 
         <Line scale="page" stations={reportStations(result)} />
       </div>
 
-      <div className="ruled border-y border-rule">
+      <div className="ruled">
         {result.items.map((item) => (
           <Row key={item.mechanism} item={item} />
         ))}
@@ -290,7 +290,7 @@ function UnavailableBody({ result }: { result: Extract<CheckResult, { ok: false 
           : "DNS did not answer, so everything below is unknown, not missing. Try again in a moment."}
       </p>
 
-      <div className="ruled border-y border-rule">
+      <div className="ruled">
         {MECHANISMS.map((m) => (
           <div key={m} className="grid grid-cols-[5.5rem_1fr] gap-x-4 py-3.5 sm:grid-cols-[7rem_1fr]">
             <span className="font-mono text-[13px]">{MECHANISM_LABEL[m]}</span>

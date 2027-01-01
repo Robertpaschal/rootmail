@@ -4,11 +4,11 @@ import { z } from "zod";
 import { contactVariables, enqueueCampaignSend, Errors, newId, render } from "@rootmail/core";
 import { audienceMembers, auditEntries, type Campaign, campaignOverrides, campaigns, contacts, db, listContacts, lists, messages, sequenceEnrollments, sequences, templates } from "@rootmail/db";
 import { assertByoFromAllowed, assertSenderAllowed } from "../lib/senders";
-import { assertContactCapacity, assertEmailVerified, assertMarketingSendCapacity } from "../lib/billing";
-import { loadOrg, requireFeature } from "../lib/features";
+import { loadOrg } from "../lib/features";
+import { assertEmailVerified, assertRoomForPeople, assertRoomToSend } from "../lib/limits";
 import { messageFunnel } from "../lib/funnel";
 import { requirePermission } from "../lib/permissions";
-import { parse } from "../lib/validate";
+import { parse, utcTime } from "../lib/validate";
 import { unverifiedSendRecipients, RECIPIENT_VERIFICATION_REQUIRED } from "@rootmail/db";
 
 /** Validate that referenced list/template(s) belong to the workspace — so a bad
@@ -26,7 +26,7 @@ async function validateRefs(
   // customer had verified — and as our own platform domain.
   // A BYO-flagged org with an active own provider is held to that provider's
   // verified identities instead (the same rule as single sends and the worker).
-  if (fromEmail && !(await assertByoFromAllowed(req.auth.workspace.organizationId, fromEmail))) {
+  if (fromEmail && !(await assertByoFromAllowed(req.auth.workspace.organizationId, fromEmail, req.auth.subTenant))) {
     await assertSenderAllowed({
       fromEmail,
       organizationId: req.auth.workspace.organizationId,
@@ -114,11 +114,6 @@ async function getScoped(req: FastifyRequest, id: string): Promise<Campaign> {
 }
 
 export async function campaignRoutes(app: FastifyInstance): Promise<void> {
-  // Sending bulk campaigns is a Pro+ capability.
-  app.addHook("preHandler", async (req) => {
-    await requireFeature(req, "campaigns");
-  });
-
   app.get("/v1/campaigns", async (req) => {
     const subTenantId = scopeOf(req);
     const rows = await db
@@ -401,7 +396,6 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
   // send once, then let a sequence nurture whoever clicked / opened / went cold.
   app.post("/v1/campaigns/:id/follow-up", async (req, reply) => {
     await requirePermission(req, "content.manage");
-    await requireFeature(req, "sequences");
     const { id } = req.params as { id: string };
     const body = parse(
       z.object({
@@ -547,16 +541,15 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
 
   app.post("/v1/campaigns/:id/send", async (req) => {
     await requirePermission(req, "content.manage");
-    // Anti-abuse: a live campaign blast requires a verified account owner, an
-    // audience within the chosen contact size, and enough marketing send volume for
-    // the batch (the monthly + daily caps scale with contact size × the tier).
+    // A live campaign needs a verified owner, no more people than the account
+    // covers, and room for the whole batch: it is never half sent.
     const liveOrg = req.auth.mode === "live" ? await loadOrg(req) : null;
     if (liveOrg) {
       await assertEmailVerified(liveOrg);
-      await assertContactCapacity(liveOrg, 0);
+      await assertRoomForPeople(liveOrg);
     }
     const { id } = req.params as { id: string };
-    const body = parse(z.object({ scheduled_at: z.string().datetime().optional() }), req.body ?? {});
+    const body = parse(z.object({ scheduled_at: utcTime().optional() }), req.body ?? {});
     const c = await getScoped(req, id);
     if (!c.listId || !c.templateId) {
       throw Errors.badRequest("A campaign needs both a list and a template before sending.");
@@ -578,8 +571,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     // rules-based audiences that have no explicit listContacts membership.
     const recipients = selected.length;
 
-    // The whole batch must fit the marketing send allowance (monthly + today).
-    if (liveOrg) await assertMarketingSendCapacity(liveOrg, recipients);
+    if (liveOrg) await assertRoomToSend(liveOrg, "marketing", recipients);
 
     const scheduledAt = body.scheduled_at ? new Date(body.scheduled_at) : null;
     const delayMs = scheduledAt ? Math.max(0, scheduledAt.getTime() - Date.now()) : 0;

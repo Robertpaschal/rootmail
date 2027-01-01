@@ -53,12 +53,14 @@ export default async function SenderSettingsPage() {
   const verified = senders.filter((s) => s.status === "verified").length;
   const pending = senders.filter((s) => s.status === "pending").length;
   const hasPostal = Boolean(org.postal_address?.trim());
+  const ownAccount = sendingProvider?.byo === true && sendingProvider.status === "active";
   const domainActive = org.reply_domain_status === "active";
   // Closed beta: the beta address leads the page. Sending stays gated on a
   // verified address exactly as before; this only changes what comes first.
   const lead = betaLead(senders, betaAvailable, process.env.ROOTMAIL_DOMAIN || "rootmail.io");
   const leadSender = lead.kind === "active" ? senders.find((s) => s.email === lead.email) : undefined;
-  const secondary = senderCountLine(verified, pending);
+  // Through their own account, any domain verified there sends without an address being added here.
+  const secondary = ownAccount && verified === 0 ? "" : senderCountLine(verified, pending);
 
   return (
     <div className="space-y-8">
@@ -79,10 +81,14 @@ export default async function SenderSettingsPage() {
       {/* A collection, not a setting — it gets room to be a list. */}
       <SettingsSection
         title="Your sending addresses"
-        hint="An address your recipients recognise, like hello@yourcompany.com. Confirm it from the link we email, and it appears in the From menu."
+        hint={
+          ownAccount
+            ? "An address on a domain your own account has verified. It's ready as soon as you add it."
+            : "An address your recipients recognise, like hello@yourcompany.com. Confirm it from the link we email, and it appears in the From menu."
+        }
       >
         <div className="p-4">
-          <SendersManager senders={senders} />
+          <SendersManager senders={senders} ownAccount={ownAccount} />
         </div>
       </SettingsSection>
 

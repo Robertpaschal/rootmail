@@ -37,13 +37,13 @@ export function ExportForm() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-4">
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 max-sm:min-w-0 max-sm:flex-1">
           <Label htmlFor="from">From</Label>
-          <Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-44" />
+          <Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="max-sm:w-full w-44" />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 max-sm:min-w-0 max-sm:flex-1">
           <Label htmlFor="to">To</Label>
-          <Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-44" />
+          <Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="max-sm:w-full w-44" />
         </div>
         <Button type="button" onClick={submit} disabled={pending}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}

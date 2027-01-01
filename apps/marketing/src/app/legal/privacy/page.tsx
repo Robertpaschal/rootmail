@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
+import { withShare } from "@/lib/share-meta";
 import { DocPage } from "@/components/site/doc-page";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare({
   alternates: { canonical: "/legal/privacy" },
   title: "Privacy Policy",
   description: "How rootmail collects, uses, shares, and protects personal data.",
-};
+}, "/legal/privacy");
 
 export default function PrivacyPage() {
   return (
     <DocPage
       title="Privacy Policy"
       subtitle="How we handle personal data across the rootmail platform."
-      updated="June 17, 2026"
+      updated="December 30, 2026"
     >
       <p>
         This Privacy Policy explains how rootmail (&ldquo;rootmail,&rdquo; &ldquo;we,&rdquo;
@@ -53,6 +54,15 @@ export default function PrivacyPage() {
           <strong>Cookies</strong> — strictly-necessary cookies (e.g. an httpOnly session cookie for
           the dashboard). We do not use advertising cookies.
         </li>
+        <li>
+          <strong>Visit counts</strong> — we count visits to rootmail.io and our developer site with
+          Umami, without cookies. Umami is sent the page address without anything after a
+          &ldquo;?&rdquo;, the page that linked to it, the page&apos;s title, and your browser,
+          language and screen size.
+          It uses your IP address to estimate your location and to tell visits apart with a code
+          that changes every day, and its visit records do not keep that address. We turn the
+          counter off when your browser sends Do Not Track or Global Privacy Control.
+        </li>
       </ul>
 
       <h2>2. How and why we use personal data</h2>
@@ -81,6 +91,10 @@ export default function PrivacyPage() {
         <li>
           <strong>Sub-processors</strong> that help us run the Services, each under a written
           contract with confidentiality and security obligations — see Section 4;
+        </li>
+        <li>
+          <strong>Umami Software, Inc.</strong>, which counts visits to our public
+          websites as described in Section 1 and never receives your customer content;
         </li>
         <li>
           <strong>professional advisers</strong> (e.g. auditors, lawyers) under confidentiality;

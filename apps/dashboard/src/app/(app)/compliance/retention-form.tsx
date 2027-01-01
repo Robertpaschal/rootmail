@@ -46,7 +46,7 @@ export function RetentionForm({ policy }: { policy: RetentionPolicy }) {
       <div className="flex flex-wrap items-end gap-4">
         <div className="space-y-1.5">
           <Label htmlFor="window">Retention window</Label>
-          <Select id="window" value={days} onChange={(e) => setDays(e.target.value)} className="w-52">
+          <Select id="window" value={days} onChange={(e) => setDays(e.target.value)} className="max-sm:w-full w-52">
             {WINDOWS.map((w) => (
               <option key={w.v} value={w.v}>
                 {w.label}
@@ -61,7 +61,7 @@ export function RetentionForm({ policy }: { policy: RetentionPolicy }) {
             value={mode}
             onChange={(e) => setMode(e.target.value as "redact" | "delete")}
             disabled={!days}
-            className="w-52"
+            className="max-sm:w-full w-52"
           >
             <option value="redact">Redact (keep proof, strip PII)</option>
             <option value="delete">Delete (remove entirely)</option>

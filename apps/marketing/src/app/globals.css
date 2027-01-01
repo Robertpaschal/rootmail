@@ -310,9 +310,17 @@
   /* A ruled row. Records are flat: separation is a hairline and a ground
      shift, never elevation. 62 bordered cards is what a page builds when it
      has not decided which three things matter. */
-  .ruled > * + * {
-    border-top: 1px solid hsl(var(--rule));
+  /* Rows alternate a soft ground instead of a hairline between them: the
+     owner's rule is no divider lines, and a list still has to scan. */
+  .ruled > *:nth-child(odd) {
+    background-color: hsl(var(--foreground) / 0.035);
   }
+  .ruled > :not(tr) {
+    border-radius: 0.875rem;
+    padding-inline: 0.875rem;
+  }
+  .ruled > tr > :first-child { border-top-left-radius: 0.75rem; border-bottom-left-radius: 0.75rem; padding-left: 0.875rem; }
+  .ruled > tr > :last-child { border-top-right-radius: 0.75rem; border-bottom-right-radius: 0.75rem; padding-right: 0.875rem; }
 }
 
 /* ---- THREE SIDES, ONE RECORD — `the-line.tsx` ------------------------
@@ -2327,22 +2335,6 @@
 @keyframes sheet-in { from { opacity: 0; clip-path: inset(0 0 100% 0 round 0 0 2rem 2rem); } to { opacity: 1; clip-path: inset(0 0 0 0 round 0); } }
 @keyframes menu-item { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
-/* Who it's for: the card in the middle of the stage is full size and level;
-   the ones arriving and leaving are smaller, tipped and dimmer, and a card's
-   three emails drop in one after another as it reaches the centre. All from
-   the section's own `--p`, so it follows the thumb exactly. */
-[data-who] .who-card {
-  --d: calc(var(--p, 0) * (var(--n) - 1) - var(--i));
-  --ad: min(1, max(var(--d), calc(var(--d) * -1)));
-  transform: scale(calc(1 - var(--ad) * 0.09)) rotate(calc(var(--d) * -2.5deg));
-  opacity: calc(1 - var(--ad) * 0.4);
-}
-[data-who] .who-mail {
-  --s: clamp(0, calc(1.5 - var(--ad) * 2.2 - var(--j) * 0.22), 1);
-  opacity: var(--s);
-  transform: translate3d(0, calc((1 - var(--s)) * 18px), 0);
-}
-
 /* The statement lights up word by word as it scrolls up the screen, and its
    chips pop in on their turn (every-email.tsx). Dim, never hidden: the whole
    sentence is readable before it is lit. */
@@ -2380,3 +2372,142 @@
 /* Decorative type drawn as a pseudo-element, so it is never read or measured
    as text. */
 .outline-word::before { content: attr(data-word); }
+
+/* ─── PRICING: three things, a bill that writes itself ─────────────────────
+   Phones: the three things are a stack that fans slightly (each tile tipped
+   and offset so they read as three cards, not one list). From md: three
+   tiles in a row, the middle one lifted. */
+.price-things { display: grid; gap: 0.75rem; max-width: 64rem; margin-inline: auto; }
+.price-thing { border-radius: 1.75rem; padding: 1.4rem; box-shadow: 0 18px 40px -24px hsl(30 20% 10% / 0.45); }
+@media (max-width: 767px) {
+  .price-thing:nth-child(1) { rotate: -1.2deg; }
+  .price-thing:nth-child(2) { rotate: 0.9deg; margin-inline: 0.5rem -0.25rem; }
+  .price-thing:nth-child(3) { rotate: -0.6deg; }
+}
+@media (min-width: 768px) {
+  .price-things { grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .price-thing { padding: 1.75rem; min-height: 15rem; }
+  .price-thing:nth-child(2) { translate: 0 -0.9rem; }
+}
+
+.bill-paper {
+  border-radius: 1.75rem; padding: 1.4rem; background: hsl(var(--card));
+  box-shadow: 0 1px 0 hsl(0 0% 100% / 0.5) inset, 0 30px 60px -30px hsl(30 25% 10% / 0.45);
+}
+@media (min-width: 640px) { .bill-paper { padding: 1.75rem; } }
+.bill-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: hsl(var(--muted)); }
+.bill-seg button { min-height: 2.25rem; padding: 0 0.85rem; border-radius: 999px; font-size: 13px; font-weight: 600; color: hsl(var(--ink-muted)); transition: background-color var(--duration-interaction, 100ms) ease, color var(--duration-interaction, 100ms) ease; }
+.bill-seg button[aria-pressed="true"] { background: hsl(var(--card)); color: hsl(var(--foreground)); box-shadow: 0 1px 3px hsl(30 20% 10% / 0.15); }
+.bill-line {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.8rem 0.9rem; border-radius: 1rem; background: hsl(var(--muted) / 0.7);
+}
+.bill-amount { font-family: var(--font-display, inherit); font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bill-line[data-free] .bill-amount { color: hsl(var(--ink-muted)); font-size: 1rem; }
+.bill-switch { display: flex; align-items: flex-start; gap: 0.75rem; cursor: pointer; padding: 0.85rem 0.9rem; border-radius: 1rem; background: hsl(var(--brass-tint) / 0.6); }
+.bill-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.bill-switch-track { position: relative; flex: none; width: 2.75rem; height: 1.6rem; margin-top: 0.1rem; border-radius: 999px; background: hsl(var(--ink) / 0.18); transition: background-color var(--duration-interaction, 100ms) ease; }
+.bill-switch-track i { position: absolute; top: 3px; left: 3px; width: calc(1.6rem - 6px); height: calc(1.6rem - 6px); border-radius: 999px; background: white; box-shadow: 0 1px 3px hsl(0 0% 0% / 0.25); transition: transform 240ms var(--ease-spring, cubic-bezier(.32,.72,0,1)); }
+.bill-switch input:checked + .bill-switch-track { background: hsl(var(--foreground)); }
+.bill-switch input:checked + .bill-switch-track i { transform: translateX(1.15rem); }
+.bill-switch input:focus-visible + .bill-switch-track { box-shadow: 0 0 0 3px hsl(var(--ring) / 0.4); }
+.bill-total { padding-top: 0.25rem; }
+.bill-beta { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.85rem 0.9rem; border-radius: 1rem; background: hsl(var(--muted)); }
+.bill-beta-dot { flex: none; width: 0.5rem; height: 0.5rem; margin-top: 0.4rem; border-radius: 999px; background: hsl(var(--brass)); }
+
+.plans-card { border-radius: 2rem; padding: 0.5rem; background: hsl(var(--card)); box-shadow: 0 24px 50px -30px hsl(30 25% 10% / 0.4); }
+.plans-head { display: none; }
+.plans-rows > div:nth-child(odd) { background: hsl(var(--muted) / 0.6); }
+.plans-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1rem; padding: 0.85rem 1rem; border-radius: 1rem; }
+.plans-row dt { grid-column: 1 / -1; font-size: 14px; font-weight: 600; }
+.plans-row dd { font-size: 14px; color: hsl(var(--ink-muted)); }
+.plans-row dd::before { content: attr(data-col); display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--ink-muted) / 0.8); }
+.plans-row dd[data-col="Paid"] { color: hsl(var(--foreground)); }
+.plans-all { padding: 1.25rem 1rem 1rem; }
+@media (min-width: 768px) {
+  .plans-card { padding: 0.75rem; }
+  .plans-head { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 1.5rem; padding: 0.75rem 1.25rem 0.5rem; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: hsl(var(--ink-muted)); }
+  .plans-row { grid-template-columns: 1.3fr 1fr 1fr; gap: 1.5rem; padding: 0.9rem 1.25rem; align-items: baseline; }
+  .plans-row dt { grid-column: auto; }
+  .plans-row dd::before { content: none; }
+  .plans-all { padding: 1.5rem 1.25rem 1.25rem; }
+}
+
+.extras-grid { display: grid; gap: 0.75rem; }
+.extra-tile { border-radius: 1.75rem; padding: 1.4rem; }
+@media (min-width: 640px) { .extras-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1024px) {
+  .extras-grid { grid-template-columns: 1.25fr 1fr 1fr; grid-auto-rows: auto; }
+  .extra-tile:first-child { grid-row: span 2; display: flex; flex-direction: column; justify-content: flex-end; padding: 2rem; }
+  .extra-tile:last-child { grid-column: span 2; }
+}
+
+/* The life of a bill, drawn as the product draws a message: one line, solid,
+   stops along it. Phones: down the left edge. Wide: across. */
+.life-line { position: relative; display: grid; gap: 1.5rem; padding-left: 2.25rem; }
+.life-line::before { content: ""; position: absolute; left: 0.6rem; top: 0.5rem; bottom: 0.5rem; width: 2px; border-radius: 2px; background: hsl(var(--ink) / 0.22); }
+.life-stop { position: relative; }
+.life-node { position: absolute; left: -2.25rem; top: 0.15rem; width: 1.25rem; height: 1.25rem; border-radius: 999px; background: hsl(var(--foreground)); box-shadow: 0 0 0 5px hsl(var(--background)); }
+.life-stop:first-child .life-node { background: hsl(var(--brass)); }
+@media (min-width: 1024px) {
+  .life-line { grid-template-columns: repeat(5, 1fr); gap: 1.5rem; padding-left: 0; padding-top: 2.5rem; }
+  .life-line::before { left: 0.6rem; right: 0.6rem; top: 0.6rem; bottom: auto; width: auto; height: 2px; }
+  .life-node { left: 0; top: -2.5rem; }
+}
+
+/* ─── CHANGELOG: the timeline rail ─────────────────────────────────────────
+   The one line the design language keeps. Dim and dashed for what is still
+   below you, solid brass down to where you are reading (--read, written by
+   read-rail.tsx). Each release hangs a brass node on it, its date beside the
+   node and its card to the right; a new year sets a big outline numeral. */
+.cl-rail { position: relative; display: grid; gap: 1.25rem; padding-left: 1.75rem; }
+.cl-rail::before,
+.cl-rail::after { content: ""; position: absolute; left: 0.4rem; top: 0.6rem; bottom: 0; width: 2px; border-radius: 2px; }
+.cl-rail::before { background: repeating-linear-gradient(to bottom, hsl(var(--line-dim)) 0 6px, transparent 6px 12px); }
+.cl-rail::after { background: hsl(var(--brass)); transform-origin: top; transform: scaleY(1); }
+.cl-rail[data-live]::after { transform: scaleY(var(--read, 0)); }
+.cl-stop { position: relative; display: grid; gap: 0.5rem; }
+.cl-date { position: relative; display: block; }
+.cl-node { position: absolute; left: calc(-1.75rem + 0.4rem - 5px); top: 0.3rem; width: 12px; height: 12px; border-radius: 999px; background: hsl(var(--brass)); box-shadow: 0 0 0 4px hsl(var(--background)); }
+.cl-card { border-radius: 1.5rem; background: hsl(var(--card)); padding: 1.25rem 1.25rem 1.4rem; box-shadow: var(--elev-1, 0 1px 2px hsl(30 20% 20% / 0.06), 0 12px 32px -16px hsl(30 20% 20% / 0.2)); }
+.cl-year { font-family: var(--font-display); font-weight: 600; font-size: clamp(4.5rem, 16vw, 8rem); line-height: 0.8; letter-spacing: -0.04em; color: transparent; -webkit-text-stroke: 1.5px hsl(var(--ink) / 0.22); margin: 1.5rem 0 0.25rem; grid-column: 1 / -1; }
+@media (min-width: 768px) {
+  .cl-rail { padding-left: 0; gap: 1.75rem; }
+  .cl-rail::before, .cl-rail::after { left: 11rem; }
+  .cl-stop { grid-template-columns: 9.5rem 1fr; column-gap: 3.5rem; align-items: start; }
+  .cl-node { left: calc(11rem - 5px); }
+  .cl-date { grid-column: 1; text-align: right; padding-top: 0.1rem; }
+  .cl-card { grid-column: 2; padding: 1.6rem 1.75rem 1.8rem; }
+  .cl-year { padding-left: 13rem; }
+}
+
+/* ─── ABOUT: four blind tools, three stacking layers ───────────────────────
+   The tools are tiles tipped at their own angles, joined by dashed links that
+   stop short (nothing passes between them). The layers overlap like sheets
+   laid one on another; each arrives as the section enters (ScrollFx). */
+.about-stack { display: grid; gap: 1rem; }
+.about-tool { position: relative; border-radius: 1.75rem; padding: 1.4rem 1.5rem; rotate: var(--tilt); box-shadow: 0 22px 44px -26px hsl(240 50% 4% / 0.7); }
+.about-tool + .about-tool::before { content: ""; position: absolute; left: 50%; top: -1rem; height: 1rem; width: 2px; background: repeating-linear-gradient(to bottom, hsl(0 0% 100% / 0.35) 0 4px, transparent 4px 8px); }
+@media (min-width: 768px) {
+  .about-stack { grid-template-columns: repeat(4, 1fr); gap: 1.5rem; align-items: start; }
+  .about-tool:nth-child(even) { margin-top: 2.5rem; }
+  .about-tool + .about-tool::before { left: -1.5rem; top: 50%; width: 1.5rem; height: 2px; background: repeating-linear-gradient(to right, hsl(0 0% 100% / 0.35) 0 4px, transparent 4px 8px); }
+}
+.about-layers { display: grid; }
+.about-layer { border-radius: 2rem; padding: 1.75rem; box-shadow: 0 22px 44px -26px hsl(30 20% 10% / 0.45); position: relative; z-index: calc(1 + var(--i)); }
+.about-layer + .about-layer { margin-top: -1.25rem; }
+@media (min-width: 768px) {
+  .about-layers { grid-template-columns: repeat(3, 1fr); }
+  .about-layer { padding: 2.25rem; }
+  .about-layer + .about-layer { margin-top: 0; margin-left: -2.5rem; }
+  .about-layer:nth-child(2) { translate: 0 2.5rem; }
+  .about-layer:nth-child(3) { translate: 0 5rem; }
+}
+
+/* ─── PROOF: the seal you can break ────────────────────────────────────────
+   One stamp. Whole while the words match, tipped, cracked and red the moment
+   they don't. */
+.seal-mark { position: relative; rotate: -12deg; color: hsl(var(--brass-text)); border-color: hsl(var(--brass-text) / 0.7); transition: rotate 700ms var(--ease-spring), color 100ms, border-color 100ms; }
+.seal-mark[data-intact="false"] { rotate: 9deg; color: hsl(var(--stopped)); border-color: hsl(var(--stopped) / 0.8); border-style: dashed; }
+.seal-mark[data-intact="false"]::after { content: ""; position: absolute; inset: 0.55rem 48%; width: 2px; border-radius: 2px; background: hsl(var(--stopped)); rotate: 24deg; }
+@media (prefers-reduced-motion: reduce) { .seal-mark { transition: none; } }

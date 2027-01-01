@@ -88,13 +88,24 @@ export interface ProvisioningQueue {
   reply_domain: { org_id: string; org_name: string; domain: string | null; dns_verified: boolean; since: string }[];
 }
 
+/** What decides an account's limits. */
+export type Standing = "internal" | "beta" | "custom" | "late" | "paid" | "free";
+export const STANDING_LABEL: Record<Standing, string> = {
+  internal: "Ours",
+  beta: "Beta",
+  custom: "Agreed price",
+  late: "Payment failed",
+  paid: "Paid",
+  free: "Free",
+};
+
 export interface OrgSummary {
   object: "org_summary";
   id: string;
   name: string;
   slug: string;
-  plan: string;
-  plan_status: string;
+  standing: Standing;
+  past_due_since: string | null;
   members: number;
   usage_this_period: number;
   created_at: string;
@@ -127,6 +138,7 @@ export interface CustomPlan {
   included_sub_tenants: number;
   seats: number;
   ai_credits: number;
+  people: number;
   active: boolean;
   stripe_product_id: string | null;
   stripe_price_id: string | null;
@@ -134,18 +146,20 @@ export interface CustomPlan {
   updated_at: string;
 }
 
-// A custom plan plus its org — for the central custom-subs list on /pricing.
+// An agreed price and whose it is, for the list on /pricing.
 export interface CustomPlanListItem extends CustomPlan {
-  organization: { id: string; name: string; plan: string; plan_status: string };
+  organization: { id: string; name: string; past_due_since: string | null };
 }
 
 export interface BillingStatus {
-  mode: "stripe" | "local";
-  stripe_configured: boolean;
+  /** Who takes the money. "local" charges nothing. */
+  provider: "stripe" | "local";
   live: boolean;
   publishable_set: boolean;
-  /** The blocks tier's metered overage price is synced (the wing model's only meter). */
-  overage_metered: boolean;
+  /** Payment news from the provider can be read. */
+  notices_set: boolean;
+  /** Customers can buy. */
+  purchases_open: boolean;
 }
 
 export interface CustomPlanInput {
@@ -158,6 +172,7 @@ export interface CustomPlanInput {
   included_sub_tenants: number;
   seats: number;
   ai_credits: number;
+  people: number;
   lead_id?: string;
 }
 
@@ -166,8 +181,7 @@ export interface OrgDetail {
   id: string;
   name: string;
   slug: string;
-  plan: string;
-  plan_status: string;
+  standing: Standing;
   postal_address: string | null;
   data_region: string;
   dedicated_ip_status: "none" | "requested" | "active";
@@ -176,8 +190,6 @@ export interface OrgDetail {
   reply_domain: string | null;
   reply_domain_status: "none" | "pending" | "active";
   reply_domain_verified: boolean;
-  stripe_customer_id: string | null;
-  stripe_subscription_id: string | null;
   created_at: string;
   workspaces: OrgWorkspace[];
   members: OrgMember[];
@@ -185,66 +197,69 @@ export interface OrgDetail {
   total_messages: number;
   sub_tenants: number;
   custom_plan: CustomPlan | null;
-  /** Per-wing billing topology — which Stripe subscription bills each piece. */
+  /** What they bought, what it costs and who collects it. */
   billing: {
     interval: "month" | "year";
-    transactional_tier: string | null;
-    transactional_blocks: number;
-    marketing_tier: string | null;
-    marketing_contacts: number;
-    subscriptions: {
-      transactional: string | null;
-      marketing: string | null;
-      addons: string | null;
-      overage: string | null;
-      legacy: string | null;
-    };
-    addons: { addon_id: string; quantity: number }[];
+    route: "rootmail" | "own";
+    blocks: number;
+    people: number;
+    extras: Record<string, number>;
+    lines: BillLine[];
+    cents: number;
+    price_version: string | null;
+    paid_since: string | null;
+    renews_at: string | null;
+    past_due_since: string | null;
+    pending: { blocks: number; people: number; interval: "month" | "year" } | null;
+    spending_limit_cents: number | null;
+    limit_overrides: { members?: number; workspaces?: number } | null;
+    provider: string | null;
+    customer_id: string | null;
+    subscription_id: string | null;
+  };
+  /** Null is no limit. */
+  limits: {
+    emails: number | null;
+    emailsPerDay: number | null;
+    people: number | null;
+    marketingEmails: number | null;
+    clients: number | null;
+    members: number | null;
+    workspaces: number | null;
+    assistantQuestions: number | null;
+  };
+  usage: {
+    emails: number;
+    emailsToday: number;
+    marketing: number;
+    questions: number;
+    people: number;
+    clients: number;
+    members: number;
+    extra_emails: number;
+    extra_cents: number;
   };
 }
 
-/** A per-wing pricing tier row (raw drizzle shape — camelCase). THE pricing model. */
-export interface AdminTier {
-  id: string;
-  wing: "transactional" | "marketing" | "platform";
-  name: string;
-  rank: number;
-  priceMonthly: number | null;
-  priceYearly: number | null;
-  aiCredits: number;
-  includedSends: number | null;
-  blockSize: number | null;
-  allowOverage: boolean;
-  overagePer1000Cents: number;
-  includedSubTenants: number;
-  includedContacts: number | null;
-  perThousandCents: number | null;
-  sendsPerContact: number | null;
-  dailyPerContact: number | null;
-  includedAudiences: number | null;
-  seats: number | null;
-  workspaceLimit: number | null;
-  trialDays: number;
-  features: string[];
-  active: boolean;
-  stripePriceMonthId: string | null;
-  stripePriceYearId: string | null;
+export interface BillLine {
+  key: string;
+  label: string;
+  detail: string;
+  cents: number;
 }
 
-export interface TierPatch {
-  name?: string;
-  price_monthly?: number | null;
-  ai_credits?: number;
-  overage_per_1000_cents?: number;
-  per_thousand_cents?: number | null;
-  sends_per_contact?: number | null;
-  daily_per_contact?: number | null;
-  included_audiences?: number | null;
-  seats?: number | null;
-  workspace_limit?: number | null;
-  trial_days?: number;
-  features?: string[];
-  active?: boolean;
+type PriceSteps = { upTo: number; cents: number }[];
+/** The one price list, as the API publishes it. Read only: it is written in the code. */
+export interface PriceList {
+  object: "price_list";
+  version: string;
+  yearly_free_months: number;
+  emails: { per_block: number; steps: Record<"rootmail" | "own", PriceSteps>; extra_cents_per_1000: number; max_blocks: number };
+  people: { unit: number; steps: Record<"rootmail" | "own", PriceSteps>; marketing_emails_each: number; max: number };
+  clients: { included_free: number; included_paid: number; cents_each: number; ceiling_cents: number; max: number };
+  free: { emails: number; emailsPerDay: number; people: number; marketingEmails: number; clients: number; members: number; workspaces: number; assistantQuestions: number };
+  extras: { id: string; name: string; description: string; cents: number; unit: string }[];
+  custom_floor_cents_per_1000: number;
 }
 
 export interface ListResponse<T> {
@@ -254,54 +269,8 @@ export interface ListResponse<T> {
 
 export interface AdminBilling {
   object: "admin_billing";
-  plan: string;
-  plan_status: string;
-  stripe_customer_id: string | null;
-  /** Stripe customer balance in cents; negative = credit toward future invoices. */
-  balance: number;
-  subscription: {
-    status: string;
-    items: {
-      description: string;
-      unit_amount: number | null;
-      quantity: number | null;
-      interval: string | null;
-    }[];
-  } | null;
-  invoices: {
-    id: string;
-    number: string | null;
-    status: string | null;
-    total: number;
-    currency: string;
-    created: number;
-    url: string | null;
-  }[];
+  invoices: { id: string; number: string | null; status: string; cents: number; currency: string; created_at: string; url: string | null }[];
 }
-
-
-
-export interface AdminAddon {
-  object: "addon";
-  id: string;
-  name: string;
-  description: string;
-  unit: string;
-  unit_amount: number;
-  grant: number;
-  active: boolean;
-  rank: number;
-  stripe_price_id: string | null;
-  sale_percent_off: number | null;
-  sale_ends_at: string | null;
-}
-
-export type AddonPatch = Partial<{
-  name: string;
-  unit_amount: number;
-  grant: number;
-  active: boolean;
-}>;
 
 export interface Promotion {
   object: "promotion";
@@ -378,7 +347,7 @@ export interface LeadNote {
 }
 
 export interface LeadDetail extends Lead {
-  organization: { id: string; name: string; plan: string } | null;
+  organization: { id: string; name: string; standing: Standing } | null;
   notes: LeadNote[];
 }
 
@@ -414,20 +383,26 @@ export interface AdminAnalytics {
   orgs: {
     total: number;
     paid: number;
-    /** Customer mix by what they actually hold (the wing model). */
-    mix: { free: number; transactional: number; marketing: number; both_wings: number; custom: number };
+    /** Customers by what they pay for. */
+    mix: { free: number; emails: number; people: number; both: number; agreed: number };
   };
   revenue: {
     currency: string;
     mrr_estimate: number;
-    /** Revenue per product line: blocks, contact-size tiers, add-ons, custom subs. */
-    by_stream: { transactional: number; marketing: number; addons: number; custom: number };
-    addon_mrr: number;
-    overage: number;
-    total_recurring: number;
+    by_stream: { emails: number; people: number; clients: number; extras: number; agreed: number };
+    /** Emails sent past people's plans this month. */
+    extra_emails: number;
     arr: number;
     arpa: number;
     trend: { period: string; mrr: number }[];
+  };
+  /** What decides whether a price moves. */
+  price_signals: {
+    free_accounts_at_a_limit: number;
+    of_those_upgraded: number;
+    ever_paid: number;
+    stopped_paying: number;
+    sales_questions_30_days: number;
   };
   volume: { emails_this_period: number; trend: { period: string; emails: number }[] };
   deliverability: {

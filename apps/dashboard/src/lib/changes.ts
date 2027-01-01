@@ -40,7 +40,7 @@ import {
 import { api } from "./rootmail";
 import { getClientScopeId } from "./client-scope";
 import { cache } from "react";
-import type { Deliverability, Message, ReputationEvent, SubTenant } from "./types";
+import type { Billing, Deliverability, Message, ReputationEvent, SubTenant } from "./types";
 
 export type ChangeTone = "acted" | "stopped" | "witnessed" | "unknown";
 
@@ -194,74 +194,52 @@ function fromDeliverability(d: Deliverability): Change[] {
 }
 
 /**
- * Sending against the block, and the date it runs out at the current rate.
+ * Close to the month's emails, or past them.
  *
- * The projection is honest arithmetic on numbers we hold: the period is a
- * calendar month (`YYYY-MM`, UTC — `apps/api/src/lib/billing.ts`), so days
- * elapsed is the UTC day of month, and the rate is what has actually been sent
- * divided by that. It is named as a projection, never as a fact.
+ * Days elapsed is the UTC day of the month, because that is the month the API
+ * counts, and the pace is what has actually been sent. It is worded as a
+ * projection, never as a fact.
  */
-function fromQuota(usage: {
-  period: string;
-  used: number;
-  quota: number;
-  over_limit: boolean;
-}): Change | null {
-  if (usage.quota <= 0) return null;
-  const share = usage.used / usage.quota;
+function fromEmails({ plan, limits, usage }: Billing): Change | null {
+  if (!limits.emails) return null;
+  const share = usage.emails / limits.emails;
+  if (share < 0.8) return null;
+  const metric = {
+    value: `${usage.emails.toLocaleString("en-US")} / ${limits.emails.toLocaleString("en-US")}`,
+    label: "emails",
+    window: `period ${usage.period}`,
+    method: "counted at send",
+  };
+  const base = { at: null, actor: "rootmail" as const, tone: "acted" as const, action: { href: "/billing", label: "Plan & usage" } };
+  const keepsGoing = plan.blocks > 0 && (limits.extra_emails ?? 1) > 0;
 
-  if (usage.over_limit) {
+  if (share >= 1) {
     return {
+      ...base,
       id: "quota-over",
-      at: null,
-      actor: "rootmail",
-      headline: "rootmail is billing your sends as overage",
-      detail:
-        "You are past the block included in your plan. Sending continues, and the excess appears on this month's bill. Adding a block costs less per message than overage.",
-      tone: "acted",
-      metric: {
-        value: `${usage.used.toLocaleString()} / ${usage.quota.toLocaleString()}`,
-        label: "transactional sends",
-        window: `period ${usage.period}`,
-        method: "metered at send",
-      },
-      action: { href: "/billing", label: "Plan & usage" },
+      headline: "This month's emails are used up",
+      detail: keepsGoing
+        ? "Mail keeps going as extra emails, up to your spending limit. Another block costs less for each email."
+        : "Emails stop until the 1st. A block of 25,000 starts them again at once.",
+      metric,
     };
   }
-
-  if (share < 0.8) return null;
-
   const now = new Date();
-  const dayOfMonth = now.getUTCDate();
-  const daysInMonth = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  const perDay = usage.used / Math.max(dayOfMonth, 1);
-  const daysToQuota = perDay > 0 ? (usage.quota - usage.used) / perDay : Infinity;
-  const hitsOn =
-    Number.isFinite(daysToQuota) && dayOfMonth + daysToQuota <= daysInMonth
-      ? new Date(Date.now() + daysToQuota * DAY).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-        })
+  const day = now.getUTCDate();
+  const daysInMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+  const left = (limits.emails - usage.emails) / (usage.emails / day);
+  const on =
+    day + left <= daysInMonth
+      ? new Date(Date.now() + left * DAY).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
       : null;
-
   return {
+    ...base,
     id: "quota-near",
-    at: null,
-    actor: "rootmail",
-    headline: `rootmail counts you at ${pct(share * 100)} of this month's transactional block`,
-    detail: hitsOn
-      ? `At the rate you have sent so far this month, the block runs out around ${hitsOn}. Sending continues after that as metered overage.`
-      : "At the rate you have sent so far this month, the block lasts the rest of the period.",
-    tone: "acted",
-    metric: {
-      value: `${usage.used.toLocaleString()} / ${usage.quota.toLocaleString()}`,
-      label: "transactional sends",
-      window: `period ${usage.period}`,
-      method: "metered at send · projection from days elapsed",
-    },
-    action: { href: "/billing", label: "Plan & usage" },
+    headline: `You've used ${pct(share * 100)} of this month's emails`,
+    detail: on
+      ? `At this month's pace they run out around ${on}. ${keepsGoing ? "Mail keeps going after that, up to your spending limit." : "Emails then stop until the 1st."}`
+      : "At this month's pace they last until the 1st.",
+    metric: { ...metric, method: "counted at send · projection from days elapsed" },
   };
 }
 
@@ -385,7 +363,7 @@ export const loadChanges = cache(async (limit = 12): Promise<ChangesResult> => {
   for (const st of subs) changes.push(...fromSubTenantState(st));
   if (deliver) changes.push(...fromDeliverability(deliver));
   if (billing) {
-    const q = fromQuota(billing.usage);
+    const q = fromEmails(billing);
     if (q) changes.push(q);
   }
   const stops = fromRecentStops(messages);

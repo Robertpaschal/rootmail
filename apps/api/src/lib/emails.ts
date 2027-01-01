@@ -1,4 +1,4 @@
-import { env } from "@rootmail/core";
+import { env, houseButton as button, houseEsc as esc, HOUSE_MUTED as MUTED, houseMail as wrap } from "@rootmail/core";
 
 // Platform/transactional email bodies (verification, password reset). Plain,
 // email-client-safe HTML with a text fallback.
@@ -11,60 +11,6 @@ export interface EmailContent {
 
 function dashboardOrigin(): string {
   return (env.DASHBOARD_URL ?? "http://localhost:3001").replace(/\/$/, "");
-}
-
-/**
- * §14 house style for the mail rootmail itself sends: the same ink pill as the
- * product's primary button, on the same warm white, with the brass mark. Inline
- * styles and a table frame only, because mail clients strip <style> and most
- * layout CSS. Text versions are unchanged and stay the source of truth.
- */
-function button(href: string, label: string): string {
-  return `<a href="${href}" style="display:inline-block;padding:13px 24px;background:#181614;color:#fbfaf7;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;box-shadow:0 1px 0 rgba(0,0,0,.08)">${label}</a>`;
-}
-
-/** Quiet text: the warm grey the product uses for secondary copy. */
-const MUTED = "color:#6f685f;font-size:13px";
-
-/**
- * A headline in the product's voice: Geist-weight sans with one Instrument
- * Serif italic accent. Mail clients fall back to Georgia for the accent, which
- * keeps the same shape.
- */
-interface Head {
-  title: string;
-  accent?: string;
-}
-
-function wrap(inner: string, head?: Head): string {
-  const h = head
-    ? `<h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.02em;color:#181614">${head.title}` +
-      (head.accent
-        ? ` <em style="font-family:'Instrument Serif',Georgia,'Times New Roman',serif;font-weight:400;font-style:italic;letter-spacing:0;color:#8a5a06">${head.accent}</em>`
-        : "") +
-      `</h1>`
-    : "";
-  return (
-    `<div style="background:#f7f5f0;padding:32px 16px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto"><tr><td>` +
-    `<p style="margin:0 0 20px;font-size:16px;font-weight:600;color:#181614;letter-spacing:-.01em">` +
-    `<span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:8px;background:#f2b530;color:#1f1608;font-size:14px;vertical-align:middle;margin-right:8px">&#9993;</span>` +
-    `<span style="vertical-align:middle">rootmail</span></p>` +
-    // A brass edge on the sheet, the same accent the product uses for "you can act on this".
-    `<div style="background:#ffffff;border:1px solid #ebe6dd;border-top:3px solid #f2b530;border-radius:22px;padding:30px 28px 26px;line-height:1.6;color:#181614;font-size:15px;box-shadow:0 1px 2px rgba(24,22,20,.04),0 12px 32px -16px rgba(24,22,20,.12)">${h}${inner}</div>` +
-    `<p style="margin:18px 4px 0;color:#7a746c;font-size:12px;line-height:1.5">You’re getting this because of your rootmail account.</p>` +
-    // The site's footer mark, quiet: a big pale wordmark that sits like a watermark.
-    `<p aria-hidden="true" style="margin:22px 0 0;font-size:76px;line-height:.78;font-weight:700;letter-spacing:-.055em;color:#ebe4d7;text-align:center;overflow:hidden;mso-hide:all">rootmail</p>` +
-    `</td></tr></table></div>`
-  );
-}
-
-/** Escape user-controlled text before interpolating into email HTML. */
-function esc(s: string): string {
-  return s.replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string,
-  );
 }
 
 function domain(): string {
@@ -166,44 +112,6 @@ export function invitationEmail(opts: InvitationEmailOpts): EmailContent {
   };
 }
 
-export function paymentFailedEmail(name?: string | null): EmailContent {
-  const hi = name ? `Hi ${esc(name)},` : "Hi,";
-  const billing = `${dashboardOrigin()}/billing`;
-  return {
-    subject: "Your rootmail payment didn't go through",
-    text:
-      `${name ? `Hi ${name},` : "Hi,"}\n\nWe couldn't process your latest rootmail payment. ` +
-      `Please update your payment method to keep your plan active:\n${billing}\n\n` +
-      `We'll retry automatically. If the card keeps failing, your plan may be paused.`,
-    html: wrap(
-      `<p>${hi}</p><p>We couldn't process your latest rootmail payment.</p>` +
-        `<p>${button(billing, "Update payment method")}</p>` +
-        `<p style="${MUTED}">We'll retry automatically. If it keeps failing, your plan may be paused.</p>`,
-      { title: "Your payment", accent: "didn’t go through." },
-    ),
-  };
-}
-
-export function trialEndingEmail(name?: string | null, endsAt?: Date | null): EmailContent {
-  const hi = name ? `Hi ${esc(name)},` : "Hi,";
-  const billing = `${dashboardOrigin()}/billing`;
-  const when = endsAt
-    ? ` on ${endsAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}`
-    : " soon";
-  return {
-    subject: "Your rootmail trial is ending soon",
-    text:
-      `${name ? `Hi ${name},` : "Hi,"}\n\nYour rootmail free trial ends${when}. ` +
-      `Add a payment method to keep your plan without interruption:\n${billing}`,
-    html: wrap(
-      `<p>${hi}</p><p>Your rootmail free trial ends${when}.</p>` +
-        `<p>${button(billing, "Manage billing")}</p>` +
-        `<p style="${MUTED}">Add a payment method to keep your plan without interruption.</p>`,
-      { title: "Your trial", accent: "is ending soon." },
-    ),
-  };
-}
-
 /** A staff-authored announcement to a customer. The body is plain text (escaped +
  * paragraph-wrapped); a footer explains why they received it. */
 export function announcementEmail(opts: {
@@ -247,30 +155,6 @@ export function passwordResetEmail(token: string, name?: string | null): EmailCo
         `<p style="${MUTED}">Or paste this link:<br>${link}</p>` +
         `<p style="${MUTED}">This link expires in 1 hour. If you didn't request this, ignore this email. Your password won't change.</p>`,
       { title: "Reset your", accent: "password." },
-    ),
-  };
-}
-
-/** Sent after a successful payment — a branded receipt/confirmation, with a link to
- * the Stripe-hosted invoice when available. */
-export function paymentSucceededEmail(
-  name: string | null | undefined,
-  opts: { amount?: string | null; invoiceUrl?: string | null } = {},
-): EmailContent {
-  const hi = name ? `Hi ${esc(name)},` : "Hi,";
-  const billing = `${dashboardOrigin()}/billing`;
-  const amt = opts.amount ? ` of ${opts.amount}` : "";
-  return {
-    subject: "Your rootmail payment was received",
-    text:
-      `${name ? `Hi ${name},` : "Hi,"}\n\nWe've received your rootmail payment${amt}. Thank you!\n` +
-      `${opts.invoiceUrl ? `\nView your invoice: ${opts.invoiceUrl}\n` : ""}` +
-      `\nManage your plan and invoices: ${billing}\n\nThe rootmail team`,
-    html: wrap(
-      `<p>${hi}</p><p>We've received your rootmail payment${esc(amt)}. Thank you!</p>` +
-        (opts.invoiceUrl ? `<p>${button(opts.invoiceUrl, "View invoice")}</p>` : "") +
-        `<p style="${MUTED}">Manage your plan and invoices in <a href="${billing}">billing</a>.</p>`,
-      { title: "Payment received.", accent: "Thank you." },
     ),
   };
 }

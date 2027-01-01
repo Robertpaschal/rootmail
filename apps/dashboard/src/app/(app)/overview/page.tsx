@@ -13,6 +13,7 @@ import {
   Users,
   Zap,
 } from "lucide-react";
+import { formatUsd } from "@rootmail/core/pricing";
 import { Aurora, Fact, Metric } from "@rootmail/design";
 import { ChangeFeed } from "@/components/app/change-feed";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
@@ -109,6 +110,12 @@ export default async function OverviewPage() {
   const firstName = me.user.name?.trim().split(" ")[0] || me.user.email.split("@")[0];
   const workspace = me.active_workspace ?? me.workspaces[0] ?? null;
   const usage = billing?.usage;
+  const limits = billing?.limits;
+  /** Percent of a limit used; 0 when there is no limit to fill. */
+  const share = (n = 0, limit: number | null = null) => (limit ? Math.min(100, Math.round((n / limit) * 100)) : 0);
+  const of = (limit: number | null, noun: string) => (limit === null ? `${noun} this month` : `of ${fmt(limit)} ${noun}`);
+  const today = (n: number, limit: number | null | undefined) =>
+    limit ? { label: "Today", text: `${fmt(n)} of ${fmt(limit)} a day`, pct: share(n, limit), over: n >= limit } : null;
   const problems = messages.filter((m) => ["bounced", "complained", "failed"].includes(m.status)).length;
   // Latest 10 — a glance at what's moving, never a page-swallowing table.
   const recent = messages.slice(0, 10);
@@ -166,23 +173,8 @@ export default async function OverviewPage() {
   const mkOpen = mkStats?.rates.open ?? 0;
   const lastCampaign = campaigns[0] ?? null;
 
-  const usedPct = usage && usage.quota > 0 ? Math.min(100, Math.round((usage.used / usage.quota) * 100)) : 0;
-  // Older API → no daily fields; show the monthly meter alone rather than break.
-  const txDaily = usage?.daily_limit ?? -1;
-  const txDailyPct =
-    usage && txDaily > 0 ? Math.min(100, Math.round(((usage.used_today ?? 0) / txDaily) * 100)) : 0;
-  // The marketing meter is SEND VOLUME (monthly allowance + daily cap) — its own
-  // counter, fully distinct from the transactional block meter. Contacts are the
-  // pricing base, shown as a stat, not the headline.
-  const mkMonthlyPct =
-    usage && usage.marketing_allowance > 0
-      ? Math.min(100, Math.round((usage.marketing_sent / usage.marketing_allowance) * 100))
-      : 0;
-  const mkDailyPct =
-    usage && usage.marketing_daily_limit > 0
-      ? Math.min(100, Math.round((usage.marketing_sent_today / usage.marketing_daily_limit) * 100))
-      : 0;
-  const money = (n: number) => `$${n.toFixed(2)}`;
+  const usedPct = share(usage?.emails, limits?.emails);
+  const mkMonthlyPct = share(usage?.marketing_emails, limits?.marketing_emails);
 
   const quickActions = [
     { href: "/contacts?add=import", label: "Import contacts", icon: Upload },
@@ -364,23 +356,14 @@ export default async function OverviewPage() {
           headline={
             usage
               ? {
-                  value: fmt(usage.used),
-                  of: `of ${fmt(usage.quota)} transactional sends`,
+                  value: fmt(usage.emails),
+                  of: of(billing.limits.emails, "emails"),
                   pct: usedPct,
-                  over: usage.over_limit,
+                  over: billing.limits.emails !== null && usage.emails >= billing.limits.emails,
                 }
               : null
           }
-          secondary={
-            usage && txDaily > 0
-              ? {
-                  label: "Today",
-                  text: `${fmt(usage.used_today)} of ${fmt(txDaily)} daily cap`,
-                  pct: txDailyPct,
-                  over: (usage.used_today ?? 0) >= txDaily,
-                }
-              : null
-          }
+          secondary={usage ? today(usage.emails_today, limits?.emails_per_day) : null}
           headlineEmpty="Usage appears here once you start sending."
           stats={[
             { label: "delivery rate · 30d · provider confirmation", value: txStats ? pct(txDelivery) : "—" },
@@ -409,33 +392,22 @@ export default async function OverviewPage() {
           headline={
             usage
               ? {
-                  value: fmt(usage.marketing_sent),
-                  of: `of ${fmt(usage.marketing_allowance)} marketing sends`,
+                  value: fmt(usage.marketing_emails),
+                  of: of(billing.limits.marketing_emails, "marketing emails"),
                   pct: mkMonthlyPct,
-                  over: usage.marketing_allowance > 0 && usage.marketing_sent >= usage.marketing_allowance,
+                  over: billing.limits.marketing_emails !== null && usage.marketing_emails >= billing.limits.marketing_emails,
                 }
               : null
           }
-          secondary={
-            usage
-              ? {
-                  label: "Today",
-                  text: `${fmt(usage.marketing_sent_today)} of ${fmt(usage.marketing_daily_limit)} daily cap`,
-                  pct: mkDailyPct,
-                  over: usage.marketing_daily_limit > 0 && usage.marketing_sent_today >= usage.marketing_daily_limit,
-                }
-              : null
-          }
+          secondary={usage ? today(usage.marketing_emails_today, limits?.marketing_emails_per_day) : null}
           headlineEmpty="Grow an audience to start marketing."
           stats={[
             // An open rate is a tracking pixel firing. It says so, at the same
             // size as the number, forever.
             { label: "open rate · 30d · tracking pixel · inferred", value: mkStats ? pct(mkOpen) : "—", inferred: true },
             {
-              label: "contacts · now · your audience",
-              value: usage
-                ? `${fmt(usage.contacts_used)}${usage.contacts_limit === -1 ? "" : ` / ${fmt(usage.contacts_limit)}`}`
-                : fmt(0),
+              label: "people · now · in your audiences",
+              value: usage ? `${fmt(usage.people)}${limits?.people ? ` / ${fmt(limits.people)}` : ""}` : fmt(0),
             },
           ]}
           recent={
@@ -548,30 +520,18 @@ export default async function OverviewPage() {
             </Link>
           </CardHeader>
           <CardContent className="space-y-3">
-            {/* What you're billed — the headline number, not the pricing scheme.
-                The full breakdown (and the transactional-vs-marketing definitions)
-                lives on Plan & usage. */}
             <Link
               href="/billing"
               className="-mx-2 flex items-center justify-between rounded-md px-2 py-2 transition-colors hover:bg-secondary/60"
             >
               <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CreditCard className="size-4" /> Your bill this month
+                <CreditCard className="size-4" /> Your bill
               </span>
               <span className="flex items-center gap-1 text-sm font-semibold">
-                {billing ? (billing.summary.custom ? "Custom" : `${money(billing.summary.total)}/mo`) : "—"}
+                {!billing ? "—" : billing.plan.standing === "custom" ? "Agreed price" : `${formatUsd(billing.bill.cents)} a ${billing.bill.interval}`}
                 <ArrowRight className="size-3.5 text-muted-foreground" />
               </span>
             </Link>
-            {billing && !billing.summary.custom ? (
-              <p className="px-0.5 text-xs text-muted-foreground">
-                {billing.summary.lines.length + billing.summary.add_ons.length > 0
-                  ? `${billing.summary.lines.length + billing.summary.add_ons.length} item${
-                      billing.summary.lines.length + billing.summary.add_ons.length === 1 ? "" : "s"
-                    }. Full breakdown in Plan & usage.`
-                  : "You're on the free allowances."}
-              </p>
-            ) : null}
 
             <div className="space-y-1 pt-1">
               <SnapshotRow icon={Users} label="Audiences" value={lists.length} href="/contacts?tab=audiences" />

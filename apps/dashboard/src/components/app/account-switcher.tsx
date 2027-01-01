@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronsUpDown, LogOut, Settings, TriangleAlert, UserPlus } from "lucide-react";
 import type { AccountsView } from "@/lib/accounts";
 import { cn } from "@/lib/utils";
+import { SheetBackdrop, useSheetDrag } from "./phone-sheet";
 import {
   dismissExpiredAccounts,
   signOutAccount,
@@ -32,6 +33,8 @@ import {
  */
 export function AccountSwitcher({ view }: { view: AccountsView }) {
   const [open, setOpen] = useState(false);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useSheetDrag({ open, onClose: () => setOpen(false), backdrop: backdropRef });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -81,6 +84,7 @@ export function AccountSwitcher({ view }: { view: AccountsView }) {
     <div ref={rootRef} className="static shrink-0 sm:relative">
       <button
         ref={triggerRef}
+        data-sheet-trigger="account"
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
@@ -97,7 +101,10 @@ export function AccountSwitcher({ view }: { view: AccountsView }) {
       </button>
 
       {open ? (
-        <div
+        <>
+          <SheetBackdrop onClose={() => setOpen(false)} backdropRef={backdropRef} />
+          <div
+            ref={sheetRef}
           role="menu"
           className="phone-sheet ui-menu-enter absolute left-4 right-4 top-full z-50 mt-1.5 w-auto overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg sm:left-auto sm:right-0 sm:w-[19rem]"
         >
@@ -240,6 +247,7 @@ export function AccountSwitcher({ view }: { view: AccountsView }) {
             <p className="border-t px-3 py-2 text-[12.5px] text-destructive">{error}</p>
           ) : null}
         </div>
+        </>
       ) : null}
     </div>
   );

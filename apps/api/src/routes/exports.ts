@@ -3,17 +3,17 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { Errors, signProof } from "@rootmail/core";
 import { auditEntries, db, messages } from "@rootmail/db";
-import { requireFeature } from "../lib/features";
+import { requireExtra } from "../lib/features";
 import { requirePermission } from "../lib/permissions";
-import { parse } from "../lib/validate";
+import { parse, utcTime } from "../lib/validate";
 
 // A single signed export is bounded so the bundle stays verifiable in one piece;
 // larger histories are exported in narrower ranges.
 const MAX_MESSAGES = 5000;
 
 const query = z.object({
-  from: z.string().datetime(),
-  to: z.string().datetime().optional(),
+  from: utcTime(),
+  to: utcTime().optional(),
   sub_tenant_id: z.string().optional(),
 });
 
@@ -23,7 +23,7 @@ export async function exportRoutes(app: FastifyInstance): Promise<void> {
   // independently verifiable by anyone via POST /v1/proof/verify with
   // { bundle, signature } (same key as single-message proofs). Enterprise.
   app.get("/v1/exports/compliance", async (req) => {
-    await requireFeature(req, "proof");
+    await requireExtra(req, "compliance");
     await requirePermission(req, "proof.read");
     const q = parse(query, req.query);
     const from = new Date(q.from);

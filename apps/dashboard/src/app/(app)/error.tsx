@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { TriangleAlert } from "lucide-react";
+import { Line } from "@rootmail/design";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 // Route-group error boundary — catches anything a page throws that isn't handled
@@ -19,20 +19,26 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-      <div className="grid size-12 place-items-center rounded-full bg-stopped-tint text-stopped">
-        <TriangleAlert className="size-6" />
-      </div>
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-5 px-2 text-center">
       <div>
-        <h2 className="text-lg font-semibold">Something went wrong</h2>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          This page didn&apos;t load. Try again, or head back to the overview.
-        </p>
+        <h2 className="text-[1.6rem] font-semibold tracking-[-0.025em]">This page didn&apos;t load</h2>
+        <p className="mt-2 max-w-sm text-[15px] text-muted-foreground">Nothing you did caused it. Try again, or head back to Home.</p>
+      </div>
+      <div className="w-full max-w-md rounded-[1.5rem] bg-card p-5 shadow-e2">
+        <Line
+          scale="page"
+          fluid
+          stations={[
+            { label: "You asked", state: "witnessed" },
+            { label: "We started", state: "witnessed" },
+            { label: "Page", state: "stopped", reason: "error while loading" },
+          ]}
+        />
       </div>
       <div className="flex gap-2">
         <Button onClick={reset}>Try again</Button>
         <a href="/overview" className={buttonVariants({ variant: "outline" })}>
-          Go to overview
+          Go to Home
         </a>
       </div>
     </div>

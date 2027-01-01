@@ -268,9 +268,19 @@ time,
 
 /* Keyboard focus is an action signal, not message state. An opaque outline
    remains visible across cards, wells and sticky surfaces in either theme. */
-:where(a, button, input, select, textarea, summary, [tabindex], [contenteditable="true"]):focus-visible {
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]):focus-visible {
   outline: 2px solid hsl(var(--brass-text));
   outline-offset: 3px;
+}
+/* A tabindex="-1" element is a place focus is sent (the skip link sends it to
+   <main>), never a control. Its ring was the full-width yellow line above the
+   footer on an iPhone: a tap on the page focuses <main>, Safari shows the
+   ring, and the ring's bottom edge runs across the page between the last
+   section and the footer (its top edge, under the header, was the faint line
+   at the top of the dark homepage). No ring on these, from us or the browser. */
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 .skip-link {
@@ -345,8 +355,9 @@ time,
 /* The light wanders by itself until a pointer takes it over. */
 @media (prefers-reduced-motion: no-preference) {
   .footer-mark[data-live]:not([data-pointer]) {
-    animation: mark-wander 16s ease-in-out infinite alternate;
+    animation: mark-wander 16s ease-in-out infinite alternate paused;
   }
+  .footer-mark[data-live][data-on]:not([data-pointer]) { animation-play-state: running; }
   .footer-mark[data-pointer] {
     transition: --mx 500ms var(--ease-narrative), --my 500ms var(--ease-narrative);
   }
@@ -360,8 +371,15 @@ time,
 /* Each letter is painted with the same light as if the word were one piece:
    the background is the width of the whole word and slid along by the
    letter's place in it. */
+/* Tight letter spacing puts the round letters' ink past their own boxes, and
+   background-clip: text only paints inside the box, so an "o" or an "a"
+   came out cut flat on its right. Each letter gets room on both sides
+   (padding) that it hands straight back (negative margin), so the spacing
+   stays the same and every curve is painted whole. */
 .footer-mark-letter {
   display: inline-block;
+  padding-inline: 0.08em;
+  margin-inline: -0.08em;
   color: transparent;
   --bgw: calc(var(--n) * 100%);
   background:
@@ -384,11 +402,6 @@ time,
 .footer-mark[data-live] .footer-mark-letter {
   --s: clamp(0, calc((var(--p) - var(--i) * 0.06) * 2.4), 1);
   transform: translate3d(0, calc((1 - var(--s)) * 0.55em), 0) rotate(calc((1 - var(--s)) * (var(--i) - 3.5) * 2deg));
-}
-.footer-mark[data-live] .footer-mark-stamp {
-  --s: clamp(0, calc((var(--p) - 0.55) * 3), 1);
-  opacity: var(--s);
-  scale: calc(0.4 + var(--s) * 0.6);
 }
 @media (hover: hover) {
   .footer-mark-letter:hover { translate: 0 -0.06em; }

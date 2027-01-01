@@ -8,8 +8,7 @@ import {
   type SystemMailJob,
   winBackJob,
 } from "@rootmail/core";
-import { db, ensureInternalAccount, transactionalDailyUsage } from "@rootmail/db";
-import { currentDay } from "./billing";
+import { currentDay, db, ensureInternalAccount, transactionalDailyUsage } from "@rootmail/db";
 import { announcementEmail } from "./emails";
 import { platformRecipientsRestricted } from "./platform-recipients";
 import { isTesterVerified } from "./ses-provisioning";

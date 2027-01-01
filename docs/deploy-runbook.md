@@ -1,6 +1,42 @@
 # Deploy runbook
 
-## Current production (November 4, 2026)
+## Production infrastructure
+
+One ARM host, `i-0b7b3474488dc906b` (`t4g.small`, 2 vCPU, 2 GB, 20 GB disk, web IP
+`32.195.196.221`), runs the six app containers, Caddy and the queue store. The
+host has a 2 GB swap file (`/swapfile`, swappiness 10) as headroom for a release,
+when a canary runs beside production. AWS bills no `t4g.small` hours up to 750 a
+month until 31 December 2027; after that the size costs about $12 a month.
+
+| part | where | notes |
+|---|---|---|
+| six apps and Caddy | the host | `docker-compose.prod.yml` + host overlay |
+| queue store | the host | `docker-compose.queue.yml`, see below |
+| PostgreSQL 18 | RDS `rootmail-prod`, `db.t4g.micro` | 7 days of automated backups, deletion protection |
+
+This is a single-host stack, not high availability.
+
+### Queue store
+
+BullMQ jobs, idempotency keys and rate limits live in Valkey 7.2 in its own
+Compose project, `rootmail-queue`, so releasing an app never touches it. It is
+reachable only as `queue:6379` on the private `rootmail-queue` network, which
+`docker-compose.host.yml` attaches to the api, the worker and their canaries. No
+port is published.
+
+- Start or update: `sudo docker compose -f docker-compose.queue.yml up -d`.
+- Password: `.env.queue.prod` (root, 0600), the same value as in `REDIS_URL` in
+  `.env.prod`, `.env.api.prod` and `.env.worker.prod`. Never print either.
+- Data: volume `rootmail_queue_data`, append-only file synced every second, so a
+  restart loses about one second of writes at most. `noeviction` is required:
+  jobs are data, not cache.
+- Limits: 128 MB of data, 256 MB for the container.
+- The volume has no copy elsewhere. If the host's disk is lost, unsent and
+  scheduled jobs are lost with it; everything in PostgreSQL is safe. Never run a
+  volume or system prune on this host.
+- `GET https://api.rootmail.io/health` reports the store as `redis`.
+
+## Release checkpoint (November 4, 2026)
 
 API and worker: `db93880e924ac679e24b8cb40abef4ff77e57beb` (PR #62).
 Dashboard: `328f5ade6bcb9f916cba758360e07e9b7961420b`; admin:
@@ -67,7 +103,8 @@ CPU above 80 percent for 15 minutes, RDS free memory below 100 MiB for 15 minute
 RDS free storage below 2 GiB for 15 minutes, and cache memory use above 80 percent
 for 15 minutes. They do not restart/stop instances. This is infrastructure
 monitoring, not an external application uptime check. Missing data remains
-visible rather than being counted as a healthy datapoint.
+visible rather than being counted as a healthy datapoint. The cache alarm went
+with the managed cache; `/health` and the worker heartbeat cover the queue store.
 
 ## Verified release path
 
@@ -254,16 +291,37 @@ a prune cron; the new ARM host does not. Logs are bounded to three 10 MB files p
 container and the new host had 14 GiB free after cutover. If image cleanup is
 needed, run it only after deployments finish: pruning between pull and container
 replacement can remove the incoming image. Preserve rollback-holder containers;
-never use a volume/system prune as routine release cleanup.
+never use a volume/system prune: the queue lives in a volume.
 
 ## Hosts
 
 | host | instance | runs |
 |---|---|---|
-| production ARM | `i-0b7b3474488dc906b` | all six apps and Caddy |
+| production ARM | `i-0b7b3474488dc906b` | all six apps, Caddy and the queue store |
 | old api (retired) | `i-00fc3899bf560fefb` | terminated after encrypted snapshot |
 | old worker (retired) | `i-07f1f375578886933` | terminated after encrypted snapshot |
 | old web (retired) | `i-05b681a056fa42fc3` | terminated after encrypted snapshot |
+
+### A lost host
+
+`scripts/new-host.sh` builds a production host from an empty Ubuntu 24.04 ARM
+server, with the host layout kept in `infra/host/`. It needs the four env files
+(`.env.prod`, `.env.api.prod`, `.env.worker.prod`, `.env.queue.prod`) first. It
+stops before Caddy and prints the last steps.
+
+`scripts/aws/host-settings.sh` keeps an encrypted copy of those files in AWS
+(Systems Manager parameters under `/rootmail/host/`, free tier) and puts them on
+a new host. Run it in CloudShell as the account owner: `save <instance>` after
+any change to an env file, `check <instance>` to compare without showing a value,
+`restore <instance>` on a new host. The host's own role
+is denied the copy by `infra/host/deny-host-settings.json`, and `save` checks that
+first.
+
+`--practice` does the same with throwaway settings, an empty database of its own
+and no mail. A practice on a `t4g.small` had all six services healthy in under
+five minutes. Run it on a server with no IAM role, no inbound rules and
+`--instance-initiated-shutdown-behavior terminate`, so it can't reach production
+and removes itself.
 
 ### Recovery after retirement
 
@@ -285,3 +343,25 @@ Anything the *running app* does needs the **`rootmail-app` EC2 role**. Anything
 run from the CLI needs the **`claude-depoy` user**. Both S3 (`GetObject` for
 inbound mail) and SES (`GetEmailIdentity`) were granted to the wrong one first,
 and both failed in ways that looked like working code.
+
+## When the uptime check fires
+
+`.github/workflows/uptime.yml` looks at both sites, the dashboard, the API, the
+worker and the certificates from outside AWS every ten minutes. GitHub emails the
+owner "Run failed: Site is up", at most once an hour while something is down. The
+run's summary names what is down.
+
+| It says | Look at | Usual fix |
+| --- | --- | --- |
+| Every rootmail.io address is down | EC2 status checks, then Caddy on the host | Start Caddy; reboot the instance if its status check fails |
+| One site is down | That container's state and logs over SSM | Redeploy its last good tag through the deploy workflow |
+| API status `degraded` | Which of `postgres` or `redis` is `error` | RDS status, or the `rootmail-queue` project |
+| The worker has gone quiet | Worker logs | Restart the worker; queued mail is kept and sent |
+| Many unexpected errors | API logs for `"level":50`, worker logs for failed system mail | Fix or roll back the last release |
+| A certificate runs out soon | Caddy's log for renewal errors | Fix what blocks renewal (DNS, port 80), reload Caddy |
+
+After a release the check is safe to ignore for one run: it already waits out a
+container swap (three tries, twenty seconds apart).
+
+`.github/workflows/dependencies.yml` does the same for packages, weekly: it fails
+when a serious hole in something we ship has a fix we have not taken.

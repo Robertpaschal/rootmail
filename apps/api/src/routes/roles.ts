@@ -3,7 +3,6 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { Errors, newId, PERMISSIONS, SYSTEM_ROLE_PERMISSIONS } from "@rootmail/core";
 import { db, type Role, roles } from "@rootmail/db";
-import { requireFeature } from "../lib/features";
 import { actorPermissions, requirePermission } from "../lib/permissions";
 import { parse } from "../lib/validate";
 
@@ -41,9 +40,7 @@ async function assertCanGrant(req: FastifyRequest, perms: string[]): Promise<voi
 }
 
 export async function roleRoutes(app: FastifyInstance): Promise<void> {
-  // Custom roles are a Scale feature, managed by members.manage holders.
   app.addHook("preHandler", async (req) => {
-    await requireFeature(req, "rbac");
     await requirePermission(req, "members.manage");
   });
 

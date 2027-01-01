@@ -20,6 +20,9 @@ import {
   SYSTEM_MAIL_QUEUE,
   type SystemMailJob,
   WEBHOOK_QUEUE,
+  getRedis,
+  noteFault,
+  writeWorkerBeat,
 } from "@rootmail/core";
 import { betaReplyCaptureAvailable, closeDb } from "@rootmail/db";
 import { processCampaignSend } from "./campaigns";
@@ -29,6 +32,7 @@ import { closeAuthContentVault } from "@rootmail/core";
 import { reconcileAuthMessages } from "./auth-reconcile";
 import { forgetOrgProvider } from "./providers/for-org";
 import { processDnsDriftSweep } from "./dns-drift";
+import { processOwnAccountSweep } from "./own-accounts";
 import { processReputationSweep } from "./reputation";
 import { processWorkspaceReputationSweep } from "./workspace-reputation";
 import { processRetentionSweep } from "./retention";
@@ -121,6 +125,10 @@ const systemMailWorker = new Worker<SystemMailJob>(
 systemMailWorker.on("ready", () =>
   console.log(`rootmail system-mail worker ready — queue "${SYSTEM_MAIL_QUEUE}"`),
 );
+// Verification and reset emails are how someone gets in. Giving up on one is ours.
+systemMailWorker.on("failed", (job) => {
+  if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) void noteFault(getRedis());
+});
 systemMailWorker.on("error", (err) => console.error("system-mail worker error:", err.message));
 
 // Data retention: a repeatable daily sweep redacts/deletes messages past each
@@ -165,6 +173,9 @@ const reputationWorker = new Worker(
       // Ordinary senders — everyone not sending under a sub-tenant, which is
       // most accounts. Same rules, same window, same thresholds.
       await processWorkspaceReputationSweep();
+      // Platforms on their own Amazon, Mailgun or SMTP account: clients that
+      // still need setting up there, and pauses Amazon made by itself.
+      await processOwnAccountSweep();
       // Same job, same concurrency-1 queue: two sweeps that both write
       // sub_tenants and both mail the operator must never overlap.
       await processDnsDriftSweep();
@@ -181,7 +192,7 @@ reputationWorker.on("error", (err) => console.error("reputation worker error:", 
 const stopHealth = startWorkerHealth([
   worker, webhookWorker, sequenceWorker, campaignWorker, systemMailWorker,
   retentionWorker, lifecycleWorker, reputationWorker,
-]);
+], undefined, () => writeWorkerBeat(getRedis()));
 
 const shutdown = async (signal: string) => {
   await stopHealth();

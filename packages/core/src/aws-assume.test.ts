@@ -6,6 +6,7 @@ import {
   assumeRoleAvailable,
   assumeTenantRole,
   externalIdFor,
+  roleSetupCommand,
   sessionName,
   tenantPolicies,
   type AssumedCredentials,
@@ -40,13 +41,24 @@ describe("assume-role helpers", () => {
     assert.match(sessionName("rootmail", "x y/z".repeat(30)), /^[\w+=,.@-]{1,64}$/);
   });
 
-  it("tenant policies: trust names only our assumer and requires the external ID; three SES actions", () => {
+  it("tenant policies: trust names only our assumer and requires the external ID; no action deletes; SNS only on our topic", () => {
     const p = tenantPolicies("rm-x", ASSUMER);
     assert.deepEqual(p.trust.Statement[0], {
       Effect: "Allow", Principal: { AWS: ASSUMER }, Action: "sts:AssumeRole",
       Condition: { StringEquals: { "sts:ExternalId": "rm-x" } },
     });
-    assert.deepEqual(p.permissions.Statement[0]!.Action, ["ses:SendEmail", "ses:GetAccount", "ses:ListEmailIdentities"]);
+    const [ses, sns] = p.permissions.Statement;
+    for (const a of ["ses:SendEmail", "ses:GetAccount", "ses:ListEmailIdentities", "ses:CreateTenant"]) assert.ok((ses!.Action as string[]).includes(a), a);
+    assert.equal(p.permissions.Statement.some((s) => (s.Action as string[]).some((a) => /\*|Delete|iam:/.test(a))), false);
+    assert.equal(sns!.Resource, "arn:aws:sns:*:*:rootmail-events");
+  });
+
+  it("the one-paste setup carries the same two policies and nothing that could break out of its quotes", () => {
+    const cmd = roleSetupCommand("rm-x", ASSUMER);
+    const p = tenantPolicies("rm-x", ASSUMER);
+    assert.ok(cmd.includes(JSON.stringify(p.trust)));
+    assert.ok(cmd.includes(JSON.stringify(p.permissions)));
+    assert.equal((cmd.match(/'/g) ?? []).length, 4);
   });
 });
 

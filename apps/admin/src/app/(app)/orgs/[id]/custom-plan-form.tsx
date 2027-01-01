@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { SubmitButton } from "@/components/app/submit-button";
 import { Button } from "@/components/ui/button";
@@ -21,18 +21,18 @@ const fieldClass =
 
 type OpenLead = { id: string; label: string };
 
-/** Present an existing bespoke plan as data first, with an Edit toggle; creating a
+/** Present an agreed price as data first, with an Edit toggle; creating a
  * new one goes straight to the form (there's nothing to view yet). */
 export function CustomPlanForm({
   orgId,
   plan,
   openLeads,
-  hasStripeCustomer,
+  billed,
 }: {
   orgId: string;
   plan: CustomPlan | null;
   openLeads: OpenLead[];
-  hasStripeCustomer: boolean;
+  billed: boolean;
 }) {
   const [editing, setEditing] = useState(false);
 
@@ -45,37 +45,36 @@ export function CustomPlanForm({
       ) : (
         <div className="flex flex-col items-start gap-2 rounded-md border border-dashed p-4">
           <p className="text-sm text-muted-foreground">
-            This org is on a standard plan. Set a bespoke price, quota and limits here when you
-            need to.
+            For more than the price list sells, or a customer who pays by invoice.
           </p>
           <Button variant="outline" size="sm" onClick={() => setEditing(true)} className="gap-1.5">
-            <Plus className="size-4" /> Set a custom plan
+            <Plus className="size-4" /> Agree a price
           </Button>
         </div>
       )}
 
-      {plan ? <BillingControls orgId={orgId} plan={plan} hasStripeCustomer={hasStripeCustomer} /> : null}
+      {plan ? <BillingControls orgId={orgId} plan={plan} billed={billed} /> : null}
     </div>
   );
 }
 
 function CustomPlanSummary({ plan, onEdit }: { plan: CustomPlan; onEdit: () => void }) {
-  const cap = (n: number) => (n === -1 ? "∞" : n.toLocaleString());
+  const cap = (n: number) => (n === -1 ? "No limit" : n.toLocaleString());
   const stats: [string, string][] = [
     ["Price", `$${(plan.price_cents / 100).toLocaleString()}/${plan.interval === "year" ? "yr" : "mo"}`],
     ["Included emails", plan.monthly_quota.toLocaleString()],
-    ["Overage / 1k", `$${(plan.overage_per_1000_cents / 100).toFixed(2)}`],
-    ["Sub-tenants", cap(plan.included_sub_tenants)],
-    ["Seats", cap(plan.seats)],
-    ["AI credits", cap(plan.ai_credits)],
-    ["Overage", plan.allow_overage ? "billed" : "hard cap"],
+    ["People", cap(plan.people)],
+    ["Clients", cap(plan.included_sub_tenants)],
+    ["Members", cap(plan.seats)],
+    ["Assistant questions", cap(plan.ai_credits)],
+    ["Extra emails", plan.allow_overage ? `$${(plan.overage_per_1000_cents / 100).toFixed(2)} for 1,000` : "Stop"],
   ];
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="font-medium">{plan.name}</div>
-          <div className="text-xs text-muted-foreground">Bespoke plan · edits apply immediately on save</div>
+          <div className="text-xs text-muted-foreground">A change applies as soon as it is saved</div>
         </div>
         <Button variant="outline" size="sm" onClick={onEdit} className="shrink-0 gap-1.5">
           <Pencil className="size-3.5" /> Edit
@@ -104,14 +103,22 @@ function CustomPlanFields({
   openLeads: OpenLead[];
   onCancel?: () => void;
 }) {
-  const [state, action] = useActionState<CustomPlanState, FormData>(saveCustomPlan, {});
+  const [state, action, saving] = useActionState<CustomPlanState, FormData>(saveCustomPlan, {});
 
   return (
-    <form action={action} className="space-y-4">
+    // Sent by hand rather than with `action`, which clears the form after every try: a refused price keeps what was typed.
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const typed = new FormData(e.currentTarget);
+        startTransition(() => action(typed));
+      }}
+      className="space-y-4"
+    >
       <input type="hidden" name="orgId" value={orgId} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Plan name" htmlFor="name">
-          <Input id="name" name="name" required maxLength={80} defaultValue={plan?.name ?? ""} placeholder="Acme Enterprise" />
+          <Input id="name" name="name" required maxLength={80} defaultValue={plan?.name ?? ""} placeholder="Acme" />
         </Field>
         <Field label="Price (USD)" htmlFor="price">
           <Input
@@ -125,13 +132,13 @@ function CustomPlanFields({
             placeholder="2000"
           />
         </Field>
-        <Field label="Billing interval" htmlFor="interval">
+        <Field label="Paid" htmlFor="interval">
           <select id="interval" name="interval" defaultValue={plan?.interval ?? "month"} className={fieldClass}>
             <option value="month">Monthly</option>
             <option value="year">Yearly</option>
           </select>
         </Field>
-        <Field label="Included emails / mo" htmlFor="monthly_quota">
+        <Field label="Emails a month" htmlFor="monthly_quota">
           <Input
             id="monthly_quota"
             name="monthly_quota"
@@ -142,7 +149,7 @@ function CustomPlanFields({
             placeholder="5000000"
           />
         </Field>
-        <Field label="Overage / 1,000 (USD)" htmlFor="overage_per_1000">
+        <Field label="Extra emails, for 1,000 (USD)" htmlFor="overage_per_1000">
           <Input
             id="overage_per_1000"
             name="overage_per_1000"
@@ -152,7 +159,7 @@ function CustomPlanFields({
             defaultValue={plan ? (plan.overage_per_1000_cents / 100).toString() : "0.40"}
           />
         </Field>
-        <Field label="Sub-tenants (-1 = ∞)" htmlFor="included_sub_tenants">
+        <Field label="Clients (-1 for no limit)" htmlFor="included_sub_tenants">
           <Input
             id="included_sub_tenants"
             name="included_sub_tenants"
@@ -161,10 +168,13 @@ function CustomPlanFields({
             defaultValue={plan?.included_sub_tenants?.toString() ?? "-1"}
           />
         </Field>
-        <Field label="Seats (-1 = ∞)" htmlFor="seats">
+        <Field label="People for marketing (-1 for no limit)" htmlFor="people">
+          <Input id="people" name="people" type="number" min="-1" defaultValue={plan?.people?.toString() ?? "-1"} />
+        </Field>
+        <Field label="Members (-1 for no limit)" htmlFor="seats">
           <Input id="seats" name="seats" type="number" min="-1" defaultValue={plan?.seats?.toString() ?? "-1"} />
         </Field>
-        <Field label="AI credits / mo (-1 = ∞)" htmlFor="ai_credits">
+        <Field label="Assistant questions a month (-1 for no limit)" htmlFor="ai_credits">
           <Input id="ai_credits" name="ai_credits" type="number" min="-1" defaultValue={plan?.ai_credits?.toString() ?? "-1"} />
         </Field>
       </div>
@@ -176,13 +186,13 @@ function CustomPlanFields({
           defaultChecked={plan ? plan.allow_overage : true}
           className="size-4 rounded border-input"
         />
-        Allow overage (bill the excess instead of hard-capping)
+        Keep sending past the plan and bill the extra
       </label>
 
       {!plan && openLeads.length > 0 ? (
         <Field label="Convert from lead (optional)" htmlFor="lead_id">
           <select id="lead_id" name="lead_id" defaultValue="" className={fieldClass}>
-            <option value="">— none —</option>
+            <option value="">None</option>
             {openLeads.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.label}
@@ -193,7 +203,7 @@ function CustomPlanFields({
       ) : null}
 
       <div className="flex items-center gap-3">
-        <SubmitButton pendingLabel="Saving…">{plan ? "Update plan" : "Create custom plan"}</SubmitButton>
+        <Button type="submit" disabled={saving}>{saving ? "Saving…" : plan ? "Save changes" : "Save this price"}</Button>
         {onCancel ? (
           <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
             {state.ok ? "Done" : "Cancel"}
@@ -201,55 +211,34 @@ function CustomPlanFields({
         ) : null}
         {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
         {state.ok ? (
-          <ActionNote>
-            Saved
-            {state.stripeSync && state.stripeSync !== "skipped" ? ` · Stripe ${state.stripeSync}` : ""}.
-          </ActionNote>
+          <ActionNote>Saved.</ActionNote>
         ) : null}
       </div>
     </form>
   );
 }
 
-function BillingControls({
-  orgId,
-  plan,
-  hasStripeCustomer,
-}: {
-  orgId: string;
-  plan: CustomPlan;
-  hasStripeCustomer: boolean;
-}) {
+function BillingControls({ orgId, plan, billed }: { orgId: string; plan: CustomPlan; billed: boolean }) {
   const [bill, billAction] = useActionState<BillState, FormData>(billCustomPlan, {});
-
+  const [ended, endAction] = useActionState<BillState, FormData>(deactivateCustomPlan, {});
+  if (!plan.active) return <p className="text-sm text-muted-foreground">This price has ended.</p>;
   return (
-    <div className="space-y-3 border-t pt-4">
-      <div className="text-sm font-medium">Billing</div>
-      <p className="text-xs text-muted-foreground">
-        {plan.stripe_price_id
-          ? `Stripe price ${plan.stripe_price_id}`
-          : "No Stripe price yet. Set the Stripe keys, then save the plan again to create one."}
-        {hasStripeCustomer ? "" : " · org has no Stripe customer yet"}
-      </p>
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">{billed ? "They are being invoiced, on 30-day terms." : "The limits apply now. Nothing is invoiced until you start it."}</p>
       <div className="flex flex-wrap items-center gap-3">
-        <form action={billAction}>
+        {billed ? null : (
+          <form action={billAction}>
+            <input type="hidden" name="orgId" value={orgId} />
+            <SubmitButton pendingLabel="Starting…">Start invoicing</SubmitButton>
+          </form>
+        )}
+        <form action={endAction}>
           <input type="hidden" name="orgId" value={orgId} />
-          <SubmitButton variant="outline" pendingLabel="Provisioning…" disabled={!plan.stripe_price_id}>
-            Send invoice (provision subscription)
+          <SubmitButton variant="outline" pendingLabel="Ending…">
+            End this price
           </SubmitButton>
         </form>
-        <form action={deactivateCustomPlan}>
-          <input type="hidden" name="orgId" value={orgId} />
-          <SubmitButton variant="outline" pendingLabel="…">
-            Deactivate
-          </SubmitButton>
-        </form>
-        {bill.error ? <p className="text-sm text-destructive">{bill.error}</p> : null}
-        {bill.ok ? (
-          <ActionNote>
-            Subscription provisioned{bill.subscriptionId ? ` (${bill.subscriptionId})` : ""}.
-          </ActionNote>
-        ) : null}
+        {bill.error ?? ended.error ? <p className="text-sm text-destructive">{bill.error ?? ended.error}</p> : null}
       </div>
     </div>
   );

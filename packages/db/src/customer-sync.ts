@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
-import { getTierDef, newId } from "@rootmail/core";
+import { newId } from "@rootmail/core";
 import { db } from "./client";
 import { ensureInternalAccount } from "./internal-org";
 import { contacts, memberships, organizations, users, workspaces } from "./schema";
@@ -27,15 +27,13 @@ import { contacts, memberships, organizations, users, workspaces } from "./schem
  * Anything a person would not want to READ on the customer's record is prefixed
  * `_` (see `isPrivateTrait`): stored and segmentable, never displayed. That
  * convention exists because of this file — the first version wrote
- * `organization_id: org_8pgw…`, `marketing_tier: mk_free` and two billing
+ * `organization_id: org_8pgw…`, and two billing
  * counters onto every customer, and the contact page rendered all of it. Useful
  * to query, meaningless to read.
  */
 export interface CustomerTraits extends Record<string, unknown> {
   /** "free" or "paid" — the word a person would type into a segment. */
   plan: "free" | "paid";
-  /** The tier as a PERSON reads it ("Growth"), not its internal id. */
-  marketing_tier?: string;
   /** ISO date they signed up — "trial ending", "joined this month". */
   signed_up_at: string;
   /** Have they finished the setup that makes sending possible? */
@@ -47,20 +45,12 @@ export interface CustomerTraits extends Record<string, unknown> {
   /** Private: billing counters — segment on them, don't read them. */
   _transactional_blocks: number;
   _marketing_contacts: number;
-  /** Private: the raw tier id, when a rule needs to be exact. */
-  _marketing_tier_id?: string;
 }
 
 /**
- * "free" or "paid" — and deliberately not the tier id.
- *
- * The first version returned the raw tier ("mk_free"), which meant the most
- * obvious segment anyone would write, `plan = free`, matched nobody while
- * every account was in fact free. A trait that quietly matches zero is worse
- * than a missing one: the campaign sends to an empty audience and looks like it
- * worked. Segment values have to be the words a person would type.
- *
- * The precise tier is still available as its own trait for when it's wanted.
+ * "free" or "paid": the words a person would type into a segment. A trait that
+ * quietly matches nobody is worse than a missing one, because the campaign goes
+ * to an empty audience and looks like it worked.
  */
 function planLabel(o: typeof organizations.$inferSelect): "free" | "paid" {
   return o.transactionalBlocks > 0 || o.marketingContacts > 0 ? "paid" : "free";
@@ -107,13 +97,6 @@ export async function syncCustomerToAudience(organizationId: string): Promise<st
 
   const traits: CustomerTraits = {
     plan: planLabel(org),
-    // The tier a person reads ("Growth"), not the id they'd have to decode.
-    ...(org.marketingTier
-      ? {
-          marketing_tier: getTierDef(org.marketingTier)?.name ?? org.marketingTier,
-          _marketing_tier_id: org.marketingTier,
-        }
-      : {}),
     signed_up_at: org.createdAt.toISOString().slice(0, 10),
     onboarded: org.onboardingCompletedAt !== null,
     _organization_id: org.id,
@@ -143,7 +126,13 @@ export async function syncCustomerToAudience(organizationId: string): Promise<st
     // so the retired names are dropped explicitly — the sync is what repairs
     // them, on its next run, with no migration needed.
     const kept = { ...existing.metadata };
-    for (const retired of ["organization_id", "transactional_blocks", "marketing_contacts"]) {
+    for (const retired of [
+      "organization_id",
+      "transactional_blocks",
+      "marketing_contacts",
+      "marketing_tier",
+      "_marketing_tier_id",
+    ]) {
       delete kept[retired];
     }
 

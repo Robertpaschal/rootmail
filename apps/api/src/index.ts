@@ -3,12 +3,9 @@ import { env } from "@rootmail/core";
 import { closeDb, ensureBetaInviteAutomation, ensureInternalAccount } from "@rootmail/db";
 import { betaInviteRequired } from "./lib/beta";
 import { promoteVerifiedTesters } from "./lib/beta-waitlist";
-import { refreshPlanCache } from "./lib/plans";
-import { refreshTierCache } from "./lib/wings";
 import { buildServer } from "./server";
 
 async function main() {
-  await Promise.all([refreshPlanCache(), refreshTierCache()]); // warm the DB-backed pricing caches before serving
   const app = await buildServer();
 
   // rootmail's own account, so we can reach our customers with our own product.

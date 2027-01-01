@@ -1,9 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
-import { addonForFeature, env, Errors, type PlanFeature } from "@rootmail/core";
-import { db, memberships, type Organization, organizations } from "@rootmail/db";
-import { getAddon, orgAddonQuantities } from "./plans";
-import { effectiveFeatures, requiredTierFor } from "./wings";
+import { Errors, type ExtraId } from "@rootmail/core";
+import { db, entitlementsFor, memberships, type Organization, organizations } from "@rootmail/db";
+import { extraNeeded } from "./limits";
 
 /** Load the org behind the authenticated request's workspace. */
 export async function loadOrg(req: FastifyRequest): Promise<Organization> {
@@ -36,55 +35,20 @@ export async function assertOrgAdmin(req: FastifyRequest, org: Organization): Pr
 }
 
 /**
- * Gate a route on a plan feature. Returns the org so callers that also need it
- * avoid a second load. Throws 402 `feature_locked` — carrying which plan
- * unlocks the feature, its price, and how to upgrade — when the caller's plan
- * doesn't include it, so a dev can act straight from the response.
+ * Gate a route on something bought as an extra. Everything else is on every
+ * plan, so this is the only gate there is. Testers and our own account have all
+ * of them.
  */
-export async function requireFeature(
-  req: FastifyRequest,
-  feature: PlanFeature,
-): Promise<Organization> {
+export async function requireExtra(req: FastifyRequest, id: ExtraId): Promise<Organization> {
   const org = await loadOrg(req);
-  const qty = await orgAddonQuantities(org.id);
-  if (effectiveFeatures(org, qty).includes(feature)) return org;
+  if (await hasExtra(org, id)) return org;
+  throw extraNeeded(id);
+}
 
-  const base = env.DASHBOARD_URL.replace(/\/$/, "");
-  // A feature comes EITHER from an add-on (roles/SSO/proof/residency/client
-  // domains/dedicated IP) or a wing tier. Point the 402 at whichever unlocks it —
-  // add-ons show on their group's page, tiers on their wing's page.
-  const addon = addonForFeature(feature);
-  if (addon) {
-    const live = getAddon(addon.id);
-    throw Errors.featureLocked(feature, {
-      current_plan: org.plan,
-      required_plan: addon.id,
-      required_plan_name: addon.name,
-      required_wing: addon.wing,
-      price: live.unitAmount,
-      // An add-on is bought AS AN ADD-ON, always — deep-linked to its own card.
-      // The `wing` it's filed under is a catalog/pricing detail, not a route: a
-      // user who clicked "unlock client domains" wants that domain, not the
-      // send-blocks build-up they'd land on by following the wing.
-      upgrade_url: `${base}/billing/addons?focus=${addon.id}`,
-      checkout_endpoint: "POST /v1/billing/addons",
-      docs_url: `https://${env.ROOTMAIL_DOMAIN}/pricing`,
-    });
-  }
-  const tier = requiredTierFor(feature);
-  // Marketing tiers are priced per 1,000 contacts (their flat priceMonthly is 0
-  // by design) — send the per-1k rate + a unit hint so lock screens can price
-  // them honestly instead of showing a bogus $0/mo.
-  const perThousand = tier?.perThousandCents ? Math.round(tier.perThousandCents) / 100 : null;
-  throw Errors.featureLocked(feature, {
-    current_plan: org.plan,
-    required_plan: tier?.id ?? null,
-    required_plan_name: tier?.name ?? null,
-    required_wing: tier?.wing ?? null,
-    price: perThousand ?? (tier?.priceMonthly || null),
-    price_unit: perThousand ? "per_1k_contacts" : tier?.id === "tx_blocks" ? "per_block" : "flat",
-    upgrade_url: `${base}/billing/${tier?.wing ?? "transactional"}`,
-    checkout_endpoint: "POST /v1/billing/wing/checkout",
-    docs_url: `https://${env.ROOTMAIL_DOMAIN}/pricing`,
-  });
+export async function hasExtra(org: Organization, id: ExtraId): Promise<boolean> {
+  if (org.isInternal || org.isBeta) return true;
+  const e = await entitlementsFor(org);
+  // An agreed price covers company sign-in and the compliance pack.
+  if (e.standing === "custom" && (id === "sso_scim" || id === "compliance")) return true;
+  return (e.extras[id] ?? 0) > 0;
 }

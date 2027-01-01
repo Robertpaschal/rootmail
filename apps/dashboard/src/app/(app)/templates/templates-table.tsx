@@ -23,10 +23,10 @@ export interface TemplateRow {
 // The default shelf follows the wing you're working in (rm_wing cookie).
 type Shelf = "all" | "transactional" | "marketing";
 
-const SHELVES: { id: Shelf; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "transactional", label: "Transactional blocks" },
-  { id: "marketing", label: "Marketing designs" },
+const SHELVES: { id: Shelf; label: string; short: string }[] = [
+  { id: "all", label: "All", short: "All" },
+  { id: "transactional", label: "Transactional blocks", short: "Transactional" },
+  { id: "marketing", label: "Marketing designs", short: "Marketing" },
 ];
 
 const TYPE_LABEL: Record<TemplateRow["type"], string> = {
@@ -63,11 +63,12 @@ export function TemplatesTable({ templates }: { templates: TemplateRow[] }) {
             type="button"
             onClick={() => setShelf(s.id)}
             className={cn(
-              "rounded-md px-3 py-1.5 font-medium transition-colors",
+              "min-h-10 whitespace-nowrap rounded-md px-3 py-1.5 font-medium transition-colors",
               shelf === s.id ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {s.label}
+            <span className="sm:hidden">{s.short}</span>
+            <span className="max-sm:hidden">{s.label}</span>
           </button>
         ))}
       </div>

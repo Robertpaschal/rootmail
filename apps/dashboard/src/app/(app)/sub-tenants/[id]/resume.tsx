@@ -33,7 +33,18 @@ import { REPUTATION_WINDOW_DAYS } from "@/lib/reputation";
  * must never be the thing that makes content appear. The entrance here is a CSS
  * keyframe, which either plays or doesn't, and the panel is in the DOM either way.
  */
-export function ResumeClient({ id, name, domain }: { id: string; name: string; domain: string }) {
+export function ResumeClient({
+  id,
+  name,
+  domain,
+  byPerson = false,
+}: {
+  id: string;
+  name: string;
+  domain: string;
+  /** Someone here paused them, so there are no numbers to have fixed. */
+  byPerson?: boolean;
+}) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +79,7 @@ export function ResumeClient({ id, name, domain }: { id: string; name: string; d
               Anything your app queued for them while they were paused was rejected at the time
               and is not waiting. It needs to be sent again.
             </li>
+            {byPerson ? null : (<>
             <li>
               <span className="font-medium text-foreground">
                 We start their {REPUTATION_WINDOW_DAYS}-day window over.
@@ -80,6 +92,7 @@ export function ResumeClient({ id, name, domain }: { id: string; name: string; d
               If the list or the sign-up flow that produced those numbers is unchanged, they
               will cross the line again and be paused again, usually within a sweep or two.
             </li>
+            </>)}
           </ul>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={resume} disabled={pending}>

@@ -1,6 +1,8 @@
+import { visitCounter } from "@rootmail/design/visit-counter";
 import type { Metadata } from "next";
 // Self-hosted (src/fonts, SIL OFL 1.1) so builds never fetch from Google.
 import localFont from "next/font/local";
+import { SITE } from "@/lib/site";
 import "../fonts/fonts.css";
 import "./globals.css";
 
@@ -63,18 +65,13 @@ const mono = localFont({
   ],
 });
 
-
-
-const description =
-  "Stop rebuilding email inside your product. One integration gives you sending, templates, audiences, webhooks, deliverability, and signed proof. Everything the dashboard does, the API does. Change email behavior without redeploying.";
-
 export const metadata: Metadata = {
   metadataBase: new URL("https://developers.rootmail.io"),
   title: {
-    default: "Rootmail for developers: outsource your email layer",
+    default: SITE.title,
     template: "%s · rootmail developers",
   },
-  description,
+  description: SITE.description,
   applicationName: "rootmail developers",
   keywords: [
     "email API",
@@ -92,10 +89,10 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: "rootmail developers",
-    title: "Rootmail for developers: outsource your email layer",
-    description,
+    title: SITE.title,
+    description: SITE.description,
   },
-  twitter: { card: "summary_large_image", title: "rootmail for developers", description },
+  twitter: { card: "summary_large_image", title: "rootmail for developers", description: SITE.description },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -121,6 +118,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen font-sans antialiased">
         <a className="skip-link" href="#main-content">Skip to content</a>
         {children}
+        <script dangerouslySetInnerHTML={{ __html: visitCounter }} />
       </body>
     </html>
   );

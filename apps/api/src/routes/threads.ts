@@ -18,9 +18,9 @@ import {
   threadMessages,
   threadReplyFrom,
   threads,
+  defaultFromFor,
 } from "@rootmail/db";
-import { assertCanSend } from "../lib/billing";
-import { defaultSenderFor } from "../lib/senders";
+import { assertCanSend } from "../lib/limits";
 import { authActor, dispatchMessage } from "../lib/dispatch";
 import { exitEnrollments } from "../lib/sequence-triggers";
 import { requirePermission } from "../lib/permissions";
@@ -92,7 +92,7 @@ export async function fallbackReplyFrom(thread: Pick<Thread, "subTenantId">, org
     const [st] = await db.select({ domain: subTenants.sendingDomain }).from(subTenants).where(eq(subTenants.id, thread.subTenantId)).limit(1);
     if (st?.domain) return `no-reply@${st.domain}`;
   }
-  const own = await defaultSenderFor(organizationId);
+  const own = await defaultFromFor(organizationId);
   return own?.email ?? `no-reply@${env.ROOTMAIL_DOMAIN}`;
 }
 

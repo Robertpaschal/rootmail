@@ -1,6 +1,6 @@
 import type { FastifyError, FastifyInstance } from "fastify";
 import { ZodError } from "zod";
-import { AppError, AuthContentError } from "@rootmail/core";
+import { AppError, AuthContentError, getRedis, noteFault } from "@rootmail/core";
 
 export function registerErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((error: FastifyError, req, reply) => {
@@ -40,6 +40,7 @@ export function registerErrorHandler(app: FastifyInstance): void {
     }
 
     req.log.error(error);
+    void noteFault(getRedis());
     void reply
       .status(500)
       .send({ error: { type: "internal_error", message: "Internal server error" } });

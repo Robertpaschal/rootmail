@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { CAMPAIGN_CANCEL_CHECK_EVERY, type CampaignJob, contactVariables, env } from "@rootmail/core";
-import { audienceMembers, campaignOverrides, campaigns, contacts, db, lists, senderIdentities, subTenants, templates, workspaces, type Template } from "@rootmail/db";
+import { audienceMembers, campaignOverrides, campaigns, contacts, db, defaultFromFor, lists, subTenants, templates, workspaces, type Template } from "@rootmail/db";
 import { automationSend } from "./send";
 
 /** Fan a campaign out to every contact on its list, metered + suppression-aware.
@@ -52,12 +52,7 @@ export async function processCampaignSend(data: CampaignJob): Promise<void> {
     // No address named + not a client-domain send → use the org's own verified
     // sender if it set one up (default first, else earliest verified), so campaigns
     // go out from the customer's address, not rootmail's no-reply.
-    const [own] = await db
-      .select()
-      .from(senderIdentities)
-      .where(and(eq(senderIdentities.organizationId, ws.organizationId), eq(senderIdentities.status, "verified")))
-      .orderBy(desc(senderIdentities.isDefault), asc(senderIdentities.createdAt))
-      .limit(1);
+    const own = await defaultFromFor(ws.organizationId);
     if (own) {
       fromEmail = own.email;
       fromName = own.displayName ?? ws.name;

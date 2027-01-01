@@ -30,7 +30,9 @@ export function HomeHero() {
 
       <div className="hero-lift container relative py-4 text-center lg:py-10">
         <h1 className="display-xl mx-auto max-w-[18ch] text-balance">
-          Send your business&apos;s email. <em>See what happens next.</em>
+          Send your business&apos;s email. {/* The italic line is whole on every phone: one line, never balanced
+              into two, and on the narrowest phones a touch smaller so it fits. */}
+          <em className="block whitespace-nowrap [font-size:min(1em,calc((100vw-4rem)/8.4))]">See what happens next.</em>
         </h1>
         <p className="lead mx-auto mt-6 max-w-xl text-ink-muted">
           Receipts, password resets, newsletters and the replies people send back, from your own address,
@@ -58,20 +60,26 @@ export function HomeHero() {
  * Phones get their own four tiles, smaller and tucked into the corners around
  * the headline, so the first screen has depth on a phone too. Each one rises
  * at its own speed as the reader scrolls away from the top (the parent's
- * `--p`), which is what makes the screen feel layered rather than flat.
+ * `--p`), which is what makes the screen feel layered rather than flat. None
+ * may touch the buttons: the megaphone sits below them, clear of Start free.
  */
 const PHONE_TILES = [
-  { Icon: ReceiptText, cls: "left-[3%] top-[-0.5rem] -rotate-12 bg-brass text-brass-ink", dy: "-9rem" },
-  { Icon: CornerDownLeft, cls: "right-[4%] top-[1rem] rotate-12 bg-foreground text-background", dy: "-13rem" },
-  { Icon: Megaphone, cls: "left-[6%] bottom-[2.5rem] rotate-6 bg-card text-foreground", dy: "-5rem" },
-  { Icon: ShieldCheck, cls: "right-[7%] bottom-[4.5rem] -rotate-6 bg-[hsl(262_88%_88%)] text-[hsl(262_40%_24%)]", dy: "-7rem" },
+  // The top two sit in the air above the headline, under the nav: on a phone
+  // the headline's first line can run to the screen's edges (600px wide puts
+  // "Send your business's email." on one line), so beside it they covered it.
+  { Icon: ReceiptText, cls: "left-[3%] top-[-3rem] -rotate-12 bg-brass text-brass-ink", dy: "-9rem" },
+  { Icon: CornerDownLeft, cls: "right-[4%] top-[-2.75rem] rotate-12 bg-foreground text-background", dy: "-13rem" },
+  { Icon: Megaphone, cls: "left-[7%] bottom-[-4.25rem] rotate-6 bg-card text-foreground", dy: "-3rem" },
+  // The shield sits below the buttons, across from the megaphone: beside the
+  // paragraph it covered its last word wherever the lines broke near the edge.
+  { Icon: ShieldCheck, cls: "right-[9%] bottom-[-2.5rem] -rotate-6 bg-[hsl(262_88%_88%)] text-[hsl(262_40%_24%)]", dy: "-7rem" },
 ];
 
 function PhoneTiles() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 lg:hidden">
       {PHONE_TILES.map(({ Icon, cls, dy }, i) => (
-        <div key={i} className={`sfx-drift absolute ${cls.split(" ").filter((c) => /^(left|right|top|bottom)-/.test(c)).join(" ")}`} style={{ "--dy": dy } as CSSProperties}>
+        <div key={i} data-hero-tile className={`sfx-drift absolute ${cls.split(" ").filter((c) => /^(left|right|top|bottom)-/.test(c)).join(" ")}`} style={{ "--dy": dy } as CSSProperties}>
           <div
             className={`grid size-12 place-items-center rounded-2xl opacity-90 shadow-e2 ring-1 ring-ink/5 ${cls.split(" ").filter((c) => !/^(left|right|top|bottom)-/.test(c)).join(" ")}`}
           >

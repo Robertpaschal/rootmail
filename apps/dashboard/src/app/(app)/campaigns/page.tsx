@@ -3,7 +3,6 @@ import { ActionForm } from "@/components/app/action-form";
 import { ArrowRight, BarChart3, Megaphone, Plus, Send, Split, Trash2, Users } from "lucide-react";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
 import { EmptyState } from "@/components/app/empty-state";
-import { FeatureLocked, type FeatureLockedInfo, asFeatureLocked } from "@/components/app/feature-locked";
 import { PageHeader } from "@/components/app/page-header";
 import { Reveal } from "@/components/app/motion";
 import { Badge } from "@/components/ui/badge";
@@ -47,24 +46,13 @@ export default async function CampaignsPage() {
   let rows: Campaign[] | null = null;
   let failed: string | null = null;
   let errStatus: number | undefined;
-  let locked: FeatureLockedInfo | null = null;
   try {
     rows = (await api.listCampaigns()).data;
   } catch (err) {
-    if (err instanceof ApiError && err.code === "feature_locked") locked = asFeatureLocked(err.details);
-    else if (err instanceof ConnectionError || err instanceof ApiError) {
+    if (err instanceof ConnectionError || err instanceof ApiError) {
       failed = err.message;
       errStatus = err instanceof ApiError ? err.status : undefined;
     } else failed = "An unexpected error occurred.";
-  }
-
-  if (locked) {
-    return (
-      <>
-        <PageHeader title="Campaigns" />
-        <FeatureLocked info={locked} blurb="Send a designed email to a whole audience, with tag segments and A/B variants." />
-      </>
-    );
   }
 
   if (failed) {

@@ -149,23 +149,14 @@ export function OnboardingWizard({
       window.scrollTo({ top: 0 });
     });
 
-  // ORDER IS THE ARGUMENT. This wizard used to end on "Pick your plan", which
-  // handed a brand-new account straight to /billing/transactional — a
-  // monetisation gate placed *before* a single delivered message. Three screens
-  // of configuration and a checkout, with no evidence that any of it works.
-  //
-  // `docs/design/00-PHILOSOPHY.md` §8 sets hour one: send one real email and
-  // watch the line complete. So the terminal step is now the send, and the plan
-  // pitch is still here, still pre-filling per-wing pricing — but reached by
-  // choice, from a person who has already seen the product do its job.
+  // It ends on a sent email, not on a price. Someone who has watched one message
+  // arrive can judge a plan; before that it is only a gate.
   const steps = ["Your business", "What you do", "How you send", "Send your first email"];
 
   return (
     <div>
-      {/* Progress. The fifth segment exists only while the optional plan step is
-          open — otherwise the last label would name a scene nobody is looking at. */}
       <div className={cn("mx-auto mb-10 flex items-center gap-2", step === 0 ? "max-w-5xl" : "max-w-2xl")}>
-        {(step === 4 ? [...steps, "Size your plan"] : steps).map((label, i) => (
+        {steps.map((label, i) => (
           <div key={label} className="flex flex-1 flex-col gap-1.5">
             <div className={cn("h-1 rounded-full", i <= step ? "bg-primary" : "bg-secondary")} />
             <span className={cn("text-[12.5px]", i === step ? "font-medium text-foreground" : "text-muted-foreground")}>
@@ -369,9 +360,8 @@ export function OnboardingWizard({
         </section>
       ) : null}
 
-      {step === 3 ? <FirstSend router={router} onSizePlan={() => setStep(4)} note={sendNote} /> : null}
+      {step === 3 ? <FirstSend router={router} onSizePlan={() => router.push("/billing/change")} note={sendNote} /> : null}
 
-      {step === 4 ? <VolumePitch types={types} router={router} onBack={() => setStep(3)} /> : null}
     </div>
   );
 }
@@ -492,7 +482,7 @@ function FirstSend({
             className="inline-flex min-h-11 items-center rounded px-3 font-medium text-muted-foreground underline transition-colors duration-interaction ease-interaction hover:text-foreground"
             onClick={onSizePlan}
           >
-            Size my plan first
+            See plans
           </button>
           <button
             type="button"
@@ -503,144 +493,8 @@ function FirstSend({
           </button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Free covers 3,000 sends and 500 contacts a month.
+          Free covers 3,000 emails and 500 people a month.
         </p>
-      </div>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Step 5 — size the account: three volume questions -> a per-wing recommendation.
-// Pricing is per wing (transactional = send blocks, marketing = contacts), so the
-// pitch asks for the numbers that actually size each wing and hands off to the
-// pricing page with them pre-filled.
-
-const BLOCK_SIZE = 25_000;
-const FREE_TX_SENDS = 3_000;
-
-function VolumePitch({
-  types,
-  router,
-  onBack,
-}: {
-  types: string[];
-  router: ReturnType<typeof useRouter>;
-  onBack: () => void;
-}) {
-  const marketingFirst = types.some((t) => ["newsletter", "ecommerce", "community"].includes(t));
-  const [emails, setEmails] = useState("");
-  const [contacts, setContacts] = useState("");
-  const [team, setTeam] = useState("");
-
-  const e = Number(emails) || 0;
-  const c = Number(contacts) || 0;
-  const t = Number(team) || 1;
-  const blocks = e > FREE_TX_SENDS ? Math.max(1, Math.ceil(e / BLOCK_SIZE)) : 0;
-
-  const summary: string[] = [];
-  summary.push(
-    blocks > 0
-      ? `Transactional: ${blocks} block${blocks === 1 ? "" : "s"} (${(blocks * BLOCK_SIZE).toLocaleString()} emails/mo)`
-      : "Transactional: Free (3,000 emails/mo to start)",
-  );
-  summary.push(
-    c > 500
-      ? `Marketing: a bracket for ${c.toLocaleString()} contacts`
-      : "Marketing: Free (up to 500 contacts)",
-  );
-  summary.push(t > 2 ? `Team: ${t} people, add ${t - 2} seat${t - 2 === 1 ? "" : "s"}` : "Team: 2 seats included, free");
-
-  const handoff = () => {
-    const q = new URLSearchParams();
-    if (e) q.set("emails", String(e));
-    if (c) q.set("contacts", String(c));
-    if (t > 1) q.set("team", String(t));
-    router.push(`/billing/transactional${q.size ? `?${q.toString()}` : ""}`);
-  };
-
-  return (
-    <section className="mx-auto max-w-2xl">
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">Size it to how you send</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Transactional email is priced by <span className="font-medium text-foreground">send volume</span>{" "}
-          (blocks of 25,000), marketing by <span className="font-medium text-foreground">audience size</span>.
-        </p>
-      </div>
-
-      <div className="mt-8 space-y-5">
-        <div className="grid gap-2">
-          <Label htmlFor="vol-emails">
-            {marketingFirst ? "Product email you send per month (receipts, resets…)" : "Emails your product sends per month"}
-          </Label>
-          <Input
-            id="vol-emails"
-            type="number"
-            min={0}
-            inputMode="numeric"
-            placeholder="e.g. 40000"
-            value={emails}
-            onChange={(ev) => setEmails(ev.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">
-            First 3,000/mo are free; past that you buy blocks of 25,000 at volume rates.
-          </p>
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="vol-contacts">Contacts you&apos;ll email (newsletters, promos)</Label>
-          <Input
-            id="vol-contacts"
-            type="number"
-            min={0}
-            inputMode="numeric"
-            placeholder="e.g. 5000"
-            value={contacts}
-            onChange={(ev) => setContacts(ev.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">
-            Up to 500 contacts are free.
-          </p>
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="vol-team">People on your team</Label>
-          <Input
-            id="vol-team"
-            type="number"
-            min={1}
-            inputMode="numeric"
-            placeholder="e.g. 4"
-            value={team}
-            onChange={(ev) => setTeam(ev.target.value)}
-          />
-        </div>
-      </div>
-
-      <div className="mt-6 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
-        <p className="flex items-center gap-1.5 font-medium">
-          <Rocket className="size-4 text-brass-text" /> Based on your answers
-        </p>
-        <ul className="mt-2 space-y-1 text-muted-foreground">
-          {summary.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="mt-8 flex flex-col items-center gap-3">
-        <Button type="button" size="lg" className="w-full sm:w-auto" onClick={handoff}>
-          Size my Transactional plan <ArrowRight className="size-4" />
-        </Button>
-        <button
-          type="button"
-          className="text-sm font-medium text-muted-foreground underline hover:text-foreground"
-          onClick={() => router.push("/")}
-        >
-          Start Free on everything
-        </button>
-        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
-          <ArrowLeft className="size-4" /> Back to sending your first email
-        </Button>
       </div>
     </section>
   );

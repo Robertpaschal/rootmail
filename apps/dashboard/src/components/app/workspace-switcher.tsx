@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronsUpDown, FlaskConical, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, ChevronsUpDown, FlaskConical, Network, Pencil, Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SheetBackdrop, useSheetDrag } from "./phone-sheet";
 import type { Workspace, WorkspaceLimit } from "@/lib/types";
 import { createWorkspace, deleteWorkspace, renameWorkspace, switchWorkspace } from "./workspace-actions";
 
@@ -19,12 +20,19 @@ export function WorkspaceSwitcher({
   workspaces,
   activeId,
   limit,
+  viewingClient,
+  hasClients = false,
 }: {
   workspaces: Workspace[];
   activeId: string | null;
   limit: WorkspaceLimit | null;
+  /** The client whose view this is. On a phone the one selector shows it. */
+  viewingClient?: string | null;
+  hasClients?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useSheetDrag({ open, onClose: () => setOpen(false), backdrop: backdropRef });
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +49,8 @@ export function WorkspaceSwitcher({
   const listed = workspaces.filter((w) => w.environment === "live" || w.id === active?.id);
   const firstLive = workspaces.find((w) => w.environment === "live") ?? null;
   const canCreate = limit?.can_create ?? false;
-  const unlimited = (limit?.capacity ?? -1) === -1;
+  // A paid account has more room than it will use, so only a small limit is worth showing.
+  const unlimited = (limit?.capacity ?? -1) === -1 || (limit?.capacity ?? 0) > 5;
 
   // Close on outside click / Escape.
   useEffect(() => {
@@ -148,6 +157,7 @@ export function WorkspaceSwitcher({
     <div ref={rootRef} className="static min-w-0 sm:relative">
       <button
         ref={triggerRef}
+        data-sheet-trigger="workspace"
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
@@ -159,7 +169,15 @@ export function WorkspaceSwitcher({
         title={inSandbox ? "You're in the sandbox" : "Switch workspace"}
       >
         {inSandbox ? <FlaskConical className="size-3.5 shrink-0 text-acted" /> : null}
-        <span className="truncate">{active.name}</span>
+        {viewingClient ? (
+          <>
+            <Network className="size-3.5 shrink-0 text-brass-text md:hidden" />
+            <span className="truncate md:hidden">{viewingClient}</span>
+            <span className="truncate max-md:hidden">{active.name}</span>
+          </>
+        ) : (
+          <span className="truncate">{active.name}</span>
+        )}
         {inSandbox ? (
           <span className="rounded bg-acted/20 px-1 py-0.5 text-[12px] font-medium text-acted">
             sandbox
@@ -169,7 +187,10 @@ export function WorkspaceSwitcher({
       </button>
 
       {open ? (
-        <div
+        <>
+          <SheetBackdrop onClose={() => setOpen(false)} backdropRef={backdropRef} />
+          <div
+            ref={sheetRef}
           role="menu"
           className="phone-sheet ui-menu-enter absolute left-4 right-4 top-full z-50 mt-1.5 w-auto overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg sm:left-0 sm:right-auto sm:w-64"
         >
@@ -244,7 +265,7 @@ export function WorkspaceSwitcher({
                       disabled={pending}
                       onClick={() => onSwitch(w.id)}
                       className={cn(
-                        "flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-foreground transition-colors hover:bg-accent disabled:opacity-60",
+                        "flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-foreground max-md:min-h-12 max-md:rounded-xl max-md:px-3 transition-colors hover:bg-accent disabled:opacity-60",
                         w.id === active.id && "bg-accent/60",
                       )}
                     >
@@ -264,7 +285,7 @@ export function WorkspaceSwitcher({
                       onClick={() => startRename(w)}
                       title="Rename"
                       aria-label={`Rename ${w.name}`}
-                      className="shrink-0 rounded p-1.5 text-muted-foreground opacity-0 transition hover:bg-accent hover:text-foreground focus:opacity-100 group-hover:opacity-100"
+                      className="grid shrink-0 place-items-center rounded p-1.5 text-muted-foreground opacity-0 transition max-md:size-11 max-md:rounded-xl [@media(hover:none)]:opacity-100 hover:bg-accent hover:text-foreground focus:opacity-100 group-hover:opacity-100"
                     >
                       <Pencil className="size-3.5" />
                     </button>
@@ -275,7 +296,7 @@ export function WorkspaceSwitcher({
                         onClick={() => onDelete(w)}
                         title="Delete"
                         aria-label={`Delete ${w.name}`}
-                        className="shrink-0 rounded p-1.5 text-muted-foreground opacity-0 transition hover:bg-destructive/10 hover:text-destructive focus:opacity-100 group-hover:opacity-100"
+                        className="grid shrink-0 place-items-center rounded p-1.5 text-muted-foreground opacity-0 transition max-md:size-11 max-md:rounded-xl [@media(hover:none)]:opacity-100 hover:bg-destructive/10 hover:text-destructive focus:opacity-100 group-hover:opacity-100"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -286,7 +307,24 @@ export function WorkspaceSwitcher({
             ))}
           </ul>
 
-          <div className="border-t p-1">
+          {hasClients ? (
+            <div className="p-1 md:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  document.querySelector<HTMLButtonElement>('[data-sheet-trigger="client"]')?.click();
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-ink/[0.035] px-3 text-left text-sm font-medium"
+              >
+                <Network className="size-4 shrink-0 text-brass-text" />
+                <span className="min-w-0 flex-1 truncate">{viewingClient ? `Viewing ${viewingClient}` : "View as a client"}</span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+              </button>
+            </div>
+          ) : null}
+
+          <div className="p-1">
             {creating ? (
               <div className="space-y-2 p-2">
                 <input
@@ -330,19 +368,19 @@ export function WorkspaceSwitcher({
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-foreground transition-colors hover:bg-accent"
+                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-foreground max-md:min-h-12 max-md:rounded-xl max-md:px-3 transition-colors hover:bg-accent"
               >
                 <Plus className="size-4 text-muted-foreground" /> Create workspace
               </button>
             ) : (
               <Link
-                href="/billing/addons?focus=workspace_pack"
+                href="/billing/change"
                 onClick={reset}
                 className="flex flex-col gap-0.5 rounded-md px-2 py-2 text-sm transition-colors hover:bg-accent"
               >
-                <span className="font-medium text-foreground">At workspace limit</span>
+                <span className="font-medium text-foreground">Free has one live workspace</span>
                 <span className="text-xs text-muted-foreground">
-                  Add a workspace pack →
+                  Paid takes as many as you need
                 </span>
               </Link>
             )}
@@ -354,6 +392,7 @@ export function WorkspaceSwitcher({
             {error ? <p className="px-2 pb-1 text-[12.5px] text-destructive">{error}</p> : null}
           </div>
         </div>
+        </>
       ) : null}
     </div>
   );

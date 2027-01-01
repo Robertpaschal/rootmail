@@ -11,10 +11,10 @@ import { AtSign, CornerDownLeft, KeyRound, Megaphone, ReceiptText, ShieldCheck }
  * this costs no layout.
  */
 const TILES = [
-  { Icon: ReceiptText, label: "Receipt", className: "left-[4%] top-[8%] -rotate-12 bg-brass text-brass-ink", depth: 18 },
+  { Icon: ReceiptText, label: "Receipt", className: "left-[4%] top-[8%] -rotate-12 bg-brass text-brass-ink", depth: 18, wide: true },
   { Icon: Megaphone, label: "Newsletter", className: "left-[10%] top-[58%] rotate-6 bg-card text-foreground", depth: 30 },
   { Icon: KeyRound, label: "Reset", className: "left-[5%] top-[40%] rotate-3 bg-foreground text-background", depth: 12, small: true },
-  { Icon: CornerDownLeft, label: "Reply", className: "right-[6%] top-[10%] rotate-12 bg-foreground text-background", depth: 24 },
+  { Icon: CornerDownLeft, label: "Reply", className: "right-[6%] top-[10%] rotate-12 bg-foreground text-background", depth: 24, wide: true },
   { Icon: AtSign, label: "Your address", className: "right-[12%] top-[56%] -rotate-6 bg-card text-foreground", depth: 16 },
   { Icon: ShieldCheck, label: "Signed", className: "right-[4%] top-[40%] -rotate-3 bg-[hsl(262_88%_88%)] text-[hsl(262_40%_24%)]", depth: 34, small: true },
 ];
@@ -45,10 +45,14 @@ export function FloatingTiles() {
 
   return (
     <div ref={root} aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden lg:block">
-      {TILES.map(({ Icon, label, className, depth, small }, i) => (
+      {TILES.map(({ Icon, label, className, depth, small, wide }, i) => (
         <div
           key={label}
-          className={`absolute ${className.split(" ").filter((c) => c.startsWith("left") || c.startsWith("right") || c.startsWith("top")).join(" ")}`}
+          data-hero-tile
+          // The two top tiles sit level with the headline's first line, which
+          // runs nearly edge to edge until the screen is about 1,400px wide;
+          // below that they would cover its last word, so they wait for room.
+          className={`absolute ${wide ? "hidden min-[1400px]:block " : ""}${className.split(" ").filter((c) => c.startsWith("left") || c.startsWith("right") || c.startsWith("top")).join(" ")}`}
           style={{ transform: `translate(calc(var(--px, 0) * ${depth}px), calc(var(--py, 0) * ${depth}px + var(--p, 0) * ${-depth * 9}px))`, transition: "transform 0.6s var(--ease-narrative)" }}
         >
           <div className="animate-float" style={{ animationDelay: `${i * -1.1}s` }}>

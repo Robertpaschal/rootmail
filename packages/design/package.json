@@ -6,7 +6,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./tokens.css": "./tokens.css",
-    "./preset": "./preset.ts"
+    "./preset": "./preset.ts",
+    "./share": "./src/share/cards.tsx",
+    "./security-headers": "./security-headers.mjs",
+    "./visit-counter": "./visit-counter.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

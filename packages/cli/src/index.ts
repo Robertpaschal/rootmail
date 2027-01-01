@@ -96,7 +96,7 @@ Usage: rootmail <command> [options]   (auth via ROOTMAIL_API_KEY)
   help                                           Show this help
 
 Add --json to any command to print the raw response.
-Env: ROOTMAIL_API_KEY (required), ROOTMAIL_API_URL (default http://localhost:4000).`;
+Env: ROOTMAIL_API_KEY (required), ROOTMAIL_API_URL (default https://api.rootmail.io).`;
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
