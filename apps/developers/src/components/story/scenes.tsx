@@ -98,7 +98,7 @@ export function NextDoors() {
   const doors = [
     { href: "/docs/quickstart", title: "Quickstart", body: "A key and your first send, in two steps.", icon: BookOpen, tile: "262 88% 87%" },
     { href: "/docs/client-domains", title: "Your customers", body: "Add one, verify their domain, pause them.", icon: Network, tile: "192 70% 82%" },
-    { href: "/docs/sending-provider", title: "Your own Amazon account", body: "Connect it with one pasted command.", icon: Cloud, tile: "150 45% 80%" },
+    { href: "/docs/sending-provider", title: "Your own Amazon account", body: "Connect it once and send through it.", icon: Cloud, tile: "150 45% 80%" },
     { href: "/docs/webhooks", title: "Webhooks", body: "Every event above, signed and replayable.", icon: Webhook, tile: "16 95% 83%" },
   ];
   return (

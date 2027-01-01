@@ -109,7 +109,7 @@ export async function OnboardingChecklist() {
     ...(platform && canConnect ? [{
       done: ownAccount,
       label: "Connect the account you send from",
-      desc: "Your own Amazon SES takes one pasted command. Mailgun and SMTP work too.",
+      desc: "Your own Amazon SES, Mailgun or mail server, with its own sending limit.",
       href: "/settings/sender",
       minutes: 5,
     }] : []),

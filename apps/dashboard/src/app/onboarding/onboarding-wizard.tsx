@@ -515,7 +515,7 @@ function FirstSend({
 function PlatformStart({ router, byoAvailable }: { router: ReturnType<typeof useRouter>; byoAvailable: boolean }) {
   const next = [
     ...(byoAvailable
-      ? [{ title: "Connect the account you send from", body: "Your own Amazon SES takes one pasted command. No keys change hands.", href: "/settings/sender" }]
+      ? [{ title: "Connect the account you send from", body: "Your own Amazon SES, Mailgun or mail server, with its own sending limit.", href: "/settings/sender" }]
       : []),
     { title: "Add your first customer", body: "Give us their domain and we give you the DNS records to pass on.", href: "/sub-tenants/new" },
     { title: "Send for them", body: "Then follow the email from sent to delivered to answered.", href: "/messages/new" },

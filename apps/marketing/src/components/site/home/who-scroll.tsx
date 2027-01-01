@@ -133,7 +133,7 @@ const SCENES: Scene[] = [
     sub: "text-[hsl(220_15%_80%/0.85)]",
     card: "bg-[hsl(222_16%_17%)] text-[hsl(40_33%_96%)] ring-1 ring-white/10",
     props: [
-      { text: "$ aws iam create-role --role-name rootmail", x: "4%", y: "10%", depth: 60, size: "text-sm", rot: "" },
+      { text: "$ aws sesv2 create-tenant --tenant-name acme", x: "4%", y: "10%", depth: 60, size: "text-sm", rot: "" },
       { text: "connected  ·  your account, your limit", x: "8%", y: "16%", depth: 60, size: "text-sm", rot: "" },
       { text: "acme.com  ·  paused by Amazon  ·  the rest sending", x: "58%", y: "82%", depth: 120, size: "text-sm", rot: "" },
       { Icon: Terminal, x: "82%", y: "10%", depth: 140, size: "size-16", rot: "-rotate-6" },
@@ -144,7 +144,7 @@ const SCENES: Scene[] = [
       { from: "team@parcelroute.io", subject: "Your sign-in code" },
       { from: "alerts@tidewater.app", subject: "Someone replied to your post" },
     ],
-    setup: ["Paste one command to connect, no keys to hand over", "Each customer is kept apart inside your account", "If Amazon pauses one, you see which and why"],
+    setup: ["Connect once, and your sending limit comes with you", "Each customer is kept apart inside your account", "If Amazon pauses one, you see which and why"],
   },
   {
     id: "school",

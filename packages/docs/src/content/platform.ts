@@ -229,7 +229,9 @@ export const sendingProvider: DocPage = {
       c("GET /v1/sending-provider"),
       " returns ",
       c("assume_role.setup_command"),
-      ". Paste it in AWS CloudShell, and it makes the role and prints its ARN.",
+      ". Paste it in AWS CloudShell, and it makes the role and prints its ARN. Where ",
+      c("assume_role"),
+      " is null, connect with an access key that can only use SES and SNS.",
     ),
     curl("POST", "/v1/sending-provider", {
       comment: "Sending starts when Amazon confirms that bounces reach us, usually within a minute.\nTo use keys instead, send provider: ses with access_key_id and secret_access_key.",

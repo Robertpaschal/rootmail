@@ -45,7 +45,7 @@ import { fmt, MODEL, usd } from "@/lib/plan-model";
 const faqs = [
   {
     q: "Can I keep my own Amazon account?",
-    a: "Yes. You paste one command in Amazon's own console and rootmail sends through your account, with your sending limit, and no keys change hands. Each of your customers gets a separate sender inside it, so Amazon counts them one by one too. You pay Amazon for delivery and rootmail half price for the emails. Mailgun and other providers that speak SMTP connect as well.",
+    a: "Yes. You connect it once from the dashboard and rootmail sends through your account, with your sending limit. Its access covers email only, and you can take it back in Amazon at any time. Each of your customers gets a separate sender inside it, so Amazon counts them one by one too. You pay Amazon for delivery and rootmail half price for the emails. Mailgun and other providers that speak SMTP connect as well.",
   },
   {
     q: "What happens when one customer sends to a bad list?",
