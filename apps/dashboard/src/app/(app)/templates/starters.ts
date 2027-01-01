@@ -25,7 +25,7 @@ export interface Starter {
   doc: DocNode;
 }
 
-/** A structural skeleton — the bones of a layout to fill in, not a finished design. */
+/** A bare layout to fill in, not a finished design. */
 export interface BasicLayout {
   id: string;
   title: string;
@@ -77,7 +77,7 @@ export const STARTERS: Starter[] = [
     name: "Password reset",
     title: "Password reset",
     wing: "transactional",
-    blurb: "A secure, single-purpose email with one clear action.",
+    blurb: "A secure, single-purpose email with one thing to press.",
     subject: "Reset your {{product}} password",
     doc: doc(
       h(1, "Reset your password"),
@@ -131,7 +131,7 @@ export const STARTERS: Starter[] = [
     doc: doc(
       header("Your Company"),
       h(1, "{{headline}}"),
-      p("Hi {{name}}, here's what's new this month."),
+      p("Here's what's new this month."),
       h(2, "A section title"),
       p("Share an update, a story, or a tip your readers will love. Keep it short and skimmable, one idea per section."),
       btn("Read more", "{{article_url}}"),
@@ -152,14 +152,14 @@ export const STARTERS: Starter[] = [
     name: "Announcement",
     title: "Announcement",
     wing: "marketing",
-    blurb: "Launch a feature or news with a lead visual and one CTA.",
+    blurb: "Say what is new, show it in a video, and give them one button.",
     subject: "Introducing {{feature}}",
     doc: doc(
       header("Your Company"),
       h(1, "Introducing {{feature}}"),
-      p("We've been working on something we think you'll love. Here's the short version."),
+      p("Here's what it does, in a sentence or two."),
       embed("Watch the 60-second tour", "{{video_url}}"),
-      p("It's live today for everyone on {{product}}, with no setup required."),
+      p("It's live today for everyone on {{product}}, and there's nothing to set up."),
       btn("Take a look", "{{learn_url}}"),
       footer({ text: "You're on the list because you use {{product}}." }),
     ),
@@ -169,7 +169,7 @@ export const STARTERS: Starter[] = [
     name: "Promotion",
     title: "Promotion",
     wing: "marketing",
-    blurb: "Drive a limited-time offer with urgency and a bold CTA.",
+    blurb: "An offer, its code, and when it ends.",
     subject: "{{discount}} off everything with code {{promo_code}}",
     doc: doc(
       header("Your Company"),
@@ -193,7 +193,7 @@ export const BASIC_LAYOUTS: BasicLayout[] = [
   {
     id: "blank-framed",
     title: "Header & footer",
-    blurb: "A branded shell: logo on top, footer below, your content between.",
+    blurb: "Your name on top, a footer below, your words between.",
     doc: doc(
       header("Your brand"),
       h(1, "A clear headline"),
@@ -204,17 +204,17 @@ export const BASIC_LAYOUTS: BasicLayout[] = [
   {
     id: "one-cta",
     title: "One clear action",
-    blurb: "A headline, a short paragraph, and a single button. Nothing to distract.",
-    doc: doc(h(1, "A clear headline"), p("One or two sentences that lead to the action below."), btn("Do the thing", "{{action_url}}")),
+    blurb: "A headline, a short paragraph and one button.",
+    doc: doc(h(1, "A clear headline"), p("One or two sentences that lead to the action below."), btn("Your button", "{{action_url}}")),
   },
   {
     id: "hero-cta",
-    title: "Hero image + button",
-    blurb: "Lead with a picture, then a headline and a call to action.",
+    title: "Picture first",
+    blurb: "Room for a picture, then a headline and a button.",
     doc: doc(
       header("Your brand"),
       h(1, "Say it with a picture"),
-      p("Add an image block above, then tell them why it matters."),
+      p("Put a picture above this with the Image block, then say why it matters."),
       btn("Learn more", "{{action_url}}"),
       footer({}),
     ),
@@ -222,11 +222,11 @@ export const BASIC_LAYOUTS: BasicLayout[] = [
   {
     id: "two-sections",
     title: "Two sections",
-    blurb: "Two stacked stories with a divider, the bones of a newsletter.",
+    blurb: "Two short stories, one after the other.",
     doc: doc(
       header("Your brand"),
       h(1, "{{headline}}"),
-      p("Hi {{name}}, here's the first thing."),
+      p("The first thing, in a sentence or two."),
       btn("Read more", "{{article_url}}"),
       hr(),
       h(2, "The second thing"),
@@ -237,7 +237,16 @@ export const BASIC_LAYOUTS: BasicLayout[] = [
   {
     id: "plain",
     title: "Plain text",
-    blurb: "Words only, the personal look that lands in the inbox.",
-    doc: doc(h(2, "Hi {{name}},"), p("A simple, personal note. Sometimes the most effective email looks like it came from a person, not a design team."), p("Your name")),
+    blurb: "Words only, like a note from one person to another.",
+    doc: doc(h(2, "Hi there,"), p("Write it the way you would to one person."), p("Your name")),
   },
 ];
+
+/** A starter in the account's own name, so nobody sends "Your Company" by mistake. */
+export function inYourName<T extends { doc: DocNode; subject?: string }>(starter: T, company: string | null): T {
+  const name = company?.replace(/[{}]/g, "").trim();
+  if (!name) return starter;
+  return JSON.parse(JSON.stringify(starter), (_key, v) =>
+    typeof v === "string" ? v.replace(/Your Company|Your brand|\{\{product\}\}/g, () => name) : v,
+  ) as T;
+}

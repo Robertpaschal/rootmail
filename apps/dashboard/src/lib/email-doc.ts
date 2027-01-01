@@ -29,7 +29,8 @@ export interface DocNode {
   marks?: { type: string; attrs?: Record<string, unknown> }[];
 }
 
-export const BRAND = "#4f46e5";
+/** What a new email starts in: Rootmail's own warm ground and ink, until they choose theirs. */
+export const BRAND = "#181614";
 
 // --- Theme ------------------------------------------------------------------
 
@@ -58,12 +59,12 @@ export const FONT_STACKS: Record<FontKey, { label: string; stack: string }> = {
 
 export const DEFAULT_THEME: EmailTheme = {
   brand: BRAND,
-  bg: "#f4f4f7",
+  bg: "#f7f5f0",
   canvas: "#ffffff",
-  text: "#374151",
-  heading: "#111827",
+  text: "#3a352f",
+  heading: "#181614",
   font: "sans",
-  radius: 8,
+  radius: 22,
   width: 600,
   motion: "subtle",
 };
@@ -112,11 +113,8 @@ export function emptyDoc(): DocNode {
   return {
     type: "doc",
     content: [
-      { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Welcome, {{name}}" }] },
-      {
-        type: "paragraph",
-        content: [{ type: "text", text: "Thanks for joining {{product}}. We're glad you're here." }],
-      },
+      { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Your headline" }] },
+      { type: "paragraph", content: [{ type: "text", text: "Write your message here." }] },
     ],
   };
 }
@@ -202,7 +200,7 @@ function renderText(n: DocNode, t: EmailTheme): string {
         out = `<s>${out}</s>`;
         break;
       case "code":
-        out = `<code style="background:#f3f4f6;border-radius:3px;padding:1px 4px;font-size:13px;">${out}</code>`;
+        out = `<code style="background:#f3f0ea;border-radius:3px;padding:1px 4px;font-size:13px;">${out}</code>`;
         break;
       case "link":
         href = typeof m.attrs?.href === "string" ? m.attrs.href : null;
@@ -248,9 +246,9 @@ function renderBlock(n: DocNode, t: EmailTheme): string {
         .map((c) => (c.type === "paragraph" ? inline(c.content, t) : renderBlock(c, t)))
         .join("")}</li>`;
     case "blockquote":
-      return `<blockquote style="margin:0 0 16px;padding:4px 16px;border-left:3px solid #e5e7eb;color:#6b7280;font-style:italic;">${(n.content ?? []).map((c) => renderBlock(c, t)).join("")}</blockquote>`;
+      return `<blockquote style="margin:0 0 16px;padding:4px 16px;border-left:3px solid #e7e2d9;color:#6f685f;font-style:italic;">${(n.content ?? []).map((c) => renderBlock(c, t)).join("")}</blockquote>`;
     case "horizontalRule":
-      return `<hr style="border:none;border-top:1px solid #e5e7eb;margin:8px 0 24px;"/>`;
+      return `<hr style="border:none;border-top:1px solid #e7e2d9;margin:8px 0 24px;"/>`;
     case "spacer": {
       const h = clamp(n.attrs?.size, 4, 120, 24);
       return `<div style="height:${h}px;line-height:${h}px;font-size:0;">&nbsp;</div>`;
@@ -269,7 +267,7 @@ function renderBlock(n: DocNode, t: EmailTheme): string {
       const label = esc(String(n.attrs?.label ?? "Button"));
       const href = esc(safeUrl(n.attrs?.href));
       const bg = safeColor(n.attrs?.bg) ?? t.brand;
-      const fg = isLight(bg) ? "#111827" : "#ffffff";
+      const fg = isLight(bg) ? "#181614" : "#ffffff";
       const align = n.attrs?.align === "center" ? "center" : n.attrs?.align === "right" ? "right" : "left";
       // MOTION_BUTTON_CLASS is the hover target — the rule is `.rm-btn:hover a`,
       // so it belongs on the table that wraps the anchor, not on the anchor.
@@ -310,7 +308,7 @@ function renderHeader(n: DocNode, t: EmailTheme): string {
   const logo = safeImageSrc(a.logo);
   const align = a.align === "left" ? "left" : a.align === "right" ? "right" : "center";
   const bg = safeColor(a.bg);
-  const fg = bg && isLight(bg) ? "#111827" : bg ? "#ffffff" : t.heading;
+  const fg = bg && isLight(bg) ? "#181614" : bg ? "#ffffff" : t.heading;
   const inner = logo
     ? `<img src="${esc(logo)}" alt="${esc(String(a.alt ?? "Logo"))}" style="display:inline-block;max-height:44px;height:auto;border:0;"/>`
     : `<span style="font-size:20px;font-weight:700;color:${fg};">${esc(String(a.brandName ?? ""))}</span>`;
@@ -327,7 +325,7 @@ function renderFooter(n: DocNode): string {
   // which is the only time it matters.
   if (a.showViewInBrowser !== false) {
     parts.push(
-      `<div style="margin:0 0 10px;"><a href="{{view_in_browser_url}}" style="color:#9ca3af;text-decoration:underline;">View this email in your browser</a></div>`,
+      `<div style="margin:0 0 10px;"><a href="{{view_in_browser_url}}" style="color:#7a746c;text-decoration:underline;">View this email in your browser</a></div>`,
     );
   }
 
@@ -337,7 +335,7 @@ function renderFooter(n: DocNode): string {
       const href = safeUrl(s?.url);
       if (href === "#") return "";
       const label = SOCIAL_LABELS[String(s?.platform ?? "").toLowerCase()] ?? esc(String(s?.platform ?? "Link"));
-      return `<a href="${esc(href)}" style="color:#6b7280;text-decoration:none;margin:0 6px;">${label}</a>`;
+      return `<a href="${esc(href)}" style="color:#6f685f;text-decoration:none;margin:0 6px;">${label}</a>`;
     })
     .filter(Boolean)
     .join("");
@@ -351,16 +349,16 @@ function renderFooter(n: DocNode): string {
     .map((l) => {
       const href = safeUrl(l?.url);
       if (href === "#") return "";
-      return `<a href="${esc(href)}" style="color:#6b7280;margin:0 6px;">${esc(String(l?.label ?? "Link"))}</a>`;
+      return `<a href="${esc(href)}" style="color:#6f685f;margin:0 6px;">${esc(String(l?.label ?? "Link"))}</a>`;
     })
     .filter(Boolean);
   // {{unsubscribe_url}} is filled per-recipient at send time (signed token).
   if (a.showUnsubscribe !== false) {
-    footerLinks.push(`<a href="{{unsubscribe_url}}" style="color:#6b7280;margin:0 6px;">Unsubscribe</a>`);
+    footerLinks.push(`<a href="{{unsubscribe_url}}" style="color:#6f685f;margin:0 6px;">Unsubscribe</a>`);
   }
   if (footerLinks.length) parts.push(`<div style="margin:6px 0 0;">${footerLinks.join(" · ")}</div>`);
 
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0;border-top:1px solid #e5e7eb;"><tr><td align="center" style="padding:20px 8px 0;font-size:12px;line-height:1.6;color:#9ca3af;">${parts.join("")}</td></tr></table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0;border-top:1px solid #e7e2d9;"><tr><td align="center" style="padding:20px 8px 0;font-size:12px;line-height:1.6;color:#7a746c;">${parts.join("")}</td></tr></table>`;
 }
 
 function renderEmbed(n: DocNode, t: EmailTheme): string {
@@ -373,11 +371,11 @@ function renderEmbed(n: DocNode, t: EmailTheme): string {
   // image that links out — the correct, deliverable pattern.
   const poster = thumb
     ? `<img src="${esc(thumb)}" alt="${title}" style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:8px;"/>`
-    : `<div style="background:#111827;border-radius:8px;padding:48px 0;text-align:center;color:#ffffff;font-size:14px;">▶ ${title}</div>`;
+    : `<div style="background:#181614;border-radius:8px;padding:48px 0;text-align:center;color:#ffffff;font-size:14px;">${title}</div>`;
   return (
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;"><tr><td>` +
     `<a href="${esc(href)}" style="display:block;text-decoration:none;">${poster}` +
-    `<span style="display:block;margin:8px 0 0;color:${t.brand};font-size:13px;font-weight:600;">▶ ${title}</span>` +
+    `<span style="display:block;margin:8px 0 0;color:${t.brand};font-size:13px;font-weight:600;">${title}</span>` +
     `</a></td></tr></table>`
   );
 }
@@ -422,7 +420,7 @@ export function docToHtml(doc: DocNode | null | undefined): string {
   const body =
     doc?.content && doc.content.length
       ? doc.content.map((n, i) => animate(renderBlock(n, t), t, i)).join("\n          ")
-      : `<p style="color:#9ca3af;">Start writing…</p>`;
+      : `<p style="color:#7a746c;">Start writing…</p>`;
 
   return `<!doctype html>
 <html>

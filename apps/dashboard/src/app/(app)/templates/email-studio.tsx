@@ -76,7 +76,7 @@ const EmailButton = Node.create({
     return {
       label: { default: "Get started" },
       href: { default: "{{action_url}}" },
-      bg: { default: BRAND },
+      bg: { default: "" },
       align: { default: "left" },
     };
   },
@@ -92,7 +92,7 @@ const EmailButton = Node.create({
         "a",
         mergeAttributes(HTMLAttributes, {
           "data-rm-button": "",
-          style: `display:inline-block;padding:10px 20px;border-radius:6px;background:${node.attrs.bg};color:#fff;font-weight:600;text-decoration:none;cursor:pointer;`,
+          style: `display:inline-block;padding:10px 20px;border-radius:min(var(--email-radius,22px),999px);background:${node.attrs.bg || "var(--email-brand,#181614)"};color:#fff;font-weight:600;text-decoration:none;cursor:pointer;`,
         }),
         node.attrs.label,
       ],
@@ -124,7 +124,7 @@ function chromeNode(
         {
           [`data-rm-${name}`]: "",
           style:
-            "border:1px dashed #c7d2fe;border-radius:6px;padding:10px 12px;margin:4px 0;color:#4f46e5;font-size:13px;font-weight:600;background:#eef2ff;",
+            "border-radius:12px;padding:10px 14px;margin:4px 0;color:#6f685f;font-size:13px;font-weight:600;background:#f3f0ea;",
         },
         label(node.attrs),
       ];
@@ -134,15 +134,15 @@ function chromeNode(
 
 const EmailHeader = chromeNode(
   "header",
-  (a) => `▦ Header${a.logo ? " · logo" : a.brandName ? ` · ${String(a.brandName)}` : ""}`,
+  (a) => `Header${a.logo ? " · logo" : a.brandName ? ` · ${String(a.brandName)}` : ""}`,
   { logo: { default: "" }, brandName: { default: "" }, bg: { default: "" }, align: { default: "center" } },
 );
 const EmailFooter = chromeNode(
   "footer",
-  (a) => `▤ Footer${a.address ? " · address" : ""}${a.showUnsubscribe !== false ? " · unsubscribe" : ""}`,
+  (a) => `Footer${a.address ? " · address" : ""}${a.showUnsubscribe !== false ? " · unsubscribe" : ""}`,
   { text: { default: "" }, address: { default: "" }, social: { default: [] }, links: { default: [] }, showUnsubscribe: { default: true }, showViewInBrowser: { default: true } },
 );
-const EmailEmbed = chromeNode("embed", (a) => `▶ ${String(a.title || "Video / embed")}`, {
+const EmailEmbed = chromeNode("embed", (a) => `Video: ${String(a.title || "add a link")}`, {
   url: { default: "" },
   thumbnail: { default: "" },
   title: { default: "Watch the video" },
@@ -151,7 +151,7 @@ const EmailEmbed = chromeNode("embed", (a) => `▶ ${String(a.title || "Video / 
 // editor only ever shows a placeholder, since the real image needs the server.
 const EmailLive = chromeNode(
   "live",
-  (a) => `⏱ Countdown${a.deadline ? ` · ends ${new Date(String(a.deadline)).toLocaleString("en-US")}` : " · set a deadline"}`,
+  (a) => `Countdown${a.deadline ? ` · ends ${new Date(String(a.deadline)).toLocaleString("en-US")}` : " · set a deadline"}`,
   {
     src: { default: "" },
     deadline: { default: "" },
@@ -180,9 +180,9 @@ const EmailSpacer = Node.create({
       "div",
       {
         "data-rm-spacer": "",
-        style: `height:${size}px;border:1px dashed #d4d4d8;border-radius:4px;margin:4px 0;display:flex;align-items:center;justify-content:center;color:#a1a1aa;font-size:11px;`,
+        style: `height:${size}px;background:#f3f0ea;border-radius:8px;margin:4px 0;display:flex;align-items:center;justify-content:center;color:#6f685f;font-size:11px;`,
       },
-      `↕ ${size}px space`,
+      `${size}px space`,
     ];
   },
 });
@@ -427,7 +427,7 @@ export function EmailCanvas({ editor, theme }: { editor: Editor | null; theme: E
       <div className="flex justify-center p-4 sm:p-6" style={{ background: theme.bg }}>
         <div
           className="w-full shadow-sm"
-          style={{ maxWidth: theme.width, background: theme.canvas, borderRadius: theme.radius, color: theme.text, fontFamily: font }}
+          style={{ maxWidth: theme.width, background: theme.canvas, borderRadius: theme.radius, color: theme.text, fontFamily: font, "--email-brand": theme.brand, "--email-radius": `${theme.radius}px` } as React.CSSProperties}
         >
           <EditorContent editor={editor} />
         </div>
@@ -465,8 +465,8 @@ function FormattingToolbar({ editor }: { editor: Editor }) {
       <Tool active={editor.isActive("strike")} onClick={() => editor.chain().focus().toggleStrike().run()} label="Strikethrough"><Strikethrough className="size-4" /></Tool>
       <Tool active={editor.isActive("link")} onClick={promptLink} label="Link"><Link2 className="size-4" /></Tool>
       <label className="ml-0.5 flex size-8 cursor-pointer items-center justify-center" title="Text color">
-        <span className="size-4 rounded-full border" style={{ background: (editor.getAttributes("textStyle").color as string) || "#111827" }} />
-        <input type="color" aria-label="Text color" className="sr-only" value={(editor.getAttributes("textStyle").color as string) || "#111827"} onChange={(e) => editor.chain().focus().setColor(e.target.value).run()} />
+        <span className="size-4 rounded-full border" style={{ background: (editor.getAttributes("textStyle").color as string) || "#181614" }} />
+        <input type="color" aria-label="Text color" className="sr-only" value={(editor.getAttributes("textStyle").color as string) || "#181614"} onChange={(e) => editor.chain().focus().setColor(e.target.value).run()} />
       </label>
       <Sep />
       <Tool active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()} label="Bullet list"><List className="size-4" /></Tool>
@@ -502,7 +502,7 @@ function slashItems(): SlashItem[] {
     { key: "ordered", label: "Numbered list", keywords: "ol ordered", run: (e) => e.chain().focus().toggleOrderedList().run() },
     { key: "quote", label: "Quote", keywords: "blockquote", run: (e) => e.chain().focus().toggleBlockquote().run() },
     { key: "divider", label: "Divider", keywords: "hr rule line", run: (e) => e.chain().focus().setHorizontalRule().run() },
-    { key: "button", label: "Button", keywords: "cta link", run: (e) => insertBlock(e, { type: "button", attrs: { label: "Get started", href: "{{action_url}}", bg: BRAND } }, true) },
+    { key: "button", label: "Button", keywords: "cta link", run: (e) => insertBlock(e, { type: "button", attrs: { label: "Get started", href: "{{action_url}}" } }, true) },
     { key: "spacer", label: "Spacer", keywords: "space gap padding", run: (e) => insertBlock(e, { type: "spacer", attrs: { size: 24 } }, true) },
     { key: "embed", label: "Video / embed", keywords: "youtube video social media", run: (e) => insertBlock(e, { type: "embed", attrs: { title: "Watch the video" } }, true) },
     { key: "live", label: "Countdown (live)", keywords: "countdown timer live deadline urgency clock", run: (e) => insertBlock(e, { type: "live", attrs: {} }, true) },
@@ -655,7 +655,7 @@ function BlocksPalette({ editor, onInserted, onAiSubject }: { editor: Editor; on
       case "h2": return insertBlock(editor, { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Section title" }] }, false);
       case "bullet": return insertBlock(editor, { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph" }] }] }, false);
       case "divider": return insertBlock(editor, { type: "horizontalRule" }, false);
-      case "button": insertBlock(editor, { type: "button", attrs: { label: "Get started", href: "{{action_url}}", bg: BRAND } }, true); return onInserted();
+      case "button": insertBlock(editor, { type: "button", attrs: { label: "Get started", href: "{{action_url}}" } }, true); return onInserted();
       case "spacer": insertBlock(editor, { type: "spacer", attrs: { size: 24 } }, true); return onInserted();
       case "video": insertBlock(editor, { type: "embed", attrs: { title: "Watch the video" } }, true); return onInserted();
       case "live": insertBlock(editor, { type: "live", attrs: {} }, true); return onInserted();
@@ -799,7 +799,7 @@ function Swatch({ label, value, onChange }: { label: string; value: string; onCh
       <label className="flex cursor-pointer items-center gap-2 rounded-md border bg-background px-2 py-1">
         <span className="size-5 rounded border" style={{ background: value }} />
         <span className="font-mono text-[12.5px] uppercase text-muted-foreground">{value}</span>
-        <input type="color" aria-label={label} className="sr-only" value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#4f46e5"} onChange={(e) => onChange(e.target.value)} />
+        <input type="color" aria-label={label} className="sr-only" value={/^#[0-9a-f]{6}$/i.test(value) ? value : BRAND} onChange={(e) => onChange(e.target.value)} />
       </label>
     </div>
   );
@@ -911,13 +911,13 @@ function AlignPicker({ value, onChange }: { value: string; onChange: (v: "left" 
   );
 }
 
-function ColorField({ label, value, fallback, onChange, clearable }: { label: string; value: string; fallback: string; onChange: (v: string) => void; clearable?: boolean }) {
+function ColorField({ label, value, fallback, empty = "none", onChange, clearable }: { label: string; value: string; fallback: string; empty?: string; onChange: (v: string) => void; clearable?: boolean }) {
   return (
     <Field label={label}>
       <div className="flex items-center gap-2">
         <label className="flex flex-1 cursor-pointer items-center gap-2 rounded-md border bg-background px-2 py-1.5">
           <span className="size-5 rounded border" style={{ background: value || "transparent" }} />
-          <span className="font-mono text-[12.5px] uppercase text-muted-foreground">{value || "none"}</span>
+          <span className={cn("text-[12.5px] text-muted-foreground", value && "font-mono uppercase")}>{value || empty}</span>
           <input type="color" aria-label={label} className="sr-only" value={/^#[0-9a-f]{6}$/i.test(value) ? value : fallback} onChange={(e) => onChange(e.target.value)} />
         </label>
         {clearable && value ? <button type="button" onClick={() => onChange("")} className="text-muted-foreground hover:text-foreground" title="Clear"><X className="size-4" /></button> : null}
@@ -933,7 +933,7 @@ function ButtonFields({ attrs, patch }: { attrs: Record<string, unknown>; patch:
     <div className="space-y-3">
       <Field label="Label"><TextInput value={String(attrs.label ?? "")} onChange={(v) => patch({ label: v })} placeholder="Get started" /></Field>
       <Field label="Link"><TextInput value={String(attrs.href ?? "")} onChange={(v) => patch({ href: v })} placeholder="{{action_url}}" mono /></Field>
-      <ColorField label="Button color" value={String(attrs.bg ?? BRAND)} fallback={BRAND} onChange={(v) => patch({ bg: v })} />
+      <ColorField label="Button color" value={String(attrs.bg ?? "")} fallback={BRAND} empty="Same as the email" onChange={(v) => patch({ bg: v })} clearable />
       <Field label="Alignment"><AlignPicker value={String(attrs.align ?? "left")} onChange={(v) => patch({ align: v })} /></Field>
       <p className="text-[12.5px] text-muted-foreground">Use <span className="font-mono">{"{{action_url}}"}</span> to send each recipient to a personalized link.</p>
     </div>
@@ -967,7 +967,7 @@ function HeaderFields({ attrs, patch }: { attrs: Record<string, unknown>; patch:
         <button type="button" onClick={upload} className="w-full rounded-md border px-2.5 py-1.5 text-sm font-medium hover:bg-secondary">Upload a logo…</button>
       )}
       {!attrs.logo ? <Field label="Brand name (if no logo)"><TextInput value={String(attrs.brandName ?? "")} onChange={(v) => patch({ brandName: v })} placeholder="Acme" /></Field> : null}
-      <ColorField label="Bar background" value={String(attrs.bg ?? "")} fallback="#111827" onChange={(v) => patch({ bg: v })} clearable />
+      <ColorField label="Bar background" value={String(attrs.bg ?? "")} fallback="#181614" onChange={(v) => patch({ bg: v })} clearable />
       <Field label="Alignment"><AlignPicker value={String(attrs.align ?? "center")} onChange={(v) => patch({ align: v })} /></Field>
     </div>
   );

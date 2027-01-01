@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { createTemplate, deleteTemplate, updateTemplate, type TemplateFormState } from "./actions";
 import { StarterGallery } from "./starter-gallery";
-import type { BasicLayout, Starter, StarterWing } from "./starters";
+import { inYourName, type BasicLayout, type Starter, type StarterWing } from "./starters";
 import { EmailCanvas, StudioPanel, useEmailEditor, useSelectedBlock } from "./email-studio";
 import { MediaLibraryHost } from "./media-library";
 import { EmailPreview } from "@/components/app/email-preview";
@@ -48,9 +48,8 @@ import { cn } from "@/lib/utils";
 import { askConfirm } from "@/components/app/ask-dialog";
 import { keepTyped } from "@/lib/keep-typed";
 
-const NEW_HTML = `<h1>Hello {{name}}</h1>
-<p>Welcome to {{product}}. We're glad you're here.</p>
-<p><a href="{{action_url}}">Get started</a></p>`;
+const NEW_HTML = `<h1>Your headline</h1>
+<p>Write your message here.</p>`;
 
 // The type is a CONSEQUENCE, not a question: it decides whether a compliance
 // footer is appended and which meter the send counts against. A starter already
@@ -217,8 +216,11 @@ export function TemplateEditor({
     goto(1);
   }
 
-  const applyStarter = (s: Starter) => loadDoc(s.doc, { subject: s.subject, type: s.wing, name: s.name });
-  const applyBasic = (b: BasicLayout, w: StarterWing) => loadDoc(b.doc, { type: w, name: b.title });
+  const applyStarter = (starter: Starter) => {
+    const s = inYourName(starter, productName);
+    loadDoc(s.doc, { subject: s.subject, type: s.wing, name: s.name });
+  };
+  const applyBasic = (b: BasicLayout, w: StarterWing) => loadDoc(inYourName(b, productName).doc, { type: w, name: b.title });
   const applyBlank = (w: StarterWing) => loadDoc(emptyDoc(), { subject: "", type: w });
   const applyHtml = (w: StarterWing) => {
     setType(w);
@@ -289,7 +291,8 @@ export function TemplateEditor({
         {/* ── 1. Start ─────────────────────────────────────────────────── */}
         {phase === 0 ? (
           <div key="start" className="ui-content-enter">
-            <StarterGallery key={wing} defaultWing={wing} onPick={applyStarter} onBasic={applyBasic} onBlank={applyBlank} onHtml={applyHtml} />
+            <StarterGallery
+                company={productName} key={wing} defaultWing={wing} onPick={applyStarter} onBasic={applyBasic} onBlank={applyBlank} onHtml={applyHtml} />
           </div>
         ) : phase === 1 ? (
           /* ── 2. Design ──────────────────────────────────────────────── */
