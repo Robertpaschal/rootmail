@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { CheckCircle2, Loader2, MailCheck } from "lucide-react";
+import { keepTyped } from "@/lib/keep-typed";
+import { signupWords } from "@/lib/signup-words";
 import { subscribeAction, type SubscribeResult } from "./actions";
 
 // The hosted signup form — intentionally dependency-light and calm: this page
@@ -9,22 +11,21 @@ import { subscribeAction, type SubscribeResult } from "./actions";
 export function SignupForm({
   listId,
   orgName,
+  confirms,
   redirectUrl,
 }: {
   listId: string;
   orgName: string;
+  /** They confirm from their inbox before they're added. */
+  confirms: boolean;
   redirectUrl: string | null;
 }) {
   const [result, setResult] = useState<SubscribeResult | null>(null);
   const [pending, start] = useTransition();
 
   if (result?.state) {
-    const [Icon, title, body] =
-      result.state === "confirm_sent"
-        ? [MailCheck, "Check your email", `We've sent you a link. Press it and you're in.`]
-        : result.state === "subscribed"
-          ? [CheckCircle2, "You're subscribed", `Welcome. You'll hear from ${orgName} soon.`]
-          : [CheckCircle2, "You're in", `${orgName} will finish adding you shortly.`];
+    const Icon = result.state === "confirm_sent" ? MailCheck : CheckCircle2;
+    const { title, body } = signupWords(result.state, { org: orgName, confirms });
     return (
       <div className="text-center">
         <Icon className="mx-auto mb-3 size-10 text-brass-text" />
@@ -33,7 +34,7 @@ export function SignupForm({
         {result.state === "subscribed" && redirectUrl ? (
           <a
             href={redirectUrl}
-            className="mt-4 inline-block rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-white"
+            className="mt-4 inline-block rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
           >
             Continue
           </a>
@@ -44,6 +45,7 @@ export function SignupForm({
 
   return (
     <form
+      {...keepTyped}
       action={(fd) =>
         start(async () => {
           setResult(await subscribeAction(listId, fd));
@@ -59,7 +61,7 @@ export function SignupForm({
           id="sub-name"
           name="name"
           autoComplete="name"
-          className="w-full rounded-lg border border-rule px-3.5 py-2.5 text-[15px] outline-none focus:border-rule focus:ring-2 focus:ring-rule/10"
+          className="w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-base outline-none focus:border-brass-text/60 focus:ring-4 focus:ring-ring/15"
           placeholder="Ada Lovelace"
         />
       </div>
@@ -73,8 +75,8 @@ export function SignupForm({
           type="email"
           required
           autoComplete="email"
-          className="w-full rounded-lg border border-rule px-3.5 py-2.5 text-[15px] outline-none focus:border-rule focus:ring-2 focus:ring-rule/10"
-          placeholder="you@example.com"
+          className="w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-base outline-none focus:border-brass-text/60 focus:ring-4 focus:ring-ring/15"
+          placeholder="you@company.com"
         />
       </div>
       {/* Honeypot — visually hidden; bots fill it, humans never see it. */}
@@ -83,7 +85,7 @@ export function SignupForm({
       <button
         type="submit"
         disabled={pending}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-white transition-opacity disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-60"
       >
         {pending ? <Loader2 className="size-4 animate-spin" /> : null} Subscribe
       </button>
