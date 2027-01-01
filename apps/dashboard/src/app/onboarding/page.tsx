@@ -6,6 +6,7 @@ import { Logo } from "@/components/app/logo";
 import { api } from "@/lib/rootmail";
 import { getSessionToken } from "@/lib/session";
 import { firstSendNote, type FirstSendNote } from "@/lib/first-send-note";
+import { ourSetup } from "@/lib/our-setup";
 import { OnboardingWizard } from "./onboarding-wizard";
 
 export const metadata: Metadata = { title: "Welcome to rootmail" };
@@ -25,19 +26,21 @@ export default async function OnboardingPage() {
   let failed = false;
   let sendNote: FirstSendNote | null = null;
   let byoAvailable = false;
+  let ours = ourSetup(null);
   try {
     const [me, org, access, sendingProvider] = await Promise.all([
       api.me(),
       api.getOrganization(),
       // Only feeds the step-4 note; an unavailable check must not wedge onboarding.
       api.sendingAccess().catch(() => null),
-      // Only feeds step 3's own-provider line; the API sets `byo` only when the flag is on.
+      // Step 3's choice of setup; the API sets `byo` only when the flag is on.
       api.getSendingProvider().catch(() => null),
     ]);
     byoAvailable = sendingProvider?.byo === true;
     alreadyDone = me.onboarding_completed !== false;
     orgName = org.name;
     userName = me.user.name ?? "";
+    ours = ourSetup(access);
     sendNote = firstSendNote(access, me.user.email);
   } catch {
     failed = true;
@@ -54,7 +57,7 @@ export default async function OnboardingPage() {
       </header>
       <main className="mx-auto w-full max-w-5xl px-3 pb-10 sm:px-4">
         <div className="rounded-[2rem] bg-card px-4 py-6 shadow-e3 sm:px-8 sm:py-8 md:rounded-[2.5rem] md:px-10 md:py-10">
-          <OnboardingWizard orgName={orgName} userName={userName} sendNote={sendNote} byoAvailable={byoAvailable} />
+          <OnboardingWizard orgName={orgName} userName={userName} sendNote={sendNote} byoAvailable={byoAvailable} ours={ours} />
         </div>
       </main>
       <p aria-hidden="true" className="auth-wordmark mt-auto">rootmail</p>

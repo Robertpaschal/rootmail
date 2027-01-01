@@ -57,7 +57,7 @@ export async function exportRoutes(app: FastifyInstance): Promise<void> {
 
     if (rows.length > MAX_MESSAGES) {
       throw Errors.badRequest(
-        `Export would exceed ${MAX_MESSAGES} messages — narrow the date range or scope to a sub-tenant.`,
+        `Export would exceed ${MAX_MESSAGES} messages. Narrow the date range or scope to a sub-tenant.`,
       );
     }
 

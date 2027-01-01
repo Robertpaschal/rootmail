@@ -44,7 +44,7 @@ export default async function ActivityPage() {
     <>
       <PageHeader
         title="Activity log"
-        description="Sending conditions on your workspace, and every action we recorded."
+        description="What changed in this workspace, and who changed it."
       />
 
       <section className="rounded-2xl border bg-card p-5 shadow-e1 sm:p-6"><ChangeFeed changes={changes} quiet={quietSentence(changes.length > 0)} /></section>
@@ -53,27 +53,27 @@ export default async function ActivityPage() {
           thresholds they are measured against — and these are the real
           constants the worker enforces on, imported rather than retyped. */}
       <section className="mt-6 rounded-2xl border bg-card p-5 sm:p-6">
-        <h2 className="text-sm font-medium">Always running</h2>
+        <h2 className="text-sm font-medium">What Rootmail checks for you</h2>
         <dl className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
           <Rule
-            term="Reputation sweep"
-            def={`Bounce and complaint rates per client, over a rolling ${REPUTATION_WINDOW_DAYS} days. A client crossing warn is flagged, then metered to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour, then stopped. Nothing is enforced below ${REPUTATION_MIN_VERDICTS} judged sends.`}
+            term="Bounces and complaints"
+            def={`Each client's rates over the last ${REPUTATION_WINDOW_DAYS} days. As they climb we tell you, then slow that client to ${REPUTATION_THROTTLE_PER_HOUR} emails an hour, then stop it. Nobody is slowed or stopped before ${REPUTATION_MIN_VERDICTS} emails have arrived, bounced or been reported.`}
             href="/deliverability"
             hrefLabel="Deliverability"
           />
           <Rule
-            term="DNS re-check"
-            def={`Every client's records, every hour. If one disappears you hear it from us within the hour, with a ${DNS_DRIFT_GRACE_HOURS}-hour grace before anything is suspended.`}
+            term="Domain records"
+            def={`Every client's records, every hour. If one goes missing we tell you, and you have ${DNS_DRIFT_GRACE_HOURS} hours to put it back before anything stops.`}
             href={clientsAvailable ? "/sub-tenants" : "/billing"}
             hrefLabel={clientsAvailable ? "Client domains" : "Plan & usage"}
           />
           <Rule
-            term="Suppression"
-            def="Every bounce, complaint and unsubscribe is written to the suppression list at the moment it is reported, and the send pipeline checks that list before it renders anything."
+            term="Do-not-send list"
+            def="Everyone who bounces, complains or unsubscribes goes on it as soon as we hear. It is checked before every send."
           />
           <Rule
             term="The record"
-            def="Every message keeps an append-only trail of what happened to it, with the provider that reported each step. Nothing in it is rewritten; corrections are new entries."
+            def="Every message keeps what happened to it and who reported it. Nothing in it is rewritten."
             href="/compliance"
             hrefLabel="Proof & compliance"
           />

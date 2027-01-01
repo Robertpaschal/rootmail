@@ -1,8 +1,9 @@
-import { and, desc, eq, gte, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gte, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CONTACT_STAGES, env, Errors, newId } from "@rootmail/core";
-import { audienceSize, contactEvents, contacts, db, describeSegment, type List, listContacts, lists, segmentWhere, validateSegmentFilter } from "@rootmail/db";
+import { audienceSize, contactEvents, contacts, db, describeSegment, isSegment, type List, listContacts, lists, segmentWhere, validateSegmentFilter, WAITING_BECAUSE, waitingSignups } from "@rootmail/db";
+import { pageFields, pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { findContact } from "../lib/queries";
 import { serializeContact } from "../lib/serialize";
@@ -67,21 +68,34 @@ async function countOf(l: List): Promise<number> {
   });
 }
 
+/** Who is in this audience: the people added to it, or everyone its rule matches. */
+function membersOf(l: List): SQL {
+  return isSegment(l)
+    ? segmentWhere(l.filter as never, l.workspaceId, l.subTenantId)
+    : inArray(contacts.id, db.select({ id: listContacts.contactId }).from(listContacts).where(eq(listContacts.listId, l.id)));
+}
+
 export async function listRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/lists", async (req) => {
+    const q = parse(pageQuery, req.query);
     const subTenantId = scopeOf(req);
-    const rows = await db
-      .select({ list: lists, count: sql<number>`count(${listContacts.id})::int` })
-      .from(lists)
-      .leftJoin(listContacts, eq(listContacts.listId, lists.id))
-      .where(
-        and(
-          eq(lists.workspaceId, req.auth.workspace.id),
-          subTenantId ? eq(lists.subTenantId, subTenantId) : isNull(lists.subTenantId),
-        ),
-      )
-      .groupBy(lists.id)
-      .orderBy(desc(lists.createdAt));
+    const { rows, ...page } = await pageOf(q, { at: lists.createdAt, id: lists.id }, (p) =>
+      db
+        .select({ list: lists, count: sql<number>`count(${listContacts.id})::int` })
+        .from(lists)
+        .leftJoin(listContacts, eq(listContacts.listId, lists.id))
+        .where(
+          and(
+            eq(lists.workspaceId, req.auth.workspace.id),
+            subTenantId ? eq(lists.subTenantId, subTenantId) : isNull(lists.subTenantId),
+            p.after,
+          ),
+        )
+        .groupBy(lists.id)
+        .orderBy(...p.order)
+        .limit(p.take),
+      (r) => r.list.id,
+    );
     // The join gives 0 for a rule-based audience (it has no membership rows),
     // so those are counted by their rule instead. Only the rule ones cost an
     // extra query — an ordinary audience keeps the single grouped count.
@@ -90,6 +104,7 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
       data: await Promise.all(
         rows.map(async (r) => serialize(r.list, r.list.filter ? await countOf(r.list) : r.count)),
       ),
+      ...page,
     };
   });
 
@@ -242,6 +257,8 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
           eq(contactEvents.listId, list.id),
           gte(contactEvents.occurredAt, since),
           inArray(contactEvents.kind, ["subscribed", "unsubscribed", "admitted"]),
+          // Asking isn't joining: it counts when they confirm.
+          sql`${contactEvents.metadata} -> 'pending_confirmation' is null`,
         ),
       )
       .groupBy(sql`1`, contactEvents.kind);
@@ -259,6 +276,10 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
       days.push({ day, ...(byDay.get(day) ?? { subscribed: 0, unsubscribed: 0 }) });
     }
 
+    // People who asked to join and haven't been sent their confirmation, and why.
+    const waiting = await waitingSignups(list.id);
+    const reasons = [...new Set(waiting.map((w) => w.reason))];
+
     return {
       object: "list_growth",
       list_id: list.id,
@@ -266,6 +287,11 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
       totals: {
         subscribed_30d: days.reduce((a, d) => a + d.subscribed, 0),
         unsubscribed_30d: days.reduce((a, d) => a + d.unsubscribed, 0),
+      },
+      waiting: {
+        total: waiting.length,
+        reasons: reasons.map((reason) => ({ reason, people: waiting.filter((w) => w.reason === reason).length, message: WAITING_BECAUSE[reason] })),
+        people: waiting.slice(0, 20).map((w) => ({ email: w.email, name: w.name, reason: w.reason, since: w.since.toISOString() })),
       },
       // Ready-to-share growth surfaces (the API knows the public bases).
       hosted_url: `${env.DASHBOARD_URL.replace(/\/$/, "")}/subscribe/${list.id}`,
@@ -288,10 +314,8 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
     const l = await getScoped(req, id);
     const rows = (await db.execute(sql`
       select tag, count(*)::int as n
-      from ${listContacts}
-      join ${contacts} on ${contacts.id} = ${listContacts.contactId},
-      lateral jsonb_array_elements_text(${contacts.tags}) as tag
-      where ${listContacts.listId} = ${l.id}
+      from ${contacts}, lateral jsonb_array_elements_text(${contacts.tags}) as tag
+      where ${membersOf(l)}
       group by tag
       order by n desc, tag asc
       limit 100
@@ -310,13 +334,13 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
       z.object({
         q: z.string().max(200).optional(),
         stage: z.enum(CONTACT_STAGES).optional(),
-        limit: z.coerce.number().int().min(1).max(100).default(50),
+        ...pageFields,
         offset: z.coerce.number().int().min(0).default(0),
       }),
       req.query,
     );
 
-    const base = [eq(listContacts.listId, l.id)];
+    const base = [membersOf(l)];
     const filtered = [...base];
     if (q.q) {
       const needle = `%${q.q}%`;
@@ -324,25 +348,30 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
     }
     if (q.stage) filtered.push(eq(contacts.stage, q.stage));
 
-    const [rows, [cnt], stageRows] = await Promise.all([
-      db
-        .select({ contact: contacts })
-        .from(listContacts)
-        .innerJoin(contacts, eq(contacts.id, listContacts.contactId))
-        .where(and(...filtered))
-        .orderBy(desc(listContacts.createdAt))
-        .limit(q.limit)
-        .offset(q.offset),
+    // A rule audience has no membership rows, so its people are ordered by when
+    // they became a contact rather than by when they joined.
+    const joined = and(eq(listContacts.contactId, contacts.id), eq(listContacts.listId, l.id));
+    const by = isSegment(l) ? { at: contacts.createdAt, id: contacts.id } : { at: listContacts.createdAt, id: listContacts.id };
+    const [{ rows, ...page }, [cnt], stageRows] = await Promise.all([
+      pageOf(q, by, (p) =>
+        db
+          .select({ contact: contacts, member: listContacts.id })
+          .from(contacts)
+          .leftJoin(listContacts, joined)
+          .where(and(...filtered, p.after))
+          .orderBy(...p.order)
+          .limit(p.take)
+          .offset(q.cursor ? 0 : q.offset),
+        (r) => (isSegment(l) ? r.contact.id : r.member!),
+      ),
       db
         .select({ n: sql<number>`count(*)::int` })
-        .from(listContacts)
-        .innerJoin(contacts, eq(contacts.id, listContacts.contactId))
+        .from(contacts)
         .where(and(...filtered)),
       // The audience's true lifecycle mix (ignores the q/stage filter) — the "at a glance".
       db
         .select({ stage: contacts.stage, n: sql<number>`count(*)::int` })
-        .from(listContacts)
-        .innerJoin(contacts, eq(contacts.id, listContacts.contactId))
+        .from(contacts)
         .where(and(...base))
         .groupBy(contacts.stage),
     ]);
@@ -356,6 +385,7 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
       total: cnt?.n ?? 0,
       limit: q.limit,
       offset: q.offset,
+      ...page,
       stages,
     };
   });
@@ -380,7 +410,7 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
             id: newId("contact"),
             workspaceId: req.auth.workspace.id,
             subTenantId,
-            email: body.email,
+            email: body.email.trim().toLowerCase(),
             status: "active",
           })
           .returning();

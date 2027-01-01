@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ScrollFx } from "@rootmail/design";
 import { AtSign, CornerDownLeft, KeyRound, Megaphone, ReceiptText, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Plane } from "./plane";
 
 /**
  * One sentence that IS the feature list. Each noun is a chip you can press,
@@ -163,6 +164,9 @@ export function EveryEmail() {
 
         <figure aria-live="polite" className="relative">
           <div aria-hidden="true" className="absolute -inset-3 -z-10 rotate-2 rounded-[2rem] bg-brass/25" />
+          <svg key={`p-${k}`} aria-hidden="true" viewBox="-30 -30 60 60" className="plane-lands absolute -right-3 -top-9 z-10 size-16 overflow-visible sm:-right-7 sm:-top-10 sm:size-20">
+            <Plane tone={k === "replies" ? "brass" : "paper"} />
+          </svg>
           <div key={k} className="animate-fade-rise rounded-[1.75rem] bg-card p-5 shadow-e3 sm:p-6">
             <div className="flex items-center gap-3 border-b border-ink/10 pb-4">
               <span className="grid size-10 place-items-center rounded-xl bg-well">

@@ -5,16 +5,17 @@ import { Megaphone, Receipt } from "lucide-react";
 import { bill, fmt, MODEL, STOPS, usd } from "@/lib/plan-model";
 
 /**
- * Two sliders and a total: how many emails your app sends, how many people you
- * write to. The sums are the ones /pricing does. Deliberately small: one state
+ * Two sliders, who carries it, and a total: how many emails your app
+ * sends, how many people you write to. The sums are the ones /pricing does. Deliberately small: one state
  * hook per slider, no animation loop.
  */
 export function PriceDial() {
   const [si, setSi] = useState<number>(1);
   const [ci, setCi] = useState<number>(0);
+  const [own, setOwn] = useState(false);
   const blocks = STOPS.blocks[si];
   const people = STOPS.people[ci];
-  const b = bill({ blocks, people, clients: 0, own: false });
+  const b = bill({ blocks, people, clients: 0, own });
   const [emails, audience] = [b.lines[0].amount, b.lines[1].amount];
 
   return (
@@ -41,6 +42,20 @@ export function PriceDial() {
           onChange={setCi}
           free={people <= MODEL.free.people}
         />
+        <div className="my-9" />
+        <div role="group" aria-label="Who carries it" className="grid grid-cols-2 gap-1 rounded-full bg-well p-1 text-sm font-medium">
+          {([false, true] as const).map((o) => (
+            <button
+              key={String(o)}
+              type="button"
+              aria-pressed={own === o}
+              onClick={() => setOwn(o)}
+              className={`press min-h-10 rounded-full px-3 transition-colors duration-interaction ${own === o ? "bg-foreground text-background" : "text-ink-muted hover:text-foreground"}`}
+            >
+              {o ? "Your provider" : "Our setup"}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-plum p-6 text-[hsl(40_33%_96%)] shadow-e2 md:p-8">
@@ -69,7 +84,7 @@ export function PriceDial() {
             <dd className="tabular-nums">{audience === 0 ? "Free" : usd(audience)}</dd>
           </div>
         </dl>
-        <p className="relative pt-3 text-xs text-white/60">{b.paid
+        <p className="relative pt-3 text-xs text-white/60">{own ? "You pay your provider for delivery. " : ""}{b.paid
             ? `${MODEL.paid.clientsIncluded} clients and your whole team are included.`
             : `${MODEL.free.clients} clients and a team of ${MODEL.free.teamMembers} are included.`}</p>
       </div>

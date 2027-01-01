@@ -3,9 +3,18 @@
 import { useActionState, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ChevronDown, Copy, Loader2, Plus, ShieldCheck, Trash2, Webhook, X, Zap } from "lucide-react";
+import { ArrowRight, ChevronDown, Copy, Loader2, Plus, RotateCw, Send, ShieldCheck, Trash2, Webhook, X, Zap } from "lucide-react";
 import { toast } from "sonner";
-import { type CreateState, createWebhook, deleteWebhook, loadDeliveries, setWebhookStatus } from "./actions";
+import {
+  type CreateState,
+  createWebhook,
+  deleteWebhook,
+  loadDeliveries,
+  replayDelivery,
+  setWebhookStatus,
+  testWebhook,
+} from "./actions";
+import { askConfirm } from "@/components/app/ask-dialog";
 import { EmptyState } from "@/components/app/empty-state";
 import { Reveal } from "@/components/app/motion";
 import { Badge } from "@/components/ui/badge";
@@ -13,22 +22,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { relativeTime } from "@/lib/format";
 import type { WebhookDelivery, WebhookEndpoint } from "@/lib/types";
+import { RelativeTime } from "@/components/app/local-time";
+import { keepTyped } from "@/lib/keep-typed";
 
-const EVENTS = [
-  "message.sent",
-  "message.delivered",
-  "message.opened",
-  "message.clicked",
-  "message.bounced",
-  "message.complained",
-  "message.failed",
-  "message.suppressed",
-  "message.received",
-];
-
-export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
+export function WebhookConsole({ initial, events }: { initial: WebhookEndpoint[]; events: readonly string[] }) {
   const [state, action, pending] = useActionState<CreateState | null, FormData>(createWebhook, null);
   const [adding, setAdding] = useState(false);
   const empty = initial.length === 0;
@@ -43,15 +41,15 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
       <AnimatePresence>
         {state?.created ? (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            <div className="rounded-lg border border-witnessed/40 bg-witnessed-tint p-4">
-              <p className="text-sm font-medium text-witnessed">Endpoint created. Copy your signing secret now. It won&apos;t be shown again.</p>
+            <div className="rounded-lg bg-brass-tint p-4">
+              <p className="text-sm font-medium text-foreground">Endpoint created. Copy your signing secret now. It won&apos;t be shown again.</p>
               <div className="mt-2 flex items-center gap-2">
                 <code className="flex-1 break-all rounded-md border bg-background px-2 py-1.5 font-mono text-xs">{state.created.secret}</code>
                 <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(state.created!.secret); toast.success("Secret copied."); }}>
                   <Copy className="size-3.5" /> Copy
                 </Button>
               </div>
-              <p className="mt-2 text-xs text-witnessed">
+              <p className="mt-2 text-xs text-foreground">
                 Verify each delivery with it. The <code className="font-mono">Rootmail-Signature</code> header is an HMAC of the raw body.{" "}
                 <Link href="/docs/webhooks" className="font-medium underline">See the verify snippet in the docs</Link>.
               </p>
@@ -84,9 +82,9 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
           />
           <div className="grid gap-4 sm:grid-cols-3">
             {[
-              { icon: Zap, title: "Real-time events", body: "Nine event types, from message.sent to message.received (inbound replies). Subscribe to all or a subset." },
-              { icon: ShieldCheck, title: "Signed & verifiable", body: "Every delivery carries a Rootmail-Signature HMAC of the raw body." },
-              { icon: ArrowRight, title: "Retried & observable", body: "Failed deliveries retry with backoff, and every attempt is logged here." },
+              { icon: Zap, title: "Real-time events", body: `${events.length} events, from an email being sent to a reply coming in or a client's mail being paused. Take them all or pick a few.` },
+              { icon: ShieldCheck, title: "Signed", body: "Every delivery carries a Rootmail-Signature HMAC of the raw body." },
+              { icon: ArrowRight, title: "Retried and logged", body: "A delivery that fails is tried again, a little later each time. Every attempt is listed here." },
             ].map((s) => (
               <Card key={s.title}><CardContent className="p-5">
                 <span className="mb-3 grid size-8 place-items-center rounded-xl bg-brass-tint text-brass-text"><s.icon className="size-4" /></span>
@@ -107,7 +105,7 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18 }} className="overflow-hidden">
             <Card className="border-primary/30">
               <CardContent className="p-5">
-                <form action={action} className="space-y-4">
+                <form {...keepTyped} action={action} className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label htmlFor="url">Where should we POST?</Label>
@@ -121,7 +119,7 @@ export function WebhookConsole({ initial }: { initial: WebhookEndpoint[] }) {
                   <div className="space-y-1.5">
                     <Label>Which events?</Label>
                     <div className="grid grid-cols-2 gap-1.5 rounded-md border p-2 sm:grid-cols-3">
-                      {EVENTS.map((ev) => (
+                      {events.map((ev) => (
                         <label key={ev} className="flex items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-secondary/60">
                           <input type="checkbox" name="events" value={ev} className="size-3.5 accent-primary" /> <span className="font-mono">{ev}</span>
                         </label>
@@ -162,12 +160,20 @@ function EndpointCard({ endpoint }: { endpoint: WebhookEndpoint }) {
       if (res.error) toast.error(res.error);
     });
 
-  const remove = () =>
+  const remove = async () => {
+    const sure = await askConfirm({
+      title: "Delete this endpoint?",
+      body: `${endpoint.url} stops getting events, and its delivery list goes with it.`,
+      action: "Delete",
+      danger: true,
+    });
+    if (!sure) return;
     startTransition(async () => {
       const res = await deleteWebhook(endpoint.id);
       if (res.error) toast.error(res.error);
       else toast.success("Endpoint deleted.");
     });
+  };
 
   const showDeliveries = () =>
     startTransition(async () => {
@@ -182,6 +188,21 @@ function EndpointCard({ endpoint }: { endpoint: WebhookEndpoint }) {
       setOpen((o) => !o);
     });
 
+  // Sends one now and shows it at the top of the list with the answer it got.
+  const attempt = (go: () => Promise<{ delivery?: WebhookDelivery; error?: string }>) =>
+    startTransition(async () => {
+      const res = await go();
+      if (!res.delivery) {
+        toast.error(res.error ?? "That didn't work. Try again.");
+        return;
+      }
+      const list = await loadDeliveries(endpoint.id);
+      setDeliveries(list.deliveries ?? [res.delivery]);
+      setOpen(true);
+      if (res.delivery.status === "success") toast.success("Your endpoint took it.");
+      else toast.error(`Sent, but ${whyNot(res.delivery)}.`);
+    });
+
   return (
     <Card>
       <CardContent className="space-y-3 pt-6">
@@ -194,26 +215,33 @@ function EndpointCard({ endpoint }: { endpoint: WebhookEndpoint }) {
               <p className="text-xs text-muted-foreground">{endpoint.description}</p>
             ) : null}
           </div>
-          <Badge variant={endpoint.status === "active" ? "success" : "muted"}>{endpoint.status}</Badge>
+          <Badge variant={endpoint.status === "active" ? "on" : "muted"}>{endpoint.status === "active" ? "On" : "Off"}</Badge>
         </div>
         <div className="flex flex-wrap gap-1">
-          {endpoint.events.map((ev) => (
-            <Badge key={ev} variant="secondary" className="font-mono text-[12px]">
-              {ev}
-            </Badge>
-          ))}
+          {endpoint.events.includes("*") ? (
+            <Badge variant="secondary">Every event</Badge>
+          ) : (
+            endpoint.events.map((ev) => (
+              <Badge key={ev} variant="secondary" className="font-mono text-[12px]">
+                {ev}
+              </Badge>
+            ))
+          )}
         </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={toggle} disabled={pending}>
-            {endpoint.status === "active" ? "Disable" : "Enable"}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => attempt(() => testWebhook(endpoint.id))} disabled={pending}>
+            {pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Send a test
           </Button>
-          <Button size="sm" variant="ghost" onClick={showDeliveries} disabled={pending}>
+          <Button size="sm" variant="ghost" onClick={toggle} disabled={pending}>
+            {endpoint.status === "active" ? "Turn off" : "Turn on"}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={showDeliveries} disabled={pending} aria-expanded={open}>
             <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} /> Deliveries
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            onClick={remove}
+            onClick={() => void remove()}
             disabled={pending}
             aria-label="Delete endpoint"
             className="ml-auto text-muted-foreground hover:text-destructive"
@@ -222,28 +250,48 @@ function EndpointCard({ endpoint }: { endpoint: WebhookEndpoint }) {
           </Button>
         </div>
         {open ? (
-          <div className="rounded-md border">
+          <div className="rounded-2xl bg-ink/[0.035] p-2">
             {deliveries && deliveries.length > 0 ? (
-              <ul className="divide-y text-xs">
+              <ul className="text-sm">
                 {deliveries.map((d) => (
-                  <li key={d.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                    <span className="font-mono">{d.event}</span>
-                    <span className="flex items-center gap-2">
-                      <Badge variant={d.status === "success" ? "success" : "destructive"} className="text-[12px]">
-                        {d.status}
-                        {d.response_status ? ` ${d.response_status}` : ""}
-                      </Badge>
-                      <span className="text-muted-foreground">{relativeTime(d.created_at)}</span>
-                    </span>
+                  <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2">
+                    <div className="min-w-0 flex-1 basis-40">
+                      <p className="break-all font-mono text-xs">{d.event}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        <RelativeTime iso={d.created_at} />
+                        {d.status === "success" ? null : <span>, {whyNot(d)}</span>}
+                      </p>
+                    </div>
+                    <Badge variant={d.status === "success" ? "on" : "destructive"}>
+                      {d.status === "success" ? "Received" : "Failed"}
+                    </Badge>
+                    {d.can_replay ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={pending}
+                        onClick={() => attempt(() => replayDelivery(endpoint.id, d.id))}
+                      >
+                        <RotateCw className="size-3.5" /> Send again
+                      </Button>
+                    ) : null}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="px-3 py-4 text-center text-xs text-muted-foreground">Each delivery to this endpoint is listed here with its response.</p>
+              <p className="px-3 py-4 text-center text-sm text-muted-foreground">
+                Nothing sent here yet. Send a test to see how your endpoint answers.
+              </p>
             )}
           </div>
         ) : null}
       </CardContent>
     </Card>
   );
+}
+
+/** What went wrong, for the person who runs the receiver. */
+function whyNot(d: WebhookDelivery): string {
+  if (d.response_status) return `your endpoint answered ${d.response_status}`;
+  return "your endpoint didn't answer";
 }

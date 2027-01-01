@@ -11,14 +11,15 @@ export const messages: DocPage = {
     params([
       { name: "to", type: "string", required: true, desc: ["Recipient address, or ", c("{ email, name }"), "."] },
       { name: "subject", type: "string", desc: ["Required unless the template supplies one."] },
-      { name: "html / text", type: "string", desc: ["Inline body. Omit when using a template."] },
+      { name: "html", type: "string", desc: ["The body. Required unless you use a template. ", c("text"), " is optional and made from it when you leave it out."] },
       { name: "template", type: "string", desc: ["A template slug. Use ", c("template_id"), " for the id."] },
-      { name: "variables", type: "object", desc: ["Values merged into the template (Handlebars). A saved contact's details merge in automatically first. See ", a("Personalization", "messages"), " below."] },
-      { name: "from / reply_to", type: "string", desc: ["Override the sender / reply-to (must be a verified sender)."] },
-      { name: "type", type: "enum", desc: ["`transactional` (default), `marketing` or `sales`. Transactional mail counts toward your emails, and the other two toward your marketing emails. Marketing and sales sends require the recipient to already be one of your contacts, and require a postal address on your organization; transactional has neither restriction."] },
-      { name: "send_at", type: "string", desc: ["ISO 8601. Schedule for later instead of sending now."] },
-      { name: "idempotency_key", type: "string", desc: ["Exactly-once. See ", a("Idempotency", "idempotency"), "."] },
-      { name: "tags / metadata", type: "array / object", desc: ["Your own labels; echoed back on events."] },
+      { name: "variables", type: "object", desc: ["Values for the ", c("{{placeholders}}"), ". A saved contact's details fill in first. See Personalization below."] },
+      { name: "from / reply_to", type: "string", desc: ["Who it comes from, which must be a ", a("sender", "senders"), " you've confirmed, and where replies go."] },
+      { name: "type", type: "enum", desc: [c("transactional"), " (default), ", c("marketing"), " or ", c("sales"), ". Transactional mail counts toward your emails, and the other two toward your marketing emails. Marketing and sales sends require the recipient to already be one of your contacts, and require a postal address on your organization; transactional has neither restriction."] },
+      { name: "send_at", type: "string", desc: ["ISO 8601. When it should go. A time that has passed sends it now."] },
+      { name: "idempotency_key", type: "string", desc: ["The same key never sends twice. See ", a("Idempotency", "idempotency"), "."] },
+      { name: "tags / metadata", type: "array / object", desc: ["Your own labels. Every webhook event about the message carries them."] },
+      { name: "attachments", type: "array", desc: ["Up to 10 uploaded files, as ", c('[{ "id": "…" }]'), ". 20 MB in all."] },
     ]),
     curl("POST", "/v1/messages", {
       body: {
@@ -40,10 +41,10 @@ export const messages: DocPage = {
   "status": "queued",
   "to": "ada@example.com",
   "from": { "email": "hello@acme.com", "name": "Acme" },
-  "reply_to": null,
+  "reply_to": "reply+thr_5m2q8@inbound.rootmail.io",
   "subject": "Welcome to Acme",
   "sub_tenant_id": null,
-  "template_id": "tpl_welcome",
+  "template_id": "tpl_8f21c4",
   "template_version": 3,
   "priority": "normal",
   "tags": ["onboarding"],
@@ -63,7 +64,12 @@ export const messages: DocPage = {
 }`,
       "202 Accepted. The message, queued",
     ),
-    callout("note", "Pass idempotency either as the ", c("idempotency_key"), " field or an ", c("Idempotency-Key"), " request header. A retried key returns the SAME message instead of sending twice."),
+    callout("note", "On Free, mail that leaves through rootmail's setup ends with a small \"Sent with rootmail\" line. Paid plans don't have it."),
+    h("Send a file with it"),
+    p("Upload a PNG, JPEG, GIF, WebP or PDF, then name its id in ", c("attachments"), ":"),
+    code("bash", `curl https://api.rootmail.io/v1/assets \\
+  -H "Authorization: Bearer $ROOTMAIL_API_KEY" \\
+  -F "file=@invoice.pdf"`, "Upload a file"),
     h("Personalization"),
     p(
       "When the recipient is a saved contact, their details fill the template's ",
@@ -74,6 +80,7 @@ export const messages: DocPage = {
       [c("{{email}}"), ", ", c("{{name}}"), ", ", c("{{first_name}}"), ", ", c("{{last_name}}"), ", ", c("{{phone}}"), ": from the contact record (first/last are split from the name)."],
       ["Every custom field on the contact's ", c("metadata"), " is available by its own name. Import once, personalize everywhere."],
       ["Precedence: your explicit ", c("variables"), " override contact fields, which override the derived built-ins. ", c("{{unsubscribe_url}}"), " is always rootmail's signed link."],
+      ["A placeholder nothing fills is refused with a 422 that names it, so nobody gets \"Hi ,\". Give it something to fall back on: ", c("{{#if first_name}}{{first_name}}{{else}}there{{/if}}"), "."],
     ]),
     curl("POST", "/v1/messages", {
       comment: 'ada@example.com is a contact with name "Ada Lovelace" and metadata { "plan": "Growth" }.\nThe "renewal" template says: Hi {{first_name}}, your {{plan}} plan renews soon.\nShe gets: Hi Ada, your Growth plan renews soon. No variables needed.',
@@ -83,7 +90,7 @@ export const messages: DocPage = {
     h("Retrieve, audit & prove"),
     endpoint("GET", "/v1/messages", "List messages (paginated, filterable)."),
     endpoint("GET", "/v1/messages/:id", "Fetch one message and its current status."),
-    endpoint("GET", "/v1/messages/:id/audit", "The append-only lifecycle trail of every event."),
+    endpoint("GET", "/v1/messages/:id/audit", "Everything that happened to it, in order."),
     endpoint("GET", "/v1/messages/:id/proof", "A signed, verifiable proof bundle for the message."),
     curl("GET", "/v1/messages/msg_1a2b3c4d5e/audit", { label: "Read the trail" }),
     code(
@@ -92,7 +99,7 @@ export const messages: DocPage = {
   "message_id": "msg_1a2b3c4d5e",
   "status": "delivered",
   "trail": [
-    { "event": "queued",    "actor": "api",    "timestamp": "2026-07-22T10:00:00Z", "metadata": {} },
+    { "event": "queued",    "actor": "api_key:key_4t7wq", "timestamp": "2026-07-22T10:00:00Z", "metadata": {} },
     { "event": "sending",   "actor": "system", "timestamp": "2026-07-22T10:00:01Z", "metadata": {} },
     { "event": "sent",      "actor": "system", "provider": "ses", "provider_message_id": "0100018f…", "timestamp": "2026-07-22T10:00:02Z", "metadata": {} },
     { "event": "delivered", "actor": "system", "timestamp": "2026-07-22T10:00:05Z", "metadata": {} },
@@ -101,7 +108,7 @@ export const messages: DocPage = {
 }`,
       "GET /v1/messages/:id/audit. Response",
     ),
-    callout("note", "Suppressed, bounced, and unsubscribed recipients are checked automatically before every send. You can't accidentally email someone who opted out."),
+    callout("note", "The do-not-send list is checked before every send. An address that bounced or reported spam gets nothing. Someone who unsubscribed gets no marketing or sales mail, and still gets transactional mail like receipts and password resets."),
   ],
 };
 
@@ -122,10 +129,12 @@ export const templates: DocPage = {
     endpoint("GET", "/v1/templates/:id", "Fetch one template."),
     endpoint("PATCH", "/v1/templates/:id", "Update subject, body, or blocks."),
     endpoint("DELETE", "/v1/templates/:id", "Delete a template."),
+    p("A template whose placeholders don't parse is refused when you save it, not when you send. Every new account starts with one called ", c("welcome"), "."),
     curl("POST", "/v1/templates", {
       body: {
-        slug: "welcome",
-        subject: "Welcome to {{product}}, {{name}}",
+        name: "Getting started",
+        slug: "getting-started",
+        subject: "Three things to try, {{name}}",
         html: "<h1>Hi {{name}}</h1><p>Get started at {{action_url}}.</p>",
       },
       label: "Create a template",
@@ -136,31 +145,63 @@ export const templates: DocPage = {
 export const senders: DocPage = {
   slug: "senders",
   title: "Sender identities",
-  summary: "Send from your own verified addresses and domains.",
+  summary: "Send from your own addresses.",
   blocks: [
-    p("Register the addresses you send from and verify ownership so your mail is authenticated and lands in the inbox."),
+    p("A sender is an address your mail comes from, with the name people see beside it. Add it once, confirm that it's yours, then use it as ", c("from"), "."),
     endpoint("GET", "/v1/senders", "List sender identities and their verification state."),
-    endpoint("POST", "/v1/senders", "Add a sender address or domain."),
-    endpoint("POST", "/v1/senders/:id/check", "Re-check DNS and flip to verified when records are found."),
+    endpoint("POST", "/v1/senders", "Add an address: { email, display_name }."),
+    endpoint("POST", "/v1/senders/:id/check", "Look again, once the address is confirmed."),
+    endpoint("PATCH", "/v1/senders/:id", "Move a sender between your own account and rootmail's setup."),
     endpoint("DELETE", "/v1/senders/:id", "Remove a sender."),
-    callout("tip", "Domain-level verification lets you send from any address at that domain. The dashboard shows the exact records to publish and checks them for you."),
+    curl("POST", "/v1/senders", {
+      comment: "Amazon emails this address a link. Open it, then POST /v1/senders/:id/check.",
+      body: { email: "hello@yourcompany.com", display_name: "Your Company" },
+      label: "Add an address",
+    }),
+    h("Which account it goes through"),
+    p(
+      "With ",
+      a("your own account", "sending-provider"),
+      " connected, each address says which one it uses: ",
+      c('sends_through: "own"'),
+      " for your account, which is the default, or ",
+      c('sends_through: "rootmail"'),
+      " for rootmail's setup. Set it when you add the address, or change it later. Without an account of your own, everything goes through rootmail's setup.",
+    ),
+    curl("PATCH", "/v1/senders/:id", {
+      comment: "Mail from this address now leaves through rootmail's setup. Your other addresses stay on your account.",
+      body: { sends_through: "rootmail" },
+      label: "Send one address through rootmail",
+    }),
+    callout("tip", "With your own provider, any address at a domain you've verified there works straight away. To send from your customers' domains, use ", a("client domains", "client-domains"), "."),
   ],
 };
 
 export const suppressions: DocPage = {
   slug: "suppressions",
   title: "Suppressions",
-  summary: "The do-not-send list. Respected automatically, queryable on demand.",
+  summary: "The do-not-send list. Checked before every send.",
   blocks: [
     p(
-      "rootmail maintains a suppression list per workspace (and per client domain): every bounce, complaint, and unsubscribe is added and honored before each send. You can check or import it directly.",
+      "rootmail maintains a suppression list per workspace (and per client domain): every bounce, complaint and unsubscribe is added to it. A bounce or a complaint stops all mail to that address. An unsubscribe stops marketing and sales mail, and leaves transactional mail alone.",
     ),
+    endpoint("GET", "/v1/suppressions", "The whole list, newest first."),
     endpoint("GET", "/v1/suppressions/check", "Is an address suppressed, and why?"),
     endpoint("POST", "/v1/imports/suppressions", "Bulk-import a suppression list (e.g. from another provider)."),
     endpoint("POST", "/v1/contacts/unsubscribe", "Unsubscribe a contact."),
     curl("GET", "/v1/suppressions/check?email=ada@example.com", { label: "Is it suppressed?" }),
+    code(
+      "json",
+      `{
+  "email": "ada@example.com",
+  "suppressed": true,
+  "reason": "unsubscribe",
+  "blocks": "marketing"
+}`,
+      "Response",
+    ),
     list([
-      ["Statuses: ", c("active"), ", ", c("unsubscribed"), ", ", c("bounced"), ", ", c("complained"), "."],
+      [c("reason"), " is ", c("bounce"), ", ", c("complaint"), ", ", c("unsubscribe"), " or ", c("manual"), ". ", c("blocks"), " is ", c("all"), " mail or ", c("marketing"), " only."],
       ["One-click unsubscribe headers are added to marketing mail automatically."],
     ]),
   ],

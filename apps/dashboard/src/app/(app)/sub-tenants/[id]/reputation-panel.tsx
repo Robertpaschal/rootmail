@@ -1,9 +1,7 @@
 import { AlertTriangle, ChevronDown, Gauge, HelpCircle, PauseCircle, ShieldCheck } from "lucide-react";
 import { ResumeClient } from "./resume";
-import { LocalTime } from "@/components/app/local-time";
 import { ReputationBadge } from "@/components/app/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { relativeTime } from "@/lib/format";
 import {
   REPUTATION_MIN_VERDICTS,
   REPUTATION_THRESHOLDS,
@@ -14,6 +12,7 @@ import {
 } from "@/lib/reputation";
 import type { ReputationEvent, ReputationReport, SubTenant } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { LocalTime, RelativeTime } from "@/components/app/local-time";
 
 /**
  * What is happening to this client's mail, and why.
@@ -63,7 +62,7 @@ function Ladder({ warn, throttle, pause }: { warn: number; throttle: number; pau
   return (
     <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted-foreground">
       <span className="text-acted">warn {formatRate(warn)}</span> ·{" "}
-      <span className="text-acted">throttle {formatRate(throttle)}</span> ·{" "}
+      <span className="text-acted">slow down {formatRate(throttle)}</span> ·{" "}
       <span className="text-stopped">pause {formatRate(pause)}</span>
     </p>
   );
@@ -171,7 +170,7 @@ export function ReputationPanel({
             <span>
               {reason}
               {changedAt ? (
-                <span className="opacity-80"> · {relativeTime(changedAt)}</span>
+                <span className="opacity-80"> · <RelativeTime iso={changedAt} /></span>
               ) : null}
             </span>
           </div>
@@ -182,23 +181,21 @@ export function ReputationPanel({
           /* Resumed, not yet re-scored. The stored numbers are the ones that
              caused the pause — showing them here beside "sending normally" was
              the panel contradicting itself in two adjacent sentences. */
-          <div className="rounded-2xl border border-dashed bg-well/50 p-4">
+          <div className="rounded-2xl bg-ink/[0.035] p-4">
             <div className="flex items-start gap-2">
               <Gauge className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0">
-                <p className="text-sm font-medium">Not re-scored since the resume</p>
+                <p className="text-sm font-medium">Not scored since you resumed</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   The last reading ({formatRate(reading.bounceRate)} bounce,{" "}
-                  {formatRate(reading.complaintRate)} complaint over {reading.verdicts ?? 0} judged
-                  sends) covers the window that caused the restriction and no longer counts. The next
-                  sweep, within 15 minutes, scores mail sent after the resume.
+                  {formatRate(reading.complaintRate)} complaint over {reading.verdicts ?? 0} emails) is from before you resumed, so it no longer counts. Mail sent since then is scored within 15 minutes.
                 </p>
               </div>
             </div>
           </div>
         ) : !reading.swept ? (
           /* Never looked at. Not the same as "clean", and saying so costs nothing. */
-          <div className="flex items-start gap-2 rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">
+          <div className="flex items-start gap-2 rounded-2xl bg-ink/[0.035] p-4 text-sm text-muted-foreground">
             <HelpCircle className="mt-0.5 size-4 shrink-0" />
             <span>
               <span className="font-medium text-foreground">No score yet.</span> Clients are scored
@@ -209,7 +206,7 @@ export function ReputationPanel({
           /* Swept, but under the floor. This is the state a brand-new client sits
              in for its first afternoon, and it is the one most likely to be
              misread — hence the explicit "we are not scoring you yet". */
-          <div className="rounded-2xl border border-dashed bg-well/50 p-4">
+          <div className="rounded-2xl bg-ink/[0.035] p-4">
             <div className="flex items-start gap-2">
               <Gauge className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
@@ -217,9 +214,7 @@ export function ReputationPanel({
                   No score yet. Scoring starts after {REPUTATION_MIN_VERDICTS} outcomes
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {reading.verdicts ?? 0} of {REPUTATION_MIN_VERDICTS} judged sends in the last{" "}
-                  {reading.windowDays} days. A judged send is one the provider ruled on: delivered,
-                  bounced or complained. Below that, nothing is warned, throttled or paused.
+                  {reading.verdicts ?? 0} of {REPUTATION_MIN_VERDICTS} in the last {reading.windowDays} days. An outcome is an email that arrived, bounced or was reported. Before that, nothing is slowed or paused.
                 </p>
                 <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
@@ -260,7 +255,7 @@ export function ReputationPanel({
               />
             </Tile>
             <Tile
-              label="Judged sends"
+              label="Emails counted"
               value={String(reading.verdicts ?? 0)}
               hint={`Delivered, bounced or complained in the last ${reading.windowDays} days.`}
             />
@@ -276,7 +271,7 @@ export function ReputationPanel({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <ShieldCheck className="size-3.5" />
-            {checkedAt ? <>Last checked {relativeTime(checkedAt)}</> : <>Not checked yet</>}
+            {checkedAt ? <>Last checked <RelativeTime iso={checkedAt} /></> : <>Not checked yet</>}
           </span>
           {changedAt ? (
             <span>
@@ -285,7 +280,7 @@ export function ReputationPanel({
           ) : null}
           {resumedAt ? (
             <span>
-              Resumed <LocalTime iso={resumedAt} />, judged only on mail sent since
+              Resumed <LocalTime iso={resumedAt} />, counting only mail sent since
             </span>
           ) : null}
         </div>

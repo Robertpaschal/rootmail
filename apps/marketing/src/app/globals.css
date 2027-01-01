@@ -2351,6 +2351,47 @@
   transform: translate3d(0, calc((1 - var(--s)) * 0.3em), 0) scale(calc(0.8 + var(--s) * 0.2));
 }
 
+/* One email, followed down the page (home/flight.tsx, home/carriers-scene.tsx).
+   --f is how far along its path the plane is. Landed is the default, so without
+   motion the picture is finished. Each plane is its own small layer. */
+.flight { --f: 1; }
+.flight[data-live] { --f: clamp(0, calc((var(--p) - 0.2) * 1.75), 1); }
+.flight-trail { stroke: #C98A1E; opacity: 0.75; }
+.flight-reveal { stroke-dasharray: 1 1; stroke-dashoffset: calc(1 - var(--f)); }
+.flight-plane, .flight-tag, .road-plane { offset-path: var(--path); offset-distance: calc(var(--f) * 100%); }
+.flight-tag { offset-rotate: 0deg; }
+.flight[data-live] .flight-plane, .flight[data-live] .flight-tag { opacity: clamp(0, calc(var(--f) * 40), 1); }
+/* The one that comes back: out for the first half, then the knock, then the fall. */
+.flight .bounce-go { opacity: 0; }
+.bounce-knock { opacity: 0; }
+/* The tray slides out for it, so it is never an unexplained shape in the gap. */
+.flight[data-live] .bounce-tray { opacity: clamp(0, calc((var(--f) - 0.38) * 14), 1); }
+.flight[data-live] .bounce-out { stroke-dashoffset: calc(1 - clamp(0, calc(var(--f) * 1.9), 1)); }
+.flight[data-live] .bounce-go { offset-distance: calc(clamp(0, calc(var(--f) * 1.9), 1) * 100%); opacity: calc(clamp(0, calc(var(--f) * 40), 1) * clamp(0, calc((0.54 - var(--f)) * 60), 1)); }
+.flight[data-live] .bounce-knock { opacity: calc(clamp(0, calc((var(--f) - 0.5) * 30), 1) * clamp(0, calc((0.72 - var(--f)) * 10), 1)); transform: scale(calc(0.6 + clamp(0, calc((var(--f) - 0.5) * 6), 1) * 0.6)); }
+.flight .bounce-fall { --g: 1; offset-distance: calc(var(--g) * 100%); offset-rotate: 0deg; }
+.flight[data-live] .bounce-fall { --g: clamp(0, calc((var(--f) - 0.53) * 2.6), 1); opacity: clamp(0, calc((var(--f) - 0.52) * 60), 1); }
+.bounce-spin { transform: rotate(24deg); }
+.flight[data-live] .bounce-spin { transform: rotate(calc(var(--g) * 744deg - 720deg)); }
+.flight[data-live] .bounce-tag { opacity: clamp(0, calc((var(--f) - 0.92) * 14), 1); }
+/* The two roads. Scrolling flies each plane once; a press flies it again. */
+.two-ways { --wait: 0; }
+/* Stacked, the record sits a screen lower, so everything waits until it is in view. */
+@media (max-width: 1023px) { .two-ways { --wait: 0.05; } }
+.road-plane { --f: 1; }
+[data-live] .road-plane { --f: clamp(0, calc((var(--p) - var(--t)) * 9), 1); opacity: calc(clamp(0, calc(var(--f) * 30), 1) * clamp(0, calc((1 - var(--f)) * 14), 1)); }
+@media (prefers-reduced-motion: no-preference) {
+  .road-plane.replay-a { animation: road-fly 620ms var(--ease-narrative) both; }
+  .road-plane.replay-b { animation: road-fly 620ms 560ms var(--ease-narrative) both; }
+  /* Only the words arrive. The row holds its place, so the card keeps its
+     padding for the whole of the change. */
+  .replay-row > * { animation: row-in 420ms 1050ms var(--ease-narrative) both; }
+  .row-in { animation: row-in 420ms var(--ease-narrative) both; }
+}
+@media (prefers-reduced-motion: reduce) { .road-plane { opacity: 0; } }
+@keyframes row-in { from { opacity: 0; } }
+@keyframes road-fly { 0% { offset-distance: 0%; opacity: 0; } 8%, 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+
 /* Two Tuesdays, with depth: the rootmail card starts tipped back and lies
    flat as Tuesday begins, its glow growing with every event; each event
    swings up into place on its top edge, and once the next one lands it
@@ -2366,8 +2407,86 @@
   --after: clamp(0, calc((var(--p) - var(--t2, 2)) * 9), 1);
   rotate: x calc((1 - var(--s)) * -55deg);
   transform-origin: 50% 0;
-  opacity: calc(var(--s) * (1 - var(--after) * 0.4));
+  opacity: var(--s);
 }
+/* Only the words step back. The marks stay solid, so the plane passes behind them. */
+[data-live] .tt-said { opacity: calc(1 - var(--after) * 0.4); }
+
+/* The line and its plane run on past the last event, so the plane comes to
+   rest under it and not on top of its words. */
+.tt-ours { padding-bottom: 1.5rem; }
+.tt-list > li + li { margin-top: 0.75rem; }
+@media (min-width: 768px) { .tt-list > li + li { margin-top: 1.25rem; } }
+/* The scene holds still under the header, so it has to fit the screen that is
+   left. On a laptop it gives up air first, then the small print. */
+@media (min-width: 768px) and (max-height: 930px) {
+  .tt-room { padding-block: 1.5rem; }
+  .tt-cards { margin-top: 1.5rem; }
+  .tt-pad { padding: 1.5rem; }
+  .tt-list { margin-top: 1.25rem; }
+  .tt-list > li + li { margin-top: 0.875rem; }
+  .tt-ours { padding-bottom: 1.25rem; }
+  .tt-num { font-size: 3.25rem; }
+  .who-head .lead { margin-top: 0.75rem; }
+}
+@media (min-width: 1024px) and (max-height: 930px) {
+  .tt-head, .who-head { max-width: none; }
+  .tt-head h2, .who-head h2 { font-size: clamp(2.125rem, 3.5vw, 2.9rem); white-space: nowrap; }
+}
+@media (min-width: 768px) and (max-height: 760px) {
+  .tt-head .lead, .who-head .lead, .tt-note { display: none; }
+  .tt-room { padding-block: 0.75rem; }
+  .tt-cards { margin-top: 1rem; }
+  .tt-pad { padding: 1.25rem 1.5rem; }
+  .tt-num { font-size: 2.5rem; }
+  .tt-list { margin-top: 1rem; }
+  .tt-list > li + li { margin-top: 0.625rem; }
+}
+@media (max-width: 767px) and (max-height: 760px) {
+  .tt-room { padding-block: 1rem; }
+  .tt-cards { margin-top: 1rem; }
+  .tt-short { display: none; }
+  .tt-pad { padding: 1rem; }
+  .tt-list { margin-top: 1rem; }
+  .tt-list > li + li { margin-top: 0.5rem; }
+  .tt-said p + p { font-size: 0.875rem; line-height: 1.35; }
+}
+@media (max-width: 767px) and (max-height: 655px) {
+  .tt-room { padding-block: 0.625rem; }
+  .tt-head h2 { font-size: 1.7rem; }
+  .tt-cards { margin-top: 0.75rem; gap: 0.5rem; }
+  .tt-pad { padding-block: 0.75rem; }
+  .tt-list { margin-top: 0.75rem; }
+  .tt-list > li + li { margin-top: 0.25rem; }
+}
+/* On a phone the heading takes two lines, never three: the cards need the room. */
+@media (max-width: 639px) { .who-head h2 { font-size: min(1.75rem, 7.4vw); } }
+/* A phone with its browser bars showing: the cards keep their words and lose
+   the air and the list that the rest of the page covers. */
+@media (max-width: 639px) and (max-height: 760px) {
+  .who-setup, .who-dots, .who-fine { display: none; }
+  .who-track { margin-top: 1rem; }
+  .who-card { padding: 1rem; }
+  .who-card .who-icon { width: 2.5rem; height: 2.5rem; }
+  .who-card h3 { margin-top: 0.75rem; font-size: 1.25rem; }
+  .who-card h3 + p { margin-top: 0.375rem; font-size: 0.9375rem; line-height: 1.45; }
+}
+/* A laptop: two columns in a shorter card, so the words come down a size and
+   the props that would sit behind them go. */
+@media (min-width: 1024px) and (max-height: 860px), (min-width: 1024px) and (max-width: 1199px) {
+  .who-card { padding: 2.25rem; }
+  .who-card .who-icon { width: 2.75rem; height: 2.75rem; }
+  .who-card h3 { margin-top: 1rem; font-size: 1.75rem; }
+  .who-card h3 + p { margin-top: 0.5rem; font-size: 1rem; }
+  .who-setup { margin-top: 1rem; }
+  .who-setup > li + li { margin-top: 0.375rem; }
+  .who-setup > li { font-size: 0.875rem; }
+  .who-low { display: none; }
+}
+/* The same for the cards that slide past: what is left under the heading. */
+.who-stage { --card-h: min(34rem, calc(100svh - 21.5rem)); }
+@media (max-height: 930px) { .who-stage { --card-h: min(34rem, calc(100svh - 16rem)); } }
+@media (max-height: 760px) { .who-stage { --card-h: min(34rem, calc(100svh - 13.5rem)); } }
 
 /* Decorative type drawn as a pseudo-element, so it is never read or measured
    as text. */
@@ -2511,3 +2630,21 @@
 .seal-mark[data-intact="false"] { rotate: 9deg; color: hsl(var(--stopped)); border-color: hsl(var(--stopped) / 0.8); border-style: dashed; }
 .seal-mark[data-intact="false"]::after { content: ""; position: absolute; inset: 0.55rem 48%; width: 2px; border-radius: 2px; background: hsl(var(--stopped)); rotate: 24deg; }
 @media (prefers-reduced-motion: reduce) { .seal-mark { transition: none; } }
+
+/* The plane beside the record's line, at the end of what has been drawn (two-tuesdays.tsx). */
+.tt-plane { transform: translate3d(0, 100%, 0); }
+[data-live] .tt-plane { transform: translate3d(0, calc(var(--p) * 100%), 0); }
+/* The usual way's plane: gone before the second thing happens. */
+.tt-gone { opacity: 0.5; }
+[data-live] .tt-gone { opacity: clamp(0, calc((0.3 - var(--p)) * 5), 0.8); transform: translate3d(calc(var(--p) * 16rem), calc(var(--p) * -9rem), 0); }
+/* The plane that brings each email in (every-email.tsx). */
+.plane-lands { transform: rotate(14deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .plane-lands { animation: plane-lands 900ms cubic-bezier(.2, .7, .2, 1) both; }
+}
+@keyframes plane-lands {
+  from { transform: translate3d(-15rem, 5rem, 0) rotate(-24deg); opacity: 0; }
+  20% { opacity: 1; }
+  70% { transform: translate3d(-.5rem, -1.2rem, 0) rotate(-6deg); }
+  to { transform: rotate(14deg); }
+}

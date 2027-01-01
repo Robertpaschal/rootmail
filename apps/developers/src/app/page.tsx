@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SendCard } from "@/components/story/send-card";
 import { Journey } from "@/components/story/journey";
-import { NextDoors, RetryAndClients, Sealed } from "@/components/story/scenes";
+import { CustomersAndRetry, NextDoors, OwnOrOurs, Sealed } from "@/components/story/scenes";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -46,10 +46,11 @@ const jsonLd = {
  *   1. Send       one request you can run, and the API's answer
  *   2-4. Journey  accepted, sent, delivered, opened (a guess), replied, played
  *                 by scrolling, with each webhook landing on your server
- *   5. Retry safe press it twice, it sends once
- *   6. Clients    one account, each client on its own domain
- *   7. Sealed     the record, signed
- *   8. The footer closes the story: a key, the quickstart and the honest limits
+ *   5. Customers  one account, each customer on their own domain and pause
+ *   6. Retry safe press it twice, it sends once
+ *   7. Own or ours one field says which account an address goes through
+ *   8. Sealed     the record, signed
+ *   9. The footer closes the story: a key, the quickstart and the honest limits
  *
  * Code appears only where you would type it. Full samples live in the docs.
  */
@@ -82,7 +83,8 @@ export default function DevelopersHome() {
         </section>
 
         <Journey />
-        <RetryAndClients />
+        <CustomersAndRetry />
+        <OwnOrOurs />
         <Sealed />
         <NextDoors />
       </main>

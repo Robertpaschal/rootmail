@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "../fonts/fonts.css";
 import "./globals.css";
+import { KeepTypedHost } from "@/components/app/keep-typed-host";
 import { Toaster } from "@/components/ui/sonner";
 import { MotionPreferences } from "@/components/app/motion";
 
@@ -111,6 +112,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <MotionPreferences>
           {children}
           <Toaster />
+          <KeepTypedHost />
         </MotionPreferences>
       </body>
     </html>

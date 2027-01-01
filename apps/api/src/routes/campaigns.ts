@@ -1,12 +1,14 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { contactVariables, enqueueCampaignSend, env, Errors, newId, render, type SendsThrough } from "@rootmail/core";
-import { audienceMembers, auditEntries, type Campaign, campaignOverrides, campaigns, contacts, db, defaultFromFor, listContacts, lists, messages, sendsThrough, sequenceEnrollments, sequences, subTenants, templates } from "@rootmail/db";
+import { assertRenderable, describeMissing, enqueueCampaignSend, env, Errors, missingPlaceholders, newId, render, type SendsThrough, unqueueCampaignSend } from "@rootmail/core";
+import { type AudienceMember, audienceMembers, auditEntries, type Campaign, campaignOverrides, campaigns, contacts, db, defaultFromFor, listContacts, lists, messages, sendsThrough, sequenceEnrollments, sequences, subTenants, templates } from "@rootmail/db";
 import { assertByoFromAllowed, assertSenderAllowed } from "../lib/senders";
 import { loadOrg } from "../lib/features";
-import { assertEmailVerified, assertRoomForPeople, assertRoomToSend, assertWorkspaceCanSend } from "../lib/limits";
+import { isBlank, knownFor } from "../lib/gaps";
+import { assertEmailVerified, assertPostalAddress, assertRoomForPeople, assertRoomToSend, assertWorkspaceCanSend } from "../lib/limits";
 import { messageFunnel } from "../lib/funnel";
+import { decodeCursor, encodeCursor, pageFields, pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { parse, utcTime } from "../lib/validate";
 import { unverifiedSendRecipients, RECIPIENT_VERIFICATION_REQUIRED } from "@rootmail/db";
@@ -62,6 +64,60 @@ async function campaignThrough(c: Campaign, organizationId: string): Promise<Sen
   return sendsThrough(organizationId, from, c.subTenantId);
 }
 
+/** Everyone a campaign goes to, by the same resolver the worker sends with. */
+async function campaignPeople(c: Campaign): Promise<AudienceMember[]> {
+  const [audience] = c.listId ? await db.select().from(lists).where(eq(lists.id, c.listId)).limit(1) : [];
+  const all = audience ? await audienceMembers(audience) : [];
+  return c.segmentTag ? all.filter((m) => m.tags?.includes(c.segmentTag!)) : all;
+}
+
+/** What each person gets, by the worker's rules: a hand-edited copy, else the first variant whose tag they carry, else the base. */
+async function campaignCopy(c: Campaign) {
+  const [tpl] = c.templateId ? await db.select().from(templates).where(eq(templates.id, c.templateId)).limit(1) : [];
+  if (!tpl) throw Errors.notFound("The campaign's template no longer exists");
+  const defs = (c.variants ?? []).filter((v) => v.tag && v.template_id);
+  const others = defs.length
+    ? await db.select().from(templates).where(and(eq(templates.workspaceId, c.workspaceId), inArray(templates.id, [...new Set(defs.map((v) => v.template_id))])))
+    : [];
+  const overrides = new Map((await db.select().from(campaignOverrides).where(eq(campaignOverrides.campaignId, c.id))).map((o) => [o.email, o]));
+  return (m: AudienceMember) => {
+    const hit = defs.find((v) => m.tags?.includes(v.tag));
+    const variant = hit && others.find((t) => t.id === hit.template_id);
+    const use = variant ?? tpl;
+    const ov = overrides.get(m.email.toLowerCase());
+    return {
+      variant: hit?.tag ?? null,
+      template: use.name,
+      edited: ov !== undefined,
+      source: {
+        subject: ov?.subject ?? (variant ? (hit?.subject ?? variant.subject) : (c.subject ?? tpl.subject)),
+        html: ov?.html ?? use.html,
+        // An edited copy has no separate text part, so it's made from the HTML.
+        text: ov?.html ? null : use.text,
+      },
+    };
+  };
+}
+
+/** "Welcome to , !" reaches everybody at once, so it's refused before anyone gets it. */
+async function assertNoGaps(c: Campaign, people: AudienceMember[]): Promise<void> {
+  const copyFor = await campaignCopy(c);
+  const counts = new Map<string, number>();
+  for (const m of people) {
+    for (const name of missingPlaceholders(copyFor(m).source, knownFor(m), isBlank)) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  const [worst] = [...counts].sort((a, b) => b[1] - a[1]);
+  if (!worst) return;
+  const [name, n] = worst;
+  const all = people.length;
+  throw Errors.badRequest(
+    n === all
+      ? `Nobody in this audience has anything for {{${name}}}, so the email would have a gap. Nothing was sent. Write the real words into the template in its place, or add ${name} to your contacts.`
+      : `${n.toLocaleString("en-US")} of ${all.toLocaleString("en-US")} people have nothing for {{${name}}}, so their email would have a gap. Nothing was sent. Fill it in on those contacts, or write what to say instead in the template: ${describeMissing([name]).fallback}.`,
+    { missing: [...counts].map(([placeholder, people]) => ({ placeholder, people })) },
+  );
+}
+
 function scopeOf(req: FastifyRequest): string | null {
   return req.auth.subTenant?.id ?? null;
 }
@@ -86,13 +142,22 @@ function serialize(c: Campaign) {
 }
 
 const previewQuery = z.object({
-  limit: z.coerce.number().int().min(1).max(50).default(25),
+  ...pageFields,
 });
 
 const variantBody = z.object({
   tag: z.string().min(1).max(80),
   template_id: z.string().min(1),
   subject: z.string().max(300).optional().nullable(),
+});
+
+const serializeOverride = (o: typeof campaignOverrides.$inferSelect) => ({
+  object: "campaign_override" as const,
+  id: o.id,
+  campaign_id: o.campaignId,
+  email: o.email,
+  subject: o.subject,
+  html: o.html,
 });
 
 const createBody = z.object({
@@ -126,23 +191,29 @@ async function getScoped(req: FastifyRequest, id: string): Promise<Campaign> {
 
 export async function campaignRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/campaigns", async (req) => {
+    const q = parse(pageQuery, req.query);
     const subTenantId = scopeOf(req);
-    const rows = await db
-      .select()
-      .from(campaigns)
-      .where(
-        and(
-          eq(campaigns.workspaceId, req.auth.workspace.id),
-          subTenantId ? eq(campaigns.subTenantId, subTenantId) : isNull(campaigns.subTenantId),
-        ),
-      )
-      .orderBy(desc(campaigns.createdAt));
-    return { object: "list", data: rows.map(serialize) };
+    const { rows, ...page } = await pageOf(q, { at: campaigns.createdAt, id: campaigns.id }, (p) =>
+      db
+        .select()
+        .from(campaigns)
+        .where(
+          and(
+            eq(campaigns.workspaceId, req.auth.workspace.id),
+            subTenantId ? eq(campaigns.subTenantId, subTenantId) : isNull(campaigns.subTenantId),
+            p.after,
+          ),
+        )
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    return { object: "list", data: rows.map(serialize), ...page };
   });
 
   app.post("/v1/campaigns", async (req, reply) => {
     await requirePermission(req, "content.manage");
     const body = parse(createBody, req.body);
+    for (const subject of [body.subject, ...(body.variants ?? []).map((v) => v.subject)]) assertRenderable({ subject });
     await validateRefs(req, body.list_id, body.template_id, (body.variants ?? []).map((v) => v.template_id), body.from_email);
     const [row] = await db
       .insert(campaigns)
@@ -179,76 +250,40 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
 
     // Both are nullable (ON DELETE SET NULL), so a campaign whose template or
     // audience was deleted can't be previewed — say which, plainly.
-    if (!c.templateId) throw Errors.badRequest("This campaign has no template — pick one before reviewing it.");
-    if (!c.listId) throw Errors.badRequest("This campaign has no audience — pick one before reviewing it.");
+    if (!c.templateId) throw Errors.badRequest("This campaign has no template. Pick one before reviewing it.");
+    if (!c.listId) throw Errors.badRequest("This campaign has no audience. Pick one before reviewing it.");
 
-    const [tpl] = await db.select().from(templates).where(eq(templates.id, c.templateId)).limit(1);
-    if (!tpl) throw Errors.notFound("The campaign's template no longer exists");
+    const members = await campaignPeople(c);
+    const copyFor = await campaignCopy(c);
 
-    const defs = (c.variants ?? []).filter((v) => v.tag && v.template_id);
-    const variantTemplates = new Map<string, typeof tpl>();
-    if (defs.length > 0) {
-      const rows = await db
-        .select()
-        .from(templates)
-        .where(inArray(templates.id, [...new Set(defs.map((v) => v.template_id))]));
-      for (const t of rows) if (t.workspaceId === c.workspaceId) variantTemplates.set(t.id, t);
-    }
+    // The same people the send goes to, in one fixed order, so a page can't skip anyone.
+    members.sort((a, b) => (a.id < b.id ? -1 : 1));
+    const from = q.cursor ? decodeCursor(q.cursor, 1)[0]! : "";
+    const rest = members.filter((m) => m.id > from);
+    const shown = rest.slice(0, q.limit);
+    const has_more = rest.length > shown.length;
 
-    // Same resolver the worker sends with, so the pre-flight shows the people
-    // who will actually receive this — including for a rule-based audience,
-    // which has no membership rows to join.
-    const [audience] = await db.select().from(lists).where(eq(lists.id, c.listId)).limit(1);
-    const all = audience
-      ? await audienceMembers({
-          id: audience.id,
-          workspaceId: audience.workspaceId,
-          subTenantId: audience.subTenantId,
-          filter: audience.filter,
-        })
-      : [];
-
-    const segment = c.segmentTag;
-    const members = segment ? all.filter((m) => (m.tags ?? []).includes(segment)) : all;
-
-    // A recipient whose copy was edited by hand gets that, verbatim.
-    const overrides = new Map(
-      (await db.select().from(campaignOverrides).where(eq(campaignOverrides.campaignId, c.id))).map((o) => [
-        o.email,
-        o,
-      ]),
-    );
-
-    const data = members.slice(0, q.limit).map((m) => {
-      // Same rule as the worker: the first variant whose tag they carry wins.
-      const hit = defs.find((v) => (m.tags ?? []).includes(v.tag));
-      const vTpl = hit ? variantTemplates.get(hit.template_id) : undefined;
-      const useTpl = vTpl ?? tpl;
-      const useSubject = vTpl ? (hit?.subject ?? vTpl.subject) : (c.subject ?? tpl.subject);
-      const variables = contactVariables(m, m.email);
-      const ov = overrides.get(m.email.toLowerCase());
-      const rendered = render({
-        subject: ov?.subject ?? useSubject,
-        html: ov?.html ?? useTpl.html,
-        // An edited copy has no separate text part — derive it from the HTML.
-        text: ov?.html ? null : useTpl.text,
-        variables,
-      });
+    const data = shown.map((m) => {
+      const copy = copyFor(m);
+      const variables = knownFor(m);
+      const rendered = render({ ...copy.source, variables });
       return {
         object: "campaign_recipient" as const,
         email: m.email,
         name: m.name,
         tags: m.tags ?? [],
-        variant_tag: hit?.tag ?? null,
-        template_name: useTpl.name,
-        edited: ov != null,
+        variant_tag: copy.variant,
+        template_name: copy.template,
+        edited: copy.edited,
+        // Placeholders this person has nothing for. The campaign won't send until they're filled.
+        missing: missingPlaceholders(copy.source, variables, isBlank),
         subject: rendered.subject,
         html: rendered.html,
         text: rendered.text,
       };
     });
 
-    return { object: "list", total: members.length, data };
+    return { object: "list", total: members.length, data, next_cursor: has_more ? encodeCursor(shown.at(-1)!.id) : null, has_more };
   });
 
   // --- Edit one person's copy ---------------------------------------------
@@ -266,12 +301,13 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     await requirePermission(req, "content.manage");
     const c = await getScoped(req, id);
     if (c.status !== "draft" && c.status !== "scheduled") {
-      throw Errors.badRequest("This campaign has already gone out — its recipients' copies can't be changed.");
+      throw Errors.badRequest("This campaign has already gone out, so its recipients' copies can't be changed.");
     }
     const body = parse(overrideBody, req.body);
     if (body.subject === undefined && body.html === undefined) {
       throw Errors.badRequest("Provide a subject, a body, or both.");
     }
+    assertRenderable(body);
     const email = body.email.trim().toLowerCase();
 
     const [existing] = await db
@@ -290,7 +326,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
         })
         .where(eq(campaignOverrides.id, existing.id))
         .returning();
-      return { object: "campaign_override", ...row };
+      return serializeOverride(row!);
     }
 
     const [row] = await db
@@ -304,7 +340,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
         html: body.html ?? null,
       })
       .returning();
-    return { object: "campaign_override", ...row };
+    return serializeOverride(row!);
   });
 
   app.delete("/v1/campaigns/:id/overrides", async (req) => {
@@ -487,6 +523,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     if (existing.status === "sending" || existing.status === "sent") {
       throw Errors.conflict(`Can't edit a campaign that's ${existing.status}`);
     }
+    for (const subject of [body.subject, ...(body.variants ?? []).map((v) => v.subject)]) assertRenderable({ subject });
     await validateRefs(req, body.list_id, body.template_id, (body.variants ?? []).map((v) => v.template_id), body.from_email);
     const [updated] = await db
       .update(campaigns)
@@ -528,15 +565,17 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     if (c.status === "sent" || c.status === "cancelled") {
       throw Errors.badRequest(
         c.status === "sent"
-          ? "This campaign has finished sending — there is nothing left to stop."
+          ? "This campaign has finished sending, so there is nothing left to stop."
           : "This campaign is already cancelled.",
       );
     }
 
     await db
       .update(campaigns)
-      .set({ status: "cancelled", updatedAt: new Date() })
+      .set({ status: "cancelled", scheduledAt: null, ...(c.status === "sending" ? { sentAt: new Date() } : {}), updatedAt: new Date() })
       .where(eq(campaigns.id, c.id));
+    // One that is running has its job locked; it reads the status above and stops.
+    await unqueueCampaignSend(c.id).catch(() => undefined);
 
     return {
       object: "campaign",
@@ -568,16 +607,27 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     if (c.status === "sending" || c.status === "sent") {
       throw Errors.conflict(`Campaign is already ${c.status}.`);
     }
+    // Cancelling before it starts costs nothing, so that one can go again. One
+    // stopped part-way can't: everyone it already reached would get it twice.
+    if (c.status === "cancelled" && c.sentAt) {
+      throw Errors.conflict("This campaign was stopped after it started going out, so it can't be sent again. Make a new one for the people it didn't reach.");
+    }
     if (liveOrg) assertWorkspaceCanSend(req.auth.workspace, c.subTenantId);
+    assertPostalAddress(liveOrg ?? (await loadOrg(req)));
 
-    const [audience] = await db.select().from(lists).where(eq(lists.id, c.listId)).limit(1);
-    const members = audience ? await audienceMembers(audience) : [];
-    const selected = c.segmentTag ? members.filter(m => m.tags?.includes(c.segmentTag!)) : members;
+    const scheduledAt = body.scheduled_at ? new Date(body.scheduled_at) : null;
+    // A minute's grace: a form that offers "now" is a few seconds late by the time it's sent.
+    if (scheduledAt && scheduledAt.getTime() < Date.now() - 60_000) {
+      throw Errors.badRequest("That time has already passed. Pick one ahead of now, or leave scheduled_at out to send straight away.");
+    }
+
+    const selected = await campaignPeople(c);
+    await assertNoGaps(c, selected);
     const through = await campaignThrough(c, req.auth.workspace.organizationId);
     const unconfirmed = req.auth.mode === "live"
       ? await unverifiedSendRecipients(c.workspaceId, selected.map(m => m.email), through) : [];
     if (unconfirmed.length) {
-      throw Errors.badRequest(`${unconfirmed.length} audience inbox(es) are not confirmed, including ${unconfirmed.slice(0, 3).join(", ")}. ${RECIPIENT_VERIFICATION_REQUIRED}`);
+      throw Errors.badRequest(`${unconfirmed.length === 1 ? `${unconfirmed[0]} is` : `${unconfirmed.length} people here are`} not confirmed${unconfirmed.length === 1 ? "" : `, including ${unconfirmed.slice(0, 3).join(", ")}`}. ${RECIPIENT_VERIFICATION_REQUIRED}`);
     }
 
     // Use the same resolved audience for verification and capacity, including
@@ -586,7 +636,6 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
 
     if (liveOrg) await assertRoomToSend(liveOrg, "marketing", through, recipients);
 
-    const scheduledAt = body.scheduled_at ? new Date(body.scheduled_at) : null;
     const delayMs = scheduledAt ? Math.max(0, scheduledAt.getTime() - Date.now()) : 0;
 
     const [updated] = await db

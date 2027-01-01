@@ -33,7 +33,7 @@ const ERRORS: Record<string, string> = {
   email: "Enter a valid work email.",
   none: "No single sign-on is set up for that email domain. Sign in with your password instead.",
   unavailable: "We couldn't reach single sign-on just now. Try again.",
-  saml: "Sign-in from your identity provider failed. Try again, or contact your admin.",
+  saml: "Your company's sign-in didn't work. Try again, or ask whoever runs it.",
 };
 
 export default async function SsoPage({
@@ -51,8 +51,7 @@ export default async function SsoPage({
               {adding ? "Add an account with SSO" : "Single sign-on"}
             </CardTitle>
             <CardDescription>
-              Enter your work email and we&apos;ll take you to your organization&apos;s identity
-              provider.
+              Enter your work email and we&apos;ll take you to your company&apos;s sign-in.
               {adding ? " Your current account stays signed in." : null}
             </CardDescription>
           </CardHeader>

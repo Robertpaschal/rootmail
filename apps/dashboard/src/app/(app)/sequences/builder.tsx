@@ -30,6 +30,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { Sequence, SequenceStepDef } from "@/lib/types";
+import { keepTyped } from "@/lib/keep-typed";
 
 /**
  * Build a sequence as a journey, not a form.
@@ -121,7 +122,7 @@ export function SequenceBuilder({
     setEmails(gaps.map((h) => ({ template: templates[0]?.slug ?? "", afterHours: h })));
 
   return (
-    <form action={action}>
+    <form {...keepTyped} action={action}>
       {sequence ? <input type="hidden" name="id" value={sequence.id} /> : null}
       <input type="hidden" name="name" value={name} />
       <input type="hidden" name="status" value={live ? "active" : "paused"} />
@@ -157,8 +158,8 @@ export function SequenceBuilder({
                     {(
                       [
                         { id: "contact_tagged", icon: Tag, title: "They get a tag", blurb: "Tag someone and the sequence starts." },
-                        { id: "contact_created", icon: UserPlus, title: "They're added", blurb: "Everyone new to your audience." },
-                        { id: "manual", icon: Zap, title: "Only when you say", blurb: "You enroll them by hand, or your code does." },
+                        { id: "contact_created", icon: UserPlus, title: "They're added", blurb: "Everyone who signs up or is added one by one. A file import doesn't count." },
+                        { id: "manual", icon: Zap, title: "Only when you say", blurb: "You add people by hand, or your code does." },
                       ] as const
                     ).map((o) => {
                       const on = triggerType === o.id;
@@ -199,7 +200,7 @@ export function SequenceBuilder({
                           className="sm:max-w-xs"
                         />
                         <p className="text-xs text-muted-foreground">
-                          Anyone who gets this tag, by hand, import or signup form, starts the sequence.
+                          Anyone who gets this tag by hand, from a signup form or from your code starts the sequence. Importing a file doesn't start it.
                         </p>
                       </div>
                     </motion.div>
@@ -390,7 +391,7 @@ export function SequenceBuilder({
                       ? `Someone gets the “${triggerTag}” tag, and then:`
                       : triggerType === "contact_created"
                         ? "Someone is added to your audience, and then:"
-                        : "You enroll someone, and then:"}
+                        : "You add someone, and then:"}
                   </p>
                 </div>
 
@@ -449,7 +450,7 @@ export function SequenceBuilder({
                     <span className="block text-xs text-muted-foreground">
                       {live
                         ? "New people matching the trigger start receiving it as soon as you save."
-                        : "Saved as paused. Nobody is enrolled until you turn it on."}
+                        : "Saved as paused. Nobody is added until you turn it on."}
                     </span>
                   </span>
                 </label>
@@ -462,7 +463,7 @@ export function SequenceBuilder({
                   </Button>
                   <div className="flex items-center gap-3">
                     {state?.saved ? (
-                      <span className="flex items-center gap-1.5 text-sm text-witnessed">
+                      <span className="flex items-center gap-1.5 text-sm text-foreground">
                         <Check className="size-4" /> Saved
                       </span>
                     ) : null}

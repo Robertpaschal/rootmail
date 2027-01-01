@@ -16,7 +16,7 @@ const SIMULATOR = "simulator.amazonses.com";
 
 export const BETA_TEST_AUDIENCE = "Beta test audience";
 const AUDIENCE_DESCRIPTION = "Your inbox (confirm it in Testing first), plus delivery, bounce and complaint scenarios. Simulator results test event handling; they do not measure inbox placement.";
-const LEGACY_DESCRIPTION = "Four addresses you can safely send to while rootmail is in beta — yours, plus one each that always delivers, always bounces, and always reports spam. None of them affect your reputation.";
+const LEGACY_DESCRIPTION = "Four addresses you can safely send to while rootmail is in beta: yours, plus one each that always delivers, always bounces, and always reports spam. None of them affect your reputation.";
 
 export interface TestKitResult {
   listId: string;

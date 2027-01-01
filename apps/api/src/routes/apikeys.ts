@@ -1,8 +1,9 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { Errors, generateApiKey, newId } from "@rootmail/core";
 import { apiKeys, db, subTenants } from "@rootmail/db";
+import { pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { serializeApiKey } from "../lib/serialize";
 import { parse } from "../lib/validate";
@@ -27,12 +28,15 @@ export async function apiKeyRoutes(app: FastifyInstance): Promise<void> {
     if (req.auth.apiKey?.subTenantId) {
       conditions.push(eq(apiKeys.subTenantId, req.auth.apiKey.subTenantId));
     }
-    const rows = await db
-      .select()
-      .from(apiKeys)
-      .where(and(...conditions))
-      .orderBy(desc(apiKeys.createdAt));
-    return { object: "list", data: rows.map(serializeApiKey) };
+    const { rows, ...page } = await pageOf(parse(pageQuery, req.query), { at: apiKeys.createdAt, id: apiKeys.id }, (p) =>
+      db
+        .select()
+        .from(apiKeys)
+        .where(and(...conditions, p.after))
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    return { object: "list", data: rows.map(serializeApiKey), ...page };
   });
 
   // --- Create -------------------------------------------------------------

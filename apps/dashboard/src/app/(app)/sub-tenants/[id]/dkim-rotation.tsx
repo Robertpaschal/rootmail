@@ -6,6 +6,7 @@ import { cancelSubTenantDkimRotation, rotateSubTenantDkim } from "../actions";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { SubTenant } from "@/lib/types";
+import { LocalTime } from "@/components/app/local-time";
 
 /**
  * The signing key, and rotating it.
@@ -41,7 +42,7 @@ export function DkimRotation({ st }: { st: SubTenant }) {
             {st.dkim.rotated_at ? (
               <>
                 <dt className="text-muted-foreground">Last rotated</dt>
-                <dd>{new Date(st.dkim.rotated_at).toLocaleDateString()}</dd>
+                <dd><LocalTime iso={st.dkim.rotated_at} mode="date" /></dd>
               </>
             ) : null}
           </dl>
@@ -98,9 +99,9 @@ export function DkimRotation({ st }: { st: SubTenant }) {
               Keep the old record{" "}
               <span className="font-mono">{st.dkim.previous_selector}._domainkey.{st.sending_domain}</span>{" "}
               in place
-              {st.dkim.previous_removable_after
-                ? ` until ${new Date(st.dkim.previous_removable_after).toLocaleDateString()}`
-                : ""}
+              {st.dkim.previous_removable_after ? (
+                <> until <LocalTime iso={st.dkim.previous_removable_after} mode="date" /></>
+              ) : null}
               . Mail already sent is still checked against it, and removing it early makes those
               messages look unsigned.
             </p>

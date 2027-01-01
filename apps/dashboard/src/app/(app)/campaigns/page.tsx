@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/app/action-form";
-import { ArrowRight, BarChart3, Megaphone, Plus, Send, Split, Trash2, Users } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarClock, Megaphone, Plus, Send, Split, Trash2, Users } from "lucide-react";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
@@ -10,17 +10,11 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Campaign } from "@/lib/types";
 import { deleteCampaign } from "./actions";
-
-const STATUS_VARIANT: Record<Campaign["status"], "secondary" | "warning" | "success"> = {
-  draft: "secondary",
-  scheduled: "warning",
-  sending: "warning",
-  sent: "success",
-};
+import { CAMPAIGN_STATUS, notYetSent } from "./phase";
+import { LocalTime, RelativeTime } from "@/components/app/local-time";
 
 // The campaign story in three beats — shown when there's nothing yet, so the
 // empty page teaches the flow and doubles as the call to action.
@@ -28,17 +22,17 @@ const BEATS = [
   {
     icon: Users,
     title: "Pick your audience",
-    body: "Everyone on a list, or only the contacts with a tag like “vip” or “trial”.",
+    body: "Everyone in an audience, or only the people with a tag like “vip” or “trial”.",
   },
   {
     icon: Split,
     title: "Design the message",
-    body: "Pick a template, tweak the subject, and give tagged contacts their own version.",
+    body: "Pick a template, change the subject, and give tagged people their own version.",
   },
   {
     icon: BarChart3,
-    title: "Send & watch it land",
-    body: "Send or schedule, then follow delivered → opened → clicked per campaign. Bounces auto-suppress.",
+    title: "Send and see what happens",
+    body: "Send now or later, then see who it reached, who opened it and who clicked. An address that bounces isn't emailed again.",
   },
 ];
 
@@ -114,7 +108,7 @@ export default async function CampaignsPage() {
             ))}
           </div>
           <p className="text-sm text-muted-foreground">
-            Need contacts first?{" "}
+            Need people first?{" "}
             <Link href="/contacts?add=import" className="text-brass-text hover:underline">Import them from a file</Link>
             {" "}or{" "}
             <Link href="/contacts?tab=audiences" className="text-brass-text hover:underline">create an audience</Link>.
@@ -124,7 +118,7 @@ export default async function CampaignsPage() {
         <Reveal>
           <Card>
             <CardContent className="p-0">
-              <Table className="min-w-[680px]">
+              <Table className="sm:min-w-[680px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
@@ -149,30 +143,33 @@ export default async function CampaignsPage() {
                         ) : null}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={STATUS_VARIANT[c.status]}>{c.status}</Badge>
+                        <Badge variant={CAMPAIGN_STATUS[c.status].badge}>{CAMPAIGN_STATUS[c.status].label}</Badge>
+                        {c.status === "scheduled" && c.scheduled_at ? (
+                          <span className="mt-1 block text-xs text-muted-foreground"><LocalTime iso={c.scheduled_at} /></span>
+                        ) : null}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {c.status === "sent"
-                          ? `${c.stats.sent} sent · ${c.stats.suppressed} suppressed`
+                        {c.sent_at
+                          ? `${c.stats.sent} sent${c.stats.suppressed ? ` · ${c.stats.suppressed} skipped` : ""}`
                           : c.stats.recipients
                             ? `${c.stats.recipients} recipients`
-                            : "—"}
+                            : null}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{relativeTime(c.created_at)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground"><RelativeTime iso={c.created_at} /></TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           {/* Sending from a table row gave no audience count, no readiness
                               check and no confirm — for the one action that can't be undone.
                               It goes to the campaign, where all three live. */}
-                          {c.status === "draft" || c.status === "scheduled" ? (
+                          {notYetSent(c) ? (
                             <Link
                               href={`/campaigns/${c.id}`}
                               className={cn(buttonVariants({ size: "sm", variant: "outline" }))}
                             >
-                              <Send className="size-3.5" /> Review &amp; send
+                              {c.status === "scheduled" ? <><CalendarClock /> Change or cancel</> : <><Send /> Review &amp; send</>}
                             </Link>
                           ) : null}
-                          <ActionForm action={deleteCampaign} className="inline">
+                          <ActionForm action={deleteCampaign} className="inline" confirm={{ title: `Delete “${c.name}”?`, body: "Emails it has already sent stay in Messages. One that hasn't gone out won't.", action: "Delete campaign" }}>
                             <input type="hidden" name="id" value={c.id} />
                             <Button type="submit" variant="ghost" size="sm" aria-label={`Delete ${c.name}`} className="text-muted-foreground hover:text-destructive">
                               <Trash2 className="size-4" />

@@ -11,11 +11,11 @@ import {
 } from "@/app/(app)/support-actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { relativeTime } from "@/lib/format";
 import type { SupportTicket } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SegmentedControl } from "./segmented-control";
 import { filterSupportThreads } from "@/lib/support-view";
+import { RelativeTime } from "@/components/app/local-time";
 
 /**
  * The HUMAN half of the help chat: real conversations with the rootmail team.
@@ -267,13 +267,13 @@ export function SupportPane({
                     className={cn(
                       "rounded-full px-1.5 py-0.5 text-[12px] font-medium",
                       t.status === "open"
-                        ? "bg-witnessed-tint text-witnessed"
+                        ? "bg-foreground/[0.08] text-foreground"
                         : "bg-secondary text-muted-foreground",
                     )}
                   >
                     {t.status === "open" ? "Open" : "Resolved"}
                   </span>
-                  <span className="text-[12px] text-muted-foreground">{relativeTime(t.last_message_at)}</span>
+                  <span className="text-[12px] text-muted-foreground"><RelativeTime iso={t.last_message_at} /></span>
                   {drafts[t.id]?.trim() ? <span className="text-xs text-brass-text">Draft</span> : null}
                 </span>
               </span>
@@ -306,7 +306,7 @@ export function SupportPane({
                 className={cn(
                   "shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium",
                   active.status === "open"
-                    ? "bg-witnessed-tint text-witnessed"
+                    ? "bg-foreground/[0.08] text-foreground"
                     : "bg-secondary text-muted-foreground",
                 )}
               >
@@ -319,7 +319,7 @@ export function SupportPane({
               return (
                 <div key={m.id} className={cn("flex gap-2", mine ? "justify-end" : "justify-start")}>
                   {!mine ? (
-                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-witnessed-tint text-witnessed">
+                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-foreground/[0.08] text-foreground">
                       <Headset className="size-3" />
                     </span>
                   ) : null}
@@ -333,7 +333,7 @@ export function SupportPane({
                     >
                       <p className="whitespace-pre-wrap">{m.body}</p>
                     </div>
-                    <p className="mt-0.5 text-[12px] text-muted-foreground">{relativeTime(m.created_at)}</p>
+                    <p className="mt-0.5 text-[12px] text-muted-foreground"><RelativeTime iso={m.created_at} /></p>
                   </div>
                 </div>
               );

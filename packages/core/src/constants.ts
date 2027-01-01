@@ -203,6 +203,15 @@ export const SUBSCRIBE_LIST_HOURLY_CAP = 60;
  */
 export const ORG_SENDS_PER_MINUTE = 120;
 
+/** Requests a minute for one API key, and for someone without one. */
+export const API_REQUESTS_PER_MINUTE = 300;
+/**
+ * The same, for somebody signed in to the dashboard. One page there is about
+ * thirty requests made on their behalf, so the API's number stopped a person
+ * after ten pages.
+ */
+export const DASHBOARD_REQUESTS_PER_MINUTE = 3_000;
+
 /**
  * Total attachment bytes one message may carry.
  *

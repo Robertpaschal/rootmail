@@ -10,12 +10,12 @@
 export const SITE = {
   title: "rootmail: send business email and see what happened to it",
   description:
-    "Receipts, password resets, newsletters and the replies, from your own address, in one place. Send for your customers too, each from their own domain.",
+    "Receipts, resets, newsletters and the replies, in one record you keep. Send through Rootmail's setup, your own Amazon SES, Mailgun or mail server, or both.",
 };
 
 export const PAGES = {
   pricing: {
-    title: "Pricing: 3,000 emails a month free, then from $8",
+    title: "Pricing: start free, then from $8 a month",
     description:
       "You pay for three things: the emails you send, the people you market to and the clients you send for. Every feature is on every plan, and Free never ends. Open beta: nobody pays yet.",
   },

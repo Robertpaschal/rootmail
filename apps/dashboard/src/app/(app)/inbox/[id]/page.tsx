@@ -38,7 +38,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
     <>
       <PageHeader
         title="Replies"
-        description="One thread per contact and subject, with every reply attached."
+        description="Every reply, kept with the email it answers."
       />
       <InboxView key={convo.id} threads={threads} initialDetails={[convo]} initialContact={convo.contact_email} initialThreadId={convo.id} />
     </>

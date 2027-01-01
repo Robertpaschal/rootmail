@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import type { ListTag } from "@/lib/types";
+import { keepTyped } from "@/lib/keep-typed";
 
 /**
  * Create an audience in plain terms: name it, and choose who starts in it —
@@ -59,7 +60,7 @@ export function NewAudienceForm({ tags }: { tags: ListTag[] }) {
 
   return (
     <div>
-      <form action={formAction} className="grid gap-3 sm:grid-cols-2">
+      <form {...keepTyped} action={formAction} className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <Label htmlFor="a-name">Name</Label>
           <Input id="a-name" name="name" placeholder="Newsletter subscribers" required autoFocus />
@@ -80,7 +81,7 @@ export function NewAudienceForm({ tags }: { tags: ListTag[] }) {
           </Select>
           <p className="text-xs text-muted-foreground">
             {seed
-              ? `Starts with the ${seed.contacts.toLocaleString()} ${seed.contacts === 1 ? "person" : "people"} carrying that tag.`
+              ? `Starts with the ${seed.contacts.toLocaleString("en-US")} ${seed.contacts === 1 ? "person" : "people"} carrying that tag.`
               : "Add people later from the People tab, an import or the audience page."}
           </p>
         </div>

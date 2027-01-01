@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApiError, api } from "@/lib/rootmail";
+import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 
 export interface ProfileState {
   ok?: boolean;
@@ -49,5 +49,15 @@ export async function removeProfileAvatar(): Promise<ProfileState> {
     return { ok: true };
   } catch (err) {
     return { error: err instanceof ApiError ? err.message : "Couldn't remove your picture." };
+  }
+}
+
+/** The account and everything in it. The API checks the name and the owner again. */
+export async function deleteAccount(confirm: string): Promise<{ error?: string }> {
+  try {
+    await api.deleteAccount(confirm);
+    return {};
+  } catch (err) {
+    return { error: err instanceof ApiError || err instanceof ConnectionError ? err.message : "Couldn't delete the account. Try again." };
   }
 }

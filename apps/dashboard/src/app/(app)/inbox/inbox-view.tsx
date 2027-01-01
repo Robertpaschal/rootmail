@@ -24,16 +24,17 @@ import {
 import { EmailBodyFrame } from "@/components/app/email-body-frame";
 import { OutlineRail } from "@/components/app/outline-rail";
 import { InfoHint } from "@/components/app/info-hint";
-import { LocalTime } from "@/components/app/local-time";
 import { ThreadStatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { SendActivity } from "@/components/app/send-activity";
 import { Textarea } from "@/components/ui/textarea";
 import { relativeTime } from "@/lib/format";
+import { statusWord } from "@/lib/status-words";
 import { cn } from "@/lib/utils";
 import { headerIdentity, isOtherReplyAddress, senderLine } from "@/lib/reply-identity";
 import type { Thread, ThreadMessage, ThreadMessageKind } from "@/lib/types";
 import { loadConversations, sendReply, simulateInbound } from "./actions";
+import { LocalTime, RelativeTime, useHydrated } from "@/components/app/local-time";
 
 // ---------------------------------------------------------------------------
 // The Replies inbox as a real email client:
@@ -195,17 +196,17 @@ function EmailCard({
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {m.status ? (
               <span className={cn("rounded-full px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide", STATUS_TONE[m.status] ?? "bg-muted text-muted-foreground")}>
-                {m.status}
+                {statusWord(m.status)}
               </span>
             ) : null}
             {m.opened_at ? (
               <span className="rounded-full bg-ink/15 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-                opened {relativeTime(m.opened_at)}
+                opened <RelativeTime iso={m.opened_at} />
               </span>
             ) : null}
             {m.clicked_at ? (
               <span className="rounded-full bg-ink/15 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-                clicked {relativeTime(m.clicked_at)}
+                clicked <RelativeTime iso={m.clicked_at} />
               </span>
             ) : null}
           </div>
@@ -287,6 +288,7 @@ export function InboxView({
   /** Set when a thread is opened FROM the outline — the signal to land at the
    * reply box once its emails have loaded, rather than at the top. */
   const landAtReplyFor = useRef<string | null>(initialThreadId);
+  const hydrated = useHydrated();
   const landTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const desktop = useDesktop();
   useEffect(() => {
@@ -476,7 +478,7 @@ export function InboxView({
           </span>
           <h2 className="text-xl font-semibold tracking-tight">Every reply lands here as a conversation</h2>
           <p className="text-sm text-muted-foreground">
-            Replies show up here, one thread per contact and subject. Reply capture lives under{" "}
+            Replies show up here, kept with the email they answer. Reply capture lives under{" "}
             <a href="/settings/sender" className="font-medium text-brass-text hover:underline">
               Settings → Sending
             </a>
@@ -667,7 +669,7 @@ export function InboxView({
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-medium">{c.name ?? c.email}</span>
-                    <span className="shrink-0 text-[12.5px] text-muted-foreground">{relativeTime(c.lastAt)}</span>
+                    <span className="shrink-0 text-[12.5px] text-muted-foreground"><RelativeTime iso={c.lastAt} /></span>
                   </span>
                   <span className="mt-0.5 flex items-center gap-1.5">
                     {c.needsReply ? <span className="size-1.5 shrink-0 rounded-full bg-acted" aria-label="Needs reply" /> : null}
@@ -837,7 +839,7 @@ export function InboxView({
                           <span className="block truncate text-sm font-semibold">{t.subject || "(no subject)"}</span>
                           <span className="text-[12.5px] text-muted-foreground">
                             {count != null ? `${count} ${count === 1 ? "email" : "emails"} · ` : ""}
-                            {relativeTime(t.last_message_at)}
+                            <RelativeTime iso={t.last_message_at} />
                           </span>
                         </span>
                         <ThreadStatusBadge status={t.status} />
@@ -904,8 +906,8 @@ export function InboxView({
                               <span className="font-medium text-foreground">“{t.subject}”</span>
                               <InfoHint label="What a reply costs and counts as">
                                 {det?.messages?.some((m) => m.kind === "campaign" || m.kind === "sequence" || m.kind === "marketing")
-                                  ? "A reply is one-to-one, even on a bulk send. It uses your transactional sends and can't be unsubscribed from."
-                                  : "A one-to-one email. It uses your transactional sends and can't be unsubscribed from."}
+                                  ? "A reply goes to one person and counts as one of your emails. It has no unsubscribe link."
+                                  : "It goes to one person and counts as one of your emails. It has no unsubscribe link."}
                               </InfoHint>
                             </p>
                               {error ? (
@@ -1008,7 +1010,7 @@ export function InboxView({
               sections={contact.threads.map((t) => ({
                 id: `thread-${t.id}`,
                 label: t.subject || "(no subject)",
-                meta: relativeTime(t.last_message_at),
+                meta: hydrated ? relativeTime(t.last_message_at) : "",
               }))}
             />
             </div>

@@ -24,7 +24,7 @@ export function operatorReason(raw: string | null | undefined): string | null {
     return "Sending stopped: this workspace is not ready to send yet.";
   }
   if (/not verified/i.test(text) || /identities failed the check/i.test(text) || /mailfromdomainnotverified/i.test(text)) {
-    return "Sending stopped: that from address is not a sending identity.";
+    return "Sending stopped: the address it was sent from hasn't been confirmed.";
   }
   if (SES_INTERNALS.test(text)) {
     return "Sending stopped: the provider refused this send.";
@@ -34,5 +34,5 @@ export function operatorReason(raw: string | null | undefined): string | null {
 
 /** The name a customer knows their sending account by. */
 export function sendingProviderLabel(provider: string | null | undefined): string {
-  return provider === "mailgun" ? "Mailgun" : provider === "smtp" ? "SMTP server" : "Amazon SES";
+  return provider === "mailgun" ? "Mailgun" : provider === "smtp" ? "mail server" : "Amazon SES";
 }

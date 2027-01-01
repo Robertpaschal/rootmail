@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   env,
   Errors,
+  subscribeConfirmEmail,
   subscribeConfirmUrl,
   verifySubscribeConfirmToken,
   SUBSCRIBE_ADDRESS_COOLDOWN_SEC,
@@ -12,17 +13,20 @@ import {
 } from "@rootmail/core";
 import {
   admitSubscriber,
+  confirmationBlocked,
   db,
   emitContactEvent,
   lists,
+  markConfirmation,
   organizations,
+  signupSender,
+  subTenants,
+  waitingSignups,
   workspaces,
-  defaultFromFor,
-  sendsThrough,
 } from "@rootmail/db";
-import { assertCanSend } from "../lib/limits";
+import { ownerVerified } from "../lib/limits";
 import { dispatchMessage } from "../lib/dispatch";
-import { unsubPage } from "../lib/unsub-page";
+import { escapeHtml, unsubPage } from "../lib/unsub-page";
 import { parse } from "../lib/validate";
 
 // PUBLIC audience-growth surface: the hosted signup page and any embedded form
@@ -38,38 +42,24 @@ const subscribeBody = z.object({
   website: z.string().optional(),
 });
 
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
 interface ListContext {
   list: typeof lists.$inferSelect;
   workspace: typeof workspaces.$inferSelect;
   org: typeof organizations.$inferSelect;
+  /** Whose list it is to the person joining: the client's, when it belongs to one. */
+  brand: string;
 }
 
 async function loadListContext(listId: string): Promise<ListContext | null> {
   const [row] = await db
-    .select({ list: lists, workspace: workspaces, org: organizations })
+    .select({ list: lists, workspace: workspaces, org: organizations, client: subTenants.name })
     .from(lists)
     .innerJoin(workspaces, eq(workspaces.id, lists.workspaceId))
     .innerJoin(organizations, eq(organizations.id, workspaces.organizationId))
+    .leftJoin(subTenants, eq(subTenants.id, lists.subTenantId))
     .where(eq(lists.id, listId))
     .limit(1);
-  return row ?? null;
-}
-
-/** The branded double opt-in email — from the org's own verified sender. */
-function confirmEmailHtml(orgName: string, audienceName: string, confirmUrl: string): string {
-  const safeOrg = escapeHtml(orgName);
-  const safeAud = escapeHtml(audienceName);
-  return `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:28px 20px;color:#111">
-  <h2 style="margin:0 0 4px">${safeOrg}</h2>
-  <p style="margin:0 0 20px;color:#555;font-size:14px">Please confirm your subscription</p>
-  <p style="font-size:15px;line-height:1.6">You (or someone using this address) asked to join <strong>${safeAud}</strong> from ${safeOrg}. Confirm below, or ignore this email.</p>
-  <p style="margin:24px 0"><a href="${confirmUrl}" style="background:#111;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600">Confirm subscription</a></p>
-  <p style="color:#888;font-size:12px;border-top:1px solid #eee;padding-top:14px;margin-top:26px">Sent by ${safeOrg} via rootmail. If you didn't request this, you won't be subscribed.</p>
-</div>`;
+  return row ? { ...row, brand: row.client ?? row.org.name } : null;
 }
 
 type SubscribeState = "confirm_sent" | "subscribed" | "waitlisted";
@@ -94,7 +84,7 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       object: "subscribe_info",
       list_id: ctx.list.id,
       audience_name: ctx.list.name,
-      org_name: ctx.org.name,
+      org_name: ctx.brand,
       double_opt_in: ctx.list.doubleOptIn,
       redirect_url: ctx.list.signupRedirectUrl,
     };
@@ -111,7 +101,11 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
         const base = env.DASHBOARD_URL.replace(/\/$/, "");
         return reply.redirect(`${base}/subscribe/${encodeURIComponent(body.list_id)}?state=${state}`, 303);
       }
-      return reply.send({ object: "subscription", state });
+      return reply.send({
+        object: "subscription",
+        state,
+        ...(state === "waitlisted" ? { message: "Your place is saved. The confirmation email will come as soon as it can be sent." } : {}),
+      });
     };
 
     // Honeypot tripped — pretend success, change nothing.
@@ -132,46 +126,55 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       1,
       SUBSCRIBE_ADDRESS_COOLDOWN_SEC,
     );
-    if (!perAddress.allowed) return finish("confirm_sent");
+    if (!perAddress.allowed) {
+      const waits = (await waitingSignups(ctx.list.id)).some((w) => w.email === email);
+      return finish(waits ? "waitlisted" : "confirm_sent");
+    }
 
     const perList = await checkAndCount(`sub:list:${ctx.list.id}`, SUBSCRIBE_LIST_HOURLY_CAP, 3600);
     if (!perList.allowed) return finish("confirm_sent");
 
     if (ctx.list.doubleOptIn) {
-      // Ask first, add on confirm. The pending signup is recorded as an event so
-      // the audience's growth panel can show it; no contact exists yet.
-      const confirmUrl = subscribeConfirmUrl({ w: ctx.workspace.id, l: ctx.list.id, e: email, ...(name ? { n: name } : {}) });
+      // Ask first, add on confirm. The person is written down before anything is
+      // sent: if the email can't go out now they wait, and the worker sends it when
+      // it can. Never added without confirming, and never told to check their inbox
+      // for a message that didn't leave.
+      const from = await signupSender(ctx.org, ctx.list.subTenantId);
+      let waiting = await confirmationBlocked(ctx.org, ctx.workspace, ctx.list.subTenantId, from.email, email);
+      if (!waiting && !(await ownerVerified(ctx.org.id))) waiting = "sending_stopped";
+      await emitContactEvent({
+        workspaceId: ctx.workspace.id,
+        subTenantId: ctx.list.subTenantId,
+        listId: ctx.list.id,
+        email,
+        kind: "subscribed",
+        metadata: { source: "form", pending_confirmation: true, confirmation: "waiting", reason: waiting ?? "not_sent", ...(name ? { name } : {}) },
+      });
+      if (waiting) return finish("waitlisted");
       try {
-        const sender = await defaultFromFor(ctx.org.id);
-        const fromEmail = sender?.email ?? `no-reply@${env.ROOTMAIL_DOMAIN}`;
-        await assertCanSend(ctx.org, "transactional", await sendsThrough(ctx.org.id, fromEmail, ctx.list.subTenantId));
         await dispatchMessage({
           workspace: ctx.workspace,
           subTenantId: ctx.list.subTenantId,
           org: ctx.org,
-          mode: "live",
+          mode: ctx.workspace.environment,
           type: "transactional",
           to: email,
-          fromEmail,
-          fromName: sender?.displayName ?? ctx.org.name,
-          subject: `Confirm your subscription to ${ctx.org.name}`,
-          html: confirmEmailHtml(ctx.org.name, ctx.list.name, confirmUrl),
+          fromEmail: from.email,
+          fromName: from.name,
+          ...subscribeConfirmEmail({
+            orgName: from.name,
+            audienceName: ctx.list.name,
+            confirmUrl: subscribeConfirmUrl({ w: ctx.workspace.id, l: ctx.list.id, e: email, ...(name ? { n: name } : {}) }),
+          }),
           actor: { actor: "system", actorId: null },
           ip: req.ip,
         });
-        await emitContactEvent({
-          workspaceId: ctx.workspace.id,
-          subTenantId: ctx.list.subTenantId,
-          listId: ctx.list.id,
-          email,
-          kind: "subscribed",
-          metadata: { source: "form", pending_confirmation: true, ...(name ? { name } : {}) },
-        });
-        return finish("confirm_sent");
-      } catch {
-        // Can't send the confirmation (e.g. send quota exhausted) — degrade to
-        // single opt-in rather than silently losing the subscriber.
+      } catch (err) {
+        req.log.warn({ err }, "signup confirmation not sent");
+        return finish("waitlisted");
       }
+      await markConfirmation(ctx.list.id, email, "sent");
+      return finish("confirm_sent");
     }
 
     const res = await admitSubscriber({
@@ -193,7 +196,7 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       return reply
         .type("text/html")
         .code(400)
-        .send(unsubPage("Invalid link", "<p>This confirmation link is invalid or has expired.</p>"));
+        .send(unsubPage("This link doesn't", "<p>It may have been cut short. Open the email again and press the whole link.</p>", "work"));
     }
 
     const ctx = await loadListContext(payload.l);
@@ -201,10 +204,10 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       return reply
         .type("text/html")
         .code(404)
-        .send(unsubPage("Not available", "<p>This audience no longer exists.</p>"));
+        .send(unsubPage("This list has", "<p>There's nothing left to join here.</p>", "closed"));
     }
 
-    const res = await admitSubscriber({
+    await admitSubscriber({
       workspaceId: ctx.workspace.id,
       subTenantId: ctx.list.subTenantId,
       list: { id: ctx.list.id, signupTag: ctx.list.signupTag },
@@ -216,17 +219,15 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
 
     const redirect = ctx.list.signupRedirectUrl;
     const continueHtml = redirect
-      ? `<p><a class="btn" href="${escapeHtml(redirect)}">Continue to ${escapeHtml(ctx.org.name)}</a></p>`
+      ? `<p><a class="btn" href="${escapeHtml(redirect)}">Continue to ${escapeHtml(ctx.brand)}</a></p>`
       : "";
-    // Waitlisted still reads as success to the subscriber — the OWNER sees the
-    // truth (and the fix) on the audience's growth panel; the subscriber is
-    // admitted automatically the moment room frees up.
     return reply
       .type("text/html")
       .send(
         unsubPage(
-          res.state === "subscribed" ? "You're subscribed" : "Almost there",
-          `<p>${escapeHtml(payload.e)} ${res.state === "subscribed" ? `is now subscribed to <strong>${escapeHtml(ctx.list.name)}</strong> from ${escapeHtml(ctx.org.name)}.` : `is confirmed — ${escapeHtml(ctx.org.name)} will finish adding you shortly.`}</p>${continueHtml}`,
+          "You're",
+          `<p><strong>${escapeHtml(payload.e)}</strong> will get ${escapeHtml(ctx.list.name)} from ${escapeHtml(ctx.brand)}.</p>${continueHtml}`,
+          "subscribed",
         ),
       );
   });

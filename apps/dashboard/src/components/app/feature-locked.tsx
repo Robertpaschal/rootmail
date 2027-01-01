@@ -3,6 +3,7 @@ import { formatUsd } from "@rootmail/core/pricing";
 import { Check } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { api } from "@/lib/rootmail";
 import { cn } from "@/lib/utils";
 
 /** What a 402 `feature_locked` says about the extra that opens a page. */
@@ -36,8 +37,9 @@ const PITCHES: Record<string, { headline: string; points: string[] }> = {
   },
 };
 
-/** The page an extra opens, before it is bought: what it does, what it costs, one button. */
-export function FeatureLocked({ info }: { info: FeatureLockedInfo }) {
+/** The page an extra opens, before it is bought: what it does, what it costs, and one button once it can be bought. */
+export async function FeatureLocked({ info }: { info: FeatureLockedInfo }) {
+  const onSale = (await api.getBilling().catch(() => null))?.purchases_open !== false;
   const pitch = info.feature ? PITCHES[info.feature] : undefined;
   return (
     <Card className="overflow-hidden md:grid md:grid-cols-[1fr_18rem]">
@@ -58,9 +60,13 @@ export function FeatureLocked({ info }: { info: FeatureLockedInfo }) {
           {formatUsd(info.price_cents ?? 0)}
           <span className="ml-1 text-base font-normal tracking-normal text-muted-foreground">a month</span>
         </p>
-        <Link href={`/billing/change?extra=${info.feature}`} className={cn(buttonVariants(), "mt-6 w-full")}>
-          Add it
-        </Link>
+        {onSale ? (
+          <Link href={`/billing/change?extra=${info.feature}`} className={cn(buttonVariants(), "mt-6 w-full")}>
+            Add it
+          </Link>
+        ) : (
+          <p className="mt-6 text-sm font-medium">Not on sale yet</p>
+        )}
       </div>
     </Card>
   );

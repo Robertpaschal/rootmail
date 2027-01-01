@@ -35,7 +35,7 @@ export default async function NewMessagePage({
       api.me().catch(() => null),
       api.getOrganization().catch(() => null),
     ]);
-    tenants = t.data;
+    tenants = t.data.filter((x) => x.status === "verified");
     testRecipients = tr.data;
     myEmail = me?.user.email ?? null;
     productName = org?.name ?? null;
@@ -54,6 +54,9 @@ export default async function NewMessagePage({
     /* compose still works without either list */
   }
 
+  // Your own confirmed address, or a client domain that checks out: either can send.
+  const canSend = senders.length > 0 || tenants.length > 0;
+
   return (
     <>
       <PageHeader
@@ -63,14 +66,14 @@ export default async function NewMessagePage({
         backLabel="Messages"
       />
       <SendingAccessNote />
-      {senders.length === 0 ? (
+      {!canSend ? (
         <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-e1 sm:flex-row sm:items-center sm:gap-5">
           <Line
             scale="page"
             className="shrink-0"
             stations={[
               { label: "Write", state: "unknown" },
-              { label: "Send", state: "stopped", reason: "no sending identity" },
+              { label: "Send", state: "stopped", reason: "no address to send from" },
             ]}
           />
           <div className="min-w-0 space-y-1">
@@ -88,7 +91,7 @@ export default async function NewMessagePage({
         testRecipients={testRecipients}
         myEmail={myEmail}
         productName={productName}
-        canSend={senders.length > 0}
+        canSend={canSend}
       />
     </>
   );

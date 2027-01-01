@@ -2,9 +2,10 @@ import { and, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzl
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CONTACT_STAGES, CONTACT_STATUSES, Errors, newId, verifyUnsubscribeToken } from "@rootmail/core";
-import { auditEntries, contactEvents, contactNotes, contacts, db, emitContactEvent, isInternalWorkspace, listContacts, lists, messages, suppressions, users } from "@rootmail/db";
+import { auditEntries, contactEvents, contactNotes, contacts, db, emitContactEvent, isInternalWorkspace, listContacts, lists, messages, organizations, sameAddress, subTenants, suppressions, users, workspaces } from "@rootmail/db";
+import { pageFields, pageOf } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
-import { addSuppression, findContact, isSuppressed } from "../lib/queries";
+import { addSuppression, findContact, isSuppressed, suppressionFor } from "../lib/queries";
 import { evaluateTriggers, exitEnrollments } from "../lib/sequence-triggers";
 import { serializeContact } from "../lib/serialize";
 import { escapeHtml, unsubPage } from "../lib/unsub-page";
@@ -20,6 +21,8 @@ const upsertBody = z.object({
   status: z.enum(CONTACT_STATUSES).optional(),
 });
 
+const LEFT_BECAUSE = { unsubscribed: "unsubscribe", bounced: "bounce", complained: "complaint" } as const;
+
 const emailBody = z.object({ email: z.string().email() });
 
 const browseQuery = z.object({
@@ -27,11 +30,19 @@ const browseQuery = z.object({
   tag: z.string().max(80).optional(),
   status: z.enum(CONTACT_STATUSES).optional(),
   stage: z.enum(CONTACT_STAGES).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  ...pageFields,
   offset: z.coerce.number().int().min(0).default(0),
 });
 
 type UnsubscribePayload = NonNullable<ReturnType<typeof verifyUnsubscribeToken>>;
+
+/** The name they know: the client's, for a client's mail, else the account's. */
+async function senderOf(p: UnsubscribePayload): Promise<string> {
+  const [client] = p.s ? await db.select({ name: subTenants.name }).from(subTenants).where(eq(subTenants.id, p.s)).limit(1) : [];
+  if (client) return client.name;
+  const [org] = await db.select({ name: organizations.name }).from(organizations).innerJoin(workspaces, eq(workspaces.organizationId, organizations.id)).where(eq(workspaces.id, p.w)).limit(1);
+  return org?.name ?? "This sender";
+}
 
 /** Active `unsubscribe` suppression in exactly this token's scope? */
 async function hasUnsubscribeSuppression(p: UnsubscribePayload): Promise<boolean> {
@@ -42,7 +53,7 @@ async function hasUnsubscribeSuppression(p: UnsubscribePayload): Promise<boolean
       and(
         eq(suppressions.workspaceId, p.w),
         p.s ? eq(suppressions.subTenantId, p.s) : isNull(suppressions.subTenantId),
-        eq(suppressions.email, p.e),
+        sameAddress(suppressions.email, p.e),
         eq(suppressions.reason, "unsubscribe"),
       ),
     )
@@ -117,14 +128,16 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
     if (q.status) where.push(eq(contacts.status, q.status));
     if (q.stage) where.push(eq(contacts.stage, q.stage));
 
-    const [rows, [cnt]] = await Promise.all([
-      db
-        .select()
-        .from(contacts)
-        .where(and(...where))
-        .orderBy(desc(contacts.createdAt))
-        .limit(q.limit)
-        .offset(q.offset),
+    const [{ rows, ...page }, [cnt]] = await Promise.all([
+      pageOf(q, { at: contacts.createdAt, id: contacts.id }, (p) =>
+        db
+          .select()
+          .from(contacts)
+          .where(and(...where, p.after))
+          .orderBy(...p.order)
+          .limit(p.take)
+          .offset(q.cursor ? 0 : q.offset),
+      ),
       db
         .select({ n: sql<number>`count(*)::int` })
         .from(contacts)
@@ -137,6 +150,7 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
       total: cnt?.n ?? 0,
       limit: q.limit,
       offset: q.offset,
+      ...page,
     };
   });
 
@@ -184,6 +198,12 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
     const subTenantId = subTenant?.id ?? null;
 
     const existing = await findContact(workspace.id, subTenantId, body.email);
+    // Marking someone as gone stops mail to them, here as in the dashboard. Saying
+    // "active" doesn't undo that: this is the call apps sync every user with, and
+    // it would quietly put everyone who ever opted out back on the list.
+    const left = body.status !== undefined && body.status !== "active" && body.status !== existing?.status ? body.status : null;
+    if (left) await addSuppression(workspace.id, subTenantId, body.email, LEFT_BECAUSE[left], null, "api");
+    if (left === "unsubscribed") void exitEnrollments(workspace.id, body.email, "unsubscribed");
     if (existing) {
       const [updated] = await db
         .update(contacts)
@@ -191,8 +211,8 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
           name: body.name ?? existing.name,
           phone: body.phone ?? existing.phone,
           tags: body.tags ?? existing.tags,
-          metadata: body.metadata ?? existing.metadata,
-          status: body.status ?? existing.status,
+          metadata: { ...existing.metadata, ...body.metadata },
+          status: left ?? existing.status,
           updatedAt: new Date(),
         })
         .where(eq(contacts.id, existing.id))
@@ -212,7 +232,7 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
         id: newId("contact"),
         workspaceId: workspace.id,
         subTenantId,
-        email: body.email,
+        email: body.email.trim().toLowerCase(),
         name: body.name ?? null,
         phone: body.phone ?? null,
         tags: body.tags ?? [],
@@ -268,8 +288,7 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
   // --- Suppression check --------------------------------------------------
   app.get("/v1/suppressions/check", async (req) => {
     const q = parse(emailBody, req.query);
-    const suppressed = await isSuppressed(req.auth.workspace.id, req.auth.subTenant?.id ?? null, q.email);
-    return { email: q.email, suppressed };
+    return { email: q.email, ...(await suppressionFor(req.auth.workspace.id, req.auth.subTenant?.id ?? null, q.email)) };
   });
 
   // --- One-click unsubscribe (PUBLIC; the {{unsubscribe_url}} link target) --
@@ -283,22 +302,29 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
       return reply
         .type("text/html")
         .code(400)
-        .send(unsubPage("Invalid link", "<p>This unsubscribe link is invalid or has expired.</p>"));
+        .send(unsubPage("This link doesn't", "<p>It may have been cut short. Open the email again and press the whole link.</p>", "work"));
     }
 
     if (confirm === "1") {
       await applyUnsubscribe(payload, "unsubscribe_link");
       return reply
         .type("text/html")
-        .send(unsubPage("Unsubscribed", "<p>You've been unsubscribed and won't receive further emails.</p>"));
+        .send(
+          unsubPage(
+            "You're",
+            `<p><strong>${escapeHtml(payload.e)}</strong> won't get marketing email from ${escapeHtml(await senderOf(payload))} again. Messages about something you did, like a receipt or a password reset, can still reach you.</p>`,
+            "unsubscribed",
+          ),
+        );
     }
 
     const confirmHref = `/v1/unsubscribe?token=${encodeURIComponent(token!)}&confirm=1`;
     return reply.type("text/html").send(
       unsubPage(
-        "Unsubscribe",
-        `<p>Unsubscribe <strong>${escapeHtml(payload.e)}</strong> from these emails?</p>` +
-          `<p><a class="btn" href="${confirmHref}">Confirm unsubscribe</a></p>`,
+        "Stop these",
+        `<p>${escapeHtml(await senderOf(payload))} will stop sending marketing email to <strong>${escapeHtml(payload.e)}</strong>.</p>` +
+          `<p><a class="btn" href="${confirmHref}">Unsubscribe</a></p>`,
+        "emails?",
       ),
     );
   });
@@ -491,7 +517,7 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
           and(
             eq(suppressions.workspaceId, req.auth.workspace.id),
             subTenantId ? eq(suppressions.subTenantId, subTenantId) : isNull(suppressions.subTenantId),
-            eq(suppressions.email, c.email),
+            sameAddress(suppressions.email, c.email),
             eq(suppressions.reason, "unsubscribe"),
           ),
         );

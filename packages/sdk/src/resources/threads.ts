@@ -1,11 +1,11 @@
 import type { RootMail } from "../client";
-import type { ListResponse, Thread } from "../types";
+import type { ListResponse, PageParams, Thread } from "../types";
 
 export class Threads {
   constructor(private readonly client: RootMail) {}
 
-  list(params: { status?: string } = {}): Promise<ListResponse<Thread>> {
-    return this.client.request({ method: "GET", path: "/v1/threads", query: params });
+  list(params: PageParams & { status?: string } = {}): Promise<ListResponse<Thread>> {
+    return this.client.request({ method: "GET", path: "/v1/threads", query: { ...params } });
   }
 
   get(id: string): Promise<Thread> {

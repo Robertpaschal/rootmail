@@ -12,7 +12,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import { CONTACT_STAGES, STAGE_META, type ContactStage } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { ApiError, api } from "@/lib/rootmail";
@@ -20,6 +19,7 @@ import type { Contact, ContactList, ListGrowth, ListMembers } from "@/lib/types"
 import { addContact, removeContact } from "../actions";
 import { AudienceRule } from "./audience-rule";
 import { GrowAudience } from "./grow-audience";
+import { RelativeTime } from "@/components/app/local-time";
 
 const PAGE_SIZE = 25;
 
@@ -112,13 +112,13 @@ export default async function ListDetailPage({
           <CardContent className="space-y-4 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-2xl font-bold tabular-nums">{totalMembers.toLocaleString()}</p>
+                <p className="text-2xl font-bold tabular-nums">{totalMembers.toLocaleString("en-US")}</p>
                 <p className="text-sm text-muted-foreground">
-                  {totalMembers === 1 ? "contact" : "contacts"} in this audience
-                  {list.signup_enabled ? <span className="ml-1 text-witnessed">· growing</span> : null}
+                  {totalMembers === 1 ? "person" : "people"} in this audience
+                  {list.signup_enabled ? <span className="ml-1 text-foreground">· growing</span> : null}
                 </p>
               </div>
-              {!empty ? <RevealPanel triggerLabel="Add contact" title="Add a contact" description="New emails become contacts automatically.">{addForm}</RevealPanel> : null}
+              {!empty ? <RevealPanel triggerLabel="Add someone" title="Add someone" description="A new address is added to your people too.">{addForm}</RevealPanel> : null}
             </div>
 
             {/* Lifecycle mix — a segmented bar + clickable stage filters.
@@ -150,7 +150,7 @@ export default async function ListDetailPage({
                         )}
                       >
                         <span className={cn("size-1.5 rounded-full", STAGE_META[s].dot)} /> {STAGE_META[s].label}
-                        <span className="tabular-nums">{n.toLocaleString()}</span>
+                        <span className="tabular-nums">{n.toLocaleString("en-US")}</span>
                       </Link>
                     );
                   })}
@@ -224,7 +224,7 @@ export default async function ListDetailPage({
                 when a filter is on. */}
             {activeFilters ? (
               <span className="ml-auto text-sm text-muted-foreground">
-                {members.total.toLocaleString()} of {totalMembers.toLocaleString()} match
+                {members.total.toLocaleString("en-US")} of {totalMembers.toLocaleString("en-US")} match
               </span>
             ) : null}
           </div>
@@ -269,10 +269,10 @@ export default async function ListDetailPage({
                               ))}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground">—</span>
+                            null
                           )}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground">{relativeTime(c.created_at)}</TableCell>
+                        <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground"><RelativeTime iso={c.created_at} /></TableCell>
                         <TableCell className="text-right">
                           <ActionForm action={removeContact} className="inline">
                             <input type="hidden" name="id" value={list.id} />
@@ -297,7 +297,7 @@ export default async function ListDetailPage({
           {pages > 1 ? (
             <div className="flex items-center justify-between text-sm text-muted-foreground">
               <span>
-                {((page - 1) * PAGE_SIZE + 1).toLocaleString()}–{Math.min(page * PAGE_SIZE, members.total).toLocaleString()} of {members.total.toLocaleString()}
+                {((page - 1) * PAGE_SIZE + 1).toLocaleString("en-US")}–{Math.min(page * PAGE_SIZE, members.total).toLocaleString("en-US")} of {members.total.toLocaleString("en-US")}
               </span>
               <span className="flex gap-1">
                 {page > 1 ? (

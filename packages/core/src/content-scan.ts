@@ -91,7 +91,7 @@ export function scanContent(input: ContentScanInput): ContentFinding[] {
     if ((BLOCKED_ATTACHMENT_EXTENSIONS as readonly string[]).includes(ext)) {
       findings.push({
         kind: "attachment_type",
-        detail: `"${a.filename}" is a .${ext} file. Executable attachments are refused — most mailbox providers reject them anyway, and sending them puts every customer's deliverability at risk. Send a link to the file instead.`,
+        detail: `"${a.filename}" is a .${ext} file. Executable attachments are refused. Most mailbox providers reject them anyway, and sending them puts every customer's deliverability at risk. Send a link to the file instead.`,
       });
     }
   }

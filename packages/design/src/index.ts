@@ -7,7 +7,7 @@ export { LiveLine } from "./live-line";
 export type { LiveRow } from "./live-line";
 export { Scrub } from "./scale";
 export type { ScrubRule } from "./scale";
-export { Metric, Fact } from "./metric";
+export { Metric, Fact, readMethod } from "./metric";
 export type { MetricProps } from "./metric";
 export { Wordmark } from "./wordmark";
 export { Tilt } from "./tilt";

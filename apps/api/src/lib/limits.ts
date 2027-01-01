@@ -101,6 +101,19 @@ export function noRoomToSend(
     const usedToday = marketing ? used.marketingToday : used.emailsToday;
     const limit: LimitName = marketing ? "marketing_emails_per_day" : "emails_per_day";
     const at = { used: usedToday, allowed, resetsAt: nextUtcDay() };
+    // A campaign that doesn't fit isn't "your emails for today": they may all still
+    // be there, and waiting for midnight won't help one bigger than a whole day.
+    if (wanted > 1) {
+      const left = Math.max(0, allowed - usedToday);
+      const ownAccount = e.dailyReason === "beta" || e.dailyReason === "open_try" || e.dailyReason === "own_disconnected";
+      return limitReached(
+        limit,
+        `This would send ${n(wanted)} emails and you have ${n(left)} left today, of ${n(allowed)} a day. Nothing was sent. ` +
+          (wanted > allowed ? "It's more than a day allows, so send to fewer people" : "Send to fewer people, or wait for midnight UTC") +
+          (ownAccount ? ", or connect your own email provider, which doesn't have this limit." : "."),
+        { ...at, raise: ownAccount ? "/settings/sender" : undefined },
+      );
+    }
     switch (e.dailyReason) {
       // Both of these are our provider's limits, not the product's, and saying so
       // is the difference between a bug report and a quiet goodbye.
@@ -254,6 +267,19 @@ export async function assertEmailVerified(org: Pick<Organization, "id">): Promis
       "Verify your email address before sending live email. The link is in your inbox.",
     );
   }
+}
+
+/**
+ * Marketing mail has to carry the sender's postal address by law, and the worker
+ * won't send it without one. Said here, before a campaign or an enrollment is
+ * used up finding that out.
+ */
+export function assertPostalAddress(org: Pick<Organization, "postalAddress">): void {
+  if (org.postalAddress?.trim()) return;
+  throw Errors.badRequest(
+    "Add your postal address first. The law requires one on marketing email, so nothing was sent. Set it under Settings → Sending, or with PATCH /v1/organization { postal_address }.",
+    { missing: "postal_address", fix_url: dashboardUrl("/settings/sender") },
+  );
 }
 
 /**

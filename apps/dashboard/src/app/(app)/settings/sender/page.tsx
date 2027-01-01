@@ -77,9 +77,7 @@ export default async function SenderSettingsPage() {
         title="Where your mail sends from"
         hint="Rootmail's setup, your own account, or both."
       >
-        <div className="divide-y rounded-lg border bg-card">
-          <SendingAccount current={sendingProvider} ours={ours} />
-        </div>
+        <SendingAccount current={sendingProvider} ours={ours} />
       </SettingsSection>
 
       {/* A collection, not a setting — it gets room to be a list. */}
@@ -88,7 +86,7 @@ export default async function SenderSettingsPage() {
         hint={
           ownAccount
             ? "On a domain your own account has verified, an address is ready as soon as you add it. Or keep it on Rootmail's setup."
-            : "An address your recipients recognise, like hello@yourcompany.com. Confirm it from the link we email, and it appears in the From menu."
+            : "An address your recipients recognise, like hello@yourcompany.com. Press the link in the email it gets, and it appears in the From menu."
         }
       >
         <div className="p-4">
@@ -97,12 +95,13 @@ export default async function SenderSettingsPage() {
       </SettingsSection>
 
       <SettingsSection
+        id="replies"
         title="When people reply"
         hint="Where replies to your email go."
       >
         <SettingsItem
           label="Where replies land"
-          description="Your Rootmail inbox, or your own mailbox. Rootmail beta addresses always capture replies here."
+          description={`Your Rootmail inbox, or the address you sent from.${lead.kind === "none" ? "" : " Replies to your beta address always come here."}`}
           value={
             <StateBadge tone="ok">
               {org.reply_mode === "own_mailbox" ? "Your own mailbox" : "Rootmail inbox"}

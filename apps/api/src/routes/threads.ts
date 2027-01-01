@@ -13,6 +13,7 @@ import {
   messages,
   organizations,
   resolveReplyTo,
+  savedSenderName,
   subTenants,
   type Thread,
   threadMessages,
@@ -24,6 +25,7 @@ import {
 import { assertCanSend } from "../lib/limits";
 import { authActor, dispatchMessage } from "../lib/dispatch";
 import { exitEnrollments } from "../lib/sequence-triggers";
+import { pageFields, pageOf } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { serializeThread, type ThreadMessageSource } from "../lib/serialize";
 import { parse } from "../lib/validate";
@@ -38,13 +40,15 @@ function escapeHtml(s: string): string {
 
 const listQuery = z.object({
   status: z.enum(THREAD_STATUSES).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  ...pageFields,
 });
 
-const replyBody = z.object({
-  html: z.string().optional(),
-  text: z.string().optional(),
-});
+const replyBody = z
+  .object({
+    html: z.string().optional(),
+    text: z.string().optional(),
+  })
+  .refine((b) => b.html?.trim() || b.text?.trim(), "Write something to send: pass html, text or both.");
 
 const inboundBody = z.object({
   from: z.string().email(),
@@ -56,7 +60,7 @@ const inboundBody = z.object({
 });
 
 const simulateBody = z.object({
-  body_text: z.string().default("Thanks — can you tell me more?"),
+  body_text: z.string().default("Thanks. Can you tell me more?"),
 });
 
 function scopeOf(req: FastifyRequest): string | null {
@@ -111,12 +115,14 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
     conditions.push(subTenantId ? eq(threads.subTenantId, subTenantId) : isNull(threads.subTenantId));
     if (q.status) conditions.push(eq(threads.status, q.status));
 
-    const rows = await db
-      .select()
-      .from(threads)
-      .where(and(...conditions))
-      .orderBy(desc(threads.lastMessageAt))
-      .limit(q.limit);
+    const { rows, ...page } = await pageOf(q, { at: threads.lastMessageAt, id: threads.id }, (p) =>
+      db
+        .select()
+        .from(threads)
+        .where(and(...conditions, p.after))
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
 
     // Enrich each conversation with the contact's name + a last-message preview so
     // the list reads like a messaging app (who + the gist), not a bare table.
@@ -157,6 +163,7 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
           lastReplyFrom: lastReplyFromByThread.get(t.id) ?? null,
         }),
       ),
+      ...page,
     };
   });
 
@@ -280,6 +287,7 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
       type: "transactional",
       to: thread.contactEmail,
       fromEmail,
+      fromName: await savedSenderName(req.auth.workspace.organizationId, fromEmail),
       // Keep the conversation captured: the recipient's next reply should route
       // back here too, honoring the org's reply mode (not silently to the sender).
       replyTo: resolveReplyTo({
@@ -313,7 +321,7 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
     // fabricate a "reply" into a live conversation.
     if (req.auth.mode === "live") {
       throw Errors.forbidden(
-        "Simulated replies are a sandbox tool. Switch to your Sandbox workspace to demo the inbox — live conversations only ever contain real email.",
+        "Simulated replies are a sandbox tool. Switch to your Sandbox workspace to try the inbox. Live conversations only ever contain real email.",
       );
     }
     const { id } = req.params as { id: string };
@@ -334,9 +342,14 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
     return serializeThread(await getScopedThread(req, id), msgs);
   });
 
-  // --- Inbound ingestion (provider webhook target) ------------------------
-  // Matches the reply to its thread via `in_reply_to` (a message or thread id).
+  // --- Hand in a reply yourself (a SANDBOX tool) ----------------------------
+  // Real replies arrive from the mail provider and are checked there. This takes
+  // whatever it's given, so in a live workspace it would let anyone holding a key
+  // put words in a customer's mouth.
   app.post("/v1/inbound", async (req) => {
+    if (req.auth.mode === "live") {
+      throw Errors.forbidden("Replies to live mail arrive on their own. Handing one in is for testing, with a rm_test_ key.");
+    }
     const body = parse(inboundBody, req.body);
     const thread = await findThreadForReply(req.auth.workspace.id, body.in_reply_to);
     if (!thread) throw Errors.notFound(`No thread matches in_reply_to "${body.in_reply_to}"`);

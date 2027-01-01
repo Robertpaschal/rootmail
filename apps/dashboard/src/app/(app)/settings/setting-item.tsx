@@ -23,16 +23,19 @@ import { cn } from "@/lib/utils";
  */
 
 export function SettingsSection({
+  id,
   title,
   hint,
   children,
 }: {
+  /** So another page can link straight here. */
+  id?: string;
   title: string;
   hint?: string;
   children: ReactNode;
 }) {
   return (
-    <section>
+    <section id={id} className={id ? "scroll-mt-24" : undefined}>
       <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
       {hint ? <p className="mb-2 text-xs text-muted-foreground">{hint}</p> : null}
       <div className="divide-y overflow-hidden rounded-lg border bg-card">{children}</div>
@@ -124,7 +127,7 @@ export function StateBadge({ tone, children }: { tone: "ok" | "warn" | "muted"; 
     <span
       className={cn(
         "inline-flex items-center rounded-full px-2 py-0.5 text-[12.5px] font-semibold",
-        tone === "ok" && "bg-witnessed-tint text-witnessed",
+        tone === "ok" && "bg-foreground/[0.08] text-foreground",
         tone === "warn" && "bg-acted/15 text-acted",
         tone === "muted" && "bg-muted text-muted-foreground",
       )}

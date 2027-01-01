@@ -19,7 +19,7 @@ import {
   verifyDnsRecords,
   nextDkimSelector,
 } from "@rootmail/core";
-import { auditEntries, db, type SubTenant, subTenants, workspaces } from "@rootmail/db";
+import { auditEntries, db, messages, type SubTenant, subTenants, workspaces } from "@rootmail/db";
 import {
   amazonPauseReason,
   ClientSetupError,
@@ -33,6 +33,7 @@ import { authActor } from "../lib/dispatch";
 import { ensureSendingDomainIdentity, sendingDomainIdentityStatus } from "../lib/ses-provisioning";
 import { loadOrg } from "../lib/features";
 import { assertRoomForClient } from "../lib/limits";
+import { pageOf, pageQuery } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { dnsInputFor, serializeSubTenant } from "../lib/serialize";
 import { parse } from "../lib/validate";
@@ -152,12 +153,16 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
 
   // --- List ---------------------------------------------------------------
   app.get("/v1/sub-tenants", async (req) => {
-    const rows = await db
-      .select()
-      .from(subTenants)
-      .where(eq(subTenants.workspaceId, req.auth.workspace.id))
-      .orderBy(desc(subTenants.createdAt));
-    return { object: "list", data: rows.map((r) => serializeSubTenant(r)) };
+    const q = parse(pageQuery, req.query);
+    const { rows, ...page } = await pageOf(q, { at: subTenants.createdAt, id: subTenants.id }, (p) =>
+      db
+        .select()
+        .from(subTenants)
+        .where(and(eq(subTenants.workspaceId, req.auth.workspace.id), p.after))
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
+    return { object: "list", data: rows.map((r) => serializeSubTenant(r)), ...page };
   });
 
   // --- Retrieve (with DNS instructions) -----------------------------------
@@ -265,6 +270,12 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
       );
     }
 
+    // Their mail stays, without them to point at. Say whose it was, or from here
+    // on their bounces would read as the platform's own.
+    await db
+      .update(messages)
+      .set({ metadata: sql`${messages.metadata} || ${JSON.stringify({ removed_client: st.sendingDomain })}::jsonb` })
+      .where(and(eq(messages.workspaceId, st.workspaceId), eq(messages.subTenantId, st.id)));
     await db.delete(subTenants).where(eq(subTenants.id, st.id));
     // What is in the platform's own account is the platform's: it may send from
     // that domain in other ways, so nothing there is removed.
@@ -433,7 +444,7 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
         type: "TXT",
         host: `${selector}._domainkey.${st.sendingDomain}`,
         value: keypair.dnsValue,
-        note: "Add this alongside your existing signing record — do not remove the old one yet.",
+        note: "Add this alongside your existing signing record. Do not remove the old one yet.",
       },
     };
   });
@@ -607,7 +618,7 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
       );
     if (st.reputationSource !== "person" && recentResumes >= MAX_SELF_RESUMES) {
       throw Errors.badRequest(
-        `${st.name} has been resumed ${recentResumes} times in the last ${RESUME_WINDOW_DAYS} days and has been paused again each time. We can't keep clearing it from here — the list itself needs fixing. Contact support and we'll go through the numbers with you.`,
+        `${st.name} has been resumed ${recentResumes} times in the last ${RESUME_WINDOW_DAYS} days and has been paused again each time. We can't keep clearing it from here. The list itself needs fixing. Contact support and we'll go through the numbers with you.`,
       );
     }
 

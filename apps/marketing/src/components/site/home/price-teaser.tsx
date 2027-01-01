@@ -35,7 +35,7 @@ const INCLUDED = [
 export async function PriceTeaser() {
   const beta = await getBetaLimits();
   return (
-    <section id="pricing" className="cv-auto slab ground-linen ground-sky relative isolate mt-3 rounded-[2.5rem] md:rounded-[3.5rem]">
+    <section id="pricing" className="cv-auto slab ground-linen ground-blush relative isolate mt-3 rounded-[2.5rem] md:rounded-[3.5rem]">
       <div className="container py-16 md:py-24">
       <div className="mx-auto max-w-2xl text-center">
         <h2 className="display-l text-balance">

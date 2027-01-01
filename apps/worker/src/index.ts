@@ -37,6 +37,7 @@ import { processReputationSweep } from "./reputation";
 import { processWorkspaceReputationSweep } from "./workspace-reputation";
 import { processRetentionSweep } from "./retention";
 import { processSequenceTick } from "./sequences";
+import { sendWaitingConfirmations } from "./waiting-signups";
 import { processSystemMail } from "./system-mail";
 import { processWebhookJob } from "./webhooks";
 import { startWorkerHealth } from "./health";
@@ -93,6 +94,7 @@ const sequenceWorker = new Worker(
     if (job.name === "tick") {
       await reconcileAuthMessages().catch(() => console.error("[auth] reconciliation unavailable"));
       await processSequenceTick();
+      await sendWaitingConfirmations();
     }
   },
   { connection: createRedis() as unknown as ConnectionOptions, prefix: BULL_PREFIX, concurrency: 1 },

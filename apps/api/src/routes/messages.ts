@@ -1,16 +1,18 @@
-import { and, asc, desc, eq, gte, inArray, like, not, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, like, not, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   appendBrandingFooter,
   appendComplianceFooter,
   contactVariables,
+  describeMissing,
   emailsForBytes,
   enqueueSend,
   env,
   Errors,
   MESSAGE_STATUSES,
   MESSAGE_TYPES,
+  missingPlaceholders,
   newId,
   PRIORITIES,
   render,
@@ -41,6 +43,7 @@ import {
   entitlementsFor,
   organizations,
   resolveReplyTo,
+  savedSenderName,
   subTenants,
   type SubTenant,
   type Workspace,
@@ -48,6 +51,7 @@ import {
   RECIPIENT_VERIFICATION_REQUIRED,
   defaultFromFor,
   sendsThrough,
+  workspaceSenderName,
 } from "@rootmail/db";
 import { writeAudit } from "../lib/audit";
 import {
@@ -59,6 +63,7 @@ import {
   reserveOrRefuse,
 } from "../lib/limits";
 import { authActor } from "../lib/dispatch";
+import { pageFields, pageOf } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
 import { assertByoFromAllowed, assertSenderAllowed } from "../lib/senders";
 import { addSuppression, findContact, isSuppressed, loadTemplate } from "../lib/queries";
@@ -92,7 +97,7 @@ const sendBody = z.object({
 // and most providers strip past 25MB, so we hold the per-email total to 20MB.
 
 const listQuery = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  ...pageFields,
   status: z.enum(MESSAGE_STATUSES).optional(),
   // "true" → only sandbox sends (the test inbox); "false" → only live mail.
   sandbox: z.enum(["true", "false"]).optional(),
@@ -117,14 +122,16 @@ async function resolveFrom(
   subTenant: SubTenant | null,
   workspace: Workspace,
 ): Promise<{ email: string; name?: string }> {
-  if (typeof from === "string") return { email: from };
-  if (from) return { email: from.email, name: from.name };
+  // An address saved as a sender brings its own name, unless this request gives one.
+  const saved = async (email: string) => (await savedSenderName(workspace.organizationId, email)) ?? undefined;
+  if (typeof from === "string") return { email: from, name: await saved(from) };
+  if (from) return { email: from.email, name: from.name ?? (await saved(from.email)) };
   if (subTenant) return { email: `no-reply@${subTenant.sendingDomain}`, name: subTenant.name };
   // No address named → send from the org's own verified sender if it set one up
   // (the whole point of "send from your own email"); else the rootmail no-reply.
   const own = await defaultFromFor(workspace.organizationId);
-  if (own) return { email: own.email, name: own.displayName ?? workspace.name };
-  return { email: `no-reply@${env.ROOTMAIL_DOMAIN}`, name: workspace.name };
+  if (own) return { email: own.email, name: own.displayName ?? (await workspaceSenderName(workspace)) };
+  return { email: `no-reply@${env.ROOTMAIL_DOMAIN}`, name: await workspaceSenderName(workspace) };
 }
 
 /**
@@ -171,7 +178,7 @@ async function assertSandboxTestCapacity(workspaceId: string): Promise<void> {
     );
   if ((row?.n ?? 0) >= SANDBOX_TEST_SENDS_PER_DAY) {
     throw Errors.rateLimited(
-      `Sandbox test sends are limited to ${SANDBOX_TEST_SENDS_PER_DAY} per day. They're free but they really do go out, so the allowance resets at midnight UTC — or run them from your live workspace, where they count as ordinary sends.`,
+      `Sandbox test sends are limited to ${SANDBOX_TEST_SENDS_PER_DAY} per day. They're free but they really do go out, so the allowance resets at midnight UTC. Or run them from your live workspace, where they count as ordinary sends.`,
     );
   }
 }
@@ -294,8 +301,9 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     if (org) {
       const burst = await checkAndCount(`send:${org.id}`, ORG_SENDS_PER_MINUTE, 60);
       if (!burst.allowed) {
+        void reply.header("retry-after", burst.retryInSec);
         throw Errors.rateLimited(
-          `You're sending faster than ${ORG_SENDS_PER_MINUTE} messages a minute. Retry in ${burst.retryInSec}s — this is a burst limit, not your daily allowance.`,
+          `You're sending faster than ${ORG_SENDS_PER_MINUTE} messages a minute. Retry in ${burst.retryInSec}s. This is about speed, not your daily allowance.`,
         );
       }
     }
@@ -360,7 +368,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     // would break the honest case to police the dishonest one.
     if ((body.type === "marketing" || body.type === "sales") && !contact) {
       throw Errors.badRequest(
-        `${toEmail} isn't in your audience, so we can't send marketing to them. Marketing and sales mail can only go to people you collected — add them through a signup form, or import them and confirm you have their permission. Transactional mail (receipts, password resets) has no such restriction.`,
+        `${toEmail} isn't in your audience, so we can't send marketing to them. Marketing and sales mail can only go to people you collected. Add them through a signup form, or import them and confirm you have their permission. Transactional mail (receipts, password resets) has no such restriction.`,
       );
     }
     // Minted before render() because {{view_in_browser_url}} has to name this
@@ -372,6 +380,17 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       unsubscribe_url: unsubscribeUrl({ w: workspace.id, e: toEmail, s: subTenantId }),
       view_in_browser_url: viewInBrowserUrl(id),
     };
+
+    // "Welcome to , !" can't be taken back, so a placeholder nobody gave a value
+    // is refused here. An empty string is a value: the caller meant it.
+    const gaps = missingPlaceholders({ subject: subjectSrc, html: htmlSrc, text: textSrc }, variables);
+    if (gaps.length) {
+      const { list, fallback } = describeMissing(gaps);
+      throw Errors.validation(
+        `There's no value for ${list}, so this email would go out with a gap. Nothing was sent. Pass ${gaps.length > 1 ? "them" : "it"} in variables, or write what to say instead, like ${fallback}.`,
+        { missing: gaps },
+      );
+    }
 
     let rendered = render({
       subject: subjectSrc,
@@ -475,7 +494,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       // real ceiling either way.
       if (total > MAX_ATTACHMENT_BYTES) {
         throw Errors.validation(
-          `Attachments total ${(total / 1048576).toFixed(1)}MB — the limit is ${Math.round(MAX_ATTACHMENT_BYTES / 1048576)}MB per email.`,
+          `Attachments total ${(total / 1048576).toFixed(1)}MB and the limit is ${Math.round(MAX_ATTACHMENT_BYTES / 1048576)}MB per email.`,
         );
       }
     }
@@ -637,12 +656,14 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       const isTest = like(messages.toEmail, `%@${TEST_RECIPIENT_DOMAIN}`);
       conditions.push(q.test === "true" ? isTest : not(isTest));
     }
-    const rows = await db
-      .select()
-      .from(messages)
-      .where(and(...conditions))
-      .orderBy(desc(messages.createdAt))
-      .limit(q.limit);
+    const { rows, ...page } = await pageOf(q, { at: messages.createdAt, id: messages.id }, (p) =>
+      db
+        .select()
+        .from(messages)
+        .where(and(...conditions, p.after))
+        .orderBy(...p.order)
+        .limit(p.take),
+    );
     // Engagement (first open/click) lives on the audit trail, not the message
     // row — join it in one grouped query so each row can show how far it got.
     const engagement = new Map<string, { openedAt?: Date; clickedAt?: Date }>();
@@ -669,7 +690,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
         engagement.set(e.messageId, cur);
       }
     }
-    return { object: "list", data: rows.map((m) => serializeMessage(m, engagement.get(m.id))) };
+    return { object: "list", data: rows.map((m) => serializeMessage(m, engagement.get(m.id))), ...page };
   });
 
   // --- Retrieve -----------------------------------------------------------
@@ -814,7 +835,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     // to restrain. The audit row recorded `simulated: true`, but nothing read it.
     if (req.auth.mode === "live") {
       throw Errors.forbidden(
-        "Delivery events for live mail come from your email provider, not from you. Simulated events are a sandbox tool — switch to your Sandbox workspace to exercise them.",
+        "Delivery events for live mail come from your email provider, not from you. Simulated events are a sandbox tool. Switch to your Sandbox workspace to exercise them.",
       );
     }
 
@@ -823,7 +844,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     // would make the one honest signal in the sandbox a lie.
     if (testRecipientFor(message.toEmail)) {
       throw Errors.badRequest(
-        "This went out through your real provider, so its delivery events come from the provider — they can't be simulated.",
+        "This went out through your real provider, so its delivery events come from the provider and can't be simulated.",
       );
     }
 

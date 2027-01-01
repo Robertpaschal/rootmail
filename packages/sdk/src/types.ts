@@ -53,9 +53,18 @@ export interface Message {
   [key: string]: unknown;
 }
 
+/** Newest first. Pass `next_cursor` back as `cursor` for the next page; null means this was the last. */
 export interface ListResponse<T> {
   object: "list";
   data: T[];
+  next_cursor: string | null;
+  has_more: boolean;
+}
+
+/** Which page of a list. `limit` is 1 to 100, and 50 when left out. */
+export interface PageParams {
+  limit?: number;
+  cursor?: string;
 }
 
 export interface AuditEvent {
@@ -239,9 +248,15 @@ export interface WebhookDelivery {
   object: "webhook_delivery";
   id: string;
   event: string;
-  status: string;
+  /** The event's own id. A retry or a replay repeats it, so you can spot one you already have. */
+  event_id: string | null;
+  status: "success" | "failed";
   attempt: number;
   response_status: number | null;
+  error: string | null;
+  /** What was sent. Kept for 7 days, then null. */
+  payload: Record<string, unknown> | null;
+  can_replay: boolean;
   created_at: string;
 }
 export interface CreateWebhookParams {
@@ -351,6 +366,12 @@ export interface ImportResult {
   invalid: number;
   duplicates?: number;
   existing?: number;
+  /** Contacts only: people you already had who gained a tag or a field. */
+  updated?: number;
+  /** Contacts only: rows marked as left or bounced, put on the do-not-send list. */
+  suppressed?: number;
+  /** Contacts only: rows whose status we couldn't read. */
+  skipped?: number;
   list_id?: string | null;
   added_to_list?: number;
 }
@@ -359,13 +380,17 @@ export interface AssistantResponse {
   object: "assistant_response";
   reply: string;
   actions: { tool: string; status: number }[];
-  source: "claude" | "mock";
+  source: "claude";
   credits: { used: number; allowance: number };
 }
 
 export interface SuppressionCheck {
   email: string;
+  /** True when marketing email to them is blocked. */
   suppressed: boolean;
+  /** Why, and null when they aren't on the list. An unsubscribe blocks marketing only. */
+  reason: "unsubscribe" | "bounce" | "complaint" | "manual" | null;
+  blocks: ("marketing" | "transactional")[];
 }
 
 export interface Billing {

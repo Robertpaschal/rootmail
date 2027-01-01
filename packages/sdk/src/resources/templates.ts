@@ -1,11 +1,11 @@
 import type { RootMail } from "../client";
-import type { CreateTemplateParams, ListResponse, Template, UpdateTemplateParams } from "../types";
+import type { CreateTemplateParams, ListResponse, PageParams, Template, UpdateTemplateParams } from "../types";
 
 export class Templates {
   constructor(private readonly client: RootMail) {}
 
-  list(): Promise<ListResponse<Template>> {
-    return this.client.request({ method: "GET", path: "/v1/templates" });
+  list(params: PageParams = {}): Promise<ListResponse<Template>> {
+    return this.client.request({ method: "GET", path: "/v1/templates", query: { ...params } });
   }
 
   get(id: string): Promise<Template> {

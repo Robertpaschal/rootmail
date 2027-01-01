@@ -1,13 +1,47 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Network, Webhook } from "lucide-react";
+import { ArrowRight, BookOpen, Cloud, Network, Webhook } from "lucide-react";
 import { ScrollFx } from "@rootmail/design";
 import { RetrySafe } from "./retry-safe";
+import { TwoRoads } from "./two-roads";
 
-/** Scenes 5 and 6, side by side on wide screens: safe to retry, and for your clients. */
-export function RetryAndClients() {
+/** Scenes 5 and 6, side by side on wide screens: each customer on their own, and safe to retry. */
+export function CustomersAndRetry() {
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr]">
+    <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+      <section className="tile-tone rounded-[2.5rem] md:rounded-[3rem]" style={{ "--tile": "192 70% 82%" } as CSSProperties} aria-labelledby="customers-title">
+        <div className="px-6 py-10 sm:px-10 md:py-14">
+          <h2 id="customers-title" className="display-m max-w-[16ch] text-balance">
+            Send for your customers. <em>One pauses, the rest don&apos;t.</em>
+          </h2>
+          <p className="mt-3 max-w-[42ch] text-[15px] text-ink-muted">
+            Every customer has their own domain, bounce rate and do-not-send list. With your own
+            provider connected, they&apos;re kept apart there too.
+          </p>
+          <ScrollFx mode="enter" className="clients-tree mt-8">
+            <div className="clients-root">
+              <Network className="size-4" aria-hidden="true" />
+              <span className="text-sm font-semibold">Your account</span>
+            </div>
+            <ul className="clients-branches">
+              {[
+                { d: "sunsetvillas.com", score: 0.94, state: "sending" },
+                { d: "harbourclinic.com", score: 0.88, state: "sending" },
+                { d: "northlakegym.com", score: 0.21, state: "paused, 11% bounced" },
+              ].map((c, i) => (
+                <li key={c.d} className="clients-branch sfx-step" style={{ "--rise": "0rem", "--t": 0.25 + i * 0.18, "--k": 6 } as CSSProperties}>
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="font-mono text-[13px]" data-fact>{c.d}</span>
+                    <span className={c.state === "sending" ? "text-[12.5px] text-ink-muted" : "text-[12.5px] font-semibold text-[hsl(8_68%_38%)]"}>{c.state}</span>
+                  </span>
+                  <span className="clients-meter" aria-hidden="true"><i style={{ "--v": c.score } as CSSProperties} /></span>
+                </li>
+              ))}
+            </ul>
+          </ScrollFx>
+        </div>
+      </section>
+
       <section className="tile-tone rounded-[2.5rem] md:rounded-[3rem]" style={{ "--tile": "44 96% 70%" } as CSSProperties} aria-labelledby="retry-title">
         <div className="px-6 py-10 sm:px-10 md:py-14">
           <h2 id="retry-title" className="display-m max-w-[14ch] text-balance">
@@ -19,37 +53,30 @@ export function RetryAndClients() {
           <div className="mt-8"><RetrySafe /></div>
         </div>
       </section>
+    </div>
+  );
+}
 
-      <section className="tile-tone rounded-[2.5rem] md:rounded-[3rem]" style={{ "--tile": "192 70% 82%" } as CSSProperties} aria-labelledby="clients-title">
-        <div className="px-6 py-10 sm:px-10 md:py-14">
-          <h2 id="clients-title" className="display-m max-w-[16ch] text-balance">
-            Send for your clients, <em>each on their own.</em>
+/** Scene 7: anyone can carry it: your provider, Rootmail's setup, or both, a row at a time. */
+export function OwnOrOurs() {
+  return (
+    <section className="tile-tone rounded-[2.5rem] md:rounded-[3rem]" style={{ "--tile": "262 72% 88%" } as CSSProperties} aria-labelledby="roads-title">
+      <div className="container grid gap-8 px-6 py-10 sm:px-10 md:py-16 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-14">
+        <div>
+          <h2 id="roads-title" className="display-m max-w-[15ch] text-balance">
+            Anyone can carry it. <em>One API.</em>
           </h2>
           <p className="mt-3 max-w-[42ch] text-[15px] text-ink-muted">
-            One account. Every client sends from their own domain, with their own reputation and their own do-not-send list.
+            Connect Amazon SES, Mailgun or any mail server, and use our setup beside it. One field says which carries an
+            address or a customer, and your code, events and history stay the same when you change it.
           </p>
-          <ScrollFx mode="enter" className="clients-tree mt-8">
-            <div className="clients-root">
-              <Network className="size-4" aria-hidden="true" />
-              <span className="text-sm font-semibold">Your account</span>
-            </div>
-            <ul className="clients-branches">
-              {[
-                { d: "yourclient.com", score: 0.92 },
-                { d: "theirshop.co", score: 0.81 },
-                { d: "anotherclient.io", score: 0.67 },
-              ].map((c, i) => (
-                <li key={c.d} className="clients-branch sfx-step" style={{ "--t": 0.25 + i * 0.18, "--k": 6 } as CSSProperties}>
-                  <span className="font-mono text-[13px]" data-fact>{c.d}</span>
-                  <span className="clients-meter" aria-hidden="true"><i style={{ "--v": c.score } as CSSProperties} /></span>
-                  <span className="text-[12.5px] text-ink-muted">own reputation · own do-not-send list</span>
-                </li>
-              ))}
-            </ul>
-          </ScrollFx>
+          <Link href="/docs/sending-provider" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
+            Connect an account <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
         </div>
-      </section>
-    </div>
+        <TwoRoads />
+      </div>
+    </section>
   );
 }
 
@@ -90,15 +117,16 @@ export function Sealed() {
   );
 }
 
-/** Where to read next: three doors, not a route table. */
+/** Where to read next: four doors, not a route table. */
 export function NextDoors() {
   const doors = [
-    { href: "/docs/quickstart", title: "Quickstart", body: "A key and your first send, in two steps.", icon: BookOpen, tile: "262 88% 87%" },
+    { href: "/docs/quickstart", title: "Quickstart", body: "A key and your first send.", icon: BookOpen, tile: "262 88% 87%" },
+    { href: "/docs/client-domains", title: "Your customers", body: "Add one, verify their domain, pause them.", icon: Network, tile: "192 70% 82%" },
+    { href: "/docs/sending-provider", title: "Your own provider", body: "Connect SES, Mailgun or SMTP.", icon: Cloud, tile: "150 45% 80%" },
     { href: "/docs/webhooks", title: "Webhooks", body: "Every event above, signed and replayable.", icon: Webhook, tile: "16 95% 83%" },
-    { href: "/docs/client-domains", title: "Client domains", body: "Add a client and verify their domain.", icon: Network, tile: "150 45% 80%" },
   ];
   return (
-    <nav aria-label="Read next" className="doors container grid gap-3 py-6 sm:grid-cols-3">
+    <nav aria-label="Read next" className="doors container grid gap-3 py-6 sm:grid-cols-2 lg:grid-cols-4">
       {doors.map((d) => (
         <Link key={d.href} href={d.href} className="door-card tile-tone group" style={{ "--tile": d.tile } as CSSProperties}>
           <span className="door-icon"><d.icon className="size-4" aria-hidden="true" /></span>

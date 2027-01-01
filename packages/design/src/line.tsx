@@ -342,6 +342,7 @@ export function messageStations(m: {
   stoppedReason?: string | null;
 }): Station[] {
   const dead = ["bounced", "complained", "failed", "suppressed"].includes(m.status);
+  const waiting = m.status === "queued" || m.status === "sending";
   const seen = (v?: string | null): StationState => (v ? "witnessed" : "unknown");
   const guessed = (v?: string | null): StationState => (v ? "inferred" : "unknown");
 
@@ -349,8 +350,9 @@ export function messageStations(m: {
     { label: "Queued", state: "witnessed" },
     {
       label: "Sent",
-      state: m.status === "sending" ? "unknown" : seen(m.sentAt ?? (dead ? null : "y")),
-      at: m.sentAt ?? undefined,
+      // Waiting is not sent: nobody has taken the mail yet.
+      state: waiting ? "unknown" : seen(m.sentAt ?? (dead ? null : "y")),
+      at: waiting ? undefined : (m.sentAt ?? undefined),
       inFlight: m.status === "sending",
     },
     dead

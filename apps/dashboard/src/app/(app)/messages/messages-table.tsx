@@ -15,8 +15,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { relativeTime } from "@/lib/format";
 import type { Message } from "@/lib/types";
+import { RelativeTime } from "@/components/app/local-time";
 
 // 20, matching the audience list — one screenful, so the pager stays in view.
 const PAGE_SIZE = 20;
@@ -30,10 +30,13 @@ export function MessagesTable({
   messages,
   campaignNames = {},
   sequenceNames = {},
+  part = false,
 }: {
   messages: Message[];
   campaignNames?: Record<string, string>;
   sequenceNames?: Record<string, string>;
+  /** True when these are one page of a longer history. */
+  part?: boolean;
 }) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort<SortKey>>({ key: "created_at", dir: "desc" });
@@ -81,13 +84,13 @@ export function MessagesTable({
           className="h-9 max-w-xs"
         />
         <span aria-live="polite" className="ml-auto text-sm text-muted-foreground">
-          {filtered.length} message{filtered.length === 1 ? "" : "s"}
+          {filtered.length} message{filtered.length === 1 ? "" : "s"}{part ? " on this page" : ""}
         </span>
       </div>
 
       <Card>
         <CardContent className="p-0">
-          <Table aria-label="Messages" className="min-w-[720px]">
+          <Table aria-label="Messages" className="sm:min-w-[720px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Status</TableHead>
@@ -116,7 +119,7 @@ export function MessagesTable({
                     <TableCell>
                       <MessageFlow message={m} />
                     </TableCell>
-                    <TableCell className="font-medium">
+                    <TableCell className="font-medium max-sm:col-span-2">
                       <span className="inline-flex items-center gap-1.5">
                         <Link href={`/messages/${m.id}`} className="hover:underline">
                           {m.to}
@@ -124,8 +127,8 @@ export function MessagesTable({
                         {m.to_contact_id ? (
                           <Link
                             href={`/contacts/${m.to_contact_id}`}
-                            title="Open contact record"
-                            aria-label={`Open contact record for ${m.to}`}
+                            title="Open their page"
+                            aria-label={`Open their page for ${m.to}`}
                             className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-brass-text"
                           >
                             <User className="size-3.5" />
@@ -144,7 +147,7 @@ export function MessagesTable({
                         ) : null}
                       </span>
                     </TableCell>
-                    <TableCell className="min-w-[200px] max-w-sm">
+                    <TableCell className="max-w-sm max-sm:col-span-2 sm:min-w-[200px]">
                       <Link href={`/messages/${m.id}`} className="block py-1 font-medium leading-relaxed hover:underline">{m.subject || "(No subject)"}</Link>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
@@ -171,7 +174,7 @@ export function MessagesTable({
                       )}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-right text-muted-foreground">
-                      {relativeTime(m.created_at)}
+                      <RelativeTime iso={m.created_at} />
                     </TableCell>
                   </TableRow>
                 ))

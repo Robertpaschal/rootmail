@@ -199,7 +199,7 @@ export async function checkTenantDns(tenant: SubTenant): Promise<boolean> {
         next: decision.restoreSending
           ? "Their sending has been switched back on. Nothing else is needed."
           : tenant.reputationState === "paused"
-            ? "Their sending is still paused for reputation, which is separate from DNS — resume them from the dashboard when you're ready."
+            ? "Their sending is still paused for reputation, which is separate from DNS. Resume them from the dashboard when you're ready."
             : "Nothing was interrupted.",
       });
       return true;
@@ -274,8 +274,8 @@ export async function checkTenantDns(tenant: SubTenant): Promise<boolean> {
           `${DNS_DRIFT_GRACE_HOURS} hours, so we have stopped accepting sends for this client.`,
         detail,
         next:
-          "Restore the record and their sending switches back on automatically at the next check — " +
-          "you do not need to do anything here.",
+          "Restore the record and their sending switches back on automatically at the next check. " +
+          "You don't need to do anything here.",
       });
       return true;
     }

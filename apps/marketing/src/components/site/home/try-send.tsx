@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, CornerDownLeft, Inbox, Mail, RotateCcw, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tilt } from "@rootmail/design";
+import { MailPicture } from "./mail-picture";
+import { Plane } from "./plane";
 
 /**
  * THE HERO: try it, don't read about it (owner, 22 December 2026).
@@ -71,7 +73,7 @@ const KINDS: Record<
       { at: "22:41:08", tag: "confirmed", text: (n) => `Sent the moment ${n} asked` },
       { at: "22:41:10", tag: "confirmed", text: (n) => `Accepted by ${n}'s mail provider`, detail: () => "2.1 seconds after the request." },
       { at: "22:41:10", tag: "rootmail", text: () => "Sent even though they unsubscribed", detail: (n) => `${n} left your newsletter last month. A reset is a different kind of mail, so it still goes.` },
-      { at: "—", tag: "guess", text: () => "Not opened yet, as far as we can tell", detail: () => "If we can't see it, we don't pretend we did." },
+      { at: "so far", tag: "guess", text: () => "Not opened yet, as far as we can tell", detail: () => "If we can't see it, we don't pretend we did." },
     ],
   },
 };
@@ -104,6 +106,32 @@ export function TrySend() {
   const k = KINDS[kind];
   const who = name.trim() || "Ana";
 
+  const stage = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const phone = useRef<HTMLDivElement>(null);
+  const plane = useRef<HTMLDivElement>(null);
+  /** The press throws it: from the button, up and over, onto the phone. */
+  const fly = () => {
+    const [s, b, t, el] = [stage.current, button.current, phone.current, plane.current];
+    if (!s || !b || !t || !el) return;
+    const [o, f, to] = [s, b, t].map((x) => x.getBoundingClientRect());
+    const a = { x: f.right - o.left - 24, y: f.top - o.top + f.height / 2 };
+    const z = { x: to.left - o.left + to.width / 2, y: to.top - o.top + to.height * 0.45 };
+    const side = z.x - a.x > 120;
+    // One bend: over the top beside each other, out to the right when stacked.
+    const c = side ? { x: a.x + (z.x - a.x) * 0.45, y: Math.min(a.y, z.y) - 170 } : { x: o.width - 10, y: (a.y + z.y) / 2 - 40 };
+    const frames: Keyframe[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const p = i / 24;
+      const u = 1 - p;
+      const x = u * u * a.x + 2 * u * p * c.x + p * p * z.x;
+      const y = u * u * a.y + 2 * u * p * c.y + p * p * z.y;
+      const deg = (Math.atan2(u * (c.y - a.y) + p * (z.y - c.y), u * (c.x - a.x) + p * (z.x - c.x)) * 180) / Math.PI;
+      frames.push({ transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${deg.toFixed(1)}deg) scale(${(1 - p * p * 0.35).toFixed(3)})`, opacity: p > 0.92 ? 0 : Math.min(1, p * 8) });
+    }
+    el.animate(frames, { duration: 1150, easing: "cubic-bezier(.45,.05,.35,1)" });
+  };
+
   const clear = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
@@ -118,9 +146,10 @@ export function TrySend() {
       setShown(k.steps.length);
       return;
     }
+    fly();
     setShown(0);
     k.steps.forEach((_, i) => {
-      timers.current.push(window.setTimeout(() => setShown(i + 1), 450 + i * 900));
+      timers.current.push(window.setTimeout(() => setShown(i + 1), 250 + i * 900));
     });
   };
   const reset = (next?: Kind) => {
@@ -134,13 +163,16 @@ export function TrySend() {
   const replied = kind === "booking" && shown >= 4;
 
   return (
-    <div className="relative mx-auto max-w-6xl">
+    <div ref={stage} className="relative mx-auto max-w-6xl">
+      <div ref={plane} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-20 opacity-0">
+        <svg viewBox="-30 -30 60 60" className="absolute size-[4.5rem] -translate-x-1/2 -translate-y-1/2 overflow-visible"><Plane /></svg>
+      </div>
       {/* A warm light under the stage. Decoration. */}
       <div aria-hidden="true" className="pointer-events-none absolute -inset-x-10 -top-10 bottom-0 -z-10 rounded-[3rem] bg-[radial-gradient(50%_60%_at_50%_30%,hsl(var(--brass)/0.18),transparent_70%)]" />
 
       <div className="grid gap-4 rounded-[2rem] border border-ink/10 bg-card/80 p-3 shadow-e3 backdrop-blur-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         {/* ── Compose ───────────────────────────────────────────── */}
-        <section aria-label="Write an email" className="rounded-[1.5rem] bg-paper p-5 sm:p-6">
+        <section aria-label="Write an email" className="flex flex-col rounded-[1.5rem] bg-paper p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-semibold">Send an email</p>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted"><span className="size-1.5 rounded-full bg-brass motion-safe:animate-pulse" />Live preview</span>
@@ -164,7 +196,8 @@ export function TrySend() {
             ))}
           </div>
 
-          <div className="mt-5 overflow-hidden rounded-2xl border border-ink/10 bg-card">
+          {/* The letter takes the height the other side grows to, so the button stays at the bottom. */}
+          <div className="mt-5 flex flex-1 flex-col overflow-hidden rounded-2xl border border-ink/10 bg-card">
             <div className="flex items-center gap-3 border-b border-ink/10 px-4 py-3 text-sm">
               <span className="w-14 shrink-0 text-ink-muted">From</span>
               <span className="truncate font-medium">{k.from}</span>
@@ -185,16 +218,19 @@ export function TrySend() {
               <span className="w-14 shrink-0 text-ink-muted">Subject</span>
               <span className="truncate font-medium">{k.subject}</span>
             </div>
-            <p className="px-4 py-4 text-sm leading-relaxed text-ink-muted">{k.body(who)}</p>
+            <p className="px-4 pb-3 pt-4 text-sm leading-relaxed text-ink-muted">{k.body(who)}</p>
+            <MailPicture kind={kind} className="mx-4 mb-4 hidden min-h-28 flex-1 lg:block" />
+            <p className="px-4 pb-4 text-sm font-medium">{k.sender}</p>
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {sent ? (
-              <button type="button" onClick={() => send()} className="press inline-flex h-12 items-center gap-2 rounded-full border border-ink/15 bg-card px-5 text-sm font-semibold hover:border-ink/30">
+              <button ref={button} type="button" onClick={() => send()} className="press inline-flex h-12 items-center gap-2 rounded-full border border-ink/15 bg-card px-5 text-sm font-semibold hover:border-ink/30">
                 <RotateCcw className="size-4" aria-hidden="true" /> Send it again
               </button>
             ) : (
               <button
+                ref={button}
                 type="button"
                 onClick={send}
                 className="press group inline-flex h-12 items-center gap-2.5 rounded-full bg-foreground pl-5 pr-2 text-sm font-semibold text-background shadow-[0_8px_24px_-10px_hsl(var(--ink)/0.6)]"
@@ -212,16 +248,16 @@ export function TrySend() {
         <section aria-label="What happened to it" className="relative flex flex-col gap-4 rounded-[1.5rem] bg-well p-5 sm:p-6">
           {/* The recipient's phone, small. */}
           <Tilt className="mx-auto w-full max-w-[19rem] rounded-[2.25rem]" max={10}>
-          <div className="rounded-[2.25rem] bg-[hsl(30_8%_9%)] p-2 shadow-e3 ring-1 ring-white/10">
+          <div ref={phone} className="rounded-[2.25rem] bg-[hsl(30_8%_9%)] p-2 shadow-e3 ring-1 ring-white/10">
             <div className="relative overflow-hidden rounded-[1.75rem] bg-[linear-gradient(165deg,hsl(44_92%_84%),hsl(32_70%_74%)_55%,hsl(16_70%_76%))] px-3 pb-4 pt-3 text-[hsl(30_10%_12%)]">
               <div className="flex items-center justify-between px-2 text-[11px] font-semibold opacity-80">
                 <span>{k.steps[0].at.slice(0, 5)}</span>
                 <span className="h-4 w-16 rounded-full bg-[hsl(30_8%_9%)]" aria-hidden="true" />
                 <span>{who}&apos;s phone</span>
               </div>
-              <div className="mt-6 min-h-[8.5rem]">
+              <div className="mt-6 min-h-[8.5rem] lg:min-h-[16rem]">
                 {arrived ? (
-                  <div className="animate-fade-rise rounded-2xl bg-[hsl(40_33%_98%/0.92)] p-3 text-[hsl(30_10%_12%)] shadow-e2 backdrop-blur">
+                  <div className="row-in rounded-2xl bg-[hsl(40_33%_98%/0.92)] p-3 text-[hsl(30_10%_12%)] shadow-e2 backdrop-blur">
                     <div className="flex items-center gap-2 text-[11px] text-[hsl(30_5%_37%)]">
                       <span className="grid size-5 place-items-center rounded-md bg-brass text-brass-ink">
                         <Mail className="size-3" aria-hidden="true" />
@@ -233,13 +269,13 @@ export function TrySend() {
                     <p className="line-clamp-2 text-xs text-[hsl(30_5%_37%)]">{k.body(who)}</p>
                   </div>
                 ) : (
-                  <div className="pt-2 text-center">
+                  <div className="pt-2 text-center lg:pt-14">
                     <p className="text-5xl font-semibold leading-none tracking-tight tabular-nums">{k.steps[0].at.slice(0, 5)}</p>
                     <p className="mt-2 text-xs font-medium opacity-70">{sent ? "Something's on its way…" : "Tuesday · no new mail"}</p>
                   </div>
                 )}
                 {replied ? (
-                  <div className="ml-6 mt-3 animate-fade-rise rounded-2xl rounded-br-md bg-[hsl(30_8%_9%)] px-3 py-2 text-xs leading-relaxed text-[hsl(40_33%_96%)] shadow-e1">
+                  <div className="ml-6 mt-3 row-in rounded-2xl rounded-br-md bg-[hsl(30_8%_9%)] px-3 py-2 text-xs leading-relaxed text-[hsl(40_33%_96%)] shadow-e1">
                     <span className="mb-0.5 flex items-center gap-1 font-semibold">
                       <CornerDownLeft className="size-3" aria-hidden="true" /> {who} replied
                     </span>
@@ -264,10 +300,10 @@ export function TrySend() {
             ) : (
               <ol className="mt-3 space-y-2.5">
                 {k.steps.slice(0, shown).map((s, i) => (
-                  <li key={`${kind}-${i}`} className="animate-fade-rise rounded-2xl bg-card px-3.5 py-3 shadow-e1">
+                  <li key={`${kind}-${i}`} className="row-in rounded-2xl bg-card px-3.5 py-3 shadow-e1">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                       <span className="font-mono text-[11px] text-ink-muted">{s.at}</span>
-                      <span className="text-sm font-medium">{s.text(who)}</span>
+                      <span className="order-last basis-full text-sm font-medium lg:order-none lg:basis-auto">{s.text(who)}</span>
                       <span className="ml-auto"><TagChip tag={s.tag} /></span>
                     </div>
                     {s.detail ? <p className="mt-1 text-xs leading-relaxed text-ink-muted">{s.detail(who)}</p> : null}

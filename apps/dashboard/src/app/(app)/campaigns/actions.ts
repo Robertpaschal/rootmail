@@ -140,6 +140,19 @@ export async function sendCampaign(
   return {};
 }
 
+/** Take a scheduled campaign off the clock, or stop one that is going out. */
+export async function cancelCampaign(id: string): Promise<{ error?: string }> {
+  try {
+    await api.cancelCampaign(id);
+  } catch (err) {
+    if (err instanceof ConnectionError || err instanceof ApiError) return { error: err.message };
+    return { error: "Couldn't stop this campaign. Try again." };
+  }
+  revalidatePath("/campaigns");
+  revalidatePath(`/campaigns/${id}`);
+  return {};
+}
+
 export async function deleteCampaign(
   _prev: ActionState | null,
   formData: FormData,

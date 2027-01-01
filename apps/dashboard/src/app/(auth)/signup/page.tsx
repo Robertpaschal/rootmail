@@ -12,10 +12,10 @@ import { SignupForm } from "./signup-form";
 // statically empty.
 export const metadata: Metadata = {
   title: "Create your account",
-  description: "Start sending from your own address with rootmail. 3,000 sends a month free.",
+  description: "Send from your own address and keep a record of every email. Free to start, no card.",
   alternates: { canonical: "/signup" },
   robots: { index: true, follow: true },
-  openGraph: { title: "Create your account · rootmail", description: "Start sending from your own address with rootmail. 3,000 sends a month free.", url: "/signup" },
+  openGraph: { title: "Create your account · rootmail", description: "Send from your own address and keep a record of every email. Free to start, no card.", url: "/signup" },
 };
 
 export const dynamic = "force-dynamic";
@@ -65,22 +65,20 @@ export default async function SignupPage({
                 it explains what happens next rather than interrupting the
                 thing they came here to do. */}
             {amazonEmail === "required" ? (
-              <div className="mt-5 rounded-lg border border-primary/25 bg-primary/5 p-3">
+              <div className="mt-5 rounded-2xl bg-ink/[0.035] p-4">
                 <p className="text-sm font-medium">Expect one email from Amazon</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  While rootmail is in beta, our email provider asks every new account to confirm its
-                  address once, including Google and GitHub signups. It comes from{" "}
+                  Everyone confirms their address once while we&apos;re in beta. It comes from{" "}
                   <span className="font-medium text-foreground">Amazon Web Services</span>, subject
-                  &ldquo;Email Address Verification Request&rdquo;. Click the link inside and
-                  everything from us arrives normally.
+                  &ldquo;Email Address Verification Request&rdquo;. Press the link in it.
                 </p>
               </div>
             ) : amazonEmail === "optional" ? (
-              <div className="mt-5 rounded-lg border border-primary/25 bg-primary/5 p-3">
+              <div className="mt-5 rounded-2xl bg-ink/[0.035] p-4">
                 <p className="text-sm font-medium">You&apos;ll also get one email from Amazon</p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   It comes from <span className="font-medium text-foreground">Amazon Web Services</span>,
-                  subject &ldquo;Email Address Verification Request&rdquo;. Click its link to send test
+                  subject &ldquo;Email Address Verification Request&rdquo;. Press its link to send test
                   emails to your own inbox during the beta.
                 </p>
               </div>

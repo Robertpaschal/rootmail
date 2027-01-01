@@ -10,10 +10,10 @@ export const metadata: Metadata = withShare({
 
 export default function SecurityPage() {
   return (
-    <DocPage title="Security" subtitle="How we protect your data and your sending reputation." updated="June 17, 2026">
+    <DocPage title="Security" subtitle="How we protect your data and your sending reputation." updated="January 2, 2027">
       <h2>Authentication</h2>
       <p>
-        API keys and dashboard sessions are stored only as hashes — the raw value is shown once. Passwords
+        API keys and dashboard sessions are stored only as hashes, and the raw value is shown once. Passwords
         use scrypt. Optional two-factor (TOTP) with single-use recovery codes, plus login lockout and
         sign-up rate limits to blunt abuse.
       </p>
@@ -21,14 +21,14 @@ export default function SecurityPage() {
       <h2>Authorization &amp; isolation</h2>
       <p>
         Role-based permissions gate every action, and every resource is scoped to its workspace and
-        organization — one tenant can never read or change another&apos;s data. Plan features are enforced
+        organization, so one tenant can never read or change another&apos;s data. Plan features are enforced
         server-side.
       </p>
 
       <h2>Data protection</h2>
       <p>
-        Encryption in transit, validated request input, and append-only audit logs. Exportable Layer-3 proof
-        bundles are Ed25519-signed and pin a hash of exactly what was sent.
+        Encryption in transit, validated request input, and append-only audit logs. Each message&apos;s proof can be
+        downloaded, is Ed25519-signed and holds a hash of exactly what was sent.
       </p>
 
       <h2>Sending safety</h2>

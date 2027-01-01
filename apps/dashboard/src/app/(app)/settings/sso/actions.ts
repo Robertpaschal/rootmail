@@ -50,7 +50,7 @@ export async function enableScim(): Promise<{ token?: string; base_url?: string;
     return { token: res.token ?? undefined, base_url: res.base_url };
   } catch (err) {
     if (err instanceof ApiError || err instanceof ConnectionError) return { error: err.message };
-    return { error: "Couldn't enable SCIM provisioning." };
+    return { error: "Couldn't turn that on. Try again." };
   }
 }
 
@@ -61,6 +61,6 @@ export async function disableScim(): Promise<{ error?: string }> {
     return {};
   } catch (err) {
     if (err instanceof ApiError || err instanceof ConnectionError) return { error: err.message };
-    return { error: "Couldn't disable SCIM provisioning." };
+    return { error: "Couldn't turn that off. Try again." };
   }
 }

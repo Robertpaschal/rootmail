@@ -23,7 +23,7 @@ export async function templateAiRoutes(app: FastifyInstance): Promise<void> {
       // A draft is one question to the assistant, counted like any other.
       const { used, allowance, draft } = await askOneQuestion(org, async () => {
         const draft = await generateTemplateDraft(prompt);
-        return { result: draft, answered: draft.source !== "mock" };
+        return { result: draft, answered: true };
       }).then((r) => ({ ...r, draft: r.result }));
 
       return {

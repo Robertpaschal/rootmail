@@ -185,13 +185,13 @@ img{max-width:100%;height:auto}a{color:${dark ? "#8ab4ff" : "#2563eb"}}</style><
       </div>
 
       {missing.length > 0 ? (
-        <p className="flex flex-wrap items-center gap-1.5 rounded-lg border border-acted/40 bg-acted/5 px-3 py-2 text-xs text-acted">
-          <AlertTriangle className="size-3.5 shrink-0" />
-          Still a placeholder at send time:
+        <p className="flex flex-wrap items-center gap-1.5 rounded-xl bg-acted-tint/60 px-4 py-3 text-sm">
+          <AlertTriangle className="size-4 shrink-0 text-acted" />
+          Nothing to put in
           {missing.map((v) => (
             <code key={v} className="rounded bg-acted/15 px-1 py-0.5 font-mono">{`{{${v}}}`}</code>
           ))}
-          <span className="opacity-80">Pass it when you send, or replace it.</span>
+          <span>yet. Fill it in when you send, or write the real words.</span>
         </p>
       ) : null}
 

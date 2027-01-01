@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useRef, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
+import { askConfirm } from "@/components/app/ask-dialog";
+import { keepTyped } from "@/lib/keep-typed";
 import { cn } from "@/lib/utils";
 
 /**
@@ -34,17 +36,39 @@ export function ActionForm({
   className,
   /** Where the message sits relative to the control. */
   errorClassName,
+  confirm,
 }: {
   action: (prev: ActionState | null, formData: FormData) => Promise<ActionState>;
   children: ReactNode;
   className?: string;
   errorClassName?: string;
+  /** Ask first. For anything that can't be taken back. */
+  confirm?: { title: string; body?: string; action: string };
 }) {
+  const agreed = useRef(false);
   const [state, formAction, pending] = useActionState<ActionState | null, FormData>(action, null);
 
   return (
     <div className={cn("inline-block", className)}>
-      <form action={formAction} aria-busy={pending}>{children}</form>
+      <form
+        action={formAction}
+        aria-busy={pending}
+        {...(state?.error ? keepTyped : {})}
+        onSubmit={(e) => {
+          if (!confirm || agreed.current) {
+            agreed.current = false;
+            return;
+          }
+          e.preventDefault();
+          const form = e.currentTarget;
+          void askConfirm({ ...confirm, danger: true }).then((yes) => {
+            agreed.current = yes;
+            if (yes) form.requestSubmit();
+          });
+        }}
+      >
+        {children}
+      </form>
       {state?.error ? (
         <p
           role="alert"

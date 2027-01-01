@@ -27,7 +27,7 @@ const ACTION_OVERRIDE: Record<string, string> = {
   get_billing: "Checked plan & usage",
   get_analytics: "Pulled up analytics",
   get_deliverability: "Checked deliverability",
-  check_suppression: "Checked the suppression list",
+  check_suppression: "Checked the do-not-send list",
   check_domain_auth: "Checked domain setup",
   list_sub_tenants: "Reviewed your clients",
   send_test_message: "Sent a test email",

@@ -979,7 +979,7 @@ html body .ground-ink .text-stopped { color: hsl(2 82% 70%); }
    0 or 1 at rest. */
 .journey { --journey-top: 5.75rem; }
 .journey-track-scroll { position: relative; }
-.journey-panel { padding-top: 2rem; }
+.journey-head { padding-bottom: 2.25rem; }
 [data-pinned].journey .journey-panel { position: sticky; top: var(--journey-top); }
 .journey-stage { display: grid; gap: 1.75rem; }
 @media (min-width: 1024px) { .journey-stage { grid-template-columns: 1.2fr 1fr; gap: 3.5rem; align-items: center; } }
@@ -1107,7 +1107,7 @@ html body .ground-ink .text-stopped { color: hsl(2 82% 70%); }
 .dark .start-card { background: radial-gradient(120% 90% at 0% 0%, hsl(var(--brass) / 0.16), transparent 60%), hsl(var(--card)); box-shadow: 0 0 0 1px hsl(var(--brass) / 0.22), 0 30px 70px -34px hsl(0 0% 0% / 0.8); }
 /* Read next: a row you swipe on phones, three across from tablet up. */
 @media (max-width: 639px) {
-  .doors { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.5rem; margin-inline: -1rem; padding-inline: 1rem; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .doors { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.5rem; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; scrollbar-width: none; overscroll-behavior-x: contain; }
   .doors::-webkit-scrollbar { display: none; }
   .doors > .door-card { flex: 0 0 78%; scroll-snap-align: start; }
 }
@@ -1176,3 +1176,9 @@ html body .ground-ink .text-stopped { color: hsl(2 82% 70%); }
 /* Inside a pastel tile the page ground is paper in both themes, so ink pills
    (bg-foreground with text-background) keep their white label in dark mode. */
 .tile-tone, .dark .tile-tone { --background: 40 33% 98%; }
+
+/* A row that has just changed sides drops into its new column. */
+@media (prefers-reduced-motion: no-preference) {
+  .road-chip { animation: road-chip 320ms var(--ease-narrative) both; }
+}
+@keyframes road-chip { from { opacity: 0; transform: translateY(-10px) scale(0.96); } to { opacity: 1; transform: none; } }

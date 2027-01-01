@@ -14,7 +14,6 @@ test("assistant copy no longer tells customers to remove the suppression", () =>
 
 test("assistant copy points to resubscribe and Rootmail support", () => {
   const prompt = src.match(/resubscribe the contact\./g) ?? [];
-  assert.equal(prompt.length, 2);
+  assert.equal(prompt.length, 1);
   assert.match(src, /contact Rootmail support to review a bounce or complaint suppression/);
-  assert.match(src, /contact Rootmail support about a bounce or complaint suppression/);
 });

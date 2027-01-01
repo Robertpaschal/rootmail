@@ -6,7 +6,8 @@ import { ForgotForm } from "./forgot-form";
 
 export const metadata: Metadata = { title: "Reset your password", robots: { index: false } };
 
-export default function ForgotPasswordPage() {
+export default async function ForgotPasswordPage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
+  const { email } = await searchParams;
   return (
     <AuthShell>
       <Card>
@@ -15,7 +16,7 @@ export default function ForgotPasswordPage() {
           <CardDescription>We&apos;ll email you a link to choose a new one.</CardDescription>
         </CardHeader>
         <CardContent>
-          <ForgotForm />
+          <ForgotForm email={email} />
         </CardContent>
       </Card>
       <p className="mt-4 text-center text-sm text-muted-foreground">

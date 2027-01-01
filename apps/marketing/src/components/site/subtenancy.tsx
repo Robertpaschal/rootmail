@@ -388,7 +388,7 @@ export function SubTenancy() {
           <div className="max-w-lg">
             <h3 className="display-s text-balance">You keep your own sending account</h3>
             <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-muted">
-              Already sending through Amazon SES or Mailgun? Keep them. Paste in your credentials
+              Already sending through Amazon SES, Mailgun or your own mail server? Keep it. Paste in your credentials
               and your mail still leaves on your account, on your addresses, with the months of
               sending history you have already built up. Disconnect rootmail and nothing has moved:
               you are exactly where you started. If you do not have a provider, use ours.

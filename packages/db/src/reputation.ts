@@ -66,7 +66,7 @@ export async function outcomeCounts(opts: CountOptions): Promise<OutcomeCounts> 
     ...realSendsOnly(),
   ];
   if (opts.subTenantId) conds.push(eq(messages.subTenantId, opts.subTenantId));
-  else if (opts.ownMailOnly) conds.push(isNull(messages.subTenantId));
+  else if (opts.ownMailOnly) conds.push(isNull(messages.subTenantId), sql`not ${messages.metadata} ? 'removed_client'`);
   if (opts.realSendsOnly) conds.push(eq(messages.sandbox, false));
 
   const rows = await db

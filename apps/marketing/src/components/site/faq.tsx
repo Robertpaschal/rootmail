@@ -56,6 +56,14 @@ const faqs = [
     a: "Start sending right away while you set up. To send from your own address (you@yourbusiness.com), paste a few DNS records we generate into your domain provider. The dashboard walks you through it and tells you the moment everything checks out. We do the waiting, so you never click verify twice.",
   },
   {
+    q: "Can I use the email provider I already have?",
+    a: "Yes. Connect Amazon SES, Mailgun or any mail server that speaks SMTP, and the email you choose goes out through your account, under your own limit. You keep using Rootmail's setup beside it if you like: each of your addresses, and each customer you send for, goes through one or the other, and you can move it later. You pay your provider for delivery, and the emails cost half as much here.",
+  },
+  {
+    q: "Does it work the same with every provider?",
+    a: "The record, replies, campaigns and controls are the same. What a provider tells us differs. Amazon SES and Mailgun report deliveries, bounces, complaints, opens and clicks back by themselves. A plain mail server reports none of those: bounces go to your own mailbox, so it's held to 500 emails a day. Rootmail's own setup has a small daily limit during the beta, and you see it before you choose.",
+  },
+  {
     q: "Is my data safe?",
     a: "Mail is encrypted in transit and credentials are stored only in protected form. Two-factor sign-in, login lockout and per-person permissions protect the account. Every request is scoped to your organization and workspace, and tests fail the build if that scoping ever slips. You can export everything or delete your account at any time.",
   },
@@ -68,12 +76,12 @@ const faqs = [
     a: "Yes. Point a webhook endpoint at your app and rootmail sends signed, idempotent events for the full lifecycle (delivered, opened, clicked, bounced, complained) plus inbound replies, with a per-endpoint delivery log you can inspect and replay.",
   },
   {
-    q: "Can I send for my clients?",
-    a: "Yes, that's what client domains are for. Each client sends under their own name and domain, with their bounces, complaints, contacts and history scored and stored separately. Clients share one provider account and one IP pool, so we measure each client on its own and throttle, then pause, the one going wrong. Agencies run every client from one account.",
+    q: "Can I send for my customers?",
+    a: "Yes. Each one is a client in your account, and sends under their own name and domain, with their bounces, complaints, contacts and history scored and stored separately. We measure each client on its own and slow, then pause, the one going wrong, while the rest keep sending. Through Rootmail's setup clients share one route, so that lowers the risk of a bad neighbor without removing it. On your own account each client has a domain of its own at Mailgun, or a separate sender at Amazon SES.",
   },
   {
     q: "How is this different from Resend or Mailchimp?",
-    a: "Those are separate products for separate jobs: two bills, two contact lists and two sending reputations for the same customers. rootmail puts every email your business sends in one place, so an unsubscribe here means everywhere. And an open is drawn as what it is, a tracking pixel firing, never at the weight of a delivery the provider confirmed.",
+    a: "They carry your email and keep their own log of it, for as long as they choose. Rootmail keeps the record for you: product email and newsletters, replies and unsubscribes together, whoever carried each one. Move to another provider and it stays. And an open is shown as what it is, a tracking image loading, never as if it were a delivery the provider confirmed.",
   },
 ];
 

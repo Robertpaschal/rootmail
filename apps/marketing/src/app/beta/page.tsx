@@ -68,7 +68,7 @@ const PROMISES = [
   },
   {
     title: "Sending is capped",
-    body: "Our email provider keeps every new sender on starter limits until it approves production access. Ours lift when that approval comes.",
+    body: "Our own setup sends a few emails a day for now, to people who've confirmed. Connect your own provider and you send within your limit there.",
     fact: "daily cap · starter limits · stay until production access is approved",
   },
 ];

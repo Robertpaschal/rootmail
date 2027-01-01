@@ -196,8 +196,8 @@ const FAQS = [
   { q: "Is any feature held back on Free?", a: "No. Free has smaller limits and a \u201cSent with Rootmail\u201d footer." },
   { q: "Is one person in three audiences counted three times?", a: "No. Each person counts once, and people who unsubscribed or bounced don't count." },
   { q: "Is there a trial?", a: "No. Free does that job and has no end date." },
-  { q: "Can I buy a paid plan today?", a: "Not yet. Paid plans open first for people who send through their own Amazon or Mailgun account, once payments are ready. During the beta nobody pays." },
-  { q: "Does it cost less on my own Amazon or Mailgun account?", a: "Yes. Emails are half price, and people cost $3 per 1,000 up to 10,000, then $1 per 1,000." },
+  { q: "Can I buy a paid plan today?", a: "Not yet. Paid plans open first for people who send through their own provider, once payments are ready. During the beta nobody pays." },
+  { q: "Does it cost less with my own provider?", a: "Yes. Emails are half price, and people cost $3 per 1,000 up to 10,000, then $1 per 1,000." },
 ];
 
 export function PricingQuestions() {

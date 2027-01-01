@@ -94,8 +94,8 @@ function Frame({ tone, site, children, pad = 64 }: { tone: Tone; site?: string; 
         overflow: "hidden",
       }}
     >
-      <div style={{ position: "absolute", display: "flex", right: -180, top: -220, width: 760, height: 760, borderRadius: 760, background: `radial-gradient(circle, ${g.glow} 0%, transparent 68%)`, opacity: g.dark ? 0.55 : 0.75 }} />
-      <div style={{ position: "absolute", display: "flex", left: -220, bottom: -320, width: 720, height: 720, borderRadius: 720, background: `radial-gradient(circle, ${g.glow2} 0%, transparent 68%)`, opacity: g.dark ? 0.35 : 0.5 }} />
+      <div style={{ position: "absolute", display: "flex", right: -180, top: -220, width: 760, height: 760, borderRadius: 760, background: `radial-gradient(circle, ${g.glow} 0%, ${g.glow}00 68%)`, opacity: g.dark ? 0.55 : 0.75 }} />
+      <div style={{ position: "absolute", display: "flex", left: -220, bottom: -320, width: 720, height: 720, borderRadius: 720, background: `radial-gradient(circle, ${g.glow2} 0%, ${g.glow2}00 68%)`, opacity: g.dark ? 0.35 : 0.5 }} />
       <div style={{ position: "relative", display: "flex", flexDirection: "column", width: "100%", height: "100%", padding: pad }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <Mark />

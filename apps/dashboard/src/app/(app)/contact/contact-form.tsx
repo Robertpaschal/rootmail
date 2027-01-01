@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { keepTyped } from "@/lib/keep-typed";
 
 export function ContactForm({
   topic,
@@ -34,7 +35,7 @@ export function ContactForm({
   }
 
   return (
-    <form action={action} className="space-y-4">
+    <form {...keepTyped} action={action} className="space-y-4">
       <input type="hidden" name="topic" value={topic} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">

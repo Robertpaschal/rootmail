@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Template } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { TemplatesTable, type TemplateRow } from "./templates-table";
+import { TemplatesLibrary, type TemplateRow } from "./templates-library";
 
 export default async function TemplatesPage() {
   let templates: Template[] | null = null;
@@ -29,7 +29,7 @@ export default async function TemplatesPage() {
     name: t.name,
     slug: t.slug,
     type: t.type,
-    current_version: t.current_version,
+    html: t.html,
     updated_at: t.updated_at,
   }));
 
@@ -59,7 +59,7 @@ export default async function TemplatesPage() {
         <EmptyState scene="letters"
           icon={<FileText className="size-6" />}
           title="Design once, reuse everywhere"
-          description="Design an email once and reuse it in sends, campaigns and sequences."
+          description="Use one in a single email, a campaign or a sequence."
           action={
             <Link href="/templates/new" className={cn(buttonVariants({ size: "sm" }))}>
               <Plus className="size-4" /> New template
@@ -67,7 +67,7 @@ export default async function TemplatesPage() {
           }
         />
       ) : (
-        <TemplatesTable templates={rows} />
+        <TemplatesLibrary templates={rows} />
       )}
     </>
   );

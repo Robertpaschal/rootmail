@@ -79,6 +79,20 @@ describe("a client's bad list", () => {
   });
 });
 
+describe("a client that was removed", () => {
+  it("doesn't leave its bounces on the account", async () => {
+    await clearMail();
+    await outcomes(good, 10, 30);
+    await outcomes(null, 40, 0);
+    const res = await app.inject({ method: "DELETE", url: `/v1/sub-tenants/${good}`, headers: auth });
+    assert.equal(res.statusCode, 200);
+    await evaluateWorkspace(await ws());
+    assert.equal((await ws()).reputationState, "ok");
+    good = newId("subTenant");
+    await db.insert(subTenants).values({ id: good, workspaceId: a.production.id, name: "Good", sendingDomain: `again-${stamp}.example`, status: "verified", verifiedAt: new Date(), verificationToken: "t", dkimSelector: "rm", dkimPublicKey: "k", dkimPrivateKey: "k" });
+  });
+});
+
 describe("the account's own bad list", () => {
   it("one complaint in forty is not enough to stop it", async () => {
     await clearMail();

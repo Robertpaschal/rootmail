@@ -7,8 +7,8 @@ import { useEffect, useRef } from "react";
  * Scenes 2 to 4: out, in, read, answered. One email's line, played by the
  * reader's scrolling, built to the standard of heypascal.me's scenes:
  *
- * - The heading scrolls normally. Only the composition under it (the line,
- *   the caption and the reader's server) pins, and only when it fits the
+ * - The composition (the line, the caption and the reader's server) pins
+ *   with its heading over it, or without on a short screen, and only when it fits the
  *   SMALL viewport height (100svh, measured with a probe, so Safari's toolbar
  *   showing or hiding never resizes the scene mid-scroll). If it doesn't fit,
  *   the scene is a plain finished picture instead of a cropped one.
@@ -38,12 +38,14 @@ export function Journey() {
   const section = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const sec = section.current;
     const tr = track.current;
     const pn = panel.current;
-    if (!sec || !tr || !pn) return;
+    const hd = head.current;
+    if (!sec || !tr || !pn || !hd) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const probe = document.createElement("div");
     probe.style.cssText =
@@ -82,8 +84,10 @@ export function Journey() {
     const configure = () => {
       sec.removeAttribute("data-pinned");
       tr.style.height = "";
+      pn.style.top = "";
       const vh = probe.getBoundingClientRect().height || window.innerHeight;
-      top = parseFloat(getComputedStyle(sec).getPropertyValue("--journey-top")) || 88;
+      // The variable is in rem, and a custom property is read back as written.
+      top = (parseFloat(getComputedStyle(sec).getPropertyValue("--journey-top")) || 5.75) * parseFloat(getComputedStyle(document.documentElement).fontSize);
       if (reduced.matches) {
         pinned = false;
         sec.dataset.linear = "";
@@ -93,8 +97,13 @@ export function Journey() {
       delete sec.dataset.linear;
       sec.dataset.pinned = "";
       panelH = pn.getBoundingClientRect().height;
-      pinned = panelH + top + 16 <= vh;
+      const headH = hd.getBoundingClientRect().height;
+      pinned = panelH - headH + top + 16 <= vh;
       if (pinned) {
+        // With room, the heading stays over the scene and the two are held in
+        // the middle of the screen. Without, the heading goes up under the bar.
+        top = panelH + top + 16 <= vh ? Math.max(top, 64 + (vh - 64 - panelH) / 2) : top - headH;
+        pn.style.top = `${top}px`;
         tr.style.height = `${panelH + Math.max(1000, vh * 1.6)}px`;
         lastPos = -1;
         update();
@@ -152,17 +161,17 @@ export function Journey() {
       data-linear=""
       style={{ "--beat-pos": LAST } as CSSProperties}
     >
-      <div className="container pt-14 md:pt-20">
-        <p className="font-mono text-[12.5px] uppercase tracking-[0.14em] text-brass-text" data-fact>
-          After the call
-        </p>
-        <h2 id="journey-title" className="display-l mt-3 max-w-[16ch] text-balance">
-          Then it tells you <em>every step.</em>
-        </h2>
-      </div>
-
+      <div className="pt-14 md:pt-20" />
       <div ref={track} className="journey-track-scroll">
         <div ref={panel} className="journey-panel container">
+          <div ref={head} className="journey-head">
+            <p className="font-mono text-[12.5px] uppercase tracking-[0.14em] text-brass-text" data-fact>
+              After the call
+            </p>
+            <h2 id="journey-title" className="display-l mt-3 max-w-[16ch] text-balance">
+              Then it tells you <em>every step.</em>
+            </h2>
+          </div>
           <div className="journey-stage">
             <div>
               {/* The line. */}

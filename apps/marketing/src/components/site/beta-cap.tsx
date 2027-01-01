@@ -19,11 +19,12 @@ export function betaCap(beta: BetaLimits | undefined): { lead: string; n: number
   return { lead: "During the closed beta every account can send up to ", n: beta.daily_send_cap, tail: " emails a day." };
 }
 
-export function BetaCapLine({ beta, className }: { beta: BetaLimits | undefined; className?: string }) {
+/** `as` is for a place that is already inside a paragraph, like the footer's close. */
+export function BetaCapLine({ beta, className, as: Tag = "p" }: { beta: BetaLimits | undefined; className?: string; as?: "p" | "span" }) {
   const c = betaCap(beta);
   if (!c) return null;
   return (
-    <p className={className}>
+    <Tag className={className}>
       {c.lead}
       <span className="font-mono text-foreground" data-fact>{c.n}</span>
       {c.tail}
@@ -33,6 +34,6 @@ export function BetaCapLine({ beta, className }: { beta: BetaLimits | undefined;
           {c.tail2}
         </>
       ) : null}
-    </p>
+    </Tag>
   );
 }

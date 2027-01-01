@@ -116,7 +116,7 @@ export default async function BillingPage() {
               </a>
             ) : null}
           </Receipt>
-          {plan.standing === "free" ? <NextStep /> : null}
+          {plan.standing === "free" ? <NextStep held={limits.daily_reason === "beta" || limits.daily_reason === "open_try"} /> : null}
           {plan.blocks > 0 ? (
             <Card id="spending-limit" className="scroll-mt-24 p-5 sm:p-6">
               <h2 className="font-semibold tracking-tight">Extra emails</h2>
@@ -135,10 +135,11 @@ export default async function BillingPage() {
 }
 
 /** What the smallest paid plan changes, beside what Free gives. */
-function NextStep() {
+function NextStep({ held }: { held: boolean }) {
   const rows = [
     ["Emails a month", num(FREE_LIMITS.emails), num(EMAILS_PER_BLOCK)],
-    ["Emails a day", num(FREE_LIMITS.emailsPerDay ?? 0), num(PAID.newAccountEmailsPerDayPerBlock)],
+    // Rootmail's own setup has a limit no plan lifts yet, so a daily number would be a promise.
+    ...(held ? [] : [["Emails a day", num(FREE_LIMITS.emailsPerDay ?? 0), num(PAID.newAccountEmailsPerDayPerBlock)]]),
     ["Clients", num(FREE_LIMITS.clients), num(PAID.clientsIncluded)],
     ["Team", num(FREE_LIMITS.members), "Everyone"],
   ];
@@ -246,10 +247,10 @@ function Today({ used, limit, reason }: { used: number; limit: number | null; re
   if (limit === null) return null;
   const why = {
     free: `Paid starts at ${num(PAID.newAccountEmailsPerDayPerBlock)} a day, with no daily limit after ${PAID.newAccountDays} days.`,
-    beta: "It lifts when you connect your own Amazon SES or Mailgun account.",
-    open_try: "It lifts when you connect your own Amazon SES or Mailgun account.",
+    beta: "It lifts when you connect your own provider.",
+    open_try: "It lifts when you connect your own provider.",
     new_account: `It lifts after your first ${PAID.newAccountDays} days.`,
-    own_smtp: "Amazon SES and Mailgun accounts don't have one.",
+    own_smtp: "A plain mail server can't report bounces, so it has one. Amazon SES and Mailgun don't.",
     own_disconnected: "Your own email provider is disconnected. Reconnect it to lift this.",
   }[reason ?? "free"];
   return (

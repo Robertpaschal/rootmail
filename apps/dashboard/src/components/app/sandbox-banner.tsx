@@ -25,18 +25,16 @@ export function SandboxBanner({
   liveName?: string | null;
 }) {
   return (
-    <div className="border-b border-acted/30 bg-acted/10">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 text-sm text-acted md:px-8">
-        <span className="flex shrink-0 items-center gap-2 font-semibold">
-          <FlaskConical className="size-4 shrink-0" />
-          Sandbox{workspaceName ? ` · ${workspaceName}` : ""}
+    <div className="bg-secondary">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm md:px-8">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brass-tint px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-brass-text">
+          <FlaskConical className="size-3.5 shrink-0" />
+          {workspaceName || "Sandbox"}
         </span>
-        <span className="min-w-0 flex-1 text-acted">
-          Sends here are simulated and reach no one. Live data isn&apos;t shown.{" "}
-          <Link href="/testing" className="font-medium underline underline-offset-2">
-            Test real delivery
-          </Link>
-        </span>
+        <span className="min-w-0 text-muted-foreground">Emails you send here reach no one.</span>
+        <Link href="/testing" className="inline-flex min-h-8 items-center font-medium text-foreground underline underline-offset-4 hover:no-underline">
+          Test real delivery
+        </Link>
         <SandboxToggle sandboxId={null} liveId={liveId} liveName={liveName} inSandbox variant="banner" />
       </div>
     </div>

@@ -7,6 +7,7 @@ import {
   listContacts,
   lists,
   orgAddons,
+  suppressions,
   workspaces,
 } from "./schema";
 import { evaluateTriggers } from "./sequence-triggers";
@@ -160,6 +161,19 @@ export async function admitSubscriber(input: AdmitInput): Promise<AdmitResult> {
       ...(resubscribed ? { resubscribed: true } : {}),
     },
   });
+
+  // They opted out once and have now confirmed, from their own inbox, that they want
+  // this. Without lifting the old entry they'd be "subscribed" and never hear a thing.
+  if (input.confirmed) {
+    await db.delete(suppressions).where(
+      and(
+        eq(suppressions.workspaceId, input.workspaceId),
+        input.subTenantId ? eq(suppressions.subTenantId, input.subTenantId) : isNull(suppressions.subTenantId),
+        eq(suppressions.email, email),
+        eq(suppressions.reason, "unsubscribe"),
+      ),
+    );
+  }
 
   // Welcome automations: contact_created fires for brand-new contacts; the signup
   // tag drives contact_tagged sequences either way.

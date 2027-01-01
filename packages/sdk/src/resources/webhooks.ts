@@ -3,6 +3,7 @@ import type {
   CreatedWebhookEndpoint,
   CreateWebhookParams,
   ListResponse,
+  PageParams,
   UpdateWebhookParams,
   WebhookDelivery,
   WebhookEndpoint,
@@ -11,8 +12,8 @@ import type {
 export class Webhooks {
   constructor(private readonly client: RootMail) {}
 
-  list(): Promise<ListResponse<WebhookEndpoint>> {
-    return this.client.request({ method: "GET", path: "/v1/webhook-endpoints" });
+  list(params: PageParams = {}): Promise<ListResponse<WebhookEndpoint>> {
+    return this.client.request({ method: "GET", path: "/v1/webhook-endpoints", query: { ...params } });
   }
 
   get(id: string): Promise<WebhookEndpoint> {
@@ -32,7 +33,18 @@ export class Webhooks {
     return this.client.request({ method: "DELETE", path: `/v1/webhook-endpoints/${id}` });
   }
 
-  deliveries(id: string): Promise<ListResponse<WebhookDelivery>> {
-    return this.client.request({ method: "GET", path: `/v1/webhook-endpoints/${id}/deliveries` });
+  /** The delivery log, with what was sent and what your server answered. */
+  deliveries(id: string, params: PageParams = {}): Promise<ListResponse<WebhookDelivery>> {
+    return this.client.request({ method: "GET", path: `/v1/webhook-endpoints/${id}/deliveries`, query: { ...params } });
+  }
+
+  /** Send one signed `webhook.test` event now, and get back what your server answered. */
+  test(id: string): Promise<WebhookDelivery> {
+    return this.client.request({ method: "POST", path: `/v1/webhook-endpoints/${id}/test` });
+  }
+
+  /** Send a past delivery again, with the same event id. Works for 7 days. */
+  replay(id: string, deliveryId: string): Promise<WebhookDelivery> {
+    return this.client.request({ method: "POST", path: `/v1/webhook-endpoints/${id}/deliveries/${deliveryId}/replay` });
   }
 }

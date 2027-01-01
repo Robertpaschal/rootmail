@@ -36,13 +36,13 @@ export function betaLead(senders: SenderLike[], betaAvailable: boolean, rootmail
 export const BETA_LEAD_COPY = {
   activate: {
     title: "Your beta address",
-    body: "Send from an address we've set up for this workspace. No DNS setup needed. It becomes your default sender, and replies come back to your Replies inbox.",
+    body: "Send from an address we've set up for you. Nothing to set up. It becomes your default, and replies come back to your Rootmail inbox.",
     action: "Activate beta address",
   },
   active: {
     title: "Your beta address",
-    defaultBody: "This is your default sender. Replies come back to your Replies inbox.",
-    notDefaultBody: "Make it your default so campaigns and quick sends use it. Replies come back to your Replies inbox.",
+    defaultBody: "This is your default sender. Replies come back to your Rootmail inbox.",
+    notDefaultBody: "Make it your default so campaigns and quick sends use it. Replies come back to your Rootmail inbox.",
     send: "Send an email",
     makeDefault: "Use as default",
   },
@@ -52,6 +52,6 @@ export const BETA_LEAD_COPY = {
  * addresses are verified, or what to do when none is (pre-#29 wording). */
 export function senderCountLine(verified: number, pending: number): string {
   return verified > 0
-    ? `${verified} address${verified === 1 ? "" : "es"} verified${pending ? ` · ${pending} still awaiting confirmation` : ""}.`
-    : "Dashboard sending is paused until you verify a sending address. You can prepare templates and campaign drafts in the meantime.";
+    ? `${verified} address${verified === 1 ? "" : "es"} confirmed${pending ? `, ${pending} waiting` : ""}.`
+    : "You can write templates and campaigns now, and send them once an address is confirmed.";
 }

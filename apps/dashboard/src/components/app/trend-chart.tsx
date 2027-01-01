@@ -50,7 +50,7 @@ export function TrendChart({
             <span className={cn("size-2 rounded-full bg-current", s.className)} />
             {s.label}
             <span className="font-semibold tabular-nums text-foreground">
-              {(s.values[s.values.length - 1] ?? 0).toLocaleString()}
+              {(s.values[s.values.length - 1] ?? 0).toLocaleString("en-US")}
             </span>
           </span>
         ))}

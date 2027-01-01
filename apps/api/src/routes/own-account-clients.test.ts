@@ -92,6 +92,16 @@ describe("connecting", () => {
     assert.equal(status, 400);
     assert.match(JSON.stringify(body), /999988887777/);
   });
+
+  it("coming back after trying another provider asks Amazon at a new address, because it confirms one only once", async () => {
+    const before = aws.subscriptions.at(-1)!.endpoint;
+    await db.update(orgSendingProviders).set({ provider: "smtp", snsTopicArn: null }).where(eq(orgSendingProviders.organizationId, a.organizationId));
+    const { body } = await call("POST", "/v1/sending-provider", { provider: "ses_role", role_arn: ROLE, region: "us-east-1" });
+    assert.equal(body.status, "awaiting_feedback");
+    assert.notEqual(body.webhook_url, before);
+    assert.equal(aws.subscriptions.at(-1)!.endpoint, body.webhook_url);
+    await db.update(orgSendingProviders).set({ status: "active" }).where(eq(orgSendingProviders.organizationId, a.organizationId));
+  });
 });
 
 describe("clients", () => {
