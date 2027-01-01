@@ -380,7 +380,7 @@ export interface AssistantResponse {
   object: "assistant_response";
   reply: string;
   actions: { tool: string; status: number }[];
-  source: "claude" | "mock";
+  source: "claude";
   credits: { used: number; allowance: number };
 }
 

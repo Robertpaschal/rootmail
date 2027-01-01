@@ -36,7 +36,7 @@ export async function assetRoutes(app: FastifyInstance): Promise<void> {
   app.post("/v1/assets", async (req, reply) => {
     await requirePermission(req, "content.manage");
     const data = await req.file();
-    if (!data) throw Errors.badRequest("No file uploaded — send a multipart 'file' field.");
+    if (!data) throw Errors.badRequest("No file uploaded. Send a multipart 'file' field.");
 
     const buf = await data.toBuffer();
     // @fastify/multipart flags truncation when the file exceeds the size limit.

@@ -1,3 +1,5 @@
+import { inArray, type SQL } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import type { MessageType, SuppressionReason } from "@rootmail/core";
 
 /**
@@ -43,4 +45,14 @@ export function isSuppressed(
   send: { type: MessageType; subTenantId: string | null },
 ): boolean {
   return rows.some((r) => suppressionBlocks(r, send));
+}
+
+/**
+ * This address, however it was typed. Ada@x.com opting out has to stop mail to
+ * ada@x.com. New rows are written in lower case; older ones may not be, and both
+ * spellings are looked up by value so the index still serves it.
+ */
+export function sameAddress(column: PgColumn, email: string): SQL {
+  const typed = email.trim();
+  return inArray(column, [...new Set([typed, typed.toLowerCase()])]);
 }

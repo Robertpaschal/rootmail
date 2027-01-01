@@ -93,7 +93,7 @@ export async function provisionDedicatedIp(orgSlug: string): Promise<ProvisionRe
     );
     template = existing.EventDestinations?.[0];
   } catch (e) {
-    return { ok: false, reason: `Could not read the base event destination — ${described(e)}`, retryable: !isAccessDenied(e) };
+    return { ok: false, reason: `Could not read the base event destination: ${described(e)}`, retryable: !isAccessDenied(e) };
   }
   if (!template?.SnsDestination?.TopicArn || !template.MatchingEventTypes?.length) {
     return {
@@ -108,7 +108,7 @@ export async function provisionDedicatedIp(orgSlug: string): Promise<ProvisionRe
     await client.send(new CreateDedicatedIpPoolCommand({ PoolName: poolName, ScalingMode: "MANAGED" }));
   } catch (e) {
     if ((e as { name?: string })?.name !== "AlreadyExistsException") {
-      return { ok: false, reason: `Pool creation failed — ${described(e)}`, retryable: !isAccessDenied(e) };
+      return { ok: false, reason: `Pool creation failed: ${described(e)}`, retryable: !isAccessDenied(e) };
     }
   }
 
@@ -121,7 +121,7 @@ export async function provisionDedicatedIp(orgSlug: string): Promise<ProvisionRe
     );
   } catch (e) {
     if ((e as { name?: string })?.name !== "AlreadyExistsException") {
-      return { ok: false, reason: `Configuration set failed — ${described(e)}`, retryable: !isAccessDenied(e) };
+      return { ok: false, reason: `Configuration set failed: ${described(e)}`, retryable: !isAccessDenied(e) };
     }
   }
 
@@ -143,7 +143,7 @@ export async function provisionDedicatedIp(orgSlug: string): Promise<ProvisionRe
       // it over — the caller leaves the org on its previous state.
       return {
         ok: false,
-        reason: `Event destination failed, so this pool would swallow delivery events — ${described(e)}`,
+        reason: `Event destination failed, so this pool would swallow delivery events: ${described(e)}`,
         retryable: !isAccessDenied(e),
       };
     }
@@ -179,7 +179,7 @@ export async function provisionReplyReceiptRule(
     const active = await client.send(new DescribeActiveReceiptRuleSetCommand({}));
     ruleSet = active.Metadata?.Name;
   } catch (e) {
-    return { ok: false, reason: `Could not read the active receipt rule set — ${described(e)}`, retryable: !isAccessDenied(e) };
+    return { ok: false, reason: `Could not read the active receipt rule set: ${described(e)}`, retryable: !isAccessDenied(e) };
   }
   if (!ruleSet) {
     return {
@@ -259,7 +259,7 @@ export async function provisionReplyReceiptRule(
     );
   } catch (e) {
     if ((e as { name?: string })?.name !== "AlreadyExistsException") {
-      return { ok: false, reason: `Receipt rule creation failed — ${described(e)}`, retryable: !isAccessDenied(e) };
+      return { ok: false, reason: `Receipt rule creation failed: ${described(e)}`, retryable: !isAccessDenied(e) };
     }
   }
 
@@ -304,7 +304,7 @@ export async function ensureTesterIdentity(email: string): Promise<ProvisionResu
     return { ok: true, value: { status: got.VerifiedForSendingStatus ? "verified" : "pending", created: false } };
   } catch (e) {
     if ((e as { name?: string })?.name !== "NotFoundException") {
-      return { ok: false, reason: `Could not read identity — ${described(e)}`, retryable: !isAccessDenied(e) };
+      return { ok: false, reason: `Could not read identity: ${described(e)}`, retryable: !isAccessDenied(e) };
     }
   }
 
@@ -312,7 +312,7 @@ export async function ensureTesterIdentity(email: string): Promise<ProvisionResu
     await client.send(new CreateEmailIdentityCommand({ EmailIdentity: addr }));
   } catch (e) {
     if ((e as { name?: string })?.name !== "AlreadyExistsException") {
-      return { ok: false, reason: `Could not request verification — ${described(e)}`, retryable: !isAccessDenied(e) };
+      return { ok: false, reason: `Could not request verification: ${described(e)}`, retryable: !isAccessDenied(e) };
     }
     // Someone else created it between our read and our create; their link, not ours.
     return { ok: true, value: { status: "pending", created: false } };
@@ -361,7 +361,7 @@ export async function testerIdentityState(email: string): Promise<ProvisionResul
     return { ok: true, value: "pending" };
   } catch (e) {
     if ((e as { name?: string })?.name === "NotFoundException") return { ok: true, value: "missing" };
-    return { ok: false, reason: `Could not read identity — ${described(e)}`, retryable: !isAccessDenied(e) };
+    return { ok: false, reason: `Could not read identity: ${described(e)}`, retryable: !isAccessDenied(e) };
   }
 }
 
@@ -400,7 +400,7 @@ export async function recreateTesterIdentity(email: string): Promise<ProvisionRe
       await client.send(new DeleteEmailIdentityCommand({ EmailIdentity: addr }));
     } catch (e) {
       if ((e as { name?: string })?.name !== "NotFoundException") {
-        return { ok: false, reason: `Could not clear the lapsed identity — ${described(e)}`, retryable: !isAccessDenied(e) };
+        return { ok: false, reason: `Could not clear the lapsed identity: ${described(e)}`, retryable: !isAccessDenied(e) };
       }
     }
   }
@@ -408,7 +408,7 @@ export async function recreateTesterIdentity(email: string): Promise<ProvisionRe
     await client.send(new CreateEmailIdentityCommand({ EmailIdentity: addr }));
   } catch (e) {
     if ((e as { name?: string })?.name !== "AlreadyExistsException") {
-      return { ok: false, reason: `Could not request verification — ${described(e)}`, retryable: !isAccessDenied(e) };
+      return { ok: false, reason: `Could not request verification: ${described(e)}`, retryable: !isAccessDenied(e) };
     }
   }
   return { ok: true, value: { status: "pending" } };
@@ -471,7 +471,7 @@ export async function ensureSendingDomainIdentity(
   } catch (e) {
     return {
       ok: false,
-      reason: `Could not register ${domain} with SES — ${described(e)}`,
+      reason: `Could not register ${domain} with SES: ${described(e)}`,
       retryable: !isAccessDenied(e),
     };
   }

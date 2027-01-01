@@ -49,6 +49,9 @@ export const Errors = {
   /** Someone tried to buy while paid plans are closed (see `purchasesOpen`). */
   purchasesClosed: () =>
     new AppError(403, "purchases_closed", "Paid plans aren't open yet. Nothing was charged, and your account stays as it is."),
+  /** No key, or the model didn't answer. Never filled in with something else. */
+  assistantUnavailable: () =>
+    new AppError(503, "assistant_unavailable", "The assistant isn't available right now. Nothing was changed, and this question wasn't counted. Everything else works as usual."),
   badRequest: (message = "Bad request", details?: unknown) =>
     new AppError(400, "bad_request", message, details),
   internal: (message = "Internal server error") => new AppError(500, "internal_error", message),

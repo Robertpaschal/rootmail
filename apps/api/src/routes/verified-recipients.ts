@@ -137,7 +137,7 @@ export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<voi
       ...row,
       note:
         status === "verified"
-          ? "Already confirmed — you can send to them now."
+          ? "Already confirmed. You can send to them now."
           : `We've asked ${email} to confirm. They'll get one email from our sending provider; once they click the link you can send to them.`,
     };
   });

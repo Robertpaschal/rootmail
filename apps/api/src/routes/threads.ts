@@ -60,7 +60,7 @@ const inboundBody = z.object({
 });
 
 const simulateBody = z.object({
-  body_text: z.string().default("Thanks — can you tell me more?"),
+  body_text: z.string().default("Thanks. Can you tell me more?"),
 });
 
 function scopeOf(req: FastifyRequest): string | null {
@@ -321,7 +321,7 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
     // fabricate a "reply" into a live conversation.
     if (req.auth.mode === "live") {
       throw Errors.forbidden(
-        "Simulated replies are a sandbox tool. Switch to your Sandbox workspace to demo the inbox — live conversations only ever contain real email.",
+        "Simulated replies are a sandbox tool. Switch to your Sandbox workspace to try the inbox. Live conversations only ever contain real email.",
       );
     }
     const { id } = req.params as { id: string };

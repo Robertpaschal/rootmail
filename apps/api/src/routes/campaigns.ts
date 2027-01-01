@@ -1,10 +1,11 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { assertRenderable, contactVariables, describeMissing, enqueueCampaignSend, env, Errors, missingPlaceholders, newId, render, type SendsThrough, unqueueCampaignSend } from "@rootmail/core";
+import { assertRenderable, describeMissing, enqueueCampaignSend, env, Errors, missingPlaceholders, newId, render, type SendsThrough, unqueueCampaignSend } from "@rootmail/core";
 import { type AudienceMember, audienceMembers, auditEntries, type Campaign, campaignOverrides, campaigns, contacts, db, defaultFromFor, listContacts, lists, messages, sendsThrough, sequenceEnrollments, sequences, subTenants, templates } from "@rootmail/db";
 import { assertByoFromAllowed, assertSenderAllowed } from "../lib/senders";
 import { loadOrg } from "../lib/features";
+import { isBlank, knownFor } from "../lib/gaps";
 import { assertEmailVerified, assertPostalAddress, assertRoomForPeople, assertRoomToSend, assertWorkspaceCanSend } from "../lib/limits";
 import { messageFunnel } from "../lib/funnel";
 import { decodeCursor, encodeCursor, pageFields, pageOf, pageQuery } from "../lib/paging";
@@ -98,16 +99,12 @@ async function campaignCopy(c: Campaign) {
   };
 }
 
-/** An empty field on a contact leaves the same gap as no field. */
-const isBlank = (v: unknown) => v == null || (typeof v === "string" && v.trim() === "");
-
 /** "Welcome to , !" reaches everybody at once, so it's refused before anyone gets it. */
 async function assertNoGaps(c: Campaign, people: AudienceMember[]): Promise<void> {
   const copyFor = await campaignCopy(c);
   const counts = new Map<string, number>();
   for (const m of people) {
-    const known = { ...contactVariables(m, m.email), unsubscribe_url: "#", view_in_browser_url: "#" };
-    for (const name of missingPlaceholders(copyFor(m).source, known, isBlank)) counts.set(name, (counts.get(name) ?? 0) + 1);
+    for (const name of missingPlaceholders(copyFor(m).source, knownFor(m), isBlank)) counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   const [worst] = [...counts].sort((a, b) => b[1] - a[1]);
   if (!worst) return;
@@ -244,8 +241,8 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
 
     // Both are nullable (ON DELETE SET NULL), so a campaign whose template or
     // audience was deleted can't be previewed — say which, plainly.
-    if (!c.templateId) throw Errors.badRequest("This campaign has no template — pick one before reviewing it.");
-    if (!c.listId) throw Errors.badRequest("This campaign has no audience — pick one before reviewing it.");
+    if (!c.templateId) throw Errors.badRequest("This campaign has no template. Pick one before reviewing it.");
+    if (!c.listId) throw Errors.badRequest("This campaign has no audience. Pick one before reviewing it.");
 
     const members = await campaignPeople(c);
     const copyFor = await campaignCopy(c);
@@ -259,7 +256,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
 
     const data = shown.map((m) => {
       const copy = copyFor(m);
-      const variables = { ...contactVariables(m, m.email), unsubscribe_url: "#", view_in_browser_url: "#" };
+      const variables = knownFor(m);
       const rendered = render({ ...copy.source, variables });
       return {
         object: "campaign_recipient" as const,
@@ -295,7 +292,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     await requirePermission(req, "content.manage");
     const c = await getScoped(req, id);
     if (c.status !== "draft" && c.status !== "scheduled") {
-      throw Errors.badRequest("This campaign has already gone out — its recipients' copies can't be changed.");
+      throw Errors.badRequest("This campaign has already gone out, so its recipients' copies can't be changed.");
     }
     const body = parse(overrideBody, req.body);
     if (body.subject === undefined && body.html === undefined) {
@@ -559,7 +556,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     if (c.status === "sent" || c.status === "cancelled") {
       throw Errors.badRequest(
         c.status === "sent"
-          ? "This campaign has finished sending — there is nothing left to stop."
+          ? "This campaign has finished sending, so there is nothing left to stop."
           : "This campaign is already cancelled.",
       );
     }

@@ -164,8 +164,10 @@ function webhookUrl(row: typeof orgSendingProviders.$inferSelect): string | null
   return byoWebhookUrl(env.BYO_WEBHOOK_BASE_URL || env.PUBLIC_API_URL, row.webhookToken, row.provider === "mailgun" ? "mailgun" : "ses");
 }
 
+const newWebhookToken = () => randomBytes(24).toString("base64url");
+
 /** Flagged save: verified identities, envelope-sealed secret, hint, webhook token. */
-async function byoValues(asked: ConnectBody, existingToken: string | null, orgId: string, knownSandbox: boolean) {
+async function byoValues(asked: ConnectBody, before: typeof orgSendingProviders.$inferSelect | null, orgId: string, knownSandbox: boolean) {
   if (!env.PROVIDER_CREDENTIALS_KEY) {
     throw Errors.badRequest("Own-provider sending isn't configured on this server yet (no credentials key). Nothing was saved.");
   }
@@ -228,7 +230,7 @@ async function byoValues(asked: ConnectBody, existingToken: string | null, orgId
     credentials,
     credentialHint: hint,
     sendingDomains: identities,
-    webhookToken: existingToken ?? randomBytes(24).toString("base64url"),
+    webhookToken: before?.webhookToken ?? newWebhookToken(),
   };
   if (body.provider === "mailgun") {
     return { ...common, accountKey: mailgunAccountKey(body.api_key, body.region), configurationSet: null, snsTopicArn: null, providerSandbox: false, missingPermissions: [] };
@@ -237,7 +239,11 @@ async function byoValues(asked: ConnectBody, existingToken: string | null, orgId
     return { ...common, accountKey: smtpAccountKey(body.host), configurationSet: null, snsTopicArn: null, providerSandbox: false, missingPermissions: [] };
   }
   const events = await sesEvents(body, orgId, externalId);
-  return { ...common, ...events, providerSandbox: sandbox };
+  // Coming back to an Amazon account we left: it still has our old address, already
+  // confirmed, and Amazon confirms an address once. Asking again would wait for an
+  // answer that never comes, so it gets a new one.
+  const sameTopic = before?.provider === "ses" && before.snsTopicArn === events.snsTopicArn;
+  return { ...common, ...events, providerSandbox: sandbox, webhookToken: sameTopic ? common.webhookToken : newWebhookToken() };
 }
 
 /**
@@ -349,7 +355,7 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
       : {
           object: "sending_provider",
           connected: false,
-          note: "Your mail is sending through rootmail's own account. Connect your own provider and it will send from yours instead — your domains, your reputation, your limits.",
+          note: "Your mail is sending through rootmail's own account. Connect your own provider and it will send from yours instead, with your domains, your reputation and your limits.",
         };
   });
 
@@ -380,7 +386,7 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
     }
 
     if (byo.flagged) {
-      const extra = await byoValues(body, byo.connection?.webhookToken ?? null, orgId, check.sandbox === true);
+      const extra = await byoValues(body, byo.connection, orgId, check.sandbox === true);
       const storedAs = body.provider === "ses_role" ? "ses" : body.provider;
       const now = new Date();
       const alreadyReporting = byo.connection?.status === "active" && byo.connection.snsTopicArn === extra.snsTopicArn;
@@ -464,7 +470,7 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
     await announceProviderChange(orgId);
     return {
       ...serialize(row),
-      note: `Connected. New mail sends through your own ${body.provider === "ses" ? "Amazon SES" : "Mailgun"} account — on your reputation and your limits, not ours.`,
+      note: `Connected. New mail sends through your own ${body.provider === "ses" ? "Amazon SES" : "Mailgun"} account, on your reputation and your limits, not ours.`,
     };
   });
 

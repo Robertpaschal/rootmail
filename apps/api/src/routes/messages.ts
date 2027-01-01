@@ -178,7 +178,7 @@ async function assertSandboxTestCapacity(workspaceId: string): Promise<void> {
     );
   if ((row?.n ?? 0) >= SANDBOX_TEST_SENDS_PER_DAY) {
     throw Errors.rateLimited(
-      `Sandbox test sends are limited to ${SANDBOX_TEST_SENDS_PER_DAY} per day. They're free but they really do go out, so the allowance resets at midnight UTC — or run them from your live workspace, where they count as ordinary sends.`,
+      `Sandbox test sends are limited to ${SANDBOX_TEST_SENDS_PER_DAY} per day. They're free but they really do go out, so the allowance resets at midnight UTC. Or run them from your live workspace, where they count as ordinary sends.`,
     );
   }
 }
@@ -302,7 +302,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       const burst = await checkAndCount(`send:${org.id}`, ORG_SENDS_PER_MINUTE, 60);
       if (!burst.allowed) {
         throw Errors.rateLimited(
-          `You're sending faster than ${ORG_SENDS_PER_MINUTE} messages a minute. Retry in ${burst.retryInSec}s — this is a burst limit, not your daily allowance.`,
+          `You're sending faster than ${ORG_SENDS_PER_MINUTE} messages a minute. Retry in ${burst.retryInSec}s. This is about speed, not your daily allowance.`,
         );
       }
     }
@@ -367,7 +367,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     // would break the honest case to police the dishonest one.
     if ((body.type === "marketing" || body.type === "sales") && !contact) {
       throw Errors.badRequest(
-        `${toEmail} isn't in your audience, so we can't send marketing to them. Marketing and sales mail can only go to people you collected — add them through a signup form, or import them and confirm you have their permission. Transactional mail (receipts, password resets) has no such restriction.`,
+        `${toEmail} isn't in your audience, so we can't send marketing to them. Marketing and sales mail can only go to people you collected. Add them through a signup form, or import them and confirm you have their permission. Transactional mail (receipts, password resets) has no such restriction.`,
       );
     }
     // Minted before render() because {{view_in_browser_url}} has to name this
@@ -493,7 +493,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       // real ceiling either way.
       if (total > MAX_ATTACHMENT_BYTES) {
         throw Errors.validation(
-          `Attachments total ${(total / 1048576).toFixed(1)}MB — the limit is ${Math.round(MAX_ATTACHMENT_BYTES / 1048576)}MB per email.`,
+          `Attachments total ${(total / 1048576).toFixed(1)}MB and the limit is ${Math.round(MAX_ATTACHMENT_BYTES / 1048576)}MB per email.`,
         );
       }
     }
@@ -834,7 +834,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     // to restrain. The audit row recorded `simulated: true`, but nothing read it.
     if (req.auth.mode === "live") {
       throw Errors.forbidden(
-        "Delivery events for live mail come from your email provider, not from you. Simulated events are a sandbox tool — switch to your Sandbox workspace to exercise them.",
+        "Delivery events for live mail come from your email provider, not from you. Simulated events are a sandbox tool. Switch to your Sandbox workspace to exercise them.",
       );
     }
 
@@ -843,7 +843,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     // would make the one honest signal in the sandbox a lie.
     if (testRecipientFor(message.toEmail)) {
       throw Errors.badRequest(
-        "This went out through your real provider, so its delivery events come from the provider — they can't be simulated.",
+        "This went out through your real provider, so its delivery events come from the provider and can't be simulated.",
       );
     }
 

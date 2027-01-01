@@ -70,7 +70,7 @@ export interface SegmentFilter {
 const FIELDS = {
   email: () => sql`${contacts.email}`,
   name: () => sql`${contacts.name}`,
-  status: () => sql`${contacts.status}`,
+  status: () => sql`${contacts.status}::text`,
   stage: () => sql`${contacts.stage}`,
   created_at: () => sql`${contacts.createdAt}`,
   updated_at: () => sql`${contacts.updatedAt}`,
@@ -112,25 +112,32 @@ function conditionSql(c: SegmentCondition): SQL {
   }
 
   const col = columnFor(c.field);
+  if (c.op === "exists") return sql`${col} IS NOT NULL`;
+  if (c.op === "not_exists") return sql`${col} IS NULL`;
+
+  const value = String(c.value ?? "");
+  if (value === "") throw new Error(`The rule on ${c.field} needs something to compare with.`);
+  // The database won't search a time as text or compare it with something that
+  // isn't one, so a rule that tried used to save and then fail on every read.
+  const isTime = c.field === "created_at" || c.field === "updated_at";
+  if (isTime && c.op === "contains") throw new Error(`${c.field} is a date. Use before or after.`);
+  if (isTime && Number.isNaN(Date.parse(value))) throw new Error(`"${value}" isn't a date. Write it like 2027-01-31.`);
+  const against = isTime ? new Date(value).toISOString() : value;
   switch (c.op) {
     case "eq":
-      return sql`${col} = ${c.value}`;
+      return sql`${col} = ${against}`;
     case "neq":
       // IS DISTINCT FROM so a NULL trait counts as "not equal" rather than
       // dropping the row — otherwise "plan is not enterprise" would silently
       // exclude every contact who has no plan trait at all.
-      return sql`${col} IS DISTINCT FROM ${c.value}`;
+      return sql`${col} IS DISTINCT FROM ${against}`;
     case "contains":
       // Wildcards wrap the PARAMETER; the value itself is never concatenated.
-      return sql`${col} ILIKE '%' || ${String(c.value ?? "")} || '%'`;
-    case "exists":
-      return sql`${col} IS NOT NULL`;
-    case "not_exists":
-      return sql`${col} IS NULL`;
+      return sql`${col} ILIKE '%' || ${value} || '%'`;
     case "before":
-      return sql`${col} < ${c.value}`;
+      return sql`${col} < ${against}`;
     case "after":
-      return sql`${col} > ${c.value}`;
+      return sql`${col} > ${against}`;
     default:
       // Exhaustive by the type, but a hand-written JSON rule can still carry
       // anything — so this must reject rather than fall through.

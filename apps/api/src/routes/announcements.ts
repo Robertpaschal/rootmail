@@ -15,7 +15,7 @@ export async function announcementRoutes(app: FastifyInstance): Promise<void> {
       return reply
         .type("text/html")
         .code(400)
-        .send(unsubPage("Invalid link", "<p>This unsubscribe link is invalid or has expired.</p>"));
+        .send(unsubPage("This link doesn't", "<p>It may have been cut short. Open the email again and press the whole link.</p>", "work"));
     }
 
     if (confirm === "1") {
@@ -31,8 +31,9 @@ export async function announcementRoutes(app: FastifyInstance): Promise<void> {
         .type("text/html")
         .send(
           unsubPage(
-            "Unsubscribed",
-            "<p>You won't receive product announcements anymore. You'll still get essential account &amp; security emails.</p>",
+            "You're",
+            "<p>No more product announcements. Emails about your account and its security still reach you.</p>",
+            "unsubscribed",
           ),
         );
     }
@@ -40,9 +41,10 @@ export async function announcementRoutes(app: FastifyInstance): Promise<void> {
     const href = `/v1/announcements/unsubscribe?token=${encodeURIComponent(token!)}&confirm=1`;
     return reply.type("text/html").send(
       unsubPage(
-        "Unsubscribe",
+        "Stop these",
         `<p>Stop sending product announcements to <strong>${escapeHtml(email)}</strong>?</p>` +
-          `<p><a class="btn" href="${href}">Confirm unsubscribe</a></p>`,
+          `<p><a class="btn" href="${href}">Unsubscribe</a></p>`,
+        "emails?",
       ),
     );
   });

@@ -5,7 +5,7 @@ import { entitlementsFor } from "./entitlements";
 import { blockedBy, usageForOrg } from "./metering";
 import { contactEvents, contacts, listContacts, type Organization, subTenants, suppressions, type Workspace } from "./schema";
 import { defaultFromFor, sendsThrough, unverifiedSendRecipients } from "./sending-access";
-import { isSuppressed } from "./suppression";
+import { isSuppressed, sameAddress } from "./suppression";
 
 // Somebody who asked to join an audience that confirms first, whose confirmation
 // email couldn't go out. They asked, so they're kept; they haven't confirmed, so
@@ -85,7 +85,7 @@ export async function signupSender(org: Organization, subTenantId: string | null
 export async function confirmationBlocked(org: Organization, workspace: Workspace, subTenantId: string | null, from: string, email: string): Promise<WaitingReason | null> {
   if (org.sendingSuspended || (!subTenantId && workspace.reputationState === "paused")) return "sending_stopped";
   const rows = await db.select({ subTenantId: suppressions.subTenantId, reason: suppressions.reason }).from(suppressions)
-    .where(and(eq(suppressions.workspaceId, workspace.id), eq(suppressions.email, email)));
+    .where(and(eq(suppressions.workspaceId, workspace.id), sameAddress(suppressions.email, email)));
   if (isSuppressed(rows, { type: "transactional", subTenantId })) return "do_not_send";
   const through = await sendsThrough(org.id, from, subTenantId);
   if ((await unverifiedSendRecipients(workspace.id, [email], through)).length) return "inbox_not_confirmed";

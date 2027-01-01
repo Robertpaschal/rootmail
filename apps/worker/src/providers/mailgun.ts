@@ -59,10 +59,10 @@ export class MailgunProvider implements MailProvider {
 
   async send(email: OutboundEmail): Promise<SendResult> {
     const key = this.key();
-    if (!key) throw new Error("No Mailgun API key — connect an account or set MAILGUN_API_KEY");
+    if (!key) throw new Error("No Mailgun API key. Connect an account or set MAILGUN_API_KEY");
 
     const domain = this.sendingDomain(email.from.email);
-    if (!domain) throw new Error("No Mailgun sending domain — set MAILGUN_DOMAIN or send from a verified domain");
+    if (!domain) throw new Error("No Mailgun sending domain. Set MAILGUN_DOMAIN or send from a verified domain");
 
     const form = new FormData();
     form.set("from", email.from.name ? `${email.from.name} <${email.from.email}>` : email.from.email);

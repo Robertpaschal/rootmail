@@ -410,7 +410,7 @@ export async function listRoutes(app: FastifyInstance): Promise<void> {
             id: newId("contact"),
             workspaceId: req.auth.workspace.id,
             subTenantId,
-            email: body.email,
+            email: body.email.trim().toLowerCase(),
             status: "active",
           })
           .returning();

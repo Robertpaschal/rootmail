@@ -1,3 +1,5 @@
+import { addFooter, FOOTER_GREY } from "./compliance";
+
 /**
  * The small "Sent with rootmail" footer that rides along on email sent from a Free
  * wing — a non-obstructive upgrade nudge that appears on every message until the
@@ -12,12 +14,8 @@ export function appendBrandingFooter(
   content: { html: string; text: string },
   opts: { url: string },
 ): { html: string; text: string } {
-  const url = opts.url;
-  const html =
-    `${content.html}\n` +
-    `<div style="margin-top:16px;text-align:center;font-size:12px;color:#9ca3af;line-height:1.5">` +
-    `Sent with <a href="${url}" style="color:#6b7280;text-decoration:none;font-weight:600">rootmail</a>` +
-    `</div>`;
-  const text = `${content.text}\n\nSent with rootmail — ${url}`;
+  const { url } = opts;
+  const html = addFooter(content.html, `Sent with <a href="${url}" style="color:${FOOTER_GREY};text-decoration:none;font-weight:600">rootmail</a>`);
+  const text = `${content.text}\n\nSent with rootmail: ${url}`;
   return { html, text };
 }

@@ -33,7 +33,7 @@ export const BETA_INVITE_TRIGGER_TAG = "beta-waitlist";
  * {{beta_invite_code}} is a custom field written onto the contact at signup, so
  * it merges exactly like {{first_name}}. Nothing here knows what a beta is.
  */
-const SUBJECT = "You're in — your rootmail beta code";
+const SUBJECT = "You're in. Your rootmail beta code";
 
 const HTML = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.6;color:#111">
   <p>Hi {{#if first_name}}{{first_name}}{{else}}there{{/if}},</p>
@@ -46,9 +46,9 @@ const HTML = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
     <a href="https://app.rootmail.io/signup?invite_code={{beta_invite_code}}"
        style="display:inline-block;padding:10px 18px;background:#111;color:#fff;border-radius:6px;text-decoration:none;font-weight:600">Create your account</a>
   </p>
-  <p style="color:#666;font-size:13px">Every email your business sends — receipts and newsletters — finally in one place. Everything is unlocked while we're in beta: every feature, no plan, no card.</p>
-  <p style="color:#666;font-size:13px">In exchange we want to hear what's confusing, broken, or missing. Just reply to this email — it reaches a person.</p>
-  <p style="color:#666;font-size:13px;margin-top:20px">— The rootmail team</p>
+  <p style="color:#666;font-size:13px">Every email your business sends, receipts and newsletters, finally in one place. Everything is unlocked while we're in beta: every feature, no plan, no card.</p>
+  <p style="color:#666;font-size:13px">In exchange we want to hear what's confusing, broken, or missing. Just reply to this email. It reaches a person.</p>
+  <p style="color:#666;font-size:13px;margin-top:20px">The rootmail team</p>
 </div>`;
 
 const TEXT = `Hi {{#if first_name}}{{first_name}}{{else}}there{{/if}},
@@ -59,11 +59,11 @@ Your invite code: {{beta_invite_code}}
 
 Create your account: https://app.rootmail.io/signup?invite_code={{beta_invite_code}}
 
-Everything is unlocked while we're in beta — every feature, no plan, no card.
+Everything is unlocked while we're in beta: every feature, no plan, no card.
 In exchange we want to hear what's confusing, broken, or missing. Just reply to
 this email; it reaches a person.
 
-— The rootmail team`;
+The rootmail team`;
 
 export type BetaInviteProblem =
   | "sequence_missing"

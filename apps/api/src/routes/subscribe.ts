@@ -20,12 +20,13 @@ import {
   markConfirmation,
   organizations,
   signupSender,
+  subTenants,
   waitingSignups,
   workspaces,
 } from "@rootmail/db";
 import { ownerVerified } from "../lib/limits";
 import { dispatchMessage } from "../lib/dispatch";
-import { unsubPage } from "../lib/unsub-page";
+import { escapeHtml, unsubPage } from "../lib/unsub-page";
 import { parse } from "../lib/validate";
 
 // PUBLIC audience-growth surface: the hosted signup page and any embedded form
@@ -41,25 +42,24 @@ const subscribeBody = z.object({
   website: z.string().optional(),
 });
 
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
 interface ListContext {
   list: typeof lists.$inferSelect;
   workspace: typeof workspaces.$inferSelect;
   org: typeof organizations.$inferSelect;
+  /** Whose list it is to the person joining: the client's, when it belongs to one. */
+  brand: string;
 }
 
 async function loadListContext(listId: string): Promise<ListContext | null> {
   const [row] = await db
-    .select({ list: lists, workspace: workspaces, org: organizations })
+    .select({ list: lists, workspace: workspaces, org: organizations, client: subTenants.name })
     .from(lists)
     .innerJoin(workspaces, eq(workspaces.id, lists.workspaceId))
     .innerJoin(organizations, eq(organizations.id, workspaces.organizationId))
+    .leftJoin(subTenants, eq(subTenants.id, lists.subTenantId))
     .where(eq(lists.id, listId))
     .limit(1);
-  return row ?? null;
+  return row ? { ...row, brand: row.client ?? row.org.name } : null;
 }
 
 type SubscribeState = "confirm_sent" | "subscribed" | "waitlisted";
@@ -84,7 +84,7 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       object: "subscribe_info",
       list_id: ctx.list.id,
       audience_name: ctx.list.name,
-      org_name: ctx.org.name,
+      org_name: ctx.brand,
       double_opt_in: ctx.list.doubleOptIn,
       redirect_url: ctx.list.signupRedirectUrl,
     };
@@ -196,7 +196,7 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       return reply
         .type("text/html")
         .code(400)
-        .send(unsubPage("Invalid link", "<p>This confirmation link is invalid or has expired.</p>"));
+        .send(unsubPage("This link doesn't", "<p>It may have been cut short. Open the email again and press the whole link.</p>", "work"));
     }
 
     const ctx = await loadListContext(payload.l);
@@ -204,10 +204,10 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
       return reply
         .type("text/html")
         .code(404)
-        .send(unsubPage("Not available", "<p>This audience no longer exists.</p>"));
+        .send(unsubPage("This list has", "<p>There's nothing left to join here.</p>", "closed"));
     }
 
-    const res = await admitSubscriber({
+    await admitSubscriber({
       workspaceId: ctx.workspace.id,
       subTenantId: ctx.list.subTenantId,
       list: { id: ctx.list.id, signupTag: ctx.list.signupTag },
@@ -219,17 +219,15 @@ export async function subscribeRoutes(app: FastifyInstance): Promise<void> {
 
     const redirect = ctx.list.signupRedirectUrl;
     const continueHtml = redirect
-      ? `<p><a class="btn" href="${escapeHtml(redirect)}">Continue to ${escapeHtml(ctx.org.name)}</a></p>`
+      ? `<p><a class="btn" href="${escapeHtml(redirect)}">Continue to ${escapeHtml(ctx.brand)}</a></p>`
       : "";
-    // Waitlisted still reads as success to the subscriber — the OWNER sees the
-    // truth (and the fix) on the audience's growth panel; the subscriber is
-    // admitted automatically the moment room frees up.
     return reply
       .type("text/html")
       .send(
         unsubPage(
-          res.state === "subscribed" ? "You're subscribed" : "Almost there",
-          `<p>${escapeHtml(payload.e)} ${res.state === "subscribed" ? `is now subscribed to <strong>${escapeHtml(ctx.list.name)}</strong> from ${escapeHtml(ctx.org.name)}.` : `is confirmed — ${escapeHtml(ctx.org.name)} will finish adding you shortly.`}</p>${continueHtml}`,
+          "You're",
+          `<p><strong>${escapeHtml(payload.e)}</strong> will get ${escapeHtml(ctx.list.name)} from ${escapeHtml(ctx.brand)}.</p>${continueHtml}`,
+          "subscribed",
         ),
       );
   });

@@ -68,7 +68,7 @@ export async function applyDkimRotation(tenant: SubTenant, checks: DnsCheck[]): 
           `and its record has not appeared yet.`,
         detail: `${tenant.nextDkimSelector}._domainkey.${tenant.sendingDomain}\n\n${tenant.nextDkimPublicKey ?? ""}`,
         next:
-          "Nothing is broken — their mail is still signed with the current key, and will be until the " +
+          "Nothing is broken. Their mail is still signed with the current key, and will be until the " +
           "new record resolves. Add it whenever suits; it completes on its own.",
       });
       return;
@@ -104,7 +104,7 @@ export async function applyDkimRotation(tenant: SubTenant, checks: DnsCheck[]): 
         detail: `${selector}._domainkey.${tenant.sendingDomain}\n\n${keypair.dnsValue}`,
         next:
           "Their mail keeps signing with the current key until the new record resolves, so there is " +
-          "no window where anything fails. Do not remove the old record yet — we will tell you when.",
+          "no window where anything fails. Do not remove the old record yet. We will tell you when.",
       });
       return;
     }
