@@ -110,7 +110,12 @@ export function TwoTuesdays() {
                       </span>
                     ))}
                   </span>
-                  <span className="whitespace-nowrap text-sm text-ink-muted md:text-base">things you know<span className="hidden md:inline">, in plain words</span></span>
+                  <span className="whitespace-nowrap text-sm text-ink-muted md:text-base">
+                    <span className="inline-grid">
+                      <span aria-hidden="true" className="sfx-count col-start-1 row-start-1" style={v({ "--t": -1, "--t2": T[1] })}>thing you know<span className="hidden md:inline">, in plain words</span></span>
+                      <span className="sfx-count col-start-1 row-start-1" style={v({ "--t": T[1], "--t2": 2 })}>things you know<span className="hidden md:inline">, in plain words</span></span>
+                    </span>
+                  </span>
                 </p>
               </div>
               <ol className="tt-list tt-ours relative mt-5 md:mt-8">

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, CornerDownLeft, Inbox, Mail, RotateCcw, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tilt } from "@rootmail/design";
+import { MailPicture } from "./mail-picture";
 import { Plane } from "./plane";
 
 /**
@@ -218,7 +219,8 @@ export function TrySend() {
               <span className="truncate font-medium">{k.subject}</span>
             </div>
             <p className="px-4 pb-3 pt-4 text-sm leading-relaxed text-ink-muted">{k.body(who)}</p>
-            <p className="mt-auto px-4 pb-4 text-sm font-medium">{k.sender}</p>
+            <MailPicture kind={kind} className="mx-4 mb-4 hidden min-h-28 flex-1 lg:block" />
+            <p className="px-4 pb-4 text-sm font-medium">{k.sender}</p>
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -253,7 +255,7 @@ export function TrySend() {
                 <span className="h-4 w-16 rounded-full bg-[hsl(30_8%_9%)]" aria-hidden="true" />
                 <span>{who}&apos;s phone</span>
               </div>
-              <div className="mt-6 min-h-[8.5rem]">
+              <div className="mt-6 min-h-[8.5rem] lg:min-h-[16rem]">
                 {arrived ? (
                   <div className="animate-fade-rise rounded-2xl bg-[hsl(40_33%_98%/0.92)] p-3 text-[hsl(30_10%_12%)] shadow-e2 backdrop-blur">
                     <div className="flex items-center gap-2 text-[11px] text-[hsl(30_5%_37%)]">
@@ -267,7 +269,7 @@ export function TrySend() {
                     <p className="line-clamp-2 text-xs text-[hsl(30_5%_37%)]">{k.body(who)}</p>
                   </div>
                 ) : (
-                  <div className="pt-2 text-center">
+                  <div className="pt-2 text-center lg:pt-14">
                     <p className="text-5xl font-semibold leading-none tracking-tight tabular-nums">{k.steps[0].at.slice(0, 5)}</p>
                     <p className="mt-2 text-xs font-medium opacity-70">{sent ? "Something's on its way…" : "Tuesday · no new mail"}</p>
                   </div>

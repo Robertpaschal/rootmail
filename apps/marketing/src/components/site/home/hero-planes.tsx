@@ -27,7 +27,8 @@ type Route = {
   /** Mostly right to left, so it is drawn the other way up. */
   back?: boolean;
   /** Seconds for one turn, air and rest, and how far into it the page opens.
-   *  Equal turns keep neighbours as far apart as they start. */
+   *  Equal turns keep neighbours as far apart as they start, and these starts
+   *  are the ones that keep every pair clear of each other all the way round. */
   turn: number;
   at: number;
 };
@@ -46,18 +47,18 @@ const WIDE: Route[] = [
     tag: "Amazon SES", turn: 15, at: 0.24,
   },
   { from: [756, 96], curves: [[[880, 14], [1060, 34], [1230, 4]], [[1380, -24], [1480, -40], [1570, -92]]], tag: "your own server", above: true, turn: 15, at: 0.9 },
-  { from: [-120, -40], curves: [[[60, -110], [180, 40], [380, 22]], [[540, 6], [650, 20], [708, 84]]], tag: "a reply", above: true, tone: "brass", turn: 15, at: 0.34 },
+  { from: [-120, -40], curves: [[[60, -110], [180, 40], [380, 22]], [[540, 6], [650, 20], [708, 84]]], tag: "a reply", above: true, tone: "brass", turn: 15, at: 0.22 },
 ];
 /** A tablet's margins are too narrow beside the words, so they loop beside the buttons. */
 const TABLET: Route[] = [
   { from: [392, 52], curves: [[[300, 10], [160, 50], [120, -30]], [[92, -104], [190, -126], [172, -62]], [[152, 0], [40, -40], [-50, -124]]], tag: "Mailgun", back: true, turn: 14, at: 0.3 },
-  { from: [430, 52], curves: [[[500, -10], [610, 0], [692, -50]], [[740, -116], [642, -150], [654, -86]], [[668, -40], [780, -70], [880, -160]]], tag: "Amazon SES", turn: 14, at: 0.3 },
-  { from: [900, 0], curves: [[[760, 28], [600, 22], [452, 54]]], tone: "brass", back: true, turn: 14, at: 0.12 },
+  { from: [430, 52], curves: [[[500, -10], [610, 0], [692, -50]], [[740, -116], [642, -150], [654, -86]], [[668, -40], [780, -70], [880, -160]]], tag: "Amazon SES", turn: 14, at: 0.2 },
+  { from: [900, 0], curves: [[[760, 28], [600, 22], [452, 54]]], tone: "brass", back: true, turn: 14, at: 0.2 },
 ];
 const PHONE: Route[] = [
   { from: [176, 112], curves: [[[120, 60], [58, 96], [46, 40]], [[36, -14], [112, -34], [112, 10]], [[112, 52], [20, 40], [-40, -14]]], tag: "Mailgun", back: true, turn: 12, at: 0.34 },
   { from: [216, 112], curves: [[[232, 40], [262, 6], [306, -6]], [[346, -18], [390, -30], [440, -50]]], tag: "Amazon SES", turn: 12, at: 0.24 },
-  { from: [440, 70], curves: [[[372, 44], [316, 52], [222, 106]]], tone: "brass", back: true, turn: 12, at: 0.1 },
+  { from: [440, 70], curves: [[[372, 44], [316, 52], [222, 106]]], tone: "brass", back: true, turn: 12, at: 0.28 },
 ];
 /** The strip of sky above the headline, on the widths with no room beside it. */
 const PHONE_TOP: Route[] = [
