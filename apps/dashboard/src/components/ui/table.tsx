@@ -15,7 +15,10 @@ function useCellLabels(wrap: React.RefObject<HTMLDivElement | null>) {
     const el = wrap.current;
     if (!el) return;
     const label = () => {
-      const heads = Array.from(el.querySelectorAll("thead th")).map((th) => (th.textContent ?? "").trim());
+      const heads = Array.from(el.querySelectorAll("thead th")).map((th) =>
+        // A heading only a screen reader gets is for the buttons column, which needs no name on a phone.
+        th.querySelector(".sr-only") ? "" : (th.textContent ?? "").trim(),
+      );
       el.querySelectorAll("tbody tr").forEach((tr) => {
         Array.from(tr.children).forEach((td, i) => {
           const name = heads[i] ?? "";

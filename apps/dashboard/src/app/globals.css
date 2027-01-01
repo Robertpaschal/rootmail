@@ -808,6 +808,7 @@
     color: hsl(var(--muted-foreground));
   }
   .phone-table tbody td[data-label=""]:not(:first-child) { grid-column: 1 / -1; justify-self: end; }
+  .phone-table tbody td:empty { display: none; }
   .phone-table tbody td[colspan] { grid-column: 1 / -1; text-align: center; }
   .phone-table tbody td :is(.justify-end, .text-right) { justify-content: flex-start; text-align: left; }
 }

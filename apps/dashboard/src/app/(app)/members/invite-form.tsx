@@ -46,8 +46,8 @@ export function InviteForm({ customRoles = [] }: { customRoles?: { id: string; n
   return (
     <form {...keepTyped} action={action} className="space-y-3">
       <div className="grid gap-2">
-        <Input name="email" type="email" placeholder="teammate@company.com" required />
-        <Select name="role" defaultValue="member">
+        <Input name="email" type="email" placeholder="teammate@company.com" aria-label="Email address" required />
+        <Select name="role" defaultValue="member" aria-label="Role">
           <option value="member">Member</option>
           <option value="admin">Admin</option>
           {customRoles.length > 0 ? (
@@ -96,9 +96,12 @@ export function NewInviteLink({ id }: { id: string }) {
   );
 }
 
-export function RevokeInvite({ id }: { id: string }) {
+export function RevokeInvite({ id, email }: { id: string; email: string }) {
   return (
-    <ActionForm action={revokeInvite}>
+    <ActionForm
+      action={revokeInvite}
+      confirm={{ title: `Take back the invitation to ${email}?`, body: "Their link stops working.", action: "Take it back" }}
+    >
       <input type="hidden" name="id" value={id} />
       <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive">
         <X className="size-4" /> Revoke

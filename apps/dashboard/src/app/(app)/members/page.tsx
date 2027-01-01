@@ -12,8 +12,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
+import { ROLE_NAME, canManage } from "@/lib/team";
 import type { MembersResult } from "@/lib/types";
 import { InviteForm, NewInviteLink, RevokeInvite } from "./invite-form";
+import { MemberActions } from "./member-actions";
 import { RolesSection } from "./roles-section";
 import { SsoSection } from "./sso-section";
 import { LocalTime, RelativeTime } from "@/components/app/local-time";
@@ -32,7 +34,7 @@ const TABS: { id: Tab; label: string; short?: string; icon: typeof Users }[] = [
 const TAB_DESC: Record<Tab, string> = {
   people: "Invite teammates to your workspace.",
   roles: "What each teammate can do. Built-in roles on every plan, custom roles when you need them.",
-  sso: "SAML SSO with your identity provider, plus SCIM provisioning.",
+  sso: "Your team signs in with Okta, Microsoft Entra ID or Google Workspace.",
 };
 
 function TabStrip({ active }: { active: Tab }) {
@@ -85,6 +87,10 @@ async function PeopleSection() {
     return <ConnectionErrorCard message={failed ?? "No data."} status={errStatus} />;
   }
 
+  // Nothing can be bought while paid plans are closed, so the button doesn't promise it.
+  const onSale = (await api.getBilling().catch(() => null))?.purchases_open !== false;
+  const me = (await api.me().catch(() => null))?.user.id;
+
   let customRoles: { id: string; name: string }[] = [];
   try {
     customRoles = (await api.listRoles()).data.map((r) => ({ id: r.id, name: r.name }));
@@ -116,7 +122,7 @@ async function PeopleSection() {
           {/* View-first: the invite form is revealed on demand, not always open. */}
           {full && small ? (
             <a href="/billing/change" className={cn(buttonVariants({ size: "sm" }))}>
-              <UserPlus className="size-4" /> Get room for more people
+              <UserPlus className="size-4" /> {onSale ? "Get room for more people" : "See the plans"}
             </a>
           ) : (
             <InlineReveal triggerLabel="Invite teammate" panelClassName="basis-full">
@@ -141,7 +147,10 @@ async function PeopleSection() {
                 <TableRow>
                   <TableHead>Email</TableHead>
                   <TableHead>Role</TableHead>
-                  <TableHead className="text-right">Joined</TableHead>
+                  <TableHead>Joined</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -154,10 +163,15 @@ async function PeopleSection() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={m.role === "owner" ? "default" : "secondary"}>{m.role}</Badge>
+                      <Badge variant={m.role === "owner" ? "default" : "secondary"}>{ROLE_NAME[m.role] ?? m.role}</Badge>
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-right text-muted-foreground">
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
                       <RelativeTime iso={m.created_at} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {canManage(me, m, members) ? (
+                        <MemberActions id={m.id} email={m.email} role={m.role} customRoles={customRoles} />
+                      ) : null}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -179,12 +193,12 @@ async function PeopleSection() {
                   <div className="min-w-0 flex-1 basis-56">
                     <p className="truncate font-medium">{i.email}</p>
                     <p className="text-sm text-muted-foreground">
-                      {i.role}, open until{" "}
+                      {ROLE_NAME[i.role] ?? i.role}, open until{" "}
                       <LocalTime iso={i.expires_at} mode="day" />
                     </p>
                   </div>
                   <NewInviteLink id={i.id} />
-                  <RevokeInvite id={i.id} />
+                  <RevokeInvite id={i.id} email={i.email} />
                 </li>
               ))}
             </ul>

@@ -555,9 +555,11 @@ export const api = {
   deleteCampaign: (id: string) =>
     rmFetch<{ deleted: boolean }>(`/v1/campaigns/${id}`, { method: "DELETE" }),
 
-  updateMember: (id: string, body: { active_on_plan?: boolean; role?: string; custom_role_id?: string }) =>
+  updateMember: (id: string, body: { active_on_plan?: boolean; role?: string; custom_role_id?: string | null }) =>
     rmFetch<{ object: "membership"; id: string }>(`/v1/members/${id}`, { method: "PATCH", body }),
   removeMember: (id: string) => rmFetch<{ deleted: boolean }>(`/v1/members/${id}`, { method: "DELETE" }),
+  /** The whole account and everything in it. Owner only, and there is no way back. */
+  deleteAccount: (confirm: string) => rmFetch<{ deleted: boolean }>("/v1/account", { method: "DELETE", body: { confirm } }),
   getMembers: () => rmFetch<MembersResult>("/v1/members"),
   invite: (email: string, role = "member", customRoleId?: string) =>
     rmFetch<{ id: string; email: string; accept_url: string; emailed: boolean }>("/v1/invitations", {

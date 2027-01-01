@@ -3,23 +3,12 @@
 import { useActionState, useEffect, useRef } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { type RoleFormState, createRole } from "./actions";
+import { PERMISSION_NAME } from "@/lib/team";
+import { keepTyped } from "@/lib/keep-typed";
 import { useRevealClose } from "@/components/app/reveal-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-// Friendly labels for the permission keys from the API catalog.
-const LABELS: Record<string, string> = {
-  read: "Read / view everything",
-  "messages.send": "Send messages",
-  "content.manage": "Manage content (templates, sequences, campaigns, lists, contacts)",
-  "domains.manage": "Manage sub-tenants / domains",
-  "webhooks.manage": "Manage webhooks",
-  "members.manage": "Manage team & roles",
-  "billing.manage": "Manage billing & plan",
-  "apikeys.manage": "Manage API keys",
-  "proof.read": "Read proof bundles",
-};
 
 export function RoleForm({ permissions }: { permissions: string[] }) {
   const [state, action, pending] = useActionState<RoleFormState | null, FormData>(createRole, null);
@@ -33,13 +22,13 @@ export function RoleForm({ permissions }: { permissions: string[] }) {
   }, [state, closeReveal]);
 
   return (
-    <form ref={ref} action={action} className="space-y-4">
+    <form {...keepTyped} ref={ref} action={action} className="space-y-4">
       <div className="grid gap-2">
         <Label htmlFor="name">Role name</Label>
         <Input id="name" name="name" placeholder="Marketer" required />
       </div>
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Permissions</legend>
+        <legend className="text-sm font-medium">What they can do</legend>
         {permissions.map((p) => (
           <label key={p} className="flex items-start gap-2 text-sm">
             <input
@@ -47,12 +36,9 @@ export function RoleForm({ permissions }: { permissions: string[] }) {
               name="permissions"
               value={p}
               defaultChecked={p === "read"}
-              className="mt-0.5"
+              className="mt-0.5 size-4 accent-primary"
             />
-            <span>
-              <span className="font-mono text-xs">{p}</span>
-              <span className="block text-xs text-muted-foreground">{LABELS[p] ?? p}</span>
-            </span>
+            <span>{PERMISSION_NAME[p] ?? p}</span>
           </label>
         ))}
       </fieldset>

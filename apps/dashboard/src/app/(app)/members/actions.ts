@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/app/action-form";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
+import { readRole } from "@/lib/team";
 
 export interface InviteState {
   error?: string;
@@ -54,8 +55,31 @@ export async function revokeInvite(
   if (!id) return { error: "Missing id." };
   try {
     await api.revokeInvite(id);
-  } catch {
-    // Best-effort; the list reflects current state.
+  } catch (err) {
+    return { error: err instanceof ApiError || err instanceof ConnectionError ? err.message : "That didn't work. Try again." };
+  }
+  revalidatePath("/members");
+  return {};
+}
+
+/** Give a teammate another role: a built-in one, or one of your own. */
+export async function changeRole(id: string, value: string): Promise<ActionState> {
+  const role = readRole(value);
+  if (!role) return { error: "Pick a role." };
+  try {
+    await api.updateMember(id, role);
+  } catch (err) {
+    return { error: err instanceof ApiError || err instanceof ConnectionError ? err.message : "That didn't work. Try again." };
+  }
+  revalidatePath("/members");
+  return {};
+}
+
+export async function removeMember(id: string): Promise<ActionState> {
+  try {
+    await api.removeMember(id);
+  } catch (err) {
+    return { error: err instanceof ApiError || err instanceof ConnectionError ? err.message : "That didn't work. Try again." };
   }
   revalidatePath("/members");
   return {};
