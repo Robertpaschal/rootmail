@@ -96,8 +96,8 @@ export function computeDeliverability(input: DeliverabilityInput): Deliverabilit
       factors.push({
         id: "unverified_domains",
         severity: "warning",
-        label: "Unverified sending domain(s)",
-        detail: `${domains.unverified} of ${domains.total} sending domain(s) aren't DKIM-verified yet.`,
+        label: "Domains not verified yet",
+        detail: `${domains.unverified} of ${domains.total} sending domains aren't verified yet.`,
       });
       recommendations.push("Verify DKIM/SPF for your sending domains (Sub-tenants) before you start sending.");
     }
@@ -175,10 +175,10 @@ export function computeDeliverability(input: DeliverabilityInput): Deliverabilit
     factors.push({
       id: "unverified_domains",
       severity: "warning",
-      label: "Unverified sending domain(s)",
-      detail: `${domains.unverified} of ${domains.total} sending domain(s) aren't DKIM-verified. Mail from them is far more likely to be filtered.`,
+      label: "Domains not verified yet",
+      detail: `${domains.unverified} of ${domains.total} sending domains aren't verified. Mail from them is far more likely to be filtered.`,
     });
-    recommendations.push("Verify DKIM/SPF for your sending domains under Sub-tenants.");
+    recommendations.push("Add the DNS records for your sending domains under Client domains.");
   }
 
   score = Math.max(0, Math.min(100, Math.round(score)));
@@ -195,14 +195,14 @@ export function computeDeliverability(input: DeliverabilityInput): Deliverabilit
       label: "Healthy reputation",
       detail: `Delivery ${rates.delivery}%, bounce ${rates.bounce}%, complaint ${rates.complaint}%. All within target.`,
     });
-    recommendations.push("Deliverability is healthy. Keep monitoring and maintain list hygiene.");
+    recommendations.push("Nothing to fix. Keep taking off people who bounce or never open.");
   }
   if (confidence === "low") {
     factors.push({
       id: "low_volume",
       severity: "info",
       label: "Low volume",
-      detail: `Only ${verdicts} delivery verdict(s) in the last ${input.windowDays} days. The score is indicative until you send more.`,
+      detail: `${verdicts === 1 ? "Only 1 email has" : `Only ${verdicts} emails have`} an answer from the last ${input.windowDays} days. The score is a rough guide until you send more.`,
     });
   }
 

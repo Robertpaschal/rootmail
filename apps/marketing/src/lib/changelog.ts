@@ -20,6 +20,24 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: "2027-01-02",
+    title: "Anyone can carry your email, and the record stays yours",
+    changes: [
+      { kind: "New", text: "Send through Rootmail's setup, your own Amazon SES, Mailgun or mail server, or several at once. Pick it for each address and each client, and change your mind later: your people, replies and history stay where they are." },
+      { kind: "New", text: "Mailgun reports back by itself. Bounces, complaints, opens and clicks arrive once you connect it." },
+      { kind: "New", text: "Your whole record in one file: every person, email, event and reply. Free on every plan, and for one client too, to hand over when you part." },
+      { kind: "New", text: "Send a test webhook, and send any delivery from the last seven days again." },
+      { kind: "New", text: "Change a campaign's time or cancel it, schedule a single email, and read every list to its end with a cursor." },
+      { kind: "Improved", text: "Bring people in from any tool's CSV. You match the columns first, every field is kept, and nobody who left comes back as active." },
+      { kind: "Improved", text: "Rootmail says what's missing before a campaign goes out: a postal address, a name with nothing to put in it, a template that doesn't read." },
+      { kind: "Improved", text: "The homepage, the developer site and the docs are written for both readers, and every request in the docs runs as printed." },
+      { kind: "Fixed", text: "A client's bounces no longer count against your whole account, and a pause on your own mail can be lifted." },
+      { kind: "Fixed", text: "You can reset a forgotten password, and a team invitation opens and lets the person in." },
+      { kind: "Fixed", text: "The webhook check in the docs accepts real deliveries." },
+      { kind: "Fixed", text: "Someone who signs up with a confirmation email we can't send yet is kept waiting, never lost and never added without confirming." },
+    ],
+  },
+  {
     date: "2026-12-25",
     title: "Docs that read on a phone, and a footer that plays",
     changes: [
