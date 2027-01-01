@@ -53,7 +53,7 @@ const LAYERS = [
 ];
 
 const BELIEFS = [
-  { claim: "An unsubscribe means everywhere.", fact: "one do-not-send list · checked before every send" },
+  { claim: "An unsubscribe stops every newsletter.", fact: "one do-not-send list · checked before every send" },
   { claim: "Every number comes with its window.", fact: "1,204 sent · last 30 days" },
   { claim: "A line is solid only when we saw it happen.", fact: "opened · a guess · drawn hollow" },
 ];

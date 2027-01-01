@@ -93,12 +93,12 @@ const SCENES: Scene[] = [
     ],
     mail: [],
     mailTitle: "Your customers today",
-    setup: ["Add a customer and their domain with one call, or by hand", "Each goes through your provider or our setup, you choose", "Hand an account back cleanly when you part"],
+    setup: ["Add a customer and their domain with one call, or by hand", "Each goes through your provider or our setup, you choose", "Hand a customer their whole record when you part"],
   },
   {
     id: "builder",
     who: "People building products",
-    line: "One API key and a POST. Retries never send twice.",
+    line: "One API key and a POST. Give it an id and a retry never sends twice.",
     Icon: Terminal,
     bg: "bg-[hsl(222_20%_12%)]",
     fg: "text-[hsl(40_33%_96%)]",
@@ -116,7 +116,7 @@ const SCENES: Scene[] = [
       { from: "hi@yourapp.dev", subject: "Your sign-in code" },
       { from: "hi@yourapp.dev", subject: "You have a reply" },
     ],
-    setup: ["One API key and a POST to send", "Retries never send twice", "Templates you can still edit in the dashboard"],
+    setup: ["One API key and a POST to send", "Give a request an id and a retry never sends twice", "Templates you can still edit in the dashboard"],
   },
   {
     id: "school",

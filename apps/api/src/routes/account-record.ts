@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
 import { and, asc, eq, getTableColumns, gt, inArray } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { Errors } from "@rootmail/core";
 import {
   auditEntries,
@@ -51,7 +51,7 @@ const KEPT_BACK: Record<string, readonly string[]> = {
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 type Row = Record<string, unknown> & { id: string };
-type Source = PgTable & { id: PgColumn; workspaceId: PgColumn };
+type Source = PgTable & { id: PgColumn; workspaceId: PgColumn; subTenantId?: PgColumn };
 
 function line(object: string, row: Record<string, unknown>): string {
   const out: Record<string, unknown> = { object };
@@ -61,13 +61,15 @@ function line(object: string, row: Record<string, unknown>): string {
 }
 
 /** A table a page at a time, in id order, so memory stays flat at any size. */
-async function* pages(table: Source, workspaceId: string): AsyncGenerator<Row[]> {
+async function* pages(table: Source, workspaceId: string, client: string | null): AsyncGenerator<Row[]> {
+  // The clients table is the one place a client is named by its own id.
+  const theirs = client ? eq(table.subTenantId ?? table.id, client) : undefined;
   let after = "";
   for (;;) {
     const rows = (await db
       .select()
       .from(table as PgTable)
-      .where(and(eq(table.workspaceId, workspaceId), gt(table.id, after)))
+      .where(and(eq(table.workspaceId, workspaceId), theirs, gt(table.id, after)))
       .orderBy(asc(table.id))
       .limit(PAGE)) as Row[];
     if (rows.length) yield rows;
@@ -91,7 +93,9 @@ const PLAIN: [string, Source][] = [
   ["sequence", sequences as unknown as Source],
 ];
 
-async function* record(organizationId: string): AsyncGenerator<string> {
+/** The whole account, or one client of one workspace: everything of theirs and nothing of anyone else's. */
+async function* record(of: { organizationId: string } | { workspaceId: string; client: string }): AsyncGenerator<string> {
+  const client = "client" in of ? of.client : null;
   const counts: Record<string, number> = {};
   const put = (object: string, row: Record<string, unknown>) => {
     counts[object] = (counts[object] ?? 0) + 1;
@@ -101,16 +105,16 @@ async function* record(organizationId: string): AsyncGenerator<string> {
   const spaces = await db
     .select({ id: workspaces.id, name: workspaces.name, environment: workspaces.environment, createdAt: workspaces.createdAt })
     .from(workspaces)
-    .where(eq(workspaces.organizationId, organizationId))
+    .where("client" in of ? eq(workspaces.id, of.workspaceId) : eq(workspaces.organizationId, of.organizationId))
     .orderBy(asc(workspaces.createdAt));
 
   for (const space of spaces) {
-    yield put("workspace", space);
+    if (!client) yield put("workspace", space);
     for (const [object, table] of PLAIN) {
-      for await (const rows of pages(table, space.id)) for (const row of rows) yield put(object, row);
+      for await (const rows of pages(table, space.id, client)) for (const row of rows) yield put(object, row);
     }
 
-    for await (const rows of pages(lists as unknown as Source, space.id)) {
+    for await (const rows of pages(lists as unknown as Source, space.id, client)) {
       const members = groupBy(
         await db
           .select({ listId: listContacts.listId, contactId: listContacts.contactId })
@@ -122,7 +126,7 @@ async function* record(organizationId: string): AsyncGenerator<string> {
     }
 
     // Each email with its whole story attached, so a line stands on its own.
-    for await (const rows of pages(messages as unknown as Source, space.id)) {
+    for await (const rows of pages(messages as unknown as Source, space.id, client)) {
       const trail = groupBy(
         await db
           .select({
@@ -144,7 +148,7 @@ async function* record(organizationId: string): AsyncGenerator<string> {
       }
     }
 
-    for await (const rows of pages(threads as unknown as Source, space.id)) {
+    for await (const rows of pages(threads as unknown as Source, space.id, client)) {
       const said = groupBy(
         await db.select().from(threadMessages).where(inArray(threadMessages.threadId, rows.map((r) => r.id))).orderBy(asc(threadMessages.createdAt)),
         "threadId",
@@ -168,16 +172,34 @@ export function exportedColumns(): Record<string, string[]> {
   );
 }
 
+function download(reply: FastifyReply, name: string, lines: AsyncGenerator<string>) {
+  const day = new Date().toISOString().slice(0, 10);
+  return reply
+    .header("content-type", "application/x-ndjson; charset=utf-8")
+    .header("content-disposition", `attachment; filename="${name}-${day}.ndjson"`)
+    .header("cache-control", "no-store")
+    .send(Readable.from(lines));
+}
+
 export async function accountRecordRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/account/record", async (req: FastifyRequest, reply) => {
     await requirePermission(req, "billing.manage");
     // The whole account, so never through a key or session held to one client.
     if (req.auth.subTenant) throw Errors.forbidden("This downloads the whole account. Use it without acting as a client.");
-    const day = new Date().toISOString().slice(0, 10);
-    return reply
-      .header("content-type", "application/x-ndjson; charset=utf-8")
-      .header("content-disposition", `attachment; filename="rootmail-record-${day}.ndjson"`)
-      .header("cache-control", "no-store")
-      .send(Readable.from(record(req.auth.workspace.organizationId)));
+    return download(reply, "rootmail-record", record({ organizationId: req.auth.workspace.organizationId }));
+  });
+
+  // Handing a client's account back: their people, mail, events and replies in
+  // one file, and nothing of the platform's or of anyone else's.
+  app.get("/v1/sub-tenants/:id/record", async (req: FastifyRequest, reply) => {
+    await requirePermission(req, "domains.manage");
+    const { id } = req.params as { id: string };
+    const [client] = await db
+      .select({ id: subTenants.id, domain: subTenants.sendingDomain })
+      .from(subTenants)
+      .where(and(eq(subTenants.id, id), eq(subTenants.workspaceId, req.auth.workspace.id)))
+      .limit(1);
+    if (!client || (req.auth.subTenant && req.auth.subTenant.id !== id)) throw Errors.notFound(`Sub-tenant ${id} not found`);
+    return download(reply, `rootmail-record-${client.domain.replace(/[^a-z0-9.-]/gi, "")}`, record({ workspaceId: req.auth.workspace.id, client: id }));
   });
 }

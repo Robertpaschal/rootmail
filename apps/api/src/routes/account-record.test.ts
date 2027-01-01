@@ -27,12 +27,12 @@ async function seed(a: typeof mine, n: number, tenant: string | null) {
     { id: newId("audit"), workspaceId: ws, messageId: m.id, event: "sent" as const },
     { id: newId("audit"), workspaceId: ws, messageId: m.id, event: "delivered" as const },
   ]));
-  const list = { id: newId("list"), workspaceId: ws, name: "Everyone" };
+  const list = { id: newId("list"), workspaceId: ws, subTenantId: tenant, name: "Everyone" };
   await db.insert(lists).values(list);
   await db.insert(listContacts).values(people.map((p) => ({ id: newId("listContact"), listId: list.id, contactId: p.id })));
-  await db.insert(suppressions).values({ id: newId("suppression"), workspaceId: ws, email: `gone-${ws}@example.test`, reason: "unsubscribe" });
-  await db.insert(templates).values({ id: newId("template"), workspaceId: ws, name: "Welcome", slug: `welcome-${stamp}`, subject: "Hi", html: "<p>Hi</p>" });
-  const thread = { id: newId("thread"), workspaceId: ws, contactEmail: people[0]!.email, subject: "Re: Mail 0" };
+  await db.insert(suppressions).values({ id: newId("suppression"), workspaceId: ws, subTenantId: tenant, email: `gone-${ws}@example.test`, reason: "unsubscribe" });
+  await db.insert(templates).values({ id: newId("template"), workspaceId: ws, subTenantId: tenant, name: "Welcome", slug: `welcome-${tenant ? "client-" : ""}${stamp}`, subject: "Hi", html: "<p>Hi</p>" });
+  const thread = { id: newId("thread"), workspaceId: ws, subTenantId: tenant, contactEmail: people[0]!.email, subject: "Re: Mail 0" };
   await db.insert(threads).values(thread);
   await db.insert(threadMessages).values({ id: newId("threadMessage"), threadId: thread.id, direction: "inbound", fromEmail: people[0]!.email, toEmail: "a@example.test", bodyText: "Could I come later?" });
 }
@@ -97,6 +97,23 @@ describe("the whole record in one download", () => {
   it("is for the whole account, never through one client", async () => {
     const res = await fetchRecord({ "x-rootmail-subtenant": clientId });
     assert.equal(res.statusCode, 403);
+  });
+
+  it("gives one client's record to hand over, with nothing of the platform's", async () => {
+    await seed(mine, 4, clientId);
+    const res = await app.inject({ method: "GET", url: `/v1/sub-tenants/${clientId}/record`, headers: { authorization: `Bearer ${token}` } });
+    assert.equal(res.statusCode, 200);
+    assert.match(String(res.headers["content-disposition"]), /rootmail-record-bloom-/);
+    const rows = res.body.trim().split("\n").map((l) => JSON.parse(l) as any);
+    const end = rows.pop();
+    assert.ok(rows.length > 8);
+    for (const r of rows) assert.equal(r.object === "client" ? r.id : r.sub_tenant_id, clientId, r.object);
+    assert.equal(end.counts.client, 1);
+    assert.equal(end.counts.contact, 4);
+    assert.ok(end.counts.message >= 4 && end.counts.conversation >= 1 && !end.counts.workspace);
+    assert.ok(!res.body.includes("SECRET-"));
+    const theirs = { authorization: `Bearer ${(await createSession(other.user.id, other.production.id)).token}` };
+    assert.equal((await app.inject({ method: "GET", url: `/v1/sub-tenants/${clientId}/record`, headers: theirs })).statusCode, 404);
   });
 
   it("fails when a new column looks like a secret", () => {

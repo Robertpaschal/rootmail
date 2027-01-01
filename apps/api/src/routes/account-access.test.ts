@@ -162,3 +162,37 @@ describe("inviting a teammate", () => {
     await db.delete(organizations).where(eq(organizations.id, own));
   });
 });
+
+describe("who can hand out a place", () => {
+  let owner: string;
+  let admin: string;
+  const members = async () => (await call("GET", "/v1/members", undefined, owner)).body.members as { id: string; email: string; role: string }[];
+  const patch = async (id: string, payload: Record<string, unknown>, token: string) =>
+    (await app.inject({ method: "PATCH", url: `/v1/members/${id}`, headers: { authorization: `Bearer ${token}` }, payload })).statusCode;
+  const remove = async (id: string, token: string) =>
+    (await app.inject({ method: "DELETE", url: `/v1/members/${id}`, headers: { authorization: `Bearer ${token}` } })).statusCode;
+
+  before(async () => {
+    owner = (await login(known, "new-password-2")).body.session_token;
+    admin = (await login(mate, "mates-password-1")).body.session_token;
+    await call("POST", "/v1/auth/active-workspace", { workspace_id: accounts[0]!.production.id }, admin);
+  });
+
+  it("an admin can't make themselves an owner, or touch the one there is", async () => {
+    const list = await members();
+    const me = list.find((m) => m.email === mate)!;
+    const boss = list.find((m) => m.email === known)!;
+    assert.equal(await patch(me.id, { role: "owner" }, admin), 403);
+    assert.equal(await patch(boss.id, { role: "member" }, admin), 403);
+    assert.equal(await remove(boss.id, admin), 403);
+    assert.equal((await call("POST", "/v1/invitations", { email: at("plant"), role: "owner" }, admin)).status, 403);
+    assert.deepEqual((await members()).map((m) => m.role).sort(), ["admin", "owner"]);
+  });
+
+  it("an owner can, and nobody already there is invited twice", async () => {
+    const me = (await members()).find((m) => m.email === mate)!;
+    assert.equal(await patch(me.id, { role: "member" }, owner), 200);
+    assert.equal(await patch(me.id, { role: "owner" }, owner), 200);
+    assert.equal((await call("POST", "/v1/invitations", { email: mate }, owner)).status, 409);
+  });
+});

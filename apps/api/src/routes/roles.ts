@@ -1,9 +1,9 @@
 import { and, desc, eq } from "drizzle-orm";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { Errors, newId, PERMISSIONS, SYSTEM_ROLE_PERMISSIONS } from "@rootmail/core";
 import { db, type Role, roles } from "@rootmail/db";
-import { actorPermissions, requirePermission } from "../lib/permissions";
+import { assertCanGrant, requirePermission } from "../lib/permissions";
 import { parse } from "../lib/validate";
 
 const slugRe = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
@@ -27,16 +27,6 @@ function serialize(r: Role) {
     permissions: r.permissions,
     created_at: r.createdAt.toISOString(),
   };
-}
-
-/** You can't grant a permission you don't hold yourself (privilege escalation). */
-async function assertCanGrant(req: FastifyRequest, perms: string[]): Promise<void> {
-  const actor = await actorPermissions(req);
-  if (actor === "all") return;
-  const missing = perms.filter((p) => !actor.has(p));
-  if (missing.length) {
-    throw Errors.forbidden(`You can't grant permissions you don't hold: ${missing.join(", ")}`);
-  }
 }
 
 export async function roleRoutes(app: FastifyInstance): Promise<void> {

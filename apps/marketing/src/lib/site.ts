@@ -15,7 +15,7 @@ export const SITE = {
 
 export const PAGES = {
   pricing: {
-    title: "Pricing: 3,000 emails a month free, then from $8",
+    title: "Pricing: start free, then from $8 a month",
     description:
       "You pay for three things: the emails you send, the people you market to and the clients you send for. Every feature is on every plan, and Free never ends. Open beta: nobody pays yet.",
   },

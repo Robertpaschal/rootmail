@@ -335,6 +335,7 @@ export const compliance: DocPage = {
     h("Take your record with you"),
     p("Everything in your account in one file: contacts, lists, suppressions, templates, campaigns, every email with its events, and every reply. One JSON object to a line, and the last line counts them, so you can tell a whole file from a cut one. Free on every plan, and in the dashboard under Settings."),
     endpoint("GET", "/v1/account/record", "Download the whole account as newline-delimited JSON."),
+    endpoint("GET", "/v1/sub-tenants/:id/record", "Download one client's part of it, to hand over when you part."),
     h("Data-subject requests"),
     p("When one of your recipients asks what you hold about them, or asks you to delete it, these answer it directly. GDPR gives you a month."),
     endpoint("POST", "/v1/privacy/export", "Everything held about one email address."),

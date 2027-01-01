@@ -2,7 +2,7 @@ import { API_URL } from "@/lib/rootmail";
 import { getSessionToken } from "@/lib/session";
 
 /**
- * The account's whole record as a file. Like the assistant's stream, a thin
+ * The account's whole record as a file, or one client's with `?client=`. Like the assistant's stream, a thin
  * pipe: the session is attached here and never reaches the browser, and the
  * history passes straight through however long it is.
  */
@@ -12,8 +12,10 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request): Promise<Response> {
   const token = await getSessionToken();
   if (!token) return Response.redirect(new URL("/login", req.url), 303);
-  // No client scope: this is always the whole account.
-  const upstream = await fetch(`${API_URL}/v1/account/record`, {
+  // Never the acting-as-client scope: what the file holds is what the link said.
+  const client = new URL(req.url).searchParams.get("client");
+  const path = client ? `/v1/sub-tenants/${encodeURIComponent(client)}/record` : "/v1/account/record";
+  const upstream = await fetch(`${API_URL}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
     signal: req.signal,

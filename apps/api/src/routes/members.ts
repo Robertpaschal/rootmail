@@ -14,7 +14,7 @@ import { activeMemberCount, db, entitlementsFor, invitations, memberships, organ
 import { invitationEmail } from "../lib/emails";
 import { loadOrg } from "../lib/features";
 import { membersFull } from "../lib/limits";
-import { requirePermission } from "../lib/permissions";
+import { assertCanAssign, requirePermission } from "../lib/permissions";
 import { platformRecipientsRestricted } from "../lib/platform-recipients";
 import { isTesterVerified } from "../lib/ses-provisioning";
 import { parse } from "../lib/validate";
@@ -103,6 +103,15 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
       if (!r) throw Errors.notFound(`Role ${body.custom_role_id} not found`);
       customRoleId = r.id;
     }
+
+    await assertCanAssign(req, { role: body.role, customRoleId });
+    const [already] = await db
+      .select({ id: memberships.id })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(and(eq(memberships.organizationId, org.id), eq(users.email, email), isNull(memberships.planPausedAt)))
+      .limit(1);
+    if (already) throw Errors.conflict("They're already on the team.");
 
     const entitlements = await entitlementsFor(org);
     const invitation = await db.transaction(async (tx) => {
@@ -291,6 +300,17 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
       req.body,
     );
     const m = await scopedMembership(org.id, id);
+    if (body.custom_role_id) {
+      const [mine] = await db
+        .select({ id: roles.id })
+        .from(roles)
+        .where(and(eq(roles.id, body.custom_role_id), eq(roles.organizationId, org.id)))
+        .limit(1);
+      if (!mine) throw Errors.notFound(`Role ${body.custom_role_id} not found`);
+    }
+    if (body.role !== undefined || body.custom_role_id !== undefined) {
+      await assertCanAssign(req, { role: body.role ?? m.role, customRoleId: body.custom_role_id ?? null }, m);
+    }
 
     // Who fills the plan's places is the owner's choice. Bringing someone back
     // needs a free place; an owner always has one.
@@ -329,6 +349,7 @@ export async function memberRoutes(app: FastifyInstance): Promise<void> {
     const org = await loadOrg(req);
     await requirePermission(req, "members.manage");
     const m = await scopedMembership(org.id, id);
+    await assertCanAssign(req, {}, m);
     await assertNotLastOwner(org.id, m.id);
     await db.delete(memberships).where(eq(memberships.id, m.id));
     // The user row stays — they may belong to other organizations, and their

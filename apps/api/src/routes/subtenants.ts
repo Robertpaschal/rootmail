@@ -19,7 +19,7 @@ import {
   verifyDnsRecords,
   nextDkimSelector,
 } from "@rootmail/core";
-import { auditEntries, db, type SubTenant, subTenants, workspaces } from "@rootmail/db";
+import { auditEntries, db, messages, type SubTenant, subTenants, workspaces } from "@rootmail/db";
 import {
   amazonPauseReason,
   ClientSetupError,
@@ -270,6 +270,12 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
       );
     }
 
+    // Their mail stays, without them to point at. Say whose it was, or from here
+    // on their bounces would read as the platform's own.
+    await db
+      .update(messages)
+      .set({ metadata: sql`${messages.metadata} || ${JSON.stringify({ removed_client: st.sendingDomain })}::jsonb` })
+      .where(and(eq(messages.workspaceId, st.workspaceId), eq(messages.subTenantId, st.id)));
     await db.delete(subTenants).where(eq(subTenants.id, st.id));
     // What is in the platform's own account is the platform's: it may send from
     // that domain in other ways, so nothing there is removed.

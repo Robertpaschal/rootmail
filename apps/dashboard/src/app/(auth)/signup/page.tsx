@@ -12,10 +12,10 @@ import { SignupForm } from "./signup-form";
 // statically empty.
 export const metadata: Metadata = {
   title: "Create your account",
-  description: "Start sending from your own address with rootmail. 3,000 sends a month free.",
+  description: "Send from your own address and keep a record of every email. Free to start, no card.",
   alternates: { canonical: "/signup" },
   robots: { index: true, follow: true },
-  openGraph: { title: "Create your account · rootmail", description: "Start sending from your own address with rootmail. 3,000 sends a month free.", url: "/signup" },
+  openGraph: { title: "Create your account · rootmail", description: "Send from your own address and keep a record of every email. Free to start, no card.", url: "/signup" },
 };
 
 export const dynamic = "force-dynamic";

@@ -37,7 +37,7 @@ const jsonLd = {
       operatingSystem: "Web",
       url: "https://rootmail.io",
       description: "Send your business's email and keep the record of every one: what was sent, what happened to it and what came back. Through Rootmail's setup, your own provider, or both.",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free: 3,000 emails a month and 500 contacts" },
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Open beta, free to start. A new account sends a few emails a day through Rootmail's setup, or within your own provider's limit." },
       publisher: { "@id": "https://rootmail.io/#org" },
     },
   ],

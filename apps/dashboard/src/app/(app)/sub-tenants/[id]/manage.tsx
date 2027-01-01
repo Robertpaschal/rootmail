@@ -3,11 +3,12 @@
 import { useState, useTransition } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, PauseCircle, Pencil, Trash2 } from "lucide-react";
+import { Check, Download, Loader2, PauseCircle, Pencil, Trash2 } from "lucide-react";
 import { moveSubTenant, pauseSubTenant, removeSubTenant, renameSubTenant } from "../actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type SendsThrough, SetupChoice } from "@/components/app/setup-choice";
+import { cn } from "@/lib/utils";
 import type { OurSetup } from "@/lib/our-setup";
 
 /**
@@ -220,6 +221,18 @@ export function ManageSubTenant({ id, name, domain, paused, through, ownAccount,
           )}
         </div>
       )}
+
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t px-5 py-4">
+        <div className="min-w-0 flex-1 basis-64">
+          <p className="text-sm font-medium">Their record</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Their people, every email with what happened to it, and every reply, in one file. Hand it over when you part.
+          </p>
+        </div>
+        <a href={`/api/record?client=${id}`} download className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
+          <Download className="size-3.5" /> Download
+        </a>
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4">
         <div className="min-w-0 flex-1">
