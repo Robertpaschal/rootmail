@@ -65,7 +65,7 @@ const SCENES: Scene[] = [
       { Icon: ShoppingBag, x: "8%", y: "12%", depth: 60, size: "size-20", rot: "-rotate-12" },
       { Icon: Tag, x: "78%", y: "8%", depth: 120, size: "size-16", rot: "rotate-12" },
       { Icon: Truck, x: "70%", y: "72%", depth: 90, size: "size-24", rot: "-rotate-6" },
-      { Icon: Receipt, x: "4%", y: "70%", depth: 140, size: "size-14", rot: "rotate-6" },
+      { Icon: Receipt, x: "4%", y: "86%", depth: 140, size: "size-14", rot: "rotate-6" },
       { Icon: Package, x: "46%", y: "84%", depth: 40, size: "size-12", rot: "rotate-3" },
     ],
     mail: [
@@ -90,7 +90,7 @@ const SCENES: Scene[] = [
       { text: "})", x: "4%", y: "22%", depth: 50, size: "text-sm", rot: "" },
       { text: "tenant.reputation  0.04% complaints", x: "62%", y: "80%", depth: 110, size: "text-sm", rot: "" },
       { Icon: Code2, x: "80%", y: "10%", depth: 130, size: "size-16", rot: "rotate-6" },
-      { Icon: Building2, x: "6%", y: "74%", depth: 80, size: "size-20", rot: "-rotate-6" },
+      { Icon: Building2, x: "44%", y: "80%", depth: 80, size: "size-20", rot: "-rotate-6" },
     ],
     mail: [
       { from: "billing@acme.com", subject: "Invoice 0142 from Acme" },
@@ -137,7 +137,7 @@ const SCENES: Scene[] = [
       { text: "connected  ·  your account, your limit", x: "8%", y: "16%", depth: 60, size: "text-sm", rot: "" },
       { text: "acme.com  ·  paused by Amazon  ·  the rest sending", x: "58%", y: "82%", depth: 120, size: "text-sm", rot: "" },
       { Icon: Terminal, x: "82%", y: "10%", depth: 140, size: "size-16", rot: "-rotate-6" },
-      { Icon: Code2, x: "6%", y: "74%", depth: 90, size: "size-16", rot: "rotate-6" },
+      { Icon: Code2, x: "46%", y: "82%", depth: 90, size: "size-16", rot: "rotate-6" },
     ],
     mail: [
       { from: "hi@lumenhq.dev", subject: "Confirm your email address" },
@@ -159,7 +159,7 @@ const SCENES: Scene[] = [
       { Icon: CalendarDays, x: "8%", y: "12%", depth: 70, size: "size-20", rot: "-rotate-12" },
       { Icon: Trophy, x: "80%", y: "10%", depth: 120, size: "size-16", rot: "rotate-12" },
       { Icon: BookOpen, x: "72%", y: "74%", depth: 90, size: "size-20", rot: "-rotate-6" },
-      { Icon: Bell, x: "5%", y: "72%", depth: 140, size: "size-14", rot: "rotate-6" },
+      { Icon: Bell, x: "5%", y: "86%", depth: 140, size: "size-14", rot: "rotate-6" },
     ],
     mail: [
       { from: "office@stmarys.school", subject: "Term starts on Monday" },
