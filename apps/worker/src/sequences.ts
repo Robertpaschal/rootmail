@@ -4,9 +4,9 @@ import {
   auditEntries,
   contacts,
   db,
+  defaultFromFor,
   type Sequence,
   type SequenceEnrollment,
-  senderIdentities,
   sequenceEnrollments,
   sequences,
   messages,
@@ -72,12 +72,7 @@ async function buildCtx(enr: SequenceEnrollment): Promise<SendCtx> {
   } else if (ws?.organizationId) {
     // Send (and receive replies) as the org's own verified sender when it set one
     // up — a drip should feel like it's from the business, not rootmail.
-    const [own] = await db
-      .select()
-      .from(senderIdentities)
-      .where(and(eq(senderIdentities.organizationId, ws.organizationId), eq(senderIdentities.status, "verified")))
-      .orderBy(desc(senderIdentities.isDefault), asc(senderIdentities.createdAt))
-      .limit(1);
+    const own = await defaultFromFor(ws.organizationId);
     if (own) {
       fromEmail = own.email;
       fromName = own.displayName ?? ws.name;

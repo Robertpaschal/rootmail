@@ -46,6 +46,7 @@ import {
   type Workspace,
   unverifiedSendRecipients,
   RECIPIENT_VERIFICATION_REQUIRED,
+  defaultFromFor,
 } from "@rootmail/db";
 import { writeAudit } from "../lib/audit";
 import {
@@ -57,7 +58,7 @@ import {
 } from "../lib/limits";
 import { authActor } from "../lib/dispatch";
 import { requirePermission } from "../lib/permissions";
-import { assertByoFromAllowed, assertSenderAllowed, defaultSenderFor } from "../lib/senders";
+import { assertByoFromAllowed, assertSenderAllowed } from "../lib/senders";
 import { addSuppression, findContact, isSuppressed, loadTemplate } from "../lib/queries";
 import { serializeAudit, serializeMessage } from "../lib/serialize";
 import { parse, utcTime } from "../lib/validate";
@@ -119,7 +120,7 @@ async function resolveFrom(
   if (subTenant) return { email: `no-reply@${subTenant.sendingDomain}`, name: subTenant.name };
   // No address named → send from the org's own verified sender if it set one up
   // (the whole point of "send from your own email"); else the rootmail no-reply.
-  const own = await defaultSenderFor(workspace.organizationId);
+  const own = await defaultFromFor(workspace.organizationId);
   if (own) return { email: own.email, name: own.displayName ?? workspace.name };
   return { email: `no-reply@${env.ROOTMAIL_DOMAIN}`, name: workspace.name };
 }
@@ -414,7 +415,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     // provider verified (that replaces our sender-identity check, which is about
     // OUR account), and our beta+ address can never leave through it.
     // No query at all while BYO_PROVIDER_ENABLED is off.
-    const viaOwnProvider = mode === "live" && org ? await assertByoFromAllowed(org.id, from.email) : false;
+    const viaOwnProvider = mode === "live" && org ? await assertByoFromAllowed(org.id, from.email, subTenant) : false;
     if (body.from && !viaOwnProvider) {
       await assertSenderAllowed({ fromEmail: from.email, organizationId: org?.id ?? null, subTenantDomain: subTenant?.sendingDomain });
     }

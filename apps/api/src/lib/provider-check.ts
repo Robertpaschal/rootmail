@@ -12,19 +12,20 @@ import { GetAccountCommand, ListEmailIdentitiesCommand, SESv2Client } from "@aws
  * someone's account to prove they own it.
  */
 export type CredentialCheck =
-  | { ok: true; domain?: string | null; note?: string }
+  | { ok: true; domain?: string | null; note?: string; sandbox?: boolean }
   | { ok: false; reason: string };
 
 export async function checkSendingCredentials(
   input:
     | { provider: "ses"; access_key_id: string; secret_access_key: string; region: string }
     | { provider: "mailgun"; api_key: string; domain: string; region: "us" | "eu" },
+  opts: { allowSandbox?: boolean } = {},
 ): Promise<CredentialCheck> {
   if (input.provider === "ses") {
     return checkSesAccount(new SESv2Client({
       region: input.region,
       credentials: { accessKeyId: input.access_key_id, secretAccessKey: input.secret_access_key },
-    }));
+    }), opts.allowSandbox);
   }
 
   const base = input.region === "eu" ? "https://api.eu.mailgun.net/v3" : "https://api.mailgun.net/v3";
@@ -54,14 +55,18 @@ export async function checkSendingCredentials(
   }
 }
 
-/** GetAccount on a tenant's SES account: reachable, permitted, and out of the sandbox. */
-async function checkSesAccount(client: SESv2Client): Promise<CredentialCheck> {
+/**
+ * GetAccount on a tenant's SES account: reachable and permitted. An account still
+ * in Amazon's sandbox can be connected to try things with, and says so.
+ */
+export async function checkSesAccount(client: Pick<SESv2Client, "send">, allowSandbox = false): Promise<CredentialCheck> {
   try {
     const acct = await client.send(new GetAccountCommand({}));
     // Their sandbox is their problem, but they should hear it from us NOW
     // rather than from a failed send — it is the single most likely reason a
     // connected account cannot mail their customers.
     if (acct.ProductionAccessEnabled === false) {
+      if (allowSandbox) return { ok: true, sandbox: true };
       return {
         ok: false,
         reason:
@@ -140,7 +145,7 @@ export async function checkSmtpCredentials(input: SmtpLogin, testHooks: SmtpTest
  */
 export async function checkSesRole(
   input: { orgId: string; role_arn: string; external_id: string; region: string },
-): Promise<{ ok: true; identities: string[] } | { ok: false; reason: string }> {
+): Promise<{ ok: true; identities: string[]; sandbox: boolean } | { ok: false; reason: string }> {
   let creds;
   try {
     creds = await awsAssume.assumeTenantRole({ orgId: input.orgId, roleArn: input.role_arn, externalId: input.external_id });
@@ -148,9 +153,10 @@ export async function checkSesRole(
     return { ok: false, reason: (e as Error).message };
   }
   const client = new SESv2Client({ region: input.region, credentials: creds });
-  const account = await checkSesAccount(client);
+  const account = await checkSesAccount(client, true);
   if (!account.ok) {
     return { ok: false, reason: account.reason.replace("those keys work but lack", "the role works but lacks").replace("they need", "it needs") };
   }
-  return listIdentities(client);
+  const listed = await listIdentities(client);
+  return listed.ok ? { ...listed, sandbox: account.sandbox === true } : listed;
 }

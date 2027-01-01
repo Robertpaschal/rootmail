@@ -25,7 +25,9 @@ import {
   MESSAGE_STATUSES,
   MESSAGE_TYPES,
   PLAN_STATUSES,
+  type PauseSource,
   PRIORITIES,
+  type ProviderDnsRecord,
   RETENTION_MODES,
   STAFF_ROLES,
   SUBTENANT_STATUSES,
@@ -591,6 +593,18 @@ export const subTenants = pgTable(
     sesDkimTokens: jsonb("ses_dkim_tokens").$type<string[]>(),
     /** What SES says about the identity: pending until the CNAMEs resolve. */
     sesIdentityStatus: text("ses_identity_status"),
+    /** The account this domain is set up in (org_sending_providers.account_key). Null: Rootmail's own. */
+    identityAccount: text("identity_account"),
+    /** Records another provider asks for (Mailgun), exactly as it gave them. */
+    providerDns: jsonb("provider_dns").$type<ProviderDnsRecord[]>(),
+    /**
+     * This client's SES tenant in the platform's own account. Amazon keeps its
+     * reputation, suppression list and pause apart from every other client's.
+     */
+    sesTenantName: text("ses_tenant_name"),
+    sesTenantArn: text("ses_tenant_arn"),
+    /** Identities the tenant may send as. A new one is allowed at Amazon on first use. */
+    sesTenantIdentities: jsonb("ses_tenant_identities").$type<string[]>(),
 
     lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
@@ -644,6 +658,8 @@ export const subTenants = pgTable(
     reputationScore: integer("reputation_score"),
     /** Plain-English why, shown to the parent and returned in the send error. */
     reputationReason: text("reputation_reason"),
+    /** Who paused it: "rootmail", "person", "amazon_policy" or "amazon". Null unless paused. */
+    reputationSource: text("reputation_source").$type<PauseSource>(),
     /** The numbers behind the decision — rates, thresholds, volume. */
     reputationMetrics: jsonb("reputation_metrics").$type<Record<string, unknown>>().notNull().default({}),
     reputationCheckedAt: timestamp("reputation_checked_at", { withTimezone: true }),
@@ -779,6 +795,16 @@ export const orgSendingProviders = pgTable(
     configurationSet: text("configuration_set"),
     /** Identities (domains or addresses) the tenant's provider has verified. From must be one. */
     sendingDomains: jsonb("sending_domains").$type<string[]>(),
+    /**
+     * Which account this is ("ses:<account>:<region>", "mailgun:…", "smtp:…").
+     * A client's domain remembers the account it was set up in, so changing a
+     * key keeps every client and changing the ACCOUNT sets them up again.
+     */
+    accountKey: text("account_key"),
+    /** SES: still limited by Amazon to addresses that account has confirmed. */
+    providerSandbox: boolean("provider_sandbox").notNull().default(false),
+    /** SES: permissions AWS refused. While any is missing, clients share one reputation at Amazon. */
+    missingPermissions: jsonb("missing_permissions").$type<string[]>().notNull().default([]),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

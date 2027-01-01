@@ -248,6 +248,20 @@ export type SubTenantStatus = (typeof SUBTENANT_STATUSES)[number];
 export const REPUTATION_STATES = ["ok", "warn", "throttled", "paused"] as const;
 export type ReputationState = (typeof REPUTATION_STATES)[number];
 
+/**
+ * Who stopped a client. It decides what a resume has to do: a pause Amazon's own
+ * team made can't be lifted from here, and one a person made isn't a strike.
+ */
+export const PAUSE_SOURCES = ["rootmail", "person", "amazon_policy", "amazon"] as const;
+export type PauseSource = (typeof PAUSE_SOURCES)[number];
+
+/** A record another provider asks for, as it gave it (Mailgun). */
+export interface ProviderDnsRecord {
+  type: "TXT" | "CNAME";
+  host: string;
+  value: string;
+}
+
 export const SUPPRESSION_REASONS = ["bounce", "complaint", "unsubscribe", "manual"] as const;
 export type SuppressionReason = (typeof SUPPRESSION_REASONS)[number];
 

@@ -32,6 +32,7 @@ import { closeAuthContentVault } from "@rootmail/core";
 import { reconcileAuthMessages } from "./auth-reconcile";
 import { forgetOrgProvider } from "./providers/for-org";
 import { processDnsDriftSweep } from "./dns-drift";
+import { processOwnAccountSweep } from "./own-accounts";
 import { processReputationSweep } from "./reputation";
 import { processWorkspaceReputationSweep } from "./workspace-reputation";
 import { processRetentionSweep } from "./retention";
@@ -172,6 +173,9 @@ const reputationWorker = new Worker(
       // Ordinary senders — everyone not sending under a sub-tenant, which is
       // most accounts. Same rules, same window, same thresholds.
       await processWorkspaceReputationSweep();
+      // Platforms on their own Amazon, Mailgun or SMTP account: clients that
+      // still need setting up there, and pauses Amazon made by itself.
+      await processOwnAccountSweep();
       // Same job, same concurrency-1 queue: two sweeps that both write
       // sub_tenants and both mail the operator must never overlap.
       await processDnsDriftSweep();

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { env } from "./env";
 
 /**
@@ -115,6 +116,47 @@ export const BYO_BETA_ADDRESS_REFUSED =
 
 export function byoFromNotVerified(fromEmail: string, verified: string[]): string {
   return `${domainOf(fromEmail) || fromEmail} isn't verified at your provider, so it can't send this. Verified there: ${verified.length ? verified.join(", ") : "nothing yet"}.`;
+}
+
+// --- Which account a client's domain lives in ---------------------------------
+
+/** "ses:<aws account>:<region>". The same account keeps its key when its credentials change. */
+export function sesAccountKey(accountId: string, region: string): string {
+  return `ses:${accountId}:${region}`;
+}
+/** Mailgun gives no account id, so the API key stands in for it, hashed. */
+export function mailgunAccountKey(apiKey: string, region: string): string {
+  return `mailgun:${region}:${createHash("sha256").update(apiKey).digest("hex").slice(0, 16)}`;
+}
+export function smtpAccountKey(host: string): string {
+  return `smtp:${host.toLowerCase()}`;
+}
+export function providerOfAccount(key: string): "ses" | "mailgun" | "smtp" {
+  return key.startsWith("ses:") ? "ses" : key.startsWith("mailgun:") ? "mailgun" : "smtp";
+}
+
+/**
+ * May this message leave as this address, through the platform's own account?
+ *
+ * The account-wide list answers for the platform itself. It holds every client's
+ * domain too, so on its own it would let one client's key send as its neighbour,
+ * and let a client's mail go out uncounted. A client's domain therefore belongs
+ * to that client's messages and to nobody else's.
+ */
+export function ownFromAllowed(input: {
+  fromEmail: string;
+  verified: string[] | null | undefined;
+  /** The client this message belongs to, when its domain is verified in this account. */
+  clientDomain?: string | null;
+  /** The From's domain is set up for some other client, or this message names no client. */
+  belongsToAnotherClient?: boolean;
+}): boolean {
+  if (input.clientDomain && domainOf(input.fromEmail) === input.clientDomain.toLowerCase()) return true;
+  return !input.belongsToAnotherClient && fromAllowedForByo(input.fromEmail, input.verified);
+}
+
+export function byoFromIsAClients(fromEmail: string): string {
+  return `${domainOf(fromEmail)} is set up for one of your clients, so only that client's messages can use it. Send it as that client (sub_tenant_id), or use an address on a domain of your own.`;
 }
 
 /** SNS TopicArn must be exactly the one the tenant registered. */

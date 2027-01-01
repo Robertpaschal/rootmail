@@ -113,7 +113,41 @@ export async function assumeTenantRole(
   }
 }
 
-/** What the tenant pastes into IAM. */
+/** Without these an account can't send through Rootmail at all. */
+export const OWN_SES_REQUIRED = ["ses:SendEmail", "ses:GetAccount", "ses:ListEmailIdentities"] as const;
+/**
+ * What lets Rootmail look after clients inside the account: their domains, a
+ * tenant each, and the pauses. No action here deletes anything.
+ */
+export const OWN_SES_CLIENTS = [
+  "ses:GetEmailIdentity",
+  "ses:CreateEmailIdentity",
+  "ses:CreateTenant",
+  "ses:GetTenant",
+  "ses:CreateTenantResourceAssociation",
+  "ses:GetReputationEntity",
+  "ses:ListReputationEntities",
+  "ses:UpdateReputationEntityCustomerManagedStatus",
+  "ses:CreateConfigurationSet",
+  "ses:CreateConfigurationSetEventDestination",
+] as const;
+/** Only on the one topic Rootmail makes for delivery events. */
+export const OWN_SNS = ["sns:CreateTopic", "sns:Subscribe"] as const;
+export const OWN_EVENTS_TOPIC = "rootmail-events";
+export const OWN_ROLE_NAME = "rootmail-sender";
+
+/** What the account needs to allow, for a role or for an access key's user. */
+export function ownAccountPermissions() {
+  return {
+    Version: "2012-10-17",
+    Statement: [
+      { Effect: "Allow", Action: [...OWN_SES_REQUIRED, ...OWN_SES_CLIENTS], Resource: "*" },
+      { Effect: "Allow", Action: [...OWN_SNS], Resource: `arn:aws:sns:*:*:${OWN_EVENTS_TOPIC}` },
+    ],
+  };
+}
+
+/** What the tenant puts into IAM. */
 export function tenantPolicies(externalId: string, assumer: string | undefined = env.BYO_ASSUMER_ROLE_ARN) {
   return {
     trust: {
@@ -125,15 +159,21 @@ export function tenantPolicies(externalId: string, assumer: string | undefined =
         Condition: { StringEquals: { "sts:ExternalId": externalId } },
       }],
     },
-    permissions: {
-      Version: "2012-10-17",
-      Statement: [{
-        Effect: "Allow",
-        Action: ["ses:SendEmail", "ses:GetAccount", "ses:ListEmailIdentities"],
-        Resource: "*",
-      }],
-    },
+    permissions: ownAccountPermissions(),
   };
+}
+
+/**
+ * The same role as one paste into AWS CloudShell, which is already signed in.
+ * It prints the ARN to bring back. Every value in it is ours and holds no quote,
+ * so nothing a customer typed reaches a shell.
+ */
+export function roleSetupCommand(externalId: string, assumer: string | undefined = env.BYO_ASSUMER_ROLE_ARN): string {
+  const p = tenantPolicies(externalId, assumer);
+  return [
+    `aws iam create-role --role-name ${OWN_ROLE_NAME} --assume-role-policy-document '${JSON.stringify(p.trust)}' --query Role.Arn --output text`,
+    `aws iam put-role-policy --role-name ${OWN_ROLE_NAME} --policy-name rootmail --policy-document '${JSON.stringify(p.permissions)}'`,
+  ].join(" && \\\n");
 }
 
 /** Callers use this object, so DB-backed tests can stub STS with mock.method. */

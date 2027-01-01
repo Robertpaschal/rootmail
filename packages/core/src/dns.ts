@@ -1,5 +1,6 @@
-import type { SubTenantStatus } from "./constants";
+import type { ProviderDnsRecord, SubTenantStatus } from "./constants";
 import { resolveCname, resolveMx, resolveTxt } from "node:dns/promises";
+import { providerOfAccount } from "./byo";
 import { env } from "./env";
 
 export type DnsRecordPurpose = "ownership" | "dkim" | "dkim_next" | "spf" | "dmarc";
@@ -51,11 +52,53 @@ export interface BuildDnsInput {
    * nothing and one more thing for the customer to get wrong.
    */
   sesDkimTokens?: readonly string[] | null;
+  /**
+   * The platform's own account this domain is set up in, if it is (see
+   * sub_tenants.identity_account). That account's provider proves the domain and
+   * signs for it, so only ITS records are asked for: a customer who already
+   * sends from there has nothing to add.
+   */
+  identityAccount?: string | null;
+  providerDns?: readonly ProviderDnsRecord[] | null;
 }
 
 /** The DNS records a sub-tenant must publish to verify + authenticate their domain. */
 export function buildDnsRecords(input: BuildDnsInput): DnsRecord[] {
   const { domain, verificationToken, dkimSelector, dkimValue } = input;
+  const ownership: DnsRecord = {
+    purpose: "ownership",
+    type: "TXT",
+    host: `_rootmail.${domain}`,
+    value: `rootmail-verify=${verificationToken}`,
+    required: true,
+  };
+  const dmarc: DnsRecord = {
+    // A starter DMARC policy (monitor-only). Once SPF+DKIM are aligned, the
+    // auth audit nudges the user up to p=quarantine then p=reject.
+    purpose: "dmarc",
+    type: "TXT",
+    host: `_dmarc.${domain}`,
+    value: `v=DMARC1; p=none; rua=mailto:dmarc@${domain}`,
+    required: false,
+  };
+  if (input.identityAccount) {
+    const kind = providerOfAccount(input.identityAccount);
+    if (kind === "ses") return [...sesDkimRecords(domain, input.sesDkimTokens ?? []), dmarc];
+    if (kind === "mailgun") {
+      return [
+        ...(input.providerDns ?? []).map((r): DnsRecord => ({
+          purpose: /_domainkey\./i.test(r.host) ? "dkim" : "spf",
+          type: r.type,
+          host: r.host,
+          value: r.value,
+          required: true,
+        })),
+        dmarc,
+      ];
+    }
+    // An SMTP server tells us nothing about its domains, so ownership is ours to prove.
+    return [ownership, dmarc];
+  }
   const pending: DnsRecord[] =
     input.pendingDkimSelector && input.pendingDkimValue
       ? [
@@ -83,13 +126,7 @@ export function buildDnsRecords(input: BuildDnsInput): DnsRecord[] {
       ];
 
   const rest: DnsRecord[] = [
-    {
-      purpose: "ownership",
-      type: "TXT",
-      host: `_rootmail.${domain}`,
-      value: `rootmail-verify=${verificationToken}`,
-      required: true,
-    },
+    ownership,
     ...dkimRecords,
     {
       purpose: "spf",
@@ -98,15 +135,7 @@ export function buildDnsRecords(input: BuildDnsInput): DnsRecord[] {
       value: `v=spf1 include:spf.${env.ROOTMAIL_DOMAIN} ~all`,
       required: false,
     },
-    {
-      // A starter DMARC policy (monitor-only). Once SPF+DKIM are aligned, the
-      // auth audit nudges the user up to p=quarantine then p=reject.
-      purpose: "dmarc",
-      type: "TXT",
-      host: `_dmarc.${domain}`,
-      value: `v=DMARC1; p=none; rua=mailto:dmarc@${domain}`,
-      required: false,
-    },
+    dmarc,
   ];
   return pending.concat(rest);
 }
@@ -364,9 +393,19 @@ export async function auditEmailAuth(input: BuildDnsInput): Promise<EmailAuthRep
   const checks = await verifyDnsRecords(records);
   const recOf = (p: DnsRecordPurpose) => records.find((r) => r.purpose === p)!;
   const checkOf = (p: DnsRecordPurpose) => checks.find((c) => c.purpose === p);
+  // In the platform's own account the provider signs and bounces under its own
+  // name, so our SPF include would be wrong advice. Report only what that
+  // provider asks this domain for.
+  const own = input.identityAccount ? providerOfAccount(input.identityAccount) : null;
+  const dkimChecks = checks.filter((c) => c.purpose === "dkim");
+  const ownDkim = own && own !== "smtp" && records.some((r) => r.purpose === "dkim")
+    ? dkimChecks.every((c) => c.ok)
+      ? mechItem("dkim", "pass", "DKIM", "Your provider signs this mail and its records are published.", null, null, dkimChecks.flatMap((c) => c.found))
+      : mechItem("dkim", "missing", "DKIM", "Your provider's signing records aren't all published yet, so it can't sign this domain's mail.", "Publish the DKIM records above, then verify the domain.", null, dkimChecks.flatMap((c) => c.found))
+    : null;
 
   // --- SPF ---
-  const spfItem: EmailAuthItem = checkOf("spf")?.ok
+  const spfItem: EmailAuthItem | null = own ? null : checkOf("spf")?.ok
     ? mechItem("spf", "pass", "SPF", "SPF authorizes rootmail's servers to send for this domain.", null, null, checkOf("spf")?.found ?? [])
     : mechItem(
         "spf",
@@ -379,7 +418,7 @@ export async function auditEmailAuth(input: BuildDnsInput): Promise<EmailAuthRep
       );
 
   // --- DKIM ---
-  const dkimItem: EmailAuthItem = checkOf("dkim")?.ok
+  const dkimItem: EmailAuthItem | null = own ? ownDkim : checkOf("dkim")?.ok
     ? mechItem("dkim", "pass", "DKIM", "Messages are cryptographically signed and the public key is published.", null, null, checkOf("dkim")?.found ?? [])
     : mechItem(
         "dkim",
@@ -459,7 +498,7 @@ export async function auditEmailAuth(input: BuildDnsInput): Promise<EmailAuthRep
     );
   }
 
-  const items = [spfItem, dkimItem, dmarcItem, bimiItem];
+  const items = [spfItem, dkimItem, dmarcItem, bimiItem].filter((i): i is EmailAuthItem => i !== null);
   return {
     domain,
     mode: mock ? "mock" : "live",

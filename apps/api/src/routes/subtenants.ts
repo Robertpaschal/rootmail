@@ -12,18 +12,28 @@ import {
   generateDkimKeypair,
   isVerified,
   newId,
+  providerOfAccount,
   randomToken,
   REPUTATION_THRESHOLDS,
   verifyDnsRecords,
   nextDkimSelector,
 } from "@rootmail/core";
 import { auditEntries, db, type SubTenant, subTenants, workspaces } from "@rootmail/db";
+import {
+  amazonPauseReason,
+  ClientSetupError,
+  ownAccountForWorkspace,
+  type OwnAccount,
+  setClientSendingAtAmazon,
+  setUpClient,
+} from "@rootmail/db/own-account";
+import { readTenantPause } from "@rootmail/core/own-ses";
 import { authActor } from "../lib/dispatch";
 import { ensureSendingDomainIdentity, sendingDomainIdentityStatus } from "../lib/ses-provisioning";
 import { loadOrg } from "../lib/features";
 import { assertRoomForClient } from "../lib/limits";
 import { requirePermission } from "../lib/permissions";
-import { serializeSubTenant } from "../lib/serialize";
+import { dnsInputFor, serializeSubTenant } from "../lib/serialize";
 import { parse } from "../lib/validate";
 
 const createBody = z.object({
@@ -40,6 +50,16 @@ const createBody = z.object({
 const RESUME_WINDOW_DAYS = 30;
 /** Resumes a customer may perform themselves inside that window. */
 const MAX_SELF_RESUMES = 2;
+
+/** Set a client up in the platform's account, turning a refusal into words instead of an error. */
+async function setUpOwnClient(own: OwnAccount, st: SubTenant, opts: { recheck?: boolean } = {}) {
+  try {
+    return await setUpClient(own, st, opts);
+  } catch (e) {
+    if (e instanceof ClientSetupError) return { client: st, ready: false, note: e.message };
+    throw e;
+  }
+}
 
 async function getScopedSubTenant(req: FastifyRequest, id: string): Promise<SubTenant> {
   const [st] = await db
@@ -94,6 +114,15 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
       })
       .returning();
 
+    // The platform connected its own account, so this client's domain belongs
+    // there. If the account says no, the client is still created and "check
+    // again" retries; the reason travels back with it.
+    const own = await ownAccountForWorkspace(workspace);
+    if (own) {
+      const { client, note } = await setUpOwnClient(own, row!);
+      return reply.status(201).send({ ...serializeSubTenant(client, { includeDns: true }), setup_note: note });
+    }
+
     // Register the domain with SES straight away. It is required before this
     // client can send at all — SES refuses a From address whose domain is not a
     // verified identity — and it is what turns on Easy DKIM for THEIR domain, so
@@ -146,12 +175,7 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/sub-tenants/:id/auth", async (req) => {
     const { id } = req.params as { id: string };
     const st = await getScopedSubTenant(req, id);
-    const report = await auditEmailAuth({
-      domain: st.sendingDomain,
-      verificationToken: st.verificationToken,
-      dkimSelector: st.dkimSelector,
-      dkimValue: st.dkimPublicKey,
-    });
+    const report = await auditEmailAuth(dnsInputFor(st));
     return { object: "email_auth", sub_tenant_id: st.id, ...report };
   });
 
@@ -207,15 +231,25 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
 
     // A paused client cannot be deleted out of its pause. Without this, delete +
     // re-create is a one-call reset of a restriction a person deliberately
-    // applied — the cheapest possible way around the enforcement loop.
-    if (st.reputationState === "paused") {
+    // applied — the cheapest possible way around the enforcement loop. A pause
+    // the platform made itself restricts nobody but its own client.
+    if (st.reputationState === "paused" && st.reputationSource !== "person") {
       throw Errors.badRequest(
         `${st.name} is paused for its sending reputation and can't be removed while it is. Resume it first if you intend to keep sending for them, or contact support if you believe the pause is wrong.`,
       );
     }
 
     await db.delete(subTenants).where(eq(subTenants.id, st.id));
-    return { object: "sub_tenant", id: st.id, deleted: true };
+    // What is in the platform's own account is the platform's: it may send from
+    // that domain in other ways, so nothing there is removed.
+    return {
+      object: "sub_tenant",
+      id: st.id,
+      deleted: true,
+      ...(st.identityAccount && providerOfAccount(st.identityAccount) !== "smtp"
+        ? { note: `${st.sendingDomain} is still set up in your own ${providerOfAccount(st.identityAccount) === "ses" ? "Amazon" : "Mailgun"} account. Remove it there if you don't need it.` }
+        : {}),
+    };
   });
 
   // --- Verify domain ------------------------------------------------------
@@ -223,6 +257,29 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
     await requirePermission(req, "domains.manage");
     const { id } = req.params as { id: string };
     const st = await getScopedSubTenant(req, id);
+
+    const own = await ownAccountForWorkspace(req.auth.workspace);
+    if (own) {
+      let { client, ready, note } = await setUpOwnClient(own, st, { recheck: true });
+      const records = buildDnsRecords(dnsInputFor(client));
+      const checks = records.length ? await verifyDnsRecords(records) : [];
+      if (own.kind === "smtp") {
+        // No provider to ask, so our own record decides.
+        ready = isVerified(checks);
+        const now = new Date();
+        [client] = (await db
+          .update(subTenants)
+          .set({
+            status: client.reputationState === "paused" ? "disabled" : ready ? "verified" : "failed",
+            lastCheckedAt: now,
+            verifiedAt: ready ? now : client.verifiedAt,
+            updatedAt: now,
+          })
+          .where(eq(subTenants.id, client.id))
+          .returning()) as [SubTenant];
+      }
+      return { ...serializeSubTenant(client, { includeDns: true }), verified: ready, checks, setup_note: note };
+    }
 
     const records = buildDnsRecords({
       domain: st.sendingDomain,
@@ -297,6 +354,11 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
     const { id } = req.params as { id: string };
     const st = await getScopedSubTenant(req, id);
 
+    if (st.identityAccount) {
+      throw Errors.badRequest(
+        `${st.sendingDomain} is signed by your own provider, which looks after its key. There's nothing to rotate here.`,
+      );
+    }
     if (st.nextDkimSelector) {
       throw Errors.badRequest(
         `A key rotation is already in progress for ${st.sendingDomain}. Publish the record for "${st.nextDkimSelector}" and it completes on its own, usually within the hour.`,
@@ -419,6 +481,63 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
     };
   });
 
+  // --- Pause a client by hand -----------------------------------------------
+  // The numbers pause a client on their own. This is for what numbers can't see:
+  // an unpaid invoice, a list someone is worried about, a customer who left.
+  app.post("/v1/sub-tenants/:id/pause", async (req) => {
+    await requirePermission(req, "domains.manage");
+    const { id } = req.params as { id: string };
+    const st = await getScopedSubTenant(req, id);
+    const { reason } = parse(z.object({ reason: z.string().trim().min(1).max(300).optional() }), req.body ?? {});
+    if (st.reputationState === "paused") throw Errors.badRequest(`"${st.name}" is already paused.`);
+
+    const now = new Date();
+    const why = reason ?? "Paused by your team.";
+    const [updated] = await db
+      .update(subTenants)
+      .set({
+        reputationState: "paused",
+        reputationSource: "person",
+        reputationReason: why,
+        reputationChangedAt: now,
+        status: "disabled",
+        updatedAt: now,
+      })
+      .where(eq(subTenants.id, st.id))
+      .returning();
+    await clearThrottle(st.id).catch(() => {});
+
+    const own = await ownAccountForWorkspace(req.auth.workspace);
+    const atAmazon = await setClientSendingAtAmazon(own, st, false);
+
+    const { actor, actorId } = authActor(req.auth);
+    await db.insert(auditEntries).values({
+      id: newId("audit"),
+      workspaceId: st.workspaceId,
+      subTenantId: st.id,
+      messageId: null,
+      event: "tenant_paused",
+      actor,
+      actorId,
+      metadata: { from_state: st.reputationState, to_state: "paused", reason: why, source: "person", at_amazon: atAmazon },
+    });
+    void enqueueWebhookEvent({
+      workspaceId: st.workspaceId,
+      subTenantId: st.id,
+      event: "tenant.paused",
+      data: {
+        sub_tenant_id: st.id,
+        sending_domain: st.sendingDomain,
+        state: "paused",
+        previous_state: st.reputationState,
+        reason: why,
+        source: "person",
+        occurred_at: now.toISOString(),
+      },
+    });
+    return serializeSubTenant(updated!, { includeDns: true });
+  });
+
   // --- Resume a paused client ---------------------------------------------
   // The ladder out of the trap door. A pause with no documented way back is worse
   // than no pause at all: the operator's customer is dead in the water and the
@@ -441,6 +560,13 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
     // Two resumes is a fair reading of "they fixed it and it went wrong again".
     // A third inside a month is a pattern, and a pattern needs a human who does
     // not work for the sender.
+    //
+    // A pause a person made is theirs to lift, as often as they like.
+    const own = await ownAccountForWorkspace(req.auth.workspace);
+    if (st.reputationSource === "amazon" && own?.kind === "ses" && st.sesTenantArn) {
+      const still = await readTenantPause(own.ses, st.sesTenantArn).catch(() => null);
+      if (still?.by === "amazon") throw Errors.badRequest(amazonPauseReason(still));
+    }
     const since = new Date(Date.now() - RESUME_WINDOW_DAYS * 86_400_000);
     const [{ n: recentResumes } = { n: 0 }] = await db
       .select({ n: sql<number>`count(*)::int` })
@@ -449,12 +575,22 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
         and(
           eq(auditEntries.subTenantId, st.id),
           eq(auditEntries.event, "tenant_resumed"),
+          sql`coalesce(${auditEntries.metadata}->>'source', 'rootmail') <> 'person'`,
           gte(auditEntries.occurredAt, since),
         ),
       );
-    if (recentResumes >= MAX_SELF_RESUMES) {
+    if (st.reputationSource !== "person" && recentResumes >= MAX_SELF_RESUMES) {
       throw Errors.badRequest(
         `${st.name} has been resumed ${recentResumes} times in the last ${RESUME_WINDOW_DAYS} days and has been paused again each time. We can't keep clearing it from here — the list itself needs fixing. Contact support and we'll go through the numbers with you.`,
+      );
+    }
+
+    // Amazon first: saying "resumed" while Amazon still refuses every message
+    // would be a lie the next send finds out.
+    const placed = st.identityAccount === (own?.key ?? null);
+    if (own && st.sesTenantArn && placed && !(await setClientSendingAtAmazon(own, st, true))) {
+      throw Errors.badRequest(
+        `Amazon didn't let us start ${st.name} again. Check that your AWS account allows ses:UpdateReputationEntityCustomerManagedStatus, or resume the tenant "${st.sesTenantName}" in the SES console.`,
       );
     }
 
@@ -463,14 +599,16 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
       .update(subTenants)
       .set({
         reputationState: "ok",
+        reputationSource: null,
         reputationReason: null,
         reputationChangedAt: now,
         // The sweep judges a resumed tenant only on mail sent after this moment —
         // otherwise the same trailing window that paused them re-pauses them
         // within fifteen minutes and the resume button does nothing.
         reputationResumedAt: now,
-        // A tenant can only reach paused from verified, so this is where it returns.
-        status: "verified",
+        // Back to where it was. A domain that was never verified, or that lives in
+        // an account no longer connected, still has to be.
+        status: st.verifiedAt && placed ? "verified" : "pending_verification",
         updatedAt: now,
       })
       .where(eq(subTenants.id, st.id))
@@ -492,6 +630,7 @@ export async function subTenantRoutes(app: FastifyInstance): Promise<void> {
         from_state: "paused",
         to_state: "ok",
         reason: "Resumed by the parent workspace.",
+        source: st.reputationSource ?? "rootmail",
         previous_reason: st.reputationReason,
         previous_metrics: st.reputationMetrics,
       },

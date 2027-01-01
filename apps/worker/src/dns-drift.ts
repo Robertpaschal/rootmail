@@ -10,7 +10,8 @@ import {
   newId,
   verifyDnsRecords,
 } from "@rootmail/core";
-import { auditEntries, db, type SubTenant, subTenants } from "@rootmail/db";
+import { auditEntries, db, type SubTenant, subTenants, workspaces } from "@rootmail/db";
+import { ownAccountForWorkspace, ownDomainHealthy } from "@rootmail/db/own-account";
 import { applyDkimRotation } from "./dkim-rotation";
 import { sendTenantAlert } from "./tenant-alerts";
 
@@ -76,14 +77,10 @@ async function auditDrift(
   });
 }
 
-/**
- * Re-check one tenant's DNS and act on what changed. Returns true if it moved.
- *
- * Order is decide → persist → notify, the same as the reputation sweep: a
- * notification for a transition we failed to write would send an operator
- * looking for a state their dashboard does not show.
- */
-export async function checkTenantDns(tenant: SubTenant): Promise<boolean> {
+type Health = { ok: boolean; detail: string } | null;
+
+/** A client on Rootmail's account: look its records up ourselves. */
+async function dnsHealth(tenant: SubTenant): Promise<Health> {
   const checks = await verifyDnsRecords(
     buildDnsRecords({
       domain: tenant.sendingDomain,
@@ -97,15 +94,47 @@ export async function checkTenantDns(tenant: SubTenant): Promise<boolean> {
       pendingDkimSelector: tenant.nextDkimSelector,
       pendingDkimValue: tenant.nextDkimPublicKey,
       sesDkimTokens: tenant.sesDkimTokens,
+      identityAccount: tenant.identityAccount,
+      providerDns: tenant.providerDns,
     }),
   );
 
   // Rotation runs off the same lookup, before the drift verdict: promoting a key
   // is not a drift transition and must not be mistaken for one.
-  await applyDkimRotation(tenant, checks);
-  const ok = isVerified(checks);
+  if (!tenant.identityAccount) await applyDkimRotation(tenant, checks);
+  return { ok: isVerified(checks), detail: describeDrift(checks) };
+}
+
+/**
+ * A client in the platform's own account: the provider there decides who may
+ * send, so its answer is the one that counts. Null when it can't be asked,
+ * including when that account is no longer the connected one (the own-account
+ * sweep moves those clients).
+ */
+async function ownAccountHealth(tenant: SubTenant, key: string): Promise<Health> {
+  const [ws] = await db.select().from(workspaces).where(eq(workspaces.id, tenant.workspaceId)).limit(1);
+  const account = ws ? await ownAccountForWorkspace(ws) : null;
+  if (!account || account.key !== key) return null;
+  // An SMTP server knows nothing about domains; our own record is the proof.
+  return account.kind === "smtp" ? dnsHealth(tenant) : ownDomainHealthy(account, tenant.sendingDomain);
+}
+
+/**
+ * Re-check one tenant's DNS and act on what changed. Returns true if it moved.
+ *
+ * Order is decide → persist → notify, the same as the reputation sweep: a
+ * notification for a transition we failed to write would send an operator
+ * looking for a state their dashboard does not show.
+ */
+export async function checkTenantDns(tenant: SubTenant): Promise<boolean> {
+  const health = tenant.identityAccount ? await ownAccountHealth(tenant, tenant.identityAccount) : await dnsHealth(tenant);
   const now = new Date();
-  const detail = describeDrift(checks);
+  if (!health) {
+    // Nobody could be asked. That is not news about the client's records.
+    await db.update(subTenants).set({ lastCheckedAt: now }).where(eq(subTenants.id, tenant.id));
+    return false;
+  }
+  const { ok, detail } = health;
 
   // The rules live in core and are unit-tested there; this function only applies
   // whatever they decide. Keeping the two apart is what makes "we give them six
