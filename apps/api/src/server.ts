@@ -30,6 +30,7 @@ import { leadRoutes } from "./routes/leads";
 import { memberRoutes } from "./routes/members";
 import { messageRoutes } from "./routes/messages";
 import { adminRoutes } from "./routes/admin";
+import { accountRecordRoutes } from "./routes/account-record";
 import { organizationRoutes } from "./routes/organization";
 import { proofRoutes } from "./routes/proof";
 import { privacyRoutes } from "./routes/privacy";
@@ -171,6 +172,7 @@ export async function buildServer(): Promise<FastifyInstance> {
   await app.register(threadRoutes);
   await app.register(billingRoutes);
   await app.register(organizationRoutes);
+  await app.register(accountRecordRoutes);
   await app.register(workspaceRoutes);
   await app.register(memberRoutes);
   await app.register(roleRoutes);

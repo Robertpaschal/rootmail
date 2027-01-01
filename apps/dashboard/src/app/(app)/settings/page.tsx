@@ -189,6 +189,15 @@ export default async function SettingsHubPage() {
           where: "own section",
           keywords: ["retention", "gdpr", "audit", "export", "residency", "region"],
         },
+        {
+          id: "record",
+          label: "Download everything",
+          blurb: "Every contact, email, event and reply in one file. It's yours to keep.",
+          href: "/api/record",
+          value: "One file",
+          download: true,
+          keywords: ["export", "backup", "leave", "data", "portability", "gdpr", "history"],
+        },
       ],
     },
     {

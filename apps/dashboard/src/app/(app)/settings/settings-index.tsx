@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { AlertTriangle, ArrowUpRight, ChevronRight, Search, X } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, ChevronRight, Download, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,6 +39,8 @@ export interface SettingRow {
   attention?: string;
   /** Set when the setting lives OUTSIDE Settings, e.g. "in Team". */
   where?: string;
+  /** The row IS the download, rather than a page that has one. */
+  download?: boolean;
   /** Extra search terms that aren't in the label or blurb. */
   keywords?: string[];
 }
@@ -63,10 +65,13 @@ function matches(r: SettingRow, q: string): boolean {
 
 function Row({ r, reduce }: { r: SettingRow; reduce: boolean | null }) {
   const external = Boolean(r.where);
+  // A plain link for a file: the router would prefetch it, and this one is big.
+  const Go = r.download ? "a" : Link;
   return (
     <motion.div layout={reduce ? false : "position"} transition={reduce ? { duration: 0 } : { duration: 0.7, ease: [0.32, 0.72, 0, 1] }}>
-      <Link
+      <Go
         href={r.href}
+        download={r.download || undefined}
         className="group flex items-start gap-3 rounded-xl px-4 py-3.5 transition-colors hover:bg-accent/60"
       >
         <span className="min-w-0 flex-1">
@@ -88,12 +93,14 @@ function Row({ r, reduce }: { r: SettingRow; reduce: boolean | null }) {
         <span className={cn("hidden shrink-0 text-right text-xs sm:block", TONE[r.tone ?? "muted"])}>
           {r.value}
         </span>
-        {external ? (
+        {r.download ? (
+          <Download className="mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+        ) : external ? (
           <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
         ) : (
           <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
         )}
-      </Link>
+      </Go>
     </motion.div>
   );
 }
