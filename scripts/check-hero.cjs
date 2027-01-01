@@ -59,6 +59,18 @@ const covered = () => {
       if (ox > 2 && oy > 2) out.push(`"${tag.textContent}" crosses "${text}"`);
     }
   }
+  // Two planes never meet, and neither do the names they carry.
+  const flying = [...document.querySelectorAll("[data-plane]")]
+    .filter((p) => p.offsetParent && Number(getComputedStyle(p).opacity) >= 0.3)
+    .map((p) => ({ p, name: p.textContent.trim() || "a reply", boxes: [p.querySelector("[data-plane-tag]"), p.querySelector("[data-lean] svg g")].filter(Boolean).map((e) => e.getBoundingClientRect()) }));
+  for (let i = 0; i < flying.length; i++)
+    for (let j = 0; j < i; j++)
+      for (const a of flying[i].boxes)
+        for (const b of flying[j].boxes) {
+          const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (ox > 1 && oy > 1) out.push(`"${flying[i].name}" meets "${flying[j].name}"`);
+        }
   return out;
 };
 
@@ -116,7 +128,7 @@ async function main() {
     }
   }
   await browser.close();
-  const text = report.size ? [...report].join("\n") : "The words and the planes move at rest and with the scroll, and no name crosses the headline, the paragraph or a button.";
+  const text = report.size ? [...report].join("\n") : "The words and the planes move at rest and with the scroll, no name crosses the headline, the paragraph or a button, and no two planes meet.";
   fs.writeFileSync(path.join(OUT, "report.txt"), text + "\n");
   console.log(text);
   if (report.size) process.exitCode = 1;

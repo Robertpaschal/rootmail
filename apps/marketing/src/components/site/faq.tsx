@@ -45,7 +45,7 @@ import { fmt, MODEL, usd } from "@/lib/plan-model";
 const faqs = [
   {
     q: "How do I send to a list?",
-    a: "Import your contacts or paste them in, group them into a list, and send a campaign from the dashboard. Or set up a sequence that emails people over days. Coming from SendGrid, Postmark or Mailgun? Bring your contacts and suppression list straight over from an export, so your history comes with you and everyone who opted out stays opted out.",
+    a: "Import your contacts or paste them in, group them into a list, and send a campaign from the dashboard. Or set up a sequence that emails people over days. Coming from SendGrid, Postmark or Mailgun? Bring your contacts and suppression list straight over from an export, so everyone who opted out stays opted out.",
   },
   {
     q: "What do you do about deliverability?",
