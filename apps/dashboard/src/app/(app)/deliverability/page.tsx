@@ -283,7 +283,7 @@ export default async function DeliverabilityPage({
             <div className="flex items-end gap-3 sm:w-56 sm:shrink-0 sm:flex-col sm:items-start sm:gap-2">
               <div className="flex items-end gap-2">
                 <span className={cn("text-6xl font-bold leading-none tabular-nums", meta.text)}>{d.score ?? "—"}</span>
-                {d.score !== null ? <span className="pb-1.5 text-lg text-muted-foreground">/ 100</span> : null}
+                {d.score !== null ? <span className="whitespace-nowrap pb-1.5 text-lg text-muted-foreground">/ 100</span> : null}
                 {d.grade ? (
                   <Badge variant="outline" className="mb-1 text-base">
                     {d.grade}

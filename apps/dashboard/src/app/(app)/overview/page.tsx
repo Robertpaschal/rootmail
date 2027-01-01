@@ -118,7 +118,9 @@ export default async function OverviewPage() {
   const of = (limit: number | null, noun: string) => (limit === null ? `${noun} this month` : `of ${fmt(limit)} ${noun}`);
   const today = (n: number, limit: number | null | undefined) =>
     limit ? { label: "Today", text: `${fmt(n)} of ${fmt(limit)} a day`, pct: share(n, limit), over: n >= limit } : null;
-  const problems = messages.filter((m) => ["bounced", "complained", "failed"].includes(m.status)).length;
+  // The count above leaves test addresses out, so this one does too.
+  const sentCount = analytics?.funnel.sent ?? messages.length;
+  const problems = messages.filter((m) => ["bounced", "complained", "failed"].includes(m.status) && !m.to.endsWith("@test.rootmail.dev")).length;
   // Latest 10 — a glance at what's moving, never a page-swallowing table.
   const recent = messages.slice(0, 10);
 
@@ -201,14 +203,22 @@ export default async function OverviewPage() {
               three periods and one undefined word. A number without a window is
               not a number. */}
           <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground md:text-[1.0625rem]">
-            {workspace?.name ?? "Your workspace"} sent{" "}
-            <Fact>{fmt(analytics?.funnel.sent ?? messages.length)}</Fact> messages in the last <Fact>30 days</Fact>.{" "}
-            {problems > 0 ? (
+            {sentCount === 0 ? (
               <>
-                <Fact className="text-stopped">{fmt(problems)}</Fact> of them need you.
+                {workspace?.name ?? "Your workspace"} hasn&apos;t sent anything in the last <Fact>30 days</Fact>.
               </>
             ) : (
-              <>None of them stopped.</>
+              <>
+                {workspace?.name ?? "Your workspace"} sent <Fact>{fmt(sentCount)}</Fact> {sentCount === 1 ? "message" : "messages"} in the last{" "}
+                <Fact>30 days</Fact>.{" "}
+                {problems > 0 ? (
+                  <>
+                    <Fact className="text-stopped">{fmt(problems)}</Fact> of them {problems === 1 ? "needs" : "need"} you.
+                  </>
+                ) : (
+                  <>None of them stopped.</>
+                )}
+              </>
             )}
           </p>
         </div>
