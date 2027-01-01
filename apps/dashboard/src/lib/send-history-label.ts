@@ -13,7 +13,7 @@ import { sendingProviderLabel } from "./provider-copy";
  * so real bounces still read "Bounced".
  */
 const OVERRIDES: Record<string, string> = {
-  suppressed: "Not sent (suppressed)",
+  suppressed: "Not sent (on your do-not-send list)",
 };
 
 export function sendHistoryLabel(status: string): string {

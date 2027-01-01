@@ -59,21 +59,21 @@ export const REPUTATION_VISUAL: Record<ReputationState, ReputationVisual> = {
     badge: "warning",
     text: "text-acted",
     dot: "bg-acted",
-    effect: "Nothing is restricted yet. Now is the cheap moment to fix it.",
+    effect: "Nothing is restricted yet. Fix it now and it stays that way.",
   },
   throttled: {
-    label: "Throttled",
+    label: "Slowed down",
     badge: "warning",
     text: "text-acted",
     dot: "bg-acted",
-    effect: `Sending is metered to ${REPUTATION_THROTTLE_PER_HOUR} messages an hour. Mail is queued, not dropped.`,
+    effect: `Sends ${REPUTATION_THROTTLE_PER_HOUR} emails an hour. The rest wait their turn.`,
   },
   paused: {
     label: "Paused",
     badge: "destructive",
     text: "text-stopped",
     dot: "bg-stopped",
-    effect: "Sending is rejected for this client until someone resumes them.",
+    effect: "Nothing goes out for this client until someone resumes it.",
   },
 };
 
@@ -84,7 +84,7 @@ export function needsAttention(state: ReputationState): boolean {
 
 /** `0.0623` → `6.23%`. Two decimals, because the complaint limit is 0.5%. */
 export function formatRate(n: number | null | undefined): string {
-  if (typeof n !== "number" || Number.isNaN(n)) return "—";
+  if (typeof n !== "number" || Number.isNaN(n)) return "no reading";
   const pct = n * 100;
   // Whole numbers read better without ".00", but 0.5% must never round to 1%.
   return `${pct >= 10 ? pct.toFixed(1) : pct.toFixed(2)}%`;
@@ -150,7 +150,7 @@ export function readReputation(rep: SubTenant["reputation"]): ReputationReading 
  */
 export const TENANT_EVENT_LABEL: Record<string, string> = {
   tenant_warned: "Flagged for attention",
-  tenant_throttled: "Throttled",
+  tenant_throttled: "Slowed down",
   tenant_paused: "Paused",
   tenant_resumed: "Restrictions lifted",
 };

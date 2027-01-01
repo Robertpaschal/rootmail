@@ -82,15 +82,14 @@ export function ResumeClient({
             {byPerson ? null : (<>
             <li>
               <span className="font-medium text-foreground">
-                We start their {REPUTATION_WINDOW_DAYS}-day window over.
+                We start their {REPUTATION_WINDOW_DAYS}-day count over.
               </span>{" "}
-              The bounces and complaints that caused this pause won&apos;t count twice. They are
-              judged on what they send from now on.
+              The bounces and complaints that caused this pause won&apos;t count twice. Only what they send from now on counts.
             </li>
             <li>
               <span className="font-medium text-foreground">Nothing has been fixed by this.</span>{" "}
               If the list or the sign-up flow that produced those numbers is unchanged, they
-              will cross the line again and be paused again, usually within a sweep or two.
+              will cross the line again and be paused again, usually within half an hour.
             </li>
             </>)}
           </ul>

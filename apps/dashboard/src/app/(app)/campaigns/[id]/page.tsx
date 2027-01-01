@@ -106,7 +106,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
     ["Subject", campaign.subject ?? "the template's subject"],
     ["From", fromLabel],
     ["Replies go to", replyLabel],
-    ["Audience", campaign.segment_tag ? `contacts tagged “${campaign.segment_tag}”` : "everyone on the list"],
+    ["Audience", campaign.segment_tag ? `people tagged “${campaign.segment_tag}”` : "everyone in it"],
   ];
 
   return (

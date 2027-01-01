@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { runTestSend, resetTestRecipients } from "./actions";
 import { Button } from "@/components/ui/button";
-import { OUTCOME_LABEL, SCENARIO } from "./outcomes";
+import { OUTCOME_LABEL, SCENARIO } from "@/lib/test-outcomes";
 import type { TestRecipient } from "@/lib/types";
 
 const ICONS: Record<TestRecipient["outcome"], typeof Mail> = {

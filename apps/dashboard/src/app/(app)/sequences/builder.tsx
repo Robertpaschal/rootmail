@@ -159,7 +159,7 @@ export function SequenceBuilder({
                       [
                         { id: "contact_tagged", icon: Tag, title: "They get a tag", blurb: "Tag someone and the sequence starts." },
                         { id: "contact_created", icon: UserPlus, title: "They're added", blurb: "Everyone who signs up or is added one by one. A file import doesn't count." },
-                        { id: "manual", icon: Zap, title: "Only when you say", blurb: "You enroll them by hand, or your code does." },
+                        { id: "manual", icon: Zap, title: "Only when you say", blurb: "You add people by hand, or your code does." },
                       ] as const
                     ).map((o) => {
                       const on = triggerType === o.id;
@@ -391,7 +391,7 @@ export function SequenceBuilder({
                       ? `Someone gets the “${triggerTag}” tag, and then:`
                       : triggerType === "contact_created"
                         ? "Someone is added to your audience, and then:"
-                        : "You enroll someone, and then:"}
+                        : "You add someone, and then:"}
                   </p>
                 </div>
 
@@ -450,7 +450,7 @@ export function SequenceBuilder({
                     <span className="block text-xs text-muted-foreground">
                       {live
                         ? "New people matching the trigger start receiving it as soon as you save."
-                        : "Saved as paused. Nobody is enrolled until you turn it on."}
+                        : "Saved as paused. Nobody is added until you turn it on."}
                     </span>
                   </span>
                 </label>

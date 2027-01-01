@@ -945,7 +945,7 @@ function ButtonFields({ attrs, patch }: { attrs: Record<string, unknown>; patch:
       <Field label="Link"><TextInput value={String(attrs.href ?? "")} onChange={(v) => patch({ href: v })} placeholder="{{action_url}}" mono /></Field>
       <ColorField label="Button color" value={String(attrs.bg ?? "")} fallback={BRAND} empty="Same as the email" onChange={(v) => patch({ bg: v })} clearable />
       <Field label="Alignment"><AlignPicker value={String(attrs.align ?? "left")} onChange={(v) => patch({ align: v })} /></Field>
-      <p className="text-[12.5px] text-muted-foreground">Use <span className="font-mono">{"{{action_url}}"}</span> to send each recipient to a personalized link.</p>
+      <p className="text-[12.5px] text-muted-foreground">Use <span className="font-mono">{"{{action_url}}"}</span> to give each person their own link.</p>
     </div>
   );
 }
@@ -1014,7 +1014,7 @@ function FooterFields({ attrs, patch }: { attrs: Record<string, unknown>; patch:
         Show &ldquo;view in browser&rdquo; link
       </label>
       <p className="text-[12.5px] text-muted-foreground">Marketing emails always get an unsubscribe link and your postal address, added automatically.</p>
-      <p className="text-[12.5px] leading-snug text-muted-foreground">Opens this email as a web page. The link stops working once the message passes your retention window.</p>
+      <p className="text-[12.5px] leading-snug text-muted-foreground">Opens this email as a web page. The link works for as long as you keep the message.</p>
     </div>
   );
 }

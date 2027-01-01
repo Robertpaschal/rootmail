@@ -65,7 +65,7 @@ export default async function ProfileSettingsPage() {
           }
           value={
             <span className="flex flex-col items-end gap-1">
-              <span className="font-medium text-foreground">{user?.email || "—"}</span>
+              <span className="font-medium text-foreground">{user?.email || "Not set"}</span>
               {user ? (
                 user.email_verified ? (
                   <StateBadge tone="ok">Verified</StateBadge>

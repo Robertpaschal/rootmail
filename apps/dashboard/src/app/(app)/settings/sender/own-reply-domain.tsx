@@ -183,7 +183,7 @@ export function OwnReplyDomain({ initial }: { initial: Organization }) {
                             <span className="inline-flex items-center gap-1 text-destructive"><X className="size-3.5" /> Missing</span>
                           )
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          null
                         )}
                       </td>
                     </tr>

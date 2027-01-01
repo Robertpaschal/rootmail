@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { sendHistoryLabel, stepSource, stopMethod } from "./send-history-label";
 
 test("a send blocked by the suppression list reads as not sent", () => {
-  assert.equal(sendHistoryLabel("suppressed"), "Not sent (suppressed)");
+  assert.equal(sendHistoryLabel("suppressed"), "Not sent (on your do-not-send list)");
 });
 
 test("characterization: real outcomes keep their previous wording", () => {

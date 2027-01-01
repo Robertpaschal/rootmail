@@ -81,7 +81,7 @@ export async function sendMessage(
   const attachmentsRaw = String(formData.get("attachments") ?? "").trim();
   const sendAt = String(formData.get("send_at") ?? "").trim();
 
-  if (!to) return { error: "A recipient email is required." };
+  if (!to) return { error: "Say who it's for." };
   if (!template && (!subject || !html)) {
     return { error: "Write a subject and a message first, or pick a template." };
   }

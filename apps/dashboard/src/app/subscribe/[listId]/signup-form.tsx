@@ -21,10 +21,10 @@ export function SignupForm({
   if (result?.state) {
     const [Icon, title, body] =
       result.state === "confirm_sent"
-        ? [MailCheck, "Check your email", `We've sent a confirmation link. Click it and you're on the list.`]
+        ? [MailCheck, "Check your email", `We've sent you a link. Press it and you're in.`]
         : result.state === "subscribed"
           ? [CheckCircle2, "You're subscribed", `Welcome. You'll hear from ${orgName} soon.`]
-          : [CheckCircle2, "You're on the list", `${orgName} will finish adding you shortly.`];
+          : [CheckCircle2, "You're in", `${orgName} will finish adding you shortly.`];
     return (
       <div className="text-center">
         <Icon className="mx-auto mb-3 size-10 text-brass-text" />

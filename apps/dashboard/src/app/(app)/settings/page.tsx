@@ -60,7 +60,7 @@ export default async function SettingsHubPage() {
           label: "Your email address",
           blurb: "Where rootmail reaches you about your own account.",
           href: "/settings/profile",
-          value: emailVerified ? "Verified" : userEmail ? "Unverified" : "—",
+          value: emailVerified ? "Verified" : userEmail ? "Unverified" : "Not set",
           tone: emailVerified ? "ok" : "warn",
           attention: userEmail && !emailVerified ? "Not verified" : undefined,
           keywords: ["email", "address", "verify", "confirm"],
@@ -201,7 +201,7 @@ export default async function SettingsHubPage() {
         {
           id: "record",
           label: "Download everything",
-          blurb: "Every contact, email, event and reply in one file. It's yours to keep.",
+          blurb: "Every person, email, event and reply in one file. It's yours to keep.",
           href: "/api/record",
           value: "One file",
           download: true,

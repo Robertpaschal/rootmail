@@ -171,7 +171,7 @@ export function ApiKeysManager({ keys, currentKey, clients }: Props) {
                     ) : null}
                     <TableCell className="whitespace-nowrap text-muted-foreground">{k.last_used_at ? <RelativeTime iso={k.last_used_at} /> : "Never"}</TableCell>
                     <TableCell className="text-right">
-                      {k.revoked ? <Badge variant="destructive">Revoked</Badge> : isCurrent(k) ? <span className="text-xs text-muted-foreground">—</span> : <RevokeButton id={k.id} name={k.name} />}
+                      {k.revoked ? <Badge variant="destructive">Revoked</Badge> : isCurrent(k) ? null : <RevokeButton id={k.id} name={k.name} />}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -109,7 +109,7 @@ export default async function SubTenantsPage() {
           <EmptyState
             icon={<Network className="size-6" />}
             title="A sending domain for every client"
-            description="Each client gets their own signed sending domain and reputation score. If one client&apos;s list goes bad, we throttle that client and the rest keep flowing."
+            description="Each client gets their own signed sending domain and reputation score. If one client&apos;s list goes bad, only that client is slowed or stopped."
           />
           {/* How it works — three plain steps, then the form on demand. */}
           <div className="grid gap-4 sm:grid-cols-3">

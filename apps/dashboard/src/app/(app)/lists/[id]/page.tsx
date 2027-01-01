@@ -118,7 +118,7 @@ export default async function ListDetailPage({
                   {list.signup_enabled ? <span className="ml-1 text-foreground">· growing</span> : null}
                 </p>
               </div>
-              {!empty ? <RevealPanel triggerLabel="Add contact" title="Add a contact" description="New emails become contacts automatically.">{addForm}</RevealPanel> : null}
+              {!empty ? <RevealPanel triggerLabel="Add someone" title="Add someone" description="A new address is added to your people too.">{addForm}</RevealPanel> : null}
             </div>
 
             {/* Lifecycle mix — a segmented bar + clickable stage filters.
@@ -269,7 +269,7 @@ export default async function ListDetailPage({
                               ))}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground">—</span>
+                            null
                           )}
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground"><RelativeTime iso={c.created_at} /></TableCell>

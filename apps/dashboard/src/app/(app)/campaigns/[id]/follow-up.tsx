@@ -68,12 +68,12 @@ export function FollowUp({ campaignId, sequences }: { campaignId: string; sequen
         {result ? (
           <p className="flex items-center gap-2 text-sm text-foreground">
             <CheckCircle2 className="size-4" />
-            Enrolled {result.enrolled.toLocaleString("en-US")} {result.enrolled === 1 ? "person" : "people"}.
+            Started for {result.enrolled.toLocaleString("en-US")} {result.enrolled === 1 ? "person" : "people"}.
           </p>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
-              <span>Drip to everyone who</span>
+              <span>Send a sequence to everyone who</span>
               <Select value={segment} onChange={(e) => setSegment(e.target.value as Segment)} className="h-8 w-auto text-sm">
                 {SEGMENTS.map((s) => (
                   <option key={s.id} value={s.id}>{s.label}</option>
@@ -92,7 +92,7 @@ export function FollowUp({ campaignId, sequences }: { campaignId: string; sequen
               </Button>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              {SEGMENTS.find((s) => s.id === segment)?.hint}. Already-enrolled people are skipped, and anyone who replies exits the drip automatically.
+              {SEGMENTS.find((s) => s.id === segment)?.hint}. Anyone already in it is skipped, and it stops for anyone who replies.
             </p>
             {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
           </>

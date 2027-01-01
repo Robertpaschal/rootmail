@@ -224,7 +224,7 @@ export default async function SubTenantDetailPage({
             <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <dl className="grid gap-x-8 gap-y-1 px-5 pb-4 sm:grid-cols-2">
-            <DetailRow label="Sub-tenant ID">
+            <DetailRow label="Client ID">
               <span className="inline-flex items-center gap-1">
                 <span className="font-mono text-xs">{st.id}</span>
                 <CopyButton value={st.id} />
@@ -252,7 +252,7 @@ export default async function SubTenantDetailPage({
               </DetailRow>
             )}
             {st.ses_tenant ? (
-              <DetailRow label="SES tenant">
+              <DetailRow label="Amazon SES tenant">
                 <span className="font-mono text-xs">{st.ses_tenant}</span>
               </DetailRow>
             ) : null}

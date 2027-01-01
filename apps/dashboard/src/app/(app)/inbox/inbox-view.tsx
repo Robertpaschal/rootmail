@@ -477,7 +477,7 @@ export function InboxView({
           </span>
           <h2 className="text-xl font-semibold tracking-tight">Every reply lands here as a conversation</h2>
           <p className="text-sm text-muted-foreground">
-            Replies show up here, one thread per contact and subject. Reply capture lives under{" "}
+            Replies show up here, kept with the email they answer. Reply capture lives under{" "}
             <a href="/settings/sender" className="font-medium text-brass-text hover:underline">
               Settings → Sending
             </a>
@@ -905,8 +905,8 @@ export function InboxView({
                               <span className="font-medium text-foreground">“{t.subject}”</span>
                               <InfoHint label="What a reply costs and counts as">
                                 {det?.messages?.some((m) => m.kind === "campaign" || m.kind === "sequence" || m.kind === "marketing")
-                                  ? "A reply is one-to-one, even on a bulk send. It uses your transactional sends and can't be unsubscribed from."
-                                  : "A one-to-one email. It uses your transactional sends and can't be unsubscribed from."}
+                                  ? "A reply goes to one person and counts as one of your emails. It has no unsubscribe link."
+                                  : "It goes to one person and counts as one of your emails. It has no unsubscribe link."}
                               </InfoHint>
                             </p>
                               {error ? (

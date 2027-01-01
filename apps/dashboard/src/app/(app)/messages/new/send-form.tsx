@@ -384,7 +384,7 @@ export function SendForm({
                     </p>
                     {hasPlaceholders ? (
                       <p className="text-xs text-muted-foreground">
-                        Its <span className="font-mono">{"{{placeholders}}"}</span> fill in from this person&apos;s contact record.
+                        Its <span className="font-mono">{"{{placeholders}}"}</span> fill in from what you know about this person.
                         Anything missing is asked for on the next step.
                       </p>
                     ) : null}
@@ -422,7 +422,7 @@ export function SendForm({
                   <Paperclip className="size-3.5" /> Attach
                 </button>
                 <span className="hidden text-[12.5px] text-muted-foreground sm:inline">
-                  One-to-one email · uses your transactional sends
+                  Counts as one of your emails
                 </span>
               </div>
               <Button type="button" aria-busy={resolving} disabled={!to.trim() || uploading || resolving} onClick={goReview}>
@@ -448,7 +448,7 @@ export function SendForm({
                   <div>
                     <p className="text-sm font-semibold">Fill in the blanks</p>
                     <p className="text-xs text-muted-foreground">
-                      Everything else came from {previewPerson.real ? "their contact record" : "your account"}.
+                      Everything else came from {previewPerson.real ? "their page" : "your account"}.
                     </p>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">

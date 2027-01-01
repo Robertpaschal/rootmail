@@ -22,17 +22,17 @@ const BEATS = [
   {
     icon: Users,
     title: "Pick your audience",
-    body: "Everyone on a list, or only the contacts with a tag like “vip” or “trial”.",
+    body: "Everyone in an audience, or only the people with a tag like “vip” or “trial”.",
   },
   {
     icon: Split,
     title: "Design the message",
-    body: "Pick a template, tweak the subject, and give tagged contacts their own version.",
+    body: "Pick a template, change the subject, and give tagged people their own version.",
   },
   {
     icon: BarChart3,
-    title: "Send & watch it land",
-    body: "Send or schedule, then follow delivered → opened → clicked per campaign. Bounces auto-suppress.",
+    title: "Send and see what happens",
+    body: "Send now or later, then see who it reached, who opened it and who clicked. An address that bounces isn't emailed again.",
   },
 ];
 
@@ -108,7 +108,7 @@ export default async function CampaignsPage() {
             ))}
           </div>
           <p className="text-sm text-muted-foreground">
-            Need contacts first?{" "}
+            Need people first?{" "}
             <Link href="/contacts?add=import" className="text-brass-text hover:underline">Import them from a file</Link>
             {" "}or{" "}
             <Link href="/contacts?tab=audiences" className="text-brass-text hover:underline">create an audience</Link>.

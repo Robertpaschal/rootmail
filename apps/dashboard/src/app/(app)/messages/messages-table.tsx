@@ -127,8 +127,8 @@ export function MessagesTable({
                         {m.to_contact_id ? (
                           <Link
                             href={`/contacts/${m.to_contact_id}`}
-                            title="Open contact record"
-                            aria-label={`Open contact record for ${m.to}`}
+                            title="Open their page"
+                            aria-label={`Open their page for ${m.to}`}
                             className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-brass-text"
                           >
                             <User className="size-3.5" />

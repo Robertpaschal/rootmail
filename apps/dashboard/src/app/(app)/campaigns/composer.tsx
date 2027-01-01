@@ -187,14 +187,14 @@ export function CampaignComposer({
             </span>
             <p className="mt-3 text-sm font-medium">You&apos;ll need an audience first</p>
             <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
-              A campaign sends to an audience, a named list of contacts. Create one and come back.
+              A campaign goes to an audience, the people you choose. Make one and come back.
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Link href="/contacts?tab=audiences&create=1" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
                 <ListChecks className="size-4" /> Create an audience
               </Link>
               <Link href="/contacts?add=import" className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium hover:bg-accent">
-                Import contacts from a file
+                Import people from a file
               </Link>
             </div>
           </div>
@@ -236,10 +236,10 @@ export function CampaignComposer({
                     <Tag className="size-4 text-muted-foreground" />
                     <span className="text-sm">Send to</span>
                     <Select value={segmentTag} onChange={(e) => setSegmentTag(e.target.value)} className="h-8 w-auto text-sm">
-                      <option value="">everyone on the list</option>
+                      <option value="">everyone in it</option>
                       {tags.map((t) => (
                         <option key={t.tag} value={t.tag}>
-                          only contacts tagged “{t.tag}” ({t.contacts})
+                          only people tagged “{t.tag}” ({t.contacts})
                         </option>
                       ))}
                     </Select>
@@ -319,8 +319,7 @@ export function CampaignComposer({
             </div>
             <p className="text-xs text-muted-foreground">
               The template&apos;s <span className="font-mono">{"{{name}}"}</span>,{" "}
-              <span className="font-mono">{"{{first_name}}"}</span> and custom fields fill in from each
-              contact&apos;s record when it sends.
+              <span className="font-mono">{"{{first_name}}"}</span> and your own fields fill in for each person when it sends.
             </p>
           </>
         )}
@@ -331,8 +330,7 @@ export function CampaignComposer({
           <div className="ui-content-enter overflow-hidden">
             <Step n={4} title="A/B by tags" hint="optional">
               <p className="text-xs text-muted-foreground">
-                Contacts carrying a variant&apos;s tag get that variant instead of the base message (first match wins).
-                Compare how each lands in the campaign&apos;s analytics after sending.
+                People with a version&apos;s tag get that version instead. If two fit, the first one wins. You can compare them after it&apos;s senting.
               </p>
               <div className="space-y-2">
                   {variants.map((v, i) => (
@@ -404,13 +402,13 @@ export function CampaignComposer({
           </p>
           <dl className="divide-y text-sm">
             {[
-              ["Audience", lists.find((l) => l.id === listId)?.name ?? "—"],
+              ["Audience", lists.find((l) => l.id === listId)?.name ?? "Not chosen"],
               ["Segment", segmentTag ? `tagged “${segmentTag}”` : "everyone on the audience"],
-              ["Message", templates.find((t) => t.id === templateId)?.name ?? "—"],
+              ["Message", templates.find((t) => t.id === templateId)?.name ?? "Not chosen"],
               ["A/B variants", variants.filter((v) => v.tag && v.template_id).length
                 ? `${variants.filter((v) => v.tag && v.template_id).length} variant(s) by tag`
                 : "none"],
-              ["Reaches", reach !== null ? `${reach.toLocaleString("en-US")} recipient${reach === 1 ? "" : "s"}` : "—"],
+              ["Reaches", reach !== null ? `${reach.toLocaleString("en-US")} recipient${reach === 1 ? "" : "s"}` : "Not counted yet"],
             ].map(([k, v]) => (
               <div key={k} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
                 <dt className="shrink-0 text-xs text-muted-foreground">{k}</dt>

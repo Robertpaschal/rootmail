@@ -236,7 +236,7 @@ export function NewClientDomainFlow({ ownAccount, ours }: {
                 ))}
                 {records.length === 0 ? (
                   <p className="rounded-2xl border border-dashed bg-well/50 p-4 text-sm text-muted-foreground">
-                    {tenant.setup_note ?? "No records came back for this domain. Open it from the list and try verifying there."}
+                    {tenant.setup_note ?? "No records came back for this domain. Open it under Clients and check it there."}
                   </p>
                 ) : null}
               </div>

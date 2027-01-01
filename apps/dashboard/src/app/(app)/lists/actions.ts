@@ -69,7 +69,7 @@ export async function removeContact(
 ): Promise<ActionState> {
   const id = String(formData.get("id") ?? "");
   const contactId = String(formData.get("contact_id") ?? "");
-  if (!id || !contactId) return { error: "Missing the audience or the contact." };
+  if (!id || !contactId) return { error: "Pick an audience and a person." };
   try {
     await api.removeListContact(id, contactId);
   } catch (err) {

@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Beaker, Check, ChevronDown, Mail, ShieldCheck } from "lucide-react";
 import type { TestRecipient } from "@/lib/types";
+import { SCENARIO } from "@/lib/test-outcomes";
 import { cn } from "@/lib/utils";
 import { SendActivity } from "./send-activity";
 import { popupPlacement } from "@/lib/ui-motion";
@@ -97,7 +98,7 @@ export function SendTest({
       setOpen(false);
       triggerRef.current?.focus();
     } catch {
-      setError("We couldn't confirm the request. Check Messages before trying again.");
+      setError("We couldn't tell if that went. Look in Messages before trying again.");
     } finally { setBusy(null); }
   };
 
@@ -118,7 +119,7 @@ export function SendTest({
 
       {sent ? (
         <span role="status" className="ml-2 inline-flex items-center gap-1 text-xs text-foreground">
-          <Check className="ui-confirm-icon size-3.5" /> Queued for {sent}
+          <Check className="ui-confirm-icon size-3.5" /> On its way to {sent}
         </span>
       ) : null}
 
@@ -137,13 +138,13 @@ export function SendTest({
                 disabled={busy != null}
                 aria-busy={busy === myEmail}
                 onClick={() => send(myEmail)}
-                className="flex w-full items-start gap-2.5 border-b p-3 text-left transition-colors hover:bg-accent/50 disabled:opacity-60"
+                className="flex w-full items-start gap-2.5 p-3 text-left transition-colors hover:bg-accent/50 disabled:opacity-60"
               >
                 <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-xl bg-brass-tint text-brass-text">
                   {busy === myEmail ? <SendActivity pending className="size-3.5" /> : <Mail className="size-3.5" />}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-medium">{busy === myEmail ? "Queueing test…" : "Send it to me"}</span>
+                  <span className="block text-sm font-medium">{busy === myEmail ? "Sending…" : "Send it to me"}</span>
                   <span className="block truncate text-xs text-muted-foreground">
                     A real email to {myEmail}.
                   </span>
@@ -154,7 +155,7 @@ export function SendTest({
             <div className="p-2">
               <p className="flex items-center gap-1.5 px-1 pb-1.5 pt-1 text-[12.5px] font-medium text-muted-foreground">
                 <ShieldCheck className="size-3" />
-                Force an outcome
+                See what happens when…
               </p>
               {recipients.map((r) => (
                 <button
@@ -165,30 +166,15 @@ export function SendTest({
                   onClick={() => send(r.email)}
                   className="flex w-full items-start gap-2.5 rounded-lg p-2 text-left transition-colors hover:bg-accent/50 disabled:opacity-60"
                 >
-                  <span className="mt-0.5 shrink-0">
-                    {busy === r.email ? (
-                      <SendActivity pending className="size-3.5 text-muted-foreground" />
-                    ) : (
-                      <span
-                        className={cn(
-                          "block size-2 rounded-full",
-                          r.outcome === "bounced" || r.outcome === "complained"
-                            ? "bg-stopped"
-                            : r.outcome === "suppressed"
-                              ? "bg-acted"
-                              : "bg-witnessed",
-                        )}
-                      />
-                    )}
-                  </span>
+                  {busy === r.email ? <SendActivity pending className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" /> : null}
                   <span className="min-w-0">
-                    <span className="block text-sm font-medium">{busy === r.email ? "Queueing test…" : r.label}</span>
-                    <span className="block text-[12.5px] leading-snug text-muted-foreground">{r.description}</span>
+                    <span className="block text-sm font-medium">{busy === r.email ? "Sending…" : SCENARIO[r.outcome].title}</span>
+                    <span className="block text-[12.5px] leading-snug text-muted-foreground">{SCENARIO[r.outcome].body}</span>
                   </span>
                 </button>
               ))}
               <p className="px-1 pb-1 pt-1.5 text-[12.5px] leading-snug text-muted-foreground">
-                Same live path as real mail. Never affects your sending reputation.
+                Each one counts as an email you sent.
               </p>
             </div>
 

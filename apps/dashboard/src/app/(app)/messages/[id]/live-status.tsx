@@ -62,7 +62,7 @@ const STATUS_META: Record<string, { label: string; tone: Tone; blurb: string }> 
   bounced: { label: "Bounced", tone: "error", blurb: "The address couldn't receive it." },
   complained: { label: "Marked as spam", tone: "warn", blurb: "The recipient reported this as spam." },
   failed: { label: "Couldn't send", tone: "error", blurb: "Something went wrong while sending." },
-  suppressed: { label: "Not sent", tone: "muted", blurb: "The recipient is on your suppression list." },
+  suppressed: { label: "Not sent", tone: "muted", blurb: "This address is on your do-not-send list." },
   unsubscribed: { label: "Unsubscribed", tone: "muted", blurb: "The recipient unsubscribed." },
   retried: { label: "Retrying", tone: "progress", blurb: "Trying again after a brief hiccup…" },
 };
@@ -548,7 +548,7 @@ function SimulatePanel({ id, status, onUpdate }: { id: string; status: string; o
   return (
     <div className="rounded-lg border border-dashed bg-muted/30 p-3.5">
       <p className="text-sm font-medium">Try the delivery lifecycle</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">Simulate provider events. Bounces and complaints add the recipient to your suppression list.</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">Pretend the provider reported one. A bounce or complaint puts the address on your do-not-send list.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {SIMULATE.map((s) => (
           <button

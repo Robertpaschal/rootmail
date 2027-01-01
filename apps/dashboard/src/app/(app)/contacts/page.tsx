@@ -231,9 +231,9 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                 <div className="flex items-center gap-2">
                   {personSuppressed !== null ? (
                     personSuppressed ? (
-                      <Badge variant="destructive"><ShieldAlert /> Suppressed</Badge>
+                      <Badge variant="destructive"><ShieldAlert /> On your do-not-send list</Badge>
                     ) : (
-                      <Badge variant="on"><ShieldCheck /> Not suppressed</Badge>
+                      <Badge variant="on"><ShieldCheck /> Can be emailed</Badge>
                     )
                   ) : null}
                   <Link
@@ -248,15 +248,15 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
               <CardContent className="divide-y pt-0">
                 {personMissing ? (
                   <p className="py-2 text-sm text-muted-foreground">
-                    No contact record for this email yet. It can still be suppressed.
+                    Nobody in your audience has this address.
                   </p>
                 ) : person ? (
                   <>
                     <DetailRow label="Status"><ContactStatusBadge status={person.status} /></DetailRow>
-                    <DetailRow label="Name">{person.name ?? "—"}</DetailRow>
-                    <DetailRow label="Phone">{person.phone ?? "—"}</DetailRow>
+                    <DetailRow label="Name">{person.name ?? "Not set"}</DetailRow>
+                    <DetailRow label="Phone">{person.phone ?? "Not set"}</DetailRow>
                     <DetailRow label="Tags">
-                      {person.tags.length ? <span className="font-mono text-xs">{person.tags.join(", ")}</span> : "—"}
+                      {person.tags.length ? <span className="font-mono text-xs">{person.tags.join(", ")}</span> : "None"}
                     </DetailRow>
                     <DetailRow label="Added"><LocalTime iso={person.created_at} /></DetailRow>
                     <div className="flex items-center justify-between gap-4 py-2.5">
@@ -482,7 +482,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                                 {c.email}
                               </Link>
                             </TableCell>
-                            <TableCell className="text-muted-foreground">{c.name ?? "—"}</TableCell>
+                            <TableCell className="text-muted-foreground">{c.name ?? ""}</TableCell>
                             <TableCell><ContactStatusBadge status={c.status} /></TableCell>
                             <TableCell>
                               <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12.5px] font-medium", STAGE_META[c.stage].badge)}>
@@ -497,7 +497,7 @@ export default async function AudienceHubPage({ searchParams }: { searchParams: 
                                   ))}
                                 </span>
                               ) : (
-                                <span className="text-muted-foreground">—</span>
+                                null
                               )}
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground">

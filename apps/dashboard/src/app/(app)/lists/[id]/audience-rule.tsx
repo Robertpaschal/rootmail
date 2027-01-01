@@ -314,7 +314,7 @@ export function AudienceRule({
 
           <div className="flex shrink-0 items-center gap-2">
             <Button variant="ghost" size="sm" onClick={clear} disabled={busy}>
-              Use a plain list instead
+              Choose people by hand instead
             </Button>
             <Button variant="outline" size="sm" onClick={check} disabled={busy}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : null} Check

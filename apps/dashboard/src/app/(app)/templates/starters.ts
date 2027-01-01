@@ -161,7 +161,7 @@ export const STARTERS: Starter[] = [
       embed("Watch the 60-second tour", "{{video_url}}"),
       p("It's live today for everyone on {{product}}, and there's nothing to set up."),
       btn("Take a look", "{{learn_url}}"),
-      footer({ text: "You're on the list because you use {{product}}." }),
+      footer({ text: "You're getting this because you use {{product}}." }),
     ),
   },
   {

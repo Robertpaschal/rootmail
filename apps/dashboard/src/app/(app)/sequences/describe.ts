@@ -12,7 +12,7 @@ export function triggerSentence(trigger: SequenceTriggerDef): string {
     case "contact_created":
       return "When someone signs up or is added by hand";
     default:
-      return "When you enroll someone";
+      return "When you add someone";
   }
 }
 
@@ -22,7 +22,7 @@ export function triggerShort(trigger: SequenceTriggerDef): string {
     case "contact_tagged":
       return trigger.tag ? `tagged “${trigger.tag}”` : "tagged";
     case "contact_created":
-      return "new contacts";
+      return "new people";
     default:
       return "manual";
   }

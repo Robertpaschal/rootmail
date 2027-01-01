@@ -74,7 +74,7 @@ const PILLARS = [
   {
     icon: TrendingUp,
     title: "Build reputation",
-    body: "Send steady volume from a stable identity. Sudden spikes from a cold sender get throttled.",
+    body: "Send a steady amount from the same address. Mailbox providers slow down a new sender who suddenly sends a lot.",
     href: "/analytics?scope=all",
     cta: "Watch your volume trend",
   },
@@ -126,13 +126,13 @@ function DedicatedIpBanner({
           <p className="flex items-center gap-2 font-medium">
             Dedicated IP
             <Badge variant={status === "active" ? "on" : "warning"}>
-              {status === "active" ? "Active" : "Provisioning"}
+              {status === "active" ? "Active" : "Being set up"}
             </Badge>
           </p>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {status === "active"
               ? `Your mail sends from a dedicated IP${address ? ` (${address})` : ""}. Its reputation reflects only your mail.`
-              : "Your dedicated IP is being set up. We'll email you when it's live, usually within 1–2 business days, then warm it gradually."}
+              : "Your dedicated IP is being set up. We'll email you when it's live, usually within 1 to 2 business days, then warm it gradually."}
           </p>
         </div>
       </CardContent>
@@ -441,7 +441,7 @@ export default async function DeliverabilityPage({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <ShieldCheck className="size-4 text-muted-foreground" />
-                List &amp; domain health
+                Addresses and domains
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">

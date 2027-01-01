@@ -34,7 +34,7 @@ import { RelativeTime } from "@/components/app/local-time";
 // Context-aware starters: what the assistant can do RIGHT HERE, keyed by the
 // section the user is in — so the same launcher feels native on every page.
 const CONTEXT: { match: (p: string) => boolean; hint: string; prompts: string[] }[] = [
-  { match: (p) => p.startsWith("/contacts") || p.startsWith("/lists"), hint: "your audience", prompts: ["Add alex@acme.com to my Beta list", "Who unsubscribed this week?", "Create an audience from a tag"] },
+  { match: (p) => p.startsWith("/contacts") || p.startsWith("/lists"), hint: "your audience", prompts: ["Add alex@acme.com to my Beta audience", "Who unsubscribed this week?", "Create an audience from a tag"] },
   { match: (p) => p.startsWith("/campaigns"), hint: "campaigns", prompts: ["Draft & schedule a launch campaign", "How did my last campaign do?"] },
   { match: (p) => p.startsWith("/sequences"), hint: "automations", prompts: ["Set up a 3-step welcome sequence", "Why did this sequence stop?"] },
   { match: (p) => p.startsWith("/messages") || p.startsWith("/inbox"), hint: "your sending", prompts: ["Why did my recent emails bounce?", "Show my delivery status", "Send a test email to myself"] },

@@ -35,7 +35,7 @@ export async function createSubTenant(
     id = st.id;
   } catch (err) {
     if (err instanceof ConnectionError || err instanceof ApiError) return { error: err.message };
-    return { error: "Failed to create the sub-tenant." };
+    return { error: "Couldn't add the client. Try again." };
   }
 
   revalidatePath("/sub-tenants");

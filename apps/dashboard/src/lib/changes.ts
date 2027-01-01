@@ -179,15 +179,15 @@ function fromDeliverability(d: Deliverability): Change[] {
       id: `factor-${f.id}`,
       at: null,
       actor: "rootmail",
-      headline: `rootmail scored your sending: ${f.label.toLowerCase()}`,
+      headline: `Rootmail scored your sending: ${f.label.toLowerCase()}`,
       detail: f.detail,
       tone: (f.severity === "critical" ? "stopped" : "acted") as ChangeTone,
       metric: {
-        value: d.score != null ? `${d.score}/100` : "—",
+        value: d.score != null ? `${d.score}/100` : "no score",
         label: "sender score",
         window: windowLabel,
-        method: "bounce + complaint + suppression mix",
-        threshold: d.confidence === "high" ? undefined : `confidence: ${d.confidence}`,
+        method: "from bounces, complaints and your do-not-send list",
+        threshold: d.confidence === "high" ? undefined : `${d.confidence} confidence`,
       },
       action: { href: "/deliverability", label: "Deliverability" },
     }));
@@ -292,7 +292,7 @@ function gaps(d: Deliverability | null): Change[] {
       actor: "rootmail",
       headline: `${d.suppressions.total.toLocaleString()} addresses on your do-not-send list`,
       detail:
-        "Bounces, complaints, unsubscribes and imports, each with its reason. A sudden jump usually means a dirty import.",
+        "Bounces, complaints, unsubscribes and imports, each with its reason. A sudden jump usually means a bad import.",
       tone: "unknown",
       metric: {
         value: d.suppressions.total.toLocaleString(),
@@ -300,7 +300,7 @@ function gaps(d: Deliverability | null): Change[] {
         window: "all time",
         method: "bounces, complaints, unsubscribes, imports",
       },
-      action: { href: "/deliverability", label: "Suppression list" },
+      action: { href: "/deliverability", label: "See the list" },
     });
   }
   return out;

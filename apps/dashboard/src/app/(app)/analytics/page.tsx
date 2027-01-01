@@ -172,7 +172,7 @@ export default async function AnalyticsPage({
               </CardHeader>
               <CardContent className="pt-0">
                 {a.top_templates.length === 0 ? (
-                  <p className="py-4 text-sm text-muted-foreground">No template-based sends in this window yet.</p>
+                  <p className="py-4 text-sm text-muted-foreground">Nothing sent from a template in these days yet.</p>
                 ) : (
                   <Table>
                     <TableHeader>

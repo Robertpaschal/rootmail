@@ -43,7 +43,7 @@ export async function submitDashboardLead(_prev: ContactState, fd: FormData): Pr
   try {
     const [me, org] = await Promise.all([api.me(), api.getOrganization()]);
     company = org.name;
-    context = `\n\n— from the dashboard · org: ${org.name} (${org.id}) · plan: ${org.plan} · signed in as ${me.user.email}`;
+    context = `\n\nFrom the dashboard · org: ${org.name} (${org.id}) · plan: ${org.plan} · signed in as ${me.user.email}`;
   } catch {
     // best-effort; the lead still goes through without the context line
   }

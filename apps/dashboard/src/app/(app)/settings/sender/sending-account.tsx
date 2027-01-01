@@ -79,7 +79,7 @@ export function SendingAccount({ current, ours }: { current: SendingProvider | n
       description={
         byo
           ? connected
-            ? "Your provider carries it, unless you keep an address or a client on Rootmail's setup. The record, suppression list and proof are here for both."
+            ? "Your provider carries it, unless you keep an address or a client on Rootmail's setup. The record, do-not-send list and proof are here for both."
             : `Rootmail's setup carries it. ${ourSetupLimit(ours) ?? ""} Connect your own provider to send without that, and use both if you like.`
           : connected
           ? "Your mail sends through your own provider, on your domains and your limits."
@@ -312,9 +312,7 @@ export function SendingAccount({ current, ours }: { current: SendingProvider | n
                 </p>
               </div>
               <p className="rounded-lg border p-3 text-xs leading-relaxed text-muted-foreground">
-                <span className="font-medium text-foreground">Limitation:</span> SMTP has no event feed,
-                so bounces go back to your own mailbox, not to Rootmail, and we can&apos;t add them to
-                your suppression list automatically. Unsubscribes are still suppressed. Because of
+                <span className="font-medium text-foreground">Limitation:</span> A plain mail server sends bounces back to your own mailbox, so they don&apos;t reach your do-not-send list on their own. Unsubscribes still do. Because of
                 that, an SMTP connection sends up to 500 transactional and 500 marketing emails a day. We log in to check the
                 details before saving; we don&apos;t send a test message.
               </p>
@@ -417,7 +415,7 @@ function ByoDetails({ current }: { current: SendingProvider }) {
       ) : clients?.separate && !waiting ? (
         <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
           <span className="font-medium text-foreground">Your clients are kept apart at Amazon.</span> Each one
-          has its own reputation, suppression list and stop, so one bad list can&apos;t stop the rest.
+          is scored and stopped on its own, so one bad list can&apos;t stop the rest.
         </p>
       ) : null}
 

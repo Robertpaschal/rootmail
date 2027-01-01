@@ -57,7 +57,8 @@ function gradeTone(grade: string | null): string {
   switch (grade) {
     case "A":
     case "B":
-      return "bg-witnessed-tint text-witnessed";
+      // Fine is ink. Green is kept for mail that arrived.
+      return "bg-foreground/[0.08] text-foreground";
     case "C":
     case "D":
       return "bg-acted-tint text-acted";
@@ -178,7 +179,7 @@ export default async function OverviewPage() {
   const mkMonthlyPct = share(usage?.marketing_emails, limits?.marketing_emails);
 
   const quickActions = [
-    { href: "/contacts?add=import", label: "Import contacts", icon: Upload },
+    { href: "/contacts?add=import", label: "Import people", icon: Upload },
     { href: "/templates/new", label: "Design a template", icon: FileText },
     { href: "/analytics?scope=all", label: "View analytics", icon: BarChart3 },
     { href: "/assistant", label: "Ask the assistant", icon: Sparkles },
@@ -277,14 +278,14 @@ export default async function OverviewPage() {
                       gradeTone(deliver.grade),
                     )}
                   >
-                    {deliver.grade ?? "—"}
+                    {deliver.grade ?? "?"}
                   </span>
                   <Metric
                     value={`${deliver.score}/100`}
                     label={deliver.status.replace("_", " ")}
                     window={`${deliver.window_days}d`}
-                    method="bounce + complaint + suppression mix"
-                    threshold={deliver.confidence === "high" ? undefined : `confidence: ${deliver.confidence}`}
+                    method="from bounces, complaints and your do-not-send list"
+                    threshold={deliver.confidence === "high" ? undefined : `${deliver.confidence} confidence`}
                   />
                 </>
               ) : (
@@ -292,8 +293,7 @@ export default async function OverviewPage() {
                 // scorer damps below 20 judged sends and refuses to score with
                 // none (packages/core/src/deliverability.ts).
                 <span className="max-w-sm text-sm text-muted-foreground">
-                  Not enough sending to score yet. Scores start at about <Fact>20</Fact> judged
-                  messages.
+                  Not enough sending to score yet. Scores start at about <Fact>20</Fact> emails that arrived, bounced or were reported.
                 </span>
               )}
             </Link>

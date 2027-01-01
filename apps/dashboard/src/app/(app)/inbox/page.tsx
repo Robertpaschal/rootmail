@@ -39,7 +39,7 @@ export default async function InboxPage() {
     <>
       <PageHeader
         title="Inbox"
-        description="One thread per contact and subject, with every reply attached."
+        description="Every reply, kept with the email it answers."
       />
       {failed ? (
         <ConnectionErrorCard message={failed} status={errStatus} />

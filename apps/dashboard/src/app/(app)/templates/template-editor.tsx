@@ -380,7 +380,7 @@ export function TemplateEditor({
                     <EmailCanvas editor={editor} theme={theme} />
                     <p className="text-xs text-muted-foreground">
                       Click the email to write. Add content with the tools or type <span className="font-mono">/</span>.{" "}
-                      <span className="font-mono">{"{{variables}}"}</span> fill in per recipient.
+                      <span className="font-mono">{"{{variables}}"}</span> fill in for each person.
                     </p>
                   </div>
 
@@ -398,7 +398,7 @@ export function TemplateEditor({
                   <CardContent className="space-y-3">
                     <Textarea id="template-html" rows={22} value={html} onChange={(e) => setHtml(e.target.value)} className="font-mono text-sm" placeholder="<p>Your HTML…</p>" />
                     <p className="text-xs text-muted-foreground">
-                      Sent exactly as written. Use <span className="font-mono">{"{{variables}}"}</span> for per-recipient values.
+                      Sent exactly as written. Use <span className="font-mono">{"{{variables}}"}</span> for each person's own words.
                     </p>
                   </CardContent>
                 </Card>

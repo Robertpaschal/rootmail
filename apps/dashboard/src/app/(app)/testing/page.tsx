@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Message, MessageStatus, TestRecipient } from "@/lib/types";
-import { OUTCOME_LABEL, SCENARIO } from "./outcomes";
+import { OUTCOME_LABEL, SCENARIO } from "@/lib/test-outcomes";
 import { Scenarios } from "./scenarios";
 import { TestInboxes } from "./test-inboxes";
 import { runsLeft } from "@/lib/runs-left";

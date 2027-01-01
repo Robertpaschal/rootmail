@@ -99,7 +99,7 @@ const EVENT_META: Record<string, { label: string; Icon: typeof Mail; tone: strin
   confirmed: { label: "Confirmed subscription", Icon: MailCheck, tone: "text-foreground", dot: "bg-ink/50" },
   unsubscribed: { label: "Unsubscribed", Icon: UserX, tone: "text-stopped", dot: "bg-stopped" },
   imported: { label: "Imported", Icon: UserPlus, tone: "text-muted-foreground", dot: "bg-muted-foreground" },
-  waitlisted: { label: "Waitlisted (no contact room)", Icon: Ban, tone: "text-acted", dot: "bg-acted" },
+  waitlisted: { label: "Waiting for room on your plan", Icon: Ban, tone: "text-acted", dot: "bg-acted" },
   admitted: { label: "Admitted from the waitlist", Icon: UserCheck, tone: "text-foreground", dot: "bg-ink/50" },
   stage_changed: { label: "Stage changed", Icon: UserCheck, tone: "text-brass-text", dot: "bg-primary" },
 };
@@ -443,7 +443,7 @@ export function ContactCrm({
             <div className="flex flex-wrap items-center gap-2">
               <p className="truncate text-lg font-semibold leading-tight">{contact.name ?? contact.email}</p>
               <Badge variant={status === "active" ? "on" : status === "unsubscribed" ? "secondary" : "warning"}>{status}</Badge>
-              {contact.suppressed ? <Badge variant="warning">suppressed</Badge> : null}
+              {contact.suppressed ? <Badge variant="warning">On your do-not-send list</Badge> : null}
             </div>
             {/* With no name the title IS the address, so repeating it here says
                 nothing. Offer the missing name instead — the subline earns its
@@ -514,11 +514,11 @@ export function ContactCrm({
                         type="button"
                         onClick={async () => {
                           setMenuOpen(false);
-                          if (await askConfirm({ title: `Delete ${contact.email}?`, body: "Their notes and their place in your audiences go too. Emails you sent them stay in Messages.", action: "Delete contact", danger: true })) remove();
+                          if (await askConfirm({ title: `Delete ${contact.email}?`, body: "Their notes and their place in your audiences go too. Emails you sent them stay in Messages.", action: "Delete this person", danger: true })) remove();
                         }}
                         className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-destructive hover:bg-destructive/10"
                       >
-                        <Trash2 className="size-3.5" /> Delete contact
+                        <Trash2 className="size-3.5" /> Delete this person
                       </button>
                     </motion.div>
                   </>
@@ -860,9 +860,8 @@ export function ContactCrm({
                                 ))}
                             </dl>
                             <p className="mt-1.5 text-[12.5px] leading-snug text-muted-foreground">
-                              Synced so you can segment on them; hidden by default so the record
-                              stays readable. Any trait whose key starts with{" "}
-                              <span className="font-mono">_</span> lands here.
+                              You can still build an audience on these. They're kept out of the way because their name starts with{" "}
+                              <span className="font-mono">_</span>.
                             </p>
                           </motion.div>
                         ) : null}

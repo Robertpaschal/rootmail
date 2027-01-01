@@ -127,7 +127,7 @@ export function ProfileCard({
             <div className="flex items-center gap-4">
               {AvatarCircle}
               <div className="min-w-0">
-                <p className="truncate text-lg font-medium">{displayName || "—"}</p>
+                <p className="truncate text-lg font-medium">{displayName || "No name yet"}</p>
                 <p className="truncate text-sm text-muted-foreground">{email}</p>
               </div>
             </div>

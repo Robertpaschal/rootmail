@@ -77,11 +77,11 @@ export default async function HostedSubscribePage({
             </p>
 
             {state === "confirm_sent" ? (
-              <Done icon={MailCheck} title="Check your email" body="Click the confirmation link we just sent and you're on the list." />
+              <Done icon={MailCheck} title="Check your email" body="Press the link in the email we just sent and you're in." />
             ) : state === "subscribed" || state === "waitlisted" ? (
               <Done
                 icon={CheckCircle2}
-                title={state === "subscribed" ? "You're subscribed" : "You're on the list"}
+                title={state === "subscribed" ? "You're subscribed" : "You're in"}
                 body={state === "subscribed" ? `Welcome. You'll hear from ${info.org_name} soon.` : `${info.org_name} will finish adding you shortly.`}
               />
             ) : (

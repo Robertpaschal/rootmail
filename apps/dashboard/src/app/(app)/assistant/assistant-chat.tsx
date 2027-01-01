@@ -28,11 +28,11 @@ import { askConfirm } from "@/components/app/ask-dialog";
 // obvious the moment the page opens, not hidden behind a blank prompt box.
 const SUGGESTION_GROUPS: { label: string; items: string[] }[] = [
   { label: "Build", items: ["Set up a 3-step welcome sequence", "Create a launch email template"] },
-  { label: "Operate", items: ["Add alex@acme.com to my Beta list", "Draft & schedule a launch announcement"] },
+  { label: "Operate", items: ["Add alex@acme.com to my Beta audience", "Draft & schedule a launch announcement"] },
   // Reply and audience questions were unanswerable until the assistant got tools
   // for the inbox and contacts — so the prompts never advertised them.
   { label: "Replies", items: ["What still needs answering?", "Summarise my latest reply"] },
-  { label: "Audience", items: ["How many contacts do I have?", "Who's tagged vip?"] },
+  { label: "Audience", items: ["How many people do I have?", "Who's tagged vip?"] },
   { label: "Measure", items: ["How did my last campaign do?", "Who opened it?"] },
   { label: "Diagnose", items: ["Why did my recent emails bounce?", "Am I set up to send?"] },
 ];

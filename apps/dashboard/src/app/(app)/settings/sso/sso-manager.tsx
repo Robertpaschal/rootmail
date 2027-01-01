@@ -59,7 +59,7 @@ export function SsoManager({ connection }: { connection: SsoConnection | null })
             <CardHeader>
               <CardTitle className="text-base">Service provider details</CardTitle>
               <CardDescription>
-                Paste these into your identity provider (Okta, Entra ID, Google Workspace, …) when you
+                Paste these into your sign-in provider (Okta, Entra ID, Google Workspace, …) when you
                 create the rootmail SAML app.
               </CardDescription>
             </CardHeader>
@@ -82,11 +82,11 @@ export function SsoManager({ connection }: { connection: SsoConnection | null })
       <Card>
         <CardHeader className="flex-row items-start justify-between space-y-0">
           <div>
-            <CardTitle className="text-base">Identity provider</CardTitle>
+            <CardTitle className="text-base">Sign-in provider</CardTitle>
             <CardDescription>
               {connection
-                ? "The SAML identity provider members sign in through."
-                : "Connect your SAML identity provider to enable single sign-on."}
+                ? "Where your team signs in."
+                : "Connect it and your team can sign in with it."}
             </CardDescription>
           </div>
           {connection && !editing ? (
@@ -275,7 +275,7 @@ function ScimCard({ connection }: { connection: SsoConnection }) {
     });
 
   const disable = async () => {
-    if (!(await askConfirm({ title: "Turn off user sync?", body: "Your identity provider stops adding and removing people here. The token stops working.", action: "Turn off", danger: true }))) return;
+    if (!(await askConfirm({ title: "Turn off user sync?", body: "Your sign-in provider stops adding and removing people here. The token stops working.", action: "Turn off", danger: true }))) return;
     start(async () => {
       setError(null);
       const res = await disableScim();
@@ -291,10 +291,9 @@ function ScimCard({ connection }: { connection: SsoConnection }) {
     <Card>
       <CardHeader className="flex-row items-start justify-between space-y-0">
         <div>
-          <CardTitle className="text-base">Automatic provisioning (SCIM)</CardTitle>
+          <CardTitle className="text-base">Add and remove people for you (SCIM)</CardTitle>
           <CardDescription>
-            Let your IdP create, update and deactivate members. Deprovisioned users lose access
-            immediately.
+            Your sign-in provider adds people here when they join and takes them out when they leave.
           </CardDescription>
         </div>
         <Badge variant={enabled ? "on" : "muted"}>{enabled ? "on" : "off"}</Badge>

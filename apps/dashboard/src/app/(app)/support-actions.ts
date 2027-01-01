@@ -41,7 +41,7 @@ export async function startSupportThread(
   context?: string,
   subject?: string,
 ): Promise<{ ticket?: SupportTicket; error?: string }> {
-  const body = context ? `${message}\n\n— — —\nFrom the assistant conversation:\n${context}` : message;
+  const body = context ? `${message}\n\nFrom the assistant conversation:\n${context}` : message;
   try {
     const created = await api.createSupportTicket({ message: body, subject: supportThreadSubject(message, subject) });
     // Re-read so the caller gets the thread with its messages attached.

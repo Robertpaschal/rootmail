@@ -34,7 +34,7 @@ export async function upsertContact(
     });
   } catch (err) {
     if (err instanceof ConnectionError || err instanceof ApiError) return { error: err.message };
-    return { error: "Failed to save the contact." };
+    return { error: "Couldn't save that. Try again." };
   }
 
   revalidatePath("/contacts");
@@ -46,7 +46,7 @@ export async function unsubscribeContact(
   formData: FormData,
 ): Promise<ActionState> {
   const email = String(formData.get("email") ?? "");
-  if (!email) return { error: "No contact given." };
+  if (!email) return { error: "Nobody was chosen." };
   try {
     await api.unsubscribe(email);
   } catch {
@@ -153,6 +153,6 @@ export async function moveStageAction(
     revalidatePath(`/contacts/${contactId}`);
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Couldn't move that contact." };
+    return { error: err instanceof Error ? err.message : "Couldn't move them. Try again." };
   }
 }
