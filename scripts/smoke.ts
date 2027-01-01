@@ -185,11 +185,18 @@ async function main() {
   check("lists.delete", (await mail.lists.delete(list.id)).deleted);
 
   // Sequences (Scale feature; the seed org is Scale)
-  const seq = await mail.sequences.create({ name: `Smoke seq ${Date.now()}`, trigger: { type: "manual" } });
+  const step = await mail.templates.create({ name: "Smoke step", slug: `smoke-step-${Date.now()}`, type: "marketing", subject: "Hello", html: "<p>Hello</p>" });
+  const seq = await mail.sequences.create({ name: `Smoke seq ${Date.now()}`, trigger: { type: "manual" }, steps: [{ type: "send", template: step.slug }] });
   check("sequences.create", Boolean(seq.id), seq.id);
+  // A sequence goes to people who joined: a stranger is refused, a contact is taken.
+  const joined = await mail.lists.create({ name: `Smoke sequence list ${Date.now()}` });
+  const stranger = await mail.sequences.enroll(seq.id, `stranger-${Date.now()}@example.com`).then(() => null, (e: unknown) => e);
+  check("sequences.enroll refuses a stranger", stranger !== null);
+  await mail.lists.addContact(joined.id, "enrollee@example.com");
   await mail.sequences.enroll(seq.id, "enrollee@example.com");
   check("sequences.enroll + enrollments", (await mail.sequences.enrollments(seq.id)).data.length >= 1);
   check("sequences.delete", (await mail.sequences.delete(seq.id)).deleted);
+  await mail.lists.delete(joined.id);
 
   // Campaigns (create/get/update/delete only — no blast)
   const camp = await mail.campaigns.create({ name: `Smoke campaign ${Date.now()}` });
