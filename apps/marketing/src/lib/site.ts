@@ -10,7 +10,7 @@
 export const SITE = {
   title: "rootmail: send business email and see what happened to it",
   description:
-    "Receipts, password resets, newsletters and the replies, from your own address, in one place. Send for your customers too, each from their own domain.",
+    "Receipts, resets, newsletters and the replies, in one record you keep. Send through Rootmail's setup, your own Amazon SES, Mailgun or mail server, or both.",
 };
 
 export const PAGES = {

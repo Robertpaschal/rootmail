@@ -129,7 +129,7 @@ function Squadron({ routes, width, size, className }: { routes: Route[]; width: 
   }, [routes, width]);
 
   return (
-    <div ref={box} aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 -z-10 [container-type:inline-size] ${className}`}>
+    <div ref={box} aria-hidden="true" className={`pointer-events-none absolute inset-x-0 -z-10 [container-type:inline-size] ${className}`}>
       <svg viewBox={`0 0 ${width} 100`} className="absolute inset-x-0 top-0 h-auto w-full overflow-visible">
         {routes.map((r, i) => (
           <path
@@ -179,8 +179,8 @@ function Squadron({ routes, width, size, className }: { routes: Route[]; width: 
 export function HeroPlanes() {
   return (
     <>
-      <Squadron routes={WIDE} width={1440} size={46} className="mx-auto hidden max-w-[90rem] md:block" />
-      <Squadron routes={PHONE} width={390} size={32} className="md:hidden" />
+      <Squadron routes={WIDE} width={1440} size={46} className="top-0 mx-auto hidden max-w-[90rem] md:block" />
+      <Squadron routes={PHONE} width={390} size={32} className="top-0 md:hidden" />
     </>
   );
 }

@@ -83,7 +83,7 @@ const message = await res.json(); // 202, with the message id`,
   }'`,
       "terminal",
     ),
-    callout("tip", "Already on Amazon SES? ", a("Connect your own account", "sending-provider"), " and your email goes through it, all of it or only the addresses you choose."),
+    callout("tip", "Already have an email provider? ", a("Connect Amazon SES, Mailgun or any mail server", "sending-provider"), " and it carries your email, all of it or only the addresses you choose. Your code doesn't change."),
     h("What next"),
     list([
       [a("Client domains", "client-domains"), ": verify, pause and resume a customer, and read their results."],

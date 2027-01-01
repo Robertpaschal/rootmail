@@ -15,8 +15,8 @@ export function CustomersAndRetry() {
             Send for your customers. <em>One pauses, the rest don&apos;t.</em>
           </h2>
           <p className="mt-3 max-w-[42ch] text-[15px] text-ink-muted">
-            Every customer has their own domain, bounce rate and do-not-send list. Connect your own Amazon account and
-            each one is kept apart there too.
+            Every customer has their own domain, bounce rate and do-not-send list. With your own
+            provider connected, they&apos;re kept apart there too.
           </p>
           <ScrollFx mode="enter" className="clients-tree mt-8">
             <div className="clients-root">
@@ -57,18 +57,18 @@ export function CustomersAndRetry() {
   );
 }
 
-/** Scene 7: your own Amazon account, Rootmail's setup, or both, a row at a time. */
+/** Scene 7: anyone can carry it: your provider, Rootmail's setup, or both, a row at a time. */
 export function OwnOrOurs() {
   return (
     <section className="tile-tone rounded-[2.5rem] md:rounded-[3rem]" style={{ "--tile": "262 72% 88%" } as CSSProperties} aria-labelledby="roads-title">
       <div className="container grid gap-8 px-6 py-10 sm:px-10 md:py-16 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-14">
         <div>
           <h2 id="roads-title" className="display-m max-w-[15ch] text-balance">
-            Your Amazon account, ours, <em>or both.</em>
+            Anyone can carry it. <em>One API.</em>
           </h2>
           <p className="mt-3 max-w-[42ch] text-[15px] text-ink-muted">
-            One field on an address or a customer says which. Your SES limit and reputation stay yours, and the events,
-            replies and records come back the same either way.
+            Connect Amazon SES, Mailgun or any mail server, and use our setup beside it. One field says which carries an
+            address or a customer, and your code, events and history stay the same when you change it.
           </p>
           <Link href="/docs/sending-provider" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
             Connect an account <ArrowRight className="size-4" aria-hidden="true" />
@@ -122,7 +122,7 @@ export function NextDoors() {
   const doors = [
     { href: "/docs/quickstart", title: "Quickstart", body: "A key and your first send, in two steps.", icon: BookOpen, tile: "262 88% 87%" },
     { href: "/docs/client-domains", title: "Your customers", body: "Add one, verify their domain, pause them.", icon: Network, tile: "192 70% 82%" },
-    { href: "/docs/sending-provider", title: "Your own Amazon account", body: "Connect it once and send through it.", icon: Cloud, tile: "150 45% 80%" },
+    { href: "/docs/sending-provider", title: "Your own provider", body: "Connect SES, Mailgun or SMTP.", icon: Cloud, tile: "150 45% 80%" },
     { href: "/docs/webhooks", title: "Webhooks", body: "Every event above, signed and replayable.", icon: Webhook, tile: "16 95% 83%" },
   ];
   return (

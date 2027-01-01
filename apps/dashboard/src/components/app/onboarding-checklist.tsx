@@ -112,7 +112,7 @@ export async function OnboardingChecklist() {
     ...(canConnect && wantsOwn ? [{
       done: ownAccount,
       label: "Connect the account you send from",
-      desc: "Your own Amazon SES, Mailgun or mail server, with its own sending limit.",
+      desc: "Amazon SES, Mailgun or any mail server, with its own sending limit.",
       href: "/settings/sender",
       minutes: 5,
     }] : []),

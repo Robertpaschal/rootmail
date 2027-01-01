@@ -343,7 +343,7 @@ function SceneCard({ s, pinned }: { s: Scene; pinned: boolean }) {
         </div>
         <div className={`${s.card} rounded-3xl p-4 shadow-e2 sm:p-5`}>
           <p className="px-1 text-sm font-semibold">{s.mailTitle ?? "Your first three emails"}</p>
-          {s.id === "others" ? <BadList /> : null}
+          {s.id === "others" ? <div className="tile-tone !bg-transparent !shadow-none" style={{ "--tile": "262 60% 95%" } as React.CSSProperties}><BadList /></div> : null}
           <ul className={s.mail.length ? "mt-3 space-y-2" : "hidden"}>
             {s.mail.map((m) => (
               <li key={m.subject} data-mail="" className="who-mail flex items-center gap-3 rounded-2xl tint-current-4 px-3 py-3 ring-1 ring-current/10">

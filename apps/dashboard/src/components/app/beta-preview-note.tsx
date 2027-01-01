@@ -17,7 +17,7 @@ export async function BetaQuotaNote() {
       <p className="mt-1 max-w-prose text-sm text-muted-foreground">
         {limit === null
           ? "Mail goes out through your own email account."
-          : "It starts again at midnight UTC, and lifts when you connect your own Amazon SES or Mailgun account."}{" "}
+          : "It starts again at midnight UTC, and lifts when you connect your own provider."}{" "}
         People you write to through Rootmail&apos;s account confirm their inbox first.{" "}
         <Link href="/testing#test-inboxes" className="font-medium text-foreground underline underline-offset-4">
           Set up test inboxes

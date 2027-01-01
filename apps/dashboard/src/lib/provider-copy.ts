@@ -34,5 +34,5 @@ export function operatorReason(raw: string | null | undefined): string | null {
 
 /** The name a customer knows their sending account by. */
 export function sendingProviderLabel(provider: string | null | undefined): string {
-  return provider === "mailgun" ? "Mailgun" : provider === "smtp" ? "SMTP server" : "Amazon SES";
+  return provider === "mailgun" ? "Mailgun" : provider === "smtp" ? "mail server" : "Amazon SES";
 }

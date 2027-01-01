@@ -332,22 +332,22 @@ export function OnboardingWizard({
       {step === 2 ? (
         <section className="mx-auto max-w-2xl">
           <h1 className="text-2xl font-semibold tracking-tight">
-            {byoAvailable ? "How do you want to send?" : "How do you send email today?"}
+            {byoAvailable ? "Who should carry your email?" : "How do you send email today?"}
           </h1>
           {byoAvailable ? (
             <>
               <p className="mt-2 text-muted-foreground">
-                You can move any address from one to the other later.
+                Your record stays in Rootmail either way, and you can change this later.
               </p>
-              <div className="mt-8 grid gap-3 sm:grid-cols-2" role="group" aria-label="How do you want to send?">
+              <div className="mt-8 grid gap-3 sm:grid-cols-2" role="group" aria-label="Who should carry your email?">
                 <SetupCard active={setup === "ours"} onClick={() => setSetup("ours")} Icon={Mail} title="Rootmail's setup" note={ourSetupLimit(ours)}>
                   Nothing to connect. You can send your first email in the next step.
                 </SetupCard>
-                <SetupCard active={setup === "own"} onClick={() => setSetup("own")} Icon={Cloud} title="My own account">
-                  Connect Amazon SES, Mailgun or your mail server, and keep its sending limit.
+                <SetupCard active={setup === "own"} onClick={() => setSetup("own")} Icon={Cloud} title="A provider I have">
+                  Connect Amazon SES, Mailgun or any mail server, and keep its sending limit.
                 </SetupCard>
                 <SetupCard active={setup === "both"} onClick={() => setSetup("both")} Icon={Split} title="Both" wide>
-                  Pick one for each address you send from. Everything still lands in one place.
+                  Pick one for each address you send from.
                 </SetupCard>
               </div>
               <h2 className="mt-9 font-medium">Where do you send from today?</h2>
@@ -563,7 +563,7 @@ function SetupCard({ active, onClick, Icon, title, note, wide, children }: {
 function NextSteps({ router, connects, customers }: { router: ReturnType<typeof useRouter>; connects: boolean; customers: boolean }) {
   const next = [
     ...(connects
-      ? [{ title: "Connect your account", body: "Amazon SES, Mailgun or your mail server, with its own sending limit.", href: "/settings/sender" }]
+      ? [{ title: "Connect your provider", body: "Amazon SES, Mailgun or any mail server, with its own sending limit.", href: "/settings/sender" }]
       : []),
     ...(customers
       ? [{ title: "Add your first customer", body: "Give us their domain and we give you the DNS records to pass on.", href: "/sub-tenants/new" }]

@@ -78,8 +78,8 @@ export function SendingAccount({ current, ours }: { current: SendingProvider | n
       description={
         byo
           ? connected
-            ? "Mail leaves through your account unless you keep an address or a client on Rootmail's setup. Rootmail keeps the record, the suppression list and the proof for both."
-            : `Mail sends through Rootmail's setup. ${ourSetupLimit(ours) ?? ""} Connect your own account to send without that, and keep using both if you like.`
+            ? "Your provider carries it, unless you keep an address or a client on Rootmail's setup. The record, suppression list and proof are here for both."
+            : `Rootmail's setup does. ${ourSetupLimit(ours) ?? ""} Connect your own provider to send without that, and use both if you like.`
           : connected
           ? "Your mail sends through your own provider, on your domains and your limits."
           : "Your mail sends through rootmail's account today. Connect your own and it sends from yours instead."
@@ -92,8 +92,8 @@ export function SendingAccount({ current, ours }: { current: SendingProvider | n
         {connected ? null : (
           <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
             <Server className="mr-1.5 inline size-3.5 align-[-2px]" />
-            Connect the provider you already use. Delivery stays on your account, and rootmail adds
-            per-client domains, reputation, suppression and proof on top.
+            Connect Amazon SES, Mailgun or any mail server. It carries your email, and the record of it
+            stays here if you ever change it.
           </p>
         )}
 
@@ -166,7 +166,7 @@ export function SendingAccount({ current, ours }: { current: SendingProvider | n
               <option value="ses">{canUseRole ? "Amazon SES with access keys" : "Amazon SES"}</option>
               <option value="mailgun">Mailgun</option>
               {/* SMTP is bring-your-own only: the API refuses it for other orgs. */}
-              {byo ? <option value="smtp">SMTP server</option> : null}
+              {byo ? <option value="smtp">Mail server (SMTP)</option> : null}
             </Select>
           </div>
 

@@ -71,7 +71,7 @@ export const migration: DocPage = {
   title: "Migrating in",
   summary: "Move from SendGrid, Postmark, or Mailgun in minutes.",
   blocks: [
-    p("Switching providers usually means losing your reputation and re-emailing people who opted out. rootmail imports both your contacts and your suppression list, so neither happens."),
+    p("Bring your contacts and your suppression list, so nobody who opted out hears from you again. If you're on Mailgun, Amazon SES or your own mail server you don't have to leave: ", a("connect it", "sending-provider"), " and it keeps carrying your email."),
     h("Steps"),
     list([
       ["Export your ", b("suppression/unsubscribe list"), " from your current provider and ", a("import it first", "imports"), "."],

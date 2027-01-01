@@ -10,7 +10,7 @@ import { CtaButton } from "../cta-button";
  * The page's main act: three meters you size with your thumb, and a bill that
  * writes itself beside them, line by line. A meter at its free amount prints
  * "free"; the moment it moves past, its line takes a price. The switch for the
- * reader's own Amazon or Mailgun account halves emails and reprices people,
+ * reader's own provider halves emails and reprices people,
  * in place. Today's beta limit sits under the total, because nobody can pay
  * yet and the page must not suggest otherwise.
  */
@@ -115,7 +115,7 @@ export function BillBuilder() {
             <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} />
             <span className="bill-switch-track" aria-hidden="true"><i /></span>
             <span className="text-[14px] leading-snug">
-              I send through my own Amazon or Mailgun account
+              I send through my own provider
               <span className="block text-[12.5px] text-ink-muted">Emails at half price, people from $3 per 1,000. You pay them for delivery.</span>
             </span>
           </label>
