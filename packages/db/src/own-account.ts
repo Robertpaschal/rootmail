@@ -258,6 +258,65 @@ interface MailgunDomainBody {
   sending_dns_records?: { record_type?: string; name?: string; value?: string }[];
 }
 
+/** What Mailgun tells us about a message. The same things Amazon does. */
+const MAILGUN_EVENTS = ["delivered", "permanent_fail", "complained", "unsubscribed", "opened", "clicked"] as const;
+/** Without these a list rots unseen, so a domain missing one isn't reporting. */
+const MAILGUN_REQUIRED: readonly string[] = ["delivered", "permanent_fail", "complained"];
+
+/**
+ * Have a Mailgun domain report to us. Addresses the platform already listens on
+ * stay: Mailgun takes three per event, so ours is added beside them. False when
+ * it couldn't be, and then the page shows the address to add by hand.
+ */
+export async function reportMailgunEvents(account: Extract<OwnAccount, { kind: "mailgun" }>, domain: string): Promise<boolean> {
+  if (!account.conn.webhookToken) return false;
+  const ours = byoWebhookUrl(env.BYO_WEBHOOK_BASE_URL || env.PUBLIC_API_URL, account.conn.webhookToken, "mailgun");
+  const headers = { authorization: `Basic ${Buffer.from(`api:${account.apiKey}`).toString("base64")}` };
+  const at = `${account.base}/v3/domains/${encodeURIComponent(domain)}/webhooks`;
+  const send = (method: string, url: string, fields: [string, string][]) => {
+    const form = new FormData();
+    for (const [k, v] of fields) form.append(k, v);
+    return fetch(url, { method, headers, body: form, signal: AbortSignal.timeout(15_000) });
+  };
+  const listed = await fetch(at, { headers, signal: AbortSignal.timeout(15_000) });
+  if (!listed.ok) return false;
+  const now = ((await listed.json()) as { webhooks?: Record<string, { urls?: string[]; url?: string } | null> }).webhooks ?? {};
+  let reporting = true;
+  for (const id of MAILGUN_EVENTS) {
+    const hook = now[id];
+    const urls = hook?.urls ?? (hook?.url ? [hook.url] : []);
+    if (urls.includes(ours)) continue;
+    const res = urls.length === 0
+      ? await send("POST", at, [["id", id], ["url", ours]])
+      : urls.length < 3
+        ? await send("PUT", `${at}/${id}`, [...urls, ours].map((u) => ["url", u]))
+        : null;
+    if (!res?.ok && MAILGUN_REQUIRED.includes(id)) reporting = false;
+  }
+  return reporting;
+}
+
+/** The key Mailgun signs its events with. Null when this API key may not read it. */
+export async function mailgunSigningKey(apiKey: string, region: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${mailgunBase(region)}/v5/accounts/http_signing_key`, {
+      headers: { authorization: `Basic ${Buffer.from(`api:${apiKey}`).toString("base64")}` },
+      signal: AbortSignal.timeout(15_000),
+    });
+    const key = res.ok ? ((await res.json()) as { http_signing_key?: string }).http_signing_key : null;
+    return str(key) ? key : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Another domain of the platform's own, asked about when it is first sent from. */
+export async function addMailgunDomain(account: Extract<OwnAccount, { kind: "mailgun" }>, domain: string): Promise<boolean> {
+  const { active } = await mailgunDomain(account, domain, false, false);
+  // One that can't report back would hide its bounces, so it isn't offered.
+  return active && (await reportMailgunEvents(account, domain));
+}
+
 async function mailgunDomain(
   account: Extract<OwnAccount, { kind: "mailgun" }>,
   domain: string,
@@ -292,13 +351,7 @@ async function mailgunDomain(
   }
   const active = body.domain?.state === "active";
   // Bounces and complaints only reach us through each domain's own webhooks.
-  if (active && create && account.conn.webhookToken) {
-    const url = byoWebhookUrl(env.BYO_WEBHOOK_BASE_URL || env.PUBLIC_API_URL, account.conn.webhookToken, "mailgun");
-    for (const id of ["delivered", "permanent_fail", "complained", "unsubscribed"]) {
-      // 400 means that webhook is already set, which is as good.
-      await call("POST", `/v3/domains/${encodeURIComponent(domain)}/webhooks`, { id, url }).catch(() => undefined);
-    }
-  }
+  if (active && create) await reportMailgunEvents(account, domain).catch(() => false);
   return {
     active,
     records: (body.sending_dns_records ?? [])

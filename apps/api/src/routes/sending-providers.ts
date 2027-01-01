@@ -19,7 +19,7 @@ import {
   smtpAccountKey,
 } from "@rootmail/core";
 import { betaSenderDomain, byoStateForOrg, db, isPlatformBetaFrom, messages, orgSendingProviders, senderIdentities, subTenants, workspaces } from "@rootmail/db";
-import { openOwnAccount, releaseClientsFromAccount, syncOwnClients } from "@rootmail/db/own-account";
+import { mailgunSigningKey, type OwnAccount, openOwnAccount, releaseClientsFromAccount, reportMailgunEvents, syncOwnClients } from "@rootmail/db/own-account";
 import { requirePermission } from "../lib/permissions";
 import { checkSendingCredentials, checkSesRole, checkSmtpCredentials, listSesVerifiedIdentities, type CredentialCheck } from "../lib/provider-check";
 import { assumeRoleAvailable, externalIdFor, ownAccountPermissions, ROLE_HINT_PREFIX, ROLE_ARN_RE, rolePermissionsCommand, roleSetupCommand, tenantPolicies } from "@rootmail/core/aws-assume";
@@ -109,6 +109,9 @@ const BYO_DISCONNECTED_ERROR =
 /** Domains we refuse to route through anyone else's account. */
 const ownedExtras = () => [env.INBOUND_DOMAIN, betaSenderDomain()];
 
+/** Recorded when a Mailgun key couldn't set its own domain's webhooks, so they have to be added by hand. */
+const MAILGUN_WEBHOOKS = "mailgun:webhooks";
+
 /** Never returns the credentials — only whether they work. */
 function serialize(row: typeof orgSendingProviders.$inferSelect) {
   return {
@@ -136,7 +139,10 @@ function serializeByo(row: typeof orgSendingProviders.$inferSelect) {
     configuration_set: row.configurationSet,
     sns_topic_arn: row.snsTopicArn,
     // SMTP has no event API, so no webhook; bounces go to the tenant's mailbox.
-    feedback: row.provider === "smtp" ? { kind: "none", note: SMTP_FEEDBACK_LIMITATION } : { kind: "webhook" },
+    // Automatic means the account was told where to report, so there's nothing to paste.
+    feedback: row.provider === "smtp"
+      ? { kind: "none", note: SMTP_FEEDBACK_LIMITATION }
+      : { kind: "webhook", automatic: !row.missingPermissions.includes(MAILGUN_WEBHOOKS) },
     assume_role: assumeRoleSetup(row.organizationId, connectedRoleName(row.credentialHint)),
     permissions_policy: ownAccountPermissions(),
     webhook_url: webhookUrl(row),
@@ -159,10 +165,15 @@ function webhookUrl(row: typeof orgSendingProviders.$inferSelect): string | null
 }
 
 /** Flagged save: verified identities, envelope-sealed secret, hint, webhook token. */
-async function byoValues(body: ConnectBody, existingToken: string | null, orgId: string, knownSandbox: boolean) {
+async function byoValues(asked: ConnectBody, existingToken: string | null, orgId: string, knownSandbox: boolean) {
   if (!env.PROVIDER_CREDENTIALS_KEY) {
     throw Errors.badRequest("Own-provider sending isn't configured on this server yet (no credentials key). Nothing was saved.");
   }
+  // Mailgun gives the key it signs events with to a key that may read it. One that
+  // may only send can't, and then it has to be pasted.
+  const body = asked.provider === "mailgun" && !asked.webhook_signing_key
+    ? { ...asked, webhook_signing_key: (await mailgunSigningKey(asked.api_key, asked.region)) ?? undefined }
+    : asked;
   let identities: string[];
   let externalId: string | null = null;
   let sandbox = false;
@@ -178,7 +189,7 @@ async function byoValues(body: ConnectBody, existingToken: string | null, orgId:
     identities = [...new Set(body.sending_domains.map((d) => d.replace(/\.$/, "")))];
   } else {
     if (!body.webhook_signing_key) {
-      throw Errors.badRequest("Add your Mailgun webhook signing key. Without it we can't verify bounces and complaints, so we can't keep your suppression list.");
+      throw Errors.badRequest("This API key can't read your Mailgun webhook signing key, so paste that too. Without it we can't tell real bounces and complaints from fake ones, and can't keep your suppression list.");
     }
     identities = [body.domain.toLowerCase()];
   }
@@ -295,6 +306,13 @@ async function requestEvents(row: typeof orgSendingProviders.$inferSelect): Prom
   }
 }
 
+/** Have the connected domain report to us, and remember whether it does. */
+async function noteMailgunReporting(row: typeof orgSendingProviders.$inferSelect, account: Extract<OwnAccount, { kind: "mailgun" }>): Promise<void> {
+  const reporting = row.sendingDomain ? await reportMailgunEvents(account, row.sendingDomain).catch(() => false) : false;
+  row.missingPermissions = reporting ? [] : [MAILGUN_WEBHOOKS];
+  await db.update(orgSendingProviders).set({ missingPermissions: row.missingPermissions }).where(eq(orgSendingProviders.id, row.id));
+}
+
 /** Everything that follows a change of account, for clients that are already here. */
 async function moveClients(row: typeof orgSendingProviders.$inferSelect, log: { warn: (o: object, m: string) => void }): Promise<number> {
   const account = openOwnAccount(row);
@@ -383,6 +401,8 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
       const [row] = byo.connection
         ? await db.update(orgSendingProviders).set(values).where(eq(orgSendingProviders.id, byo.connection.id)).returning()
         : await db.insert(orgSendingProviders).values({ id: newId("sendingProvider"), organizationId: orgId, ...values }).returning();
+      const mailgun = storedAs === "mailgun" ? openOwnAccount(row!) : null;
+      if (mailgun?.kind === "mailgun") await noteMailgunReporting(row!, mailgun);
       await announceProviderChange(orgId);
       const asked = row!.status === BYO_AWAITING_FEEDBACK && (await requestEvents(row!));
       const moved = await moveClients(row!, req.log);
@@ -397,7 +417,7 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
             : asked
             ? `Saved. We sent nothing. Amazon is confirming that bounces and complaints reach us, and sending starts as soon as it does, usually within a minute.`
             : `Saved. We sent nothing. Subscribe the URL below to your SNS topic; sending starts when the subscription confirms.`
-          : `Connected. We sent nothing; we checked that the credentials work and found ${extra.sendingDomains.length} verified identit${extra.sendingDomains.length === 1 ? "y" : "ies"}. Point your Mailgun webhooks at the URL below.`,
+          : `Connected. We sent nothing; we checked that the credentials work and found ${extra.sendingDomains.length} verified identit${extra.sendingDomains.length === 1 ? "y" : "ies"}. ${row!.missingPermissions.length ? "This key can't set webhooks, so point them at the URL below." : "Bounces, complaints, opens and clicks report back by themselves."}`,
       };
     }
 
@@ -472,6 +492,10 @@ export async function sendingProviderRoutes(app: FastifyInstance): Promise<void>
         accountKey: account.key,
         lastError: null,
       });
+    }
+    if (account.kind === "mailgun") {
+      await noteMailgunReporting(connection, account);
+      set.missingPermissions = connection.missingPermissions;
     }
     const [row] = await db.update(orgSendingProviders).set(set).where(eq(orgSendingProviders.id, connection.id)).returning();
     if (row!.status === BYO_AWAITING_FEEDBACK) await requestEvents(row!);

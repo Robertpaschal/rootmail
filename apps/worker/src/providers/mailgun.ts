@@ -75,10 +75,9 @@ export class MailgunProvider implements MailProvider {
     // Every header we build — including Message-ID, which Mailgun honours.
     for (const h of email.headers ?? []) form.set(`h:${h.name}`, h.value);
 
-    // Our own click/open tracking is what the product reports on; letting the
-    // provider rewrite links as well would double-count and change the URLs the
-    // proof bundle hashed.
-    form.set("o:tracking", "no");
+    // A customer's own account follows the tracking they set on the domain there,
+    // and its opens and clicks come back to us. Rootmail's own mail isn't tracked.
+    if (!this.creds) form.set("o:tracking", "no");
 
     for (const a of email.attachments ?? []) {
       form.append(
