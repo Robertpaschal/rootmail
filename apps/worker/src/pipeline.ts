@@ -21,7 +21,8 @@ import {
   byoFromIsAClients,
   ownFromAllowed,
 } from "@rootmail/core";
-import { activeReplyDomain, auditEntries, betaReplyCaptureAvailable, clientDomainIn, db, isAnotherClientsDomain, isPlatformBetaFrom, threadReplyParent, isSuppressed, type Message, type MessageAttachment, messages, openConversationForSend, organizations, orgSendingProviders, resolveReplyTo, sendsThrough, type SubTenant, subTenants, suppressions, workspaces } from "@rootmail/db";
+import { activeReplyDomain, auditEntries, betaReplyCaptureAvailable, clientDomainIn, db, isAnotherClientsDomain, isPlatformBetaFrom, threadReplyParent, isSuppressed,
+  sameAddress, type Message, type MessageAttachment, messages, openConversationForSend, organizations, orgSendingProviders, resolveReplyTo, sendsThrough, type SubTenant, subTenants, suppressions, workspaces } from "@rootmail/db";
 import { ByoProviderUnavailable, resolveProviderForMessage, type ResolvedProvider } from "./providers/for-org";
 import { clientTenant, notePauseFromSend } from "./own-accounts";
 import { addSesNoTrack, isInternalWorkspace, isPlatformMessage, platformConfigurationSet } from "./platform-mail";
@@ -115,7 +116,7 @@ async function isSuppressedAtSend(message: Message): Promise<boolean> {
     .select({ subTenantId: suppressions.subTenantId, reason: suppressions.reason })
     .from(suppressions)
     .where(
-      and(eq(suppressions.workspaceId, message.workspaceId), eq(suppressions.email, message.toEmail)),
+      and(eq(suppressions.workspaceId, message.workspaceId), sameAddress(suppressions.email, message.toEmail)),
     );
   // The decision — hierarchical scope, and "an unsubscribe is a bulk opt-out
   // only" — lives in @rootmail/db/suppression as a pure function so it can be

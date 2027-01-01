@@ -2,10 +2,10 @@ import { and, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzl
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CONTACT_STAGES, CONTACT_STATUSES, Errors, newId, verifyUnsubscribeToken } from "@rootmail/core";
-import { auditEntries, contactEvents, contactNotes, contacts, db, emitContactEvent, isInternalWorkspace, listContacts, lists, messages, suppressions, users } from "@rootmail/db";
+import { auditEntries, contactEvents, contactNotes, contacts, db, emitContactEvent, isInternalWorkspace, listContacts, lists, messages, sameAddress, suppressions, users } from "@rootmail/db";
 import { pageFields, pageOf } from "../lib/paging";
 import { requirePermission } from "../lib/permissions";
-import { addSuppression, findContact, isSuppressed } from "../lib/queries";
+import { addSuppression, findContact, isSuppressed, suppressionFor } from "../lib/queries";
 import { evaluateTriggers, exitEnrollments } from "../lib/sequence-triggers";
 import { serializeContact } from "../lib/serialize";
 import { escapeHtml, unsubPage } from "../lib/unsub-page";
@@ -20,6 +20,8 @@ const upsertBody = z.object({
   metadata: z.record(z.string(), z.unknown()).optional(),
   status: z.enum(CONTACT_STATUSES).optional(),
 });
+
+const LEFT_BECAUSE = { unsubscribed: "unsubscribe", bounced: "bounce", complained: "complaint" } as const;
 
 const emailBody = z.object({ email: z.string().email() });
 
@@ -43,7 +45,7 @@ async function hasUnsubscribeSuppression(p: UnsubscribePayload): Promise<boolean
       and(
         eq(suppressions.workspaceId, p.w),
         p.s ? eq(suppressions.subTenantId, p.s) : isNull(suppressions.subTenantId),
-        eq(suppressions.email, p.e),
+        sameAddress(suppressions.email, p.e),
         eq(suppressions.reason, "unsubscribe"),
       ),
     )
@@ -188,6 +190,12 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
     const subTenantId = subTenant?.id ?? null;
 
     const existing = await findContact(workspace.id, subTenantId, body.email);
+    // Marking someone as gone stops mail to them, here as in the dashboard. Saying
+    // "active" doesn't undo that: this is the call apps sync every user with, and
+    // it would quietly put everyone who ever opted out back on the list.
+    const left = body.status !== undefined && body.status !== "active" && body.status !== existing?.status ? body.status : null;
+    if (left) await addSuppression(workspace.id, subTenantId, body.email, LEFT_BECAUSE[left], null, "api");
+    if (left === "unsubscribed") void exitEnrollments(workspace.id, body.email, "unsubscribed");
     if (existing) {
       const [updated] = await db
         .update(contacts)
@@ -195,8 +203,8 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
           name: body.name ?? existing.name,
           phone: body.phone ?? existing.phone,
           tags: body.tags ?? existing.tags,
-          metadata: body.metadata ?? existing.metadata,
-          status: body.status ?? existing.status,
+          metadata: { ...existing.metadata, ...body.metadata },
+          status: left ?? existing.status,
           updatedAt: new Date(),
         })
         .where(eq(contacts.id, existing.id))
@@ -216,7 +224,7 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
         id: newId("contact"),
         workspaceId: workspace.id,
         subTenantId,
-        email: body.email,
+        email: body.email.trim().toLowerCase(),
         name: body.name ?? null,
         phone: body.phone ?? null,
         tags: body.tags ?? [],
@@ -272,8 +280,7 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
   // --- Suppression check --------------------------------------------------
   app.get("/v1/suppressions/check", async (req) => {
     const q = parse(emailBody, req.query);
-    const suppressed = await isSuppressed(req.auth.workspace.id, req.auth.subTenant?.id ?? null, q.email);
-    return { email: q.email, suppressed };
+    return { email: q.email, ...(await suppressionFor(req.auth.workspace.id, req.auth.subTenant?.id ?? null, q.email)) };
   });
 
   // --- One-click unsubscribe (PUBLIC; the {{unsubscribe_url}} link target) --
@@ -495,7 +502,7 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
           and(
             eq(suppressions.workspaceId, req.auth.workspace.id),
             subTenantId ? eq(suppressions.subTenantId, subTenantId) : isNull(suppressions.subTenantId),
-            eq(suppressions.email, c.email),
+            sameAddress(suppressions.email, c.email),
             eq(suppressions.reason, "unsubscribe"),
           ),
         );
