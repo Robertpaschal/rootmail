@@ -98,7 +98,7 @@ export async function authMessageRoutes(app: FastifyInstance): Promise<void> {
     let charged = false;
     let inserted = false;
     try {
-      await reserveOrRefuse(org, await entitlementsFor(org), "transactional");
+      await reserveOrRefuse(org, await entitlementsFor(org), "transactional", "rootmail");
       charged = true;
       assertAuthLifetime(authExpiresAt);
       const [message] = await db.insert(messages).values({
@@ -119,7 +119,7 @@ export async function authMessageRoutes(app: FastifyInstance): Promise<void> {
     } finally {
       if (!inserted) {
         await vault.discard(scope);
-        if (charged) await releaseSend(org, "transactional");
+        if (charged) await releaseSend(org, "transactional", "rootmail");
       }
     }
   });

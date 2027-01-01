@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { closeQueues, closeRedis, env, newId } from "@rootmail/core";
 import { awsAssume } from "@rootmail/core/aws-assume";
 import { sesTenantName } from "@rootmail/core/own-ses";
-import { auditEntries, closeDb, db, messages, organizations, orgSendingProviders, senderIdentities, subTenants, users } from "@rootmail/db";
+import { auditEntries, closeDb, db, messages, organizations, orgSendingProviders, senderIdentities, subTenants, transactionalDailyUsage, users, verifiedRecipients } from "@rootmail/db";
 import { createSession, provisionAccount } from "../lib/auth";
 import { buildServer } from "../server";
 import { FakeAws } from "../test-support/fake-aws";
@@ -212,6 +212,113 @@ describe("pausing", () => {
     }
     const trail = await db.select().from(auditEntries).where(and(eq(auditEntries.subTenantId, two), eq(auditEntries.event, "tenant_paused")));
     assert.equal(trail.length, 4);
+  });
+});
+
+describe("both setups at once", () => {
+  const mine = `me-${stamp}@elsewhere-two.example`;
+  let ours: string;
+  /** Where the last message left from: their Amazon account, or Rootmail's setup (the mock provider here). */
+  const left = async (from: string, as: string | null) => {
+    const before = aws.sent.length;
+    const m = await send(from, as);
+    return { ok: m.status !== "failed", error: m.error, theirs: aws.sent.length > before, provider: m.provider };
+  };
+
+  it("an address added to Rootmail's setup leaves through it, and the rest keeps leaving through theirs", async () => {
+    const added = await call("POST", "/v1/senders", { email: mine, sends_through: "rootmail" });
+    assert.equal(added.status, 201, JSON.stringify(added.body));
+    assert.equal(added.body.status, "pending", "its mailbox confirms it, as without an account");
+    assert.equal(added.body.sends_through, "rootmail");
+    assert.equal((await call("POST", "/v1/messages", { to: "x@example.test", from: mine, subject: "s", html: "x" })).status, 422);
+    assert.equal((await call("POST", `/v1/senders/${added.body.id}/check`)).body.status, "verified");
+    forgetOrgProvider(a.organizationId);
+    for (let i = 0; i < 2; i++) {
+      assert.deepEqual(await left(mine, null), { ok: true, error: null, theirs: false, provider: "mock" });
+      assert.deepEqual(await left("news@platform.example", null), { ok: true, error: null, theirs: true, provider: "ses" });
+    }
+    assert.ok((await call("POST", "/v1/messages", { to: "x@example.test", from: mine, subject: "s", html: "x" })).status < 300);
+  });
+
+  it("keeps going when their account is the one with a problem", async () => {
+    const { credentials } = await connection();
+    await db.update(orgSendingProviders).set({ credentials: "broken" }).where(eq(orgSendingProviders.organizationId, a.organizationId));
+    forgetOrgProvider(a.organizationId);
+    assert.equal((await left("news@platform.example", null)).ok, false, "theirs fails out loud and never moves to ours");
+    assert.equal((await left(mine, null)).ok, true);
+    await db.update(orgSendingProviders).set({ credentials }).where(eq(orgSendingProviders.organizationId, a.organizationId));
+    forgetOrgProvider(a.organizationId);
+  });
+
+  it("a client can be kept on Rootmail's setup, and the sweep leaves it there", async () => {
+    const made = await call("POST", "/v1/sub-tenants", { name: "Ours", sending_domain: "ours.example", sends_through: "rootmail" });
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    ours = made.body.id;
+    assert.equal(made.body.sending_account, "rootmail");
+    assert.equal(aws.identities.has("ours.example"), false, "nothing is added to their account");
+    assert.equal((await call("POST", `/v1/sub-tenants/${ours}/verify`)).body.verified, true);
+    await processOwnAccountSweep();
+    assert.equal((await client(ours)).identityAccount, null);
+    assert.deepEqual(await left("hi@ours.example", ours), { ok: true, error: null, theirs: false, provider: "mock" });
+    // Its key still can't borrow a neighbour's domain, on either setup.
+    assert.equal((await call("POST", "/v1/messages", { to: "x@example.test", from: "hi@two.example", subject: "s", html: "x" }, { "x-rootmail-subtenant": ours })).status, 400);
+    assert.equal((await call("POST", "/v1/messages", { to: "x@example.test", from: "hi@ours.example", subject: "s", html: "x" }, { "x-rootmail-subtenant": two })).status, 400);
+  });
+
+  it("moves a client across and back, proving the domain in each account", async () => {
+    aws.addIdentity("ours.example");
+    const there = await call("PATCH", `/v1/sub-tenants/${ours}`, { sends_through: "own" });
+    assert.equal(there.body.status, "verified", JSON.stringify(there.body));
+    assert.equal(there.body.sending_account, "ses");
+    assert.equal((await left("hi@ours.example", ours)).theirs, true);
+
+    assert.equal((await call("POST", `/v1/sub-tenants/${ours}/pause`, { reason: "late" })).status, 200);
+    assert.equal((await call("PATCH", `/v1/sub-tenants/${ours}`, { sends_through: "rootmail" })).status, 400, "not a way out of a pause");
+    assert.equal((await call("POST", `/v1/sub-tenants/${ours}/resume`)).status, 200);
+
+    const back = await call("PATCH", `/v1/sub-tenants/${ours}`, { sends_through: "rootmail" });
+    assert.equal(back.body.status, "pending_verification");
+    assert.equal(back.body.ses_tenant, null);
+    assert.equal((await call("POST", `/v1/sub-tenants/${ours}/verify`)).body.verified, true);
+    assert.equal((await left("hi@ours.example", ours)).theirs, false);
+  });
+
+  it("only what goes through Rootmail's setup is held to its limits", async () => {
+    const saved = { provider: env.MAIL_PROVIDER, sandbox: env.SES_SANDBOX_MODE };
+    env.MAIL_PROVIDER = "ses";
+    env.SES_SANDBOX_MODE = "true";
+    try {
+      const post = (from: string, to: string) => call("POST", "/v1/messages", { to, from, subject: "s", html: "x" });
+      const access = (await call("GET", "/v1/testing/recipients")).body;
+      assert.equal(access.required, false);
+      assert.equal(access.rootmail_required, true);
+      assert.equal(access.rootmail_daily_limit, env.BETA_DAILY_SEND_CAP);
+
+      assert.match(JSON.stringify((await post(mine, "stranger@example.test")).body), /not confirmed/);
+      await db.insert(verifiedRecipients).values({ id: newId("verifiedRecipient"), workspaceId: a.production.id, email: "friend@example.test", status: "verified" });
+      await db.update(transactionalDailyUsage).set({ sentRootmail: env.BETA_DAILY_SEND_CAP - 1 }).where(eq(transactionalDailyUsage.organizationId, a.organizationId));
+      assert.ok((await post(mine, "friend@example.test")).status < 300);
+      const full = await post(mine, "friend@example.test");
+      assert.equal(full.status, 402, JSON.stringify(full.body));
+      assert.match(JSON.stringify(full.body), /Mail from your own account doesn't have this limit/);
+      assert.ok((await post("news@platform.example", "stranger@example.test")).status < 300, "their own account isn't");
+    } finally {
+      env.MAIL_PROVIDER = saved.provider;
+      env.SES_SANDBOX_MODE = saved.sandbox;
+    }
+  });
+
+  it("an address can change its mind", async () => {
+    const id = (await call("GET", "/v1/senders")).body.data.find((s: { email: string }) => s.email === mine).id;
+    assert.equal((await call("PATCH", `/v1/senders/${id}`, { sends_through: "own" })).status, 400, "their account doesn't know it");
+    assert.equal((await left(mine, null)).theirs, false, "and a refusal changes nothing");
+    aws.addIdentity("elsewhere-two.example");
+    await call("POST", "/v1/sending-provider/check");
+    const moved = await call("PATCH", `/v1/senders/${id}`, { sends_through: "own" });
+    assert.equal(moved.body.status, "verified", JSON.stringify(moved.body));
+    forgetOrgProvider(a.organizationId);
+    assert.equal((await left(mine, null)).theirs, true);
+    assert.equal((await call("PATCH", `/v1/senders/${id}`, { sends_through: "rootmail" })).body.sends_through, "rootmail");
   });
 });
 

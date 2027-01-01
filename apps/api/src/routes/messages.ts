@@ -47,6 +47,7 @@ import {
   unverifiedSendRecipients,
   RECIPIENT_VERIFICATION_REQUIRED,
   defaultFromFor,
+  sendsThrough,
 } from "@rootmail/db";
 import { writeAudit } from "../lib/audit";
 import {
@@ -414,7 +415,8 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     // Bring your own provider: the From must be an identity the tenant's own
     // provider verified (that replaces our sender-identity check, which is about
     // OUR account), and our beta+ address can never leave through it.
-    // No query at all while BYO_PROVIDER_ENABLED is off.
+    // An address or client added to send through Rootmail's setup is checked the
+    // usual way, even with an account connected.
     const viaOwnProvider = mode === "live" && org ? await assertByoFromAllowed(org.id, from.email, subTenant) : false;
     if (body.from && !viaOwnProvider) {
       await assertSenderAllowed({ fromEmail: from.email, organizationId: org?.id ?? null, subTenantDomain: subTenant?.sendingDomain });
@@ -440,7 +442,8 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     // would defeat the entire point of letting them bring their own account.
     // Same mistake as gating sub-tenant verification on SES a few days ago:
     // an SES constraint is only a constraint when SES is doing the sending.
-    if (mode === "live" && (await unverifiedSendRecipients(workspace.id, [toEmail])).length) {
+    const through = mode === "live" && org ? await sendsThrough(org.id, from.email, subTenantId) : "rootmail";
+    if (mode === "live" && (await unverifiedSendRecipients(workspace.id, [toEmail], through)).length) {
       throw Errors.badRequest(`${toEmail} is not confirmed. ${RECIPIENT_VERIFICATION_REQUIRED}`);
     }
 
@@ -496,7 +499,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     // never uses up the allowance. Suppressed mail isn't sent, so it isn't counted.
     const counted = mode === "live" && !suppressed && org && entitlements ? org : null;
     const weight = emailsForBytes(messageAttachments.reduce((sum, a) => sum + a.size, 0));
-    if (counted) await reserveOrRefuse(counted, entitlements!, body.type, weight);
+    if (counted) await reserveOrRefuse(counted, entitlements!, body.type, through, weight);
 
     const insertedRows = await db
       .insert(messages)
@@ -532,7 +535,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       .onConflictDoNothing()
       .returning()
       .catch(async (err) => {
-        if (counted) await releaseSend(counted, body.type, weight);
+        if (counted) await releaseSend(counted, body.type, through, weight);
         throw err;
       });
 
@@ -550,7 +553,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
         .limit(1);
       if (!existing) throw Errors.internal("Insert conflict could not be resolved");
       // The winner is the one that counts.
-      if (counted) await releaseSend(counted, body.type, weight);
+      if (counted) await releaseSend(counted, body.type, through, weight);
       if (existing.authExpiresAt) throw Errors.conflict("Use the authentication endpoint for this request");
       void reply.header("Idempotent-Replayed", "true");
       return reply.status(200).send(serializeMessage(existing));
@@ -715,8 +718,9 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       .where(eq(organizations.id, req.auth.workspace.organizationId))
       .limit(1);
     if (req.auth.mode === "live" && org) {
-      await assertCanSend(org, message.type);
-      await reserveOrRefuse(org, await entitlementsFor(org), message.type);
+      const through = await sendsThrough(org.id, message.fromEmail, message.subTenantId);
+      await assertCanSend(org, message.type, through);
+      await reserveOrRefuse(org, await entitlementsFor(org), message.type, through);
     }
 
     const attempt = message.retryCount + 1;

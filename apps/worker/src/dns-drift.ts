@@ -11,7 +11,7 @@ import {
   verifyDnsRecords,
 } from "@rootmail/core";
 import { auditEntries, db, type SubTenant, subTenants, workspaces } from "@rootmail/db";
-import { ownAccountForWorkspace, ownDomainHealthy } from "@rootmail/db/own-account";
+import { ownAccountForClient, ownDomainHealthy } from "@rootmail/db/own-account";
 import { applyDkimRotation } from "./dkim-rotation";
 import { sendTenantAlert } from "./tenant-alerts";
 
@@ -113,7 +113,7 @@ async function dnsHealth(tenant: SubTenant): Promise<Health> {
  */
 async function ownAccountHealth(tenant: SubTenant, key: string): Promise<Health> {
   const [ws] = await db.select().from(workspaces).where(eq(workspaces.id, tenant.workspaceId)).limit(1);
-  const account = ws ? await ownAccountForWorkspace(ws) : null;
+  const account = ws ? await ownAccountForClient(ws, tenant) : null;
   if (!account || account.key !== key) return null;
   // An SMTP server knows nothing about domains; our own record is the proof.
   return account.kind === "smtp" ? dnsHealth(tenant) : ownDomainHealthy(account, tenant.sendingDomain);

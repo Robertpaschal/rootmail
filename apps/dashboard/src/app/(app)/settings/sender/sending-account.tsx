@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { sendingProviderLabel } from "@/lib/provider-copy";
+import { type OurSetup, ourSetupLimit } from "@/lib/our-setup";
 import type { SendingProvider } from "@/lib/types";
 
 /**
@@ -29,7 +30,7 @@ import type { SendingProvider } from "@/lib/types";
  * AWS account is still in the SES sandbox" is actionable, "couldn't connect" is
  * not.
  */
-export function SendingAccount({ current }: { current: SendingProvider | null }) {
+export function SendingAccount({ current, ours }: { current: SendingProvider | null; ours: OurSetup }) {
   const connected = Boolean(current?.id);
   // Bring-your-own-provider (beta). Only the API decides this; unflagged orgs
   // see exactly the card they saw before.
@@ -66,8 +67,8 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
     </span>
   ) : (
     <span className="inline-flex items-center gap-2">
-      <StateBadge tone="muted">rootmail</StateBadge>
-      <span className="text-xs text-muted-foreground">sending through our account</span>
+      <StateBadge tone="muted">Rootmail</StateBadge>
+      <span className="text-xs text-muted-foreground">our setup</span>
     </span>
   );
 
@@ -77,8 +78,8 @@ export function SendingAccount({ current }: { current: SendingProvider | null })
       description={
         byo
           ? connected
-            ? "Mail leaves through your provider, on your domain and your reputation. Rootmail keeps the record, the suppression list and the proof."
-            : "Mail sends through Rootmail's account, inside its beta limits. Connect your own to send on your domain, without the daily cap."
+            ? "Mail leaves through your account unless you keep an address or a client on Rootmail's setup. Rootmail keeps the record, the suppression list and the proof for both."
+            : `Mail sends through Rootmail's setup. ${ourSetupLimit(ours) ?? ""} Connect your own account to send without that, and keep using both if you like.`
           : connected
           ? "Your mail sends through your own provider, on your domains and your limits."
           : "Your mail sends through rootmail's account today. Connect your own and it sends from yours instead."

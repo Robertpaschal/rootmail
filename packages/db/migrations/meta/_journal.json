@@ -617,6 +617,13 @@
       "when": 1792886400004,
       "tag": "0087_own_account_clients",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1792972800004,
+      "tag": "0088_both_setups",
+      "breakpoints": true
     }
   ]
 }

@@ -111,11 +111,8 @@ export function fromAllowedForByo(fromEmail: string, verified: string[] | null |
   return list.includes(addr) || list.includes(domainOf(addr));
 }
 
-export const BYO_BETA_ADDRESS_REFUSED =
-  "The beta+ address belongs to Rootmail's account, so it can't send through your own provider. Use an address on a domain your provider has verified.";
-
 export function byoFromNotVerified(fromEmail: string, verified: string[]): string {
-  return `${domainOf(fromEmail) || fromEmail} isn't verified at your provider, so it can't send this. Verified there: ${verified.length ? verified.join(", ") : "nothing yet"}.`;
+  return `${domainOf(fromEmail) || fromEmail} isn't verified at your provider, so it can't send this. Verified there: ${verified.length ? verified.join(", ") : "nothing yet"}. To send it through Rootmail instead, add the address under Settings → Sending and pick Rootmail's setup.`;
 }
 
 // --- Which account a client's domain lives in ---------------------------------

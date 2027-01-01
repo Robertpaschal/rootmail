@@ -23,6 +23,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { type SendsThrough, SetupChoice } from "@/components/app/setup-choice";
+import { type OurSetup, ourSetupLimit } from "@/lib/our-setup";
 import type { SubTenant } from "@/lib/types";
 
 /**
@@ -45,7 +47,12 @@ const STAGES: Stage[] = [
   { id: "verify", label: "Verify & send", hint: "We check the records resolve, then the domain goes live." },
 ];
 
-export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
+export function NewClientDomainFlow({ mockDns, ownAccount, ours }: {
+  mockDns: boolean;
+  /** The connected account's name, when there is one to choose. */
+  ownAccount: string | null;
+  ours: OurSetup;
+}) {
   const router = useRouter();
   const reduce = useReducedMotion();
   const [stage, setStage] = useState(0);
@@ -55,6 +62,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
   const [name, setName] = useState("");
   const [domain, setDomain] = useState("");
   const [externalId, setExternalId] = useState("");
+  const [through, setThrough] = useState<SendsThrough>("own");
   const [error, setError] = useState<string | null>(null);
   const [tenant, setTenant] = useState<SubTenant | null>(null);
   const [notYet, setNotYet] = useState(false);
@@ -69,7 +77,7 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
   const create = () => {
     setError(null);
     start(async () => {
-      const res = await createSubTenantStaged({ name, sending_domain: domain, external_id: externalId });
+      const res = await createSubTenantStaged({ name, sending_domain: domain, external_id: externalId, sends_through: through });
       if (res.error) return setError(res.error);
       if (res.subTenant) {
         setTenant(res.subTenant);
@@ -147,6 +155,18 @@ export function NewClientDomainFlow({ mockDns }: { mockDns: boolean }) {
                     A subdomain keeps this separate from the client&apos;s everyday email.
                   </p>
                 </div>
+                {ownAccount ? (
+                  <div className="grid gap-2">
+                    <p className="text-sm font-medium">Sends through</p>
+                    <SetupChoice value={through} onChange={setThrough} ownLabel={ownAccount} ours={ours} />
+                  </div>
+                ) : ourSetupLimit(ours) ? (
+                  <p className="text-xs text-muted-foreground">
+                    This client sends through Rootmail&apos;s setup. {ourSetupLimit(ours)}{" "}
+                    <Link href="/settings/sender" className="text-foreground underline underline-offset-4 hover:no-underline">Connect your own account</Link>{" "}
+                    to send without that.
+                  </p>
+                ) : null}
                 <details className="group">
                   <summary className="cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground">
                     Track this against your own records? <span className="underline">Add an external ID</span>

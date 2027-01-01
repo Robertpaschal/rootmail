@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
-import { byoEffective, byoGloballyEnabled, env, fromAllowedForByo, isPreByoConnection, testRecipientFor } from "@rootmail/core";
+import { byoEffective, byoGloballyEnabled, env, fromAllowedForByo, isPreByoConnection, type SendsThrough, testRecipientFor } from "@rootmail/core";
 import { db } from "./client";
+import { isPlatformBetaFrom } from "./conversations";
 import { organizations, orgSendingProviders, senderIdentities, type SubTenant, subTenants, verifiedRecipients, workspaces } from "./schema";
 
 /** One policy for the dashboard, API admission and queued campaign/sequence mail. */
@@ -9,8 +10,12 @@ export async function sendingAccess(workspaceId: string) {
   if (!workspace) throw new Error("Workspace not found");
   const [own] = await db.select({ provider: orgSendingProviders.provider }).from(orgSendingProviders)
     .where(and(eq(orgSendingProviders.organizationId, workspace.organizationId), eq(orgSendingProviders.status, "active"))).limit(1);
+  // Mail through Rootmail's setup only reaches inboxes that confirmed. With an
+  // account of their own connected, that is the part sent through us by choice.
+  const limited = workspace.environment === "live" && env.MAIL_PROVIDER === "ses" && env.SES_SANDBOX_MODE !== "false";
   return {
-    required: workspace.environment === "live" && !own && env.MAIL_PROVIDER === "ses" && env.SES_SANDBOX_MODE !== "false",
+    required: limited && !own,
+    rootmail_required: limited,
     sandbox: workspace.environment === "test",
     provider: own?.provider ?? env.MAIL_PROVIDER,
     own_provider: Boolean(own),
@@ -18,8 +23,9 @@ export async function sendingAccess(workspaceId: string) {
 }
 
 /** Return only addresses that would be refused; never silently trim an audience. */
-export async function unverifiedSendRecipients(workspaceId: string, emails: string[]): Promise<string[]> {
-  if (!(await sendingAccess(workspaceId)).required) return [];
+export async function unverifiedSendRecipients(workspaceId: string, emails: string[], through?: SendsThrough): Promise<string[]> {
+  const access = await sendingAccess(workspaceId);
+  if (!(through === "rootmail" ? access.rootmail_required : access.required)) return [];
   const verified = await db.select({ email: verifiedRecipients.email }).from(verifiedRecipients)
     .where(and(eq(verifiedRecipients.workspaceId, workspaceId), eq(verifiedRecipients.status, "verified")));
   const ready = new Set(verified.map(r => r.email));
@@ -47,6 +53,34 @@ export async function byoStateForOrg(organizationId: string): Promise<{
     .where(eq(orgSendingProviders.organizationId, organizationId)).limit(1);
   if (isPreByoConnection(org?.flag, connection)) return { flagged: false, connection: null };
   return { flagged: true, connection: connection ?? null };
+}
+
+/**
+ * Did somebody choose Rootmail's setup for this From? Three ways to have: the
+ * address is Rootmail's own, the address was added that way, or it is on the
+ * domain of a client that was. Everything else follows the connected account.
+ *
+ * The choice is always written down first. Nothing falls back to our account
+ * because theirs had a bad day.
+ */
+export async function choseRootmail(organizationId: string, fromEmail: string, subTenantId: string | null): Promise<boolean> {
+  if (isPlatformBetaFrom(fromEmail)) return true;
+  const email = fromEmail.trim().toLowerCase();
+  if (subTenantId) {
+    const [client] = await db.select({ domain: subTenants.sendingDomain, through: subTenants.sendsThrough }).from(subTenants)
+      .where(eq(subTenants.id, subTenantId)).limit(1);
+    if (client && email.endsWith(`@${client.domain.toLowerCase()}`)) return client.through === "rootmail";
+  }
+  const [sender] = await db.select({ through: senderIdentities.sendsThrough }).from(senderIdentities)
+    .where(and(eq(senderIdentities.email, email), eq(senderIdentities.organizationId, organizationId))).limit(1);
+  return sender?.through === "rootmail";
+}
+
+/** The setup this From's mail leaves through. Counting, checking and sending all ask here. */
+export async function sendsThrough(organizationId: string, fromEmail: string, subTenantId: string | null): Promise<SendsThrough> {
+  const { connection } = await byoStateForOrg(organizationId);
+  if (connection?.status !== "active") return "rootmail";
+  return (await choseRootmail(organizationId, fromEmail, subTenantId)) ? "rootmail" : "own";
 }
 
 /** True when the org is flagged AND its own provider is active — the condition that lifts the beta daily cap. */
@@ -92,12 +126,13 @@ export function clientDomainIn(
  *
  * Through the org's own account only what THAT account verified can be used, so a
  * sender confirmed at Rootmail before they connected is passed over, and with no
- * sender chosen the first address or domain of their own stands in. Never a
+ * sender chosen the first address or domain of their own stands in. One added to
+ * send through Rootmail's setup keeps its place. Never a
  * client's domain.
  */
 export async function defaultFromFor(organizationId: string): Promise<{ email: string; displayName: string | null } | null> {
   const senders = await db
-    .select({ email: senderIdentities.email, displayName: senderIdentities.displayName })
+    .select({ email: senderIdentities.email, displayName: senderIdentities.displayName, through: senderIdentities.sendsThrough })
     .from(senderIdentities)
     .where(and(eq(senderIdentities.organizationId, organizationId), eq(senderIdentities.status, "verified")))
     .orderBy(desc(senderIdentities.isDefault), asc(senderIdentities.createdAt));
@@ -105,7 +140,7 @@ export async function defaultFromFor(organizationId: string): Promise<{ email: s
   if (!flagged || connection?.status !== "active") return senders[0] ?? null;
 
   const verified = connection.sendingDomains ?? [];
-  const named = senders.filter((s) => fromAllowedForByo(s.email, verified));
+  const named = senders.filter((s) => s.through === "rootmail" || isPlatformBetaFrom(s.email) || fromAllowedForByo(s.email, verified));
   const addresses = verified.filter((v) => v.includes("@")).map((email) => ({ email, displayName: null }));
   const domains = verified.filter((v) => !v.includes("@")).map((d) => ({ email: `no-reply@${d}`, displayName: null }));
   for (const from of [...named, ...addresses, ...domains]) {

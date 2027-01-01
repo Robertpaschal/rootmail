@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { newId } from "@rootmail/core";
+import { newId, type SendsThrough } from "@rootmail/core";
 import { db } from "./client";
 import { type Entitlements } from "./entitlements";
 import { marketingDailyUsage, transactionalDailyUsage, usageRecords } from "./schema";
@@ -40,6 +40,9 @@ export interface Usage {
   emailsToday: number;
   marketing: number;
   marketingToday: number;
+  /** Of today's mail, what left through Rootmail's setup. */
+  emailsRootmailToday: number;
+  marketingRootmailToday: number;
   questions: number;
 }
 
@@ -55,12 +58,12 @@ export async function usageForOrg(organizationId: string, now = new Date()): Pro
       .where(and(eq(usageRecords.organizationId, organizationId), eq(usageRecords.period, currentPeriod(now))))
       .limit(1),
     db
-      .select({ n: transactionalDailyUsage.sent })
+      .select({ n: transactionalDailyUsage.sent, ours: transactionalDailyUsage.sentRootmail })
       .from(transactionalDailyUsage)
       .where(and(eq(transactionalDailyUsage.organizationId, organizationId), eq(transactionalDailyUsage.day, currentDay(now))))
       .limit(1),
     db
-      .select({ n: marketingDailyUsage.sent })
+      .select({ n: marketingDailyUsage.sent, ours: marketingDailyUsage.sentRootmail })
       .from(marketingDailyUsage)
       .where(and(eq(marketingDailyUsage.organizationId, organizationId), eq(marketingDailyUsage.day, currentDay(now))))
       .limit(1),
@@ -70,6 +73,8 @@ export async function usageForOrg(organizationId: string, now = new Date()): Pro
     emailsToday: tx?.n ?? 0,
     marketing: month?.marketing ?? 0,
     marketingToday: mk?.n ?? 0,
+    emailsRootmailToday: tx?.ours ?? 0,
+    marketingRootmailToday: mk?.ours ?? 0,
     questions: month?.questions ?? 0,
   };
 }
@@ -83,13 +88,21 @@ export function ceilings(e: Entitlements, meter: Meter): { month: number | null;
   };
 }
 
-/** Which ceiling `n` more would pass, month first. Null = there is room. */
-export function blockedBy(e: Entitlements, used: Usage, meter: Meter, n = 1): "month" | "day" | null {
+/** What can stand in the way of a send: the month, the day, or the day's share of Rootmail's setup. */
+export type Blocked = "month" | "day" | "rootmail_day";
+
+/**
+ * Which ceiling `n` more would pass, month first. Null = there is room.
+ * `through` is the setup they leave by (`sendsThrough`).
+ */
+export function blockedBy(e: Entitlements, used: Usage, meter: Meter, n: number, through: SendsThrough): Blocked | null {
   const { month, day } = ceilings(e, meter);
   const [usedMonth, usedDay] =
     meter === "marketing" ? [used.marketing, used.marketingToday] : [used.emails, used.emailsToday];
   if (month !== null && usedMonth + n > month) return "month";
   if (day !== null && usedDay + n > day) return "day";
+  const usedOurs = meter === "marketing" ? used.marketingRootmailToday : used.emailsRootmailToday;
+  if (through === "rootmail" && e.rootmailPerDay !== null && usedOurs + n > e.rootmailPerDay) return "rootmail_day";
   return null;
 }
 
@@ -121,7 +134,16 @@ async function bumpMonth(organizationId: string, meter: Meter, n: number, cap: n
   return rows.length > 0;
 }
 
-async function bumpDay(organizationId: string, meter: Meter, n: number, cap: number | null): Promise<boolean> {
+/** Count `n` today. Mail through Rootmail's setup counts twice: in the day, and in its own share of it. */
+async function bumpDay(
+  organizationId: string,
+  meter: Meter,
+  n: number,
+  through: SendsThrough,
+  cap: number | null,
+  ourCap: number | null,
+): Promise<boolean> {
+  const ours = through === "rootmail";
   const table = meter === "marketing" ? marketingDailyUsage : transactionalDailyUsage;
   const day = currentDay();
   await db
@@ -130,12 +152,17 @@ async function bumpDay(organizationId: string, meter: Meter, n: number, cap: num
     .onConflictDoNothing({ target: [table.organizationId, table.day] });
   const rows = await db
     .update(table)
-    .set({ sent: sql`greatest(0, ${table.sent} + ${n})`, updatedAt: new Date() })
+    .set({
+      sent: sql`greatest(0, ${table.sent} + ${n})`,
+      ...(ours ? { sentRootmail: sql`greatest(0, ${table.sentRootmail} + ${n})` } : {}),
+      updatedAt: new Date(),
+    })
     .where(
       and(
         eq(table.organizationId, organizationId),
         eq(table.day, day),
         cap === null ? undefined : sql`${table.sent} + ${n} <= ${cap}`,
+        !ours || ourCap === null ? undefined : sql`${table.sentRootmail} + ${n} <= ${ourCap}`,
       ),
     )
     .returning({ id: table.id });
@@ -150,11 +177,12 @@ export async function reserveSends(
   organizationId: string,
   e: Entitlements,
   meter: Meter,
-  n = 1,
+  n: number,
+  through: SendsThrough,
 ): Promise<"month" | "day" | null> {
   const { month, day } = ceilings(e, meter);
   if (!(await bumpMonth(organizationId, meter, n, month))) return "month";
-  if (!(await bumpDay(organizationId, meter, n, day))) {
+  if (!(await bumpDay(organizationId, meter, n, through, day, e.rootmailPerDay))) {
     await bumpMonth(organizationId, meter, -n, null);
     return "day";
   }
@@ -162,14 +190,14 @@ export async function reserveSends(
 }
 
 /** Count sends whose room was checked earlier, as a batch. */
-export async function recordSends(organizationId: string, meter: Meter, n = 1): Promise<void> {
+export async function recordSends(organizationId: string, meter: Meter, n: number, through: SendsThrough): Promise<void> {
   await bumpMonth(organizationId, meter, n, null);
-  await bumpDay(organizationId, meter, n, null);
+  await bumpDay(organizationId, meter, n, through, null, null);
 }
 
 /** Give a reservation back when the send never happened. */
-export async function releaseSends(organizationId: string, meter: Meter, n = 1): Promise<void> {
-  await recordSends(organizationId, meter, -n);
+export async function releaseSends(organizationId: string, meter: Meter, n: number, through: SendsThrough): Promise<void> {
+  await recordSends(organizationId, meter, -n, through);
 }
 
 /** Reserve one assistant question. Returns false at the limit. */

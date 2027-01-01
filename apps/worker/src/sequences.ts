@@ -5,6 +5,7 @@ import {
   contacts,
   db,
   defaultFromFor,
+  sendsThrough,
   type Sequence,
   type SequenceEnrollment,
   sequenceEnrollments,
@@ -149,7 +150,7 @@ async function advance(enr: SequenceEnrollment, seq: Sequence): Promise<void> {
       const { internalOrg, ...sendCtx } = ctx;
       const type = sequenceSendType({ templateType: tpl.type, internalOrg });
       if (ctx.mode === "live" && ctx.organizationId) {
-        const cap = await checkSendCapacity(ctx.organizationId, type);
+        const cap = await checkSendCapacity(ctx.organizationId, type, await sendsThrough(ctx.organizationId, ctx.fromEmail, ctx.subTenantId));
         if (!cap.ok) {
           nextRunAt = cap.retryAt ?? new Date(Date.now() + 3_600_000);
           console.warn(

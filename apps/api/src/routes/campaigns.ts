@@ -1,8 +1,8 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { contactVariables, enqueueCampaignSend, Errors, newId, render } from "@rootmail/core";
-import { audienceMembers, auditEntries, type Campaign, campaignOverrides, campaigns, contacts, db, listContacts, lists, messages, sequenceEnrollments, sequences, templates } from "@rootmail/db";
+import { contactVariables, enqueueCampaignSend, env, Errors, newId, render, type SendsThrough } from "@rootmail/core";
+import { audienceMembers, auditEntries, type Campaign, campaignOverrides, campaigns, contacts, db, defaultFromFor, listContacts, lists, messages, sendsThrough, sequenceEnrollments, sequences, subTenants, templates } from "@rootmail/db";
 import { assertByoFromAllowed, assertSenderAllowed } from "../lib/senders";
 import { loadOrg } from "../lib/features";
 import { assertEmailVerified, assertRoomForPeople, assertRoomToSend } from "../lib/limits";
@@ -49,6 +49,17 @@ async function validateRefs(
       .limit(1);
     if (!t) throw Errors.notFound(`Template ${tid} not found`);
   }
+}
+
+/** The setup this campaign will leave by. The address is the one the worker picks when none is named. */
+async function campaignThrough(c: Campaign, organizationId: string): Promise<SendsThrough> {
+  let from = c.fromEmail;
+  if (!from && c.subTenantId) {
+    const [client] = await db.select({ domain: subTenants.sendingDomain }).from(subTenants).where(eq(subTenants.id, c.subTenantId)).limit(1);
+    if (client) from = `no-reply@${client.domain}`;
+  }
+  from ??= (await defaultFromFor(organizationId))?.email ?? `no-reply@${env.ROOTMAIL_DOMAIN}`;
+  return sendsThrough(organizationId, from, c.subTenantId);
 }
 
 function scopeOf(req: FastifyRequest): string | null {
@@ -561,8 +572,9 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     const [audience] = await db.select().from(lists).where(eq(lists.id, c.listId)).limit(1);
     const members = audience ? await audienceMembers(audience) : [];
     const selected = c.segmentTag ? members.filter(m => m.tags?.includes(c.segmentTag!)) : members;
+    const through = await campaignThrough(c, req.auth.workspace.organizationId);
     const unconfirmed = req.auth.mode === "live"
-      ? await unverifiedSendRecipients(c.workspaceId, selected.map(m => m.email)) : [];
+      ? await unverifiedSendRecipients(c.workspaceId, selected.map(m => m.email), through) : [];
     if (unconfirmed.length) {
       throw Errors.badRequest(`${unconfirmed.length} audience inbox(es) are not confirmed, including ${unconfirmed.slice(0, 3).join(", ")}. ${RECIPIENT_VERIFICATION_REQUIRED}`);
     }
@@ -571,7 +583,7 @@ export async function campaignRoutes(app: FastifyInstance): Promise<void> {
     // rules-based audiences that have no explicit listContacts membership.
     const recipients = selected.length;
 
-    if (liveOrg) await assertRoomToSend(liveOrg, "marketing", recipients);
+    if (liveOrg) await assertRoomToSend(liveOrg, "marketing", through, recipients);
 
     const scheduledAt = body.scheduled_at ? new Date(body.scheduled_at) : null;
     const delayMs = scheduledAt ? Math.max(0, scheduledAt.getTime() - Date.now()) : 0;

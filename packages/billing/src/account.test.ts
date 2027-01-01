@@ -259,9 +259,9 @@ describe("extra emails", () => {
     await buy(id, want({ blocks: 1 }));
     await db.update(organizations).set({ spendingLimitCents: 400, paidSince: new Date(0) }).where(eq(organizations.id, id));
     const e = await entitlementsFor(await read(id));
-    await recordSends(id, "emails", 34_999);
-    assert.equal(await reserveSends(id, e, "emails"), null);
-    assert.equal(await reserveSends(id, e, "emails"), "month");
+    await recordSends(id, "emails", 34_999, "rootmail");
+    assert.equal(await reserveSends(id, e, "emails", 1, "rootmail"), null);
+    assert.equal(await reserveSends(id, e, "emails", 1, "rootmail"), "month");
     assert.equal((await usageForOrg(id)).emails, 35_000, "a refused send isn't counted");
 
     const next = new Date();
@@ -280,7 +280,7 @@ describe("extra emails", () => {
   it("are counted from the most the plan held that month, so moving down is never charged", async () => {
     const { id } = await account();
     await buy(id, want({ blocks: 4 }));
-    await recordSends(id, "emails", 90_000);
+    await recordSends(id, "emails", 90_000, "rootmail");
     await changePlan(await read(id), want({ blocks: 1 }), opts());
     await applySubscription(provider.renew((await read(id)).billingSubscriptionId!), "stripe");
     assert.equal((await read(id)).transactionalBlocks, 1);
@@ -295,8 +295,8 @@ describe("extra emails", () => {
   it("sends arriving together can't pass the limit", async () => {
     const { id } = await account();
     const e = await entitlementsFor(await read(id));
-    await recordSends(id, "marketing", 990);
-    const results = await Promise.all(Array.from({ length: 30 }, () => reserveSends(id, e, "marketing")));
+    await recordSends(id, "marketing", 990, "rootmail");
+    const results = await Promise.all(Array.from({ length: 30 }, () => reserveSends(id, e, "marketing", 1, "rootmail")));
     assert.equal(results.filter((r) => r === null).length, 10);
     assert.equal((await usageForOrg(id)).marketing, 1_000);
   });

@@ -42,12 +42,13 @@ export function TestInboxes({ initial, email, beta, error: initialError }: {
           <RefreshCw className="size-4" /> {pending ? "Checking…" : "Check status"}
         </Button>
       </div>
-      {access?.required ? (
+      {access?.rootmail_required ? (
         <>
           <p className="mt-4 text-sm text-muted-foreground">
-            Rootmail&apos;s sending account is in the SES sandbox. Each real recipient must confirm
-            their address through an Amazon Web Services email before we can deliver to them.
-            Signing in to Rootmail is a separate confirmation.
+            {access.own_provider ? "Mail through your own account goes to anyone. " : ""}
+            {access.own_provider ? "What you send through Rootmail's setup" : "Rootmail's setup"} only reaches people who
+            have confirmed their address, for now. They get one email from Amazon Web Services with a link to
+            click. Signing in to Rootmail is a separate confirmation.
           </p>
           <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); run(() => addTestInbox(address)); }}>
             <label className="min-w-0 flex-1 basis-56 text-sm font-medium">
@@ -61,7 +62,6 @@ export function TestInboxes({ initial, email, beta, error: initialError }: {
       ) : access ? (
         <p className="mt-4 text-sm text-muted-foreground">
           {access.sandbox ? "This workspace simulates mail; it does not deliver to personal inboxes. Switch to your live workspace to test real delivery."
-            : access.own_provider ? `Sending uses your connected ${access.provider.toUpperCase()} account. Rootmail's SES recipient restriction does not apply; your provider's rules still do.`
             : "This sending route does not require SES sandbox recipient confirmation."}
         </p>
       ) : null}
@@ -89,7 +89,7 @@ export function TestInboxes({ initial, email, beta, error: initialError }: {
             </li>
           ))}
         </ul>
-      ) : access?.required ? <p className="mt-4 text-sm text-muted-foreground">Start with your own inbox above.</p> : null}
+      ) : access?.rootmail_required ? <p className="mt-4 text-sm text-muted-foreground">Start with your own inbox above.</p> : null}
       {beta && access && !access.sandbox ? (
         <div className="mt-5 border-t pt-4">
           <h3 className="text-sm font-semibold">Rehearse a campaign</h3>

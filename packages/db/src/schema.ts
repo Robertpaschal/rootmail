@@ -29,6 +29,7 @@ import {
   PRIORITIES,
   type ProviderDnsRecord,
   RETENTION_MODES,
+  type SendsThrough,
   STAFF_ROLES,
   SUBTENANT_STATUSES,
   SUPPORT_MESSAGE_AUTHORS,
@@ -387,6 +388,8 @@ export const marketingDailyUsage = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     day: text("day").notNull(), // "YYYY-MM-DD" UTC
     sent: integer("sent").notNull().default(0),
+    /** How many of `sent` left through Rootmail's setup, which has a limit of its own. */
+    sentRootmail: integer("sent_rootmail").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -403,6 +406,8 @@ export const transactionalDailyUsage = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     day: text("day").notNull(), // "YYYY-MM-DD" UTC
     sent: integer("sent").notNull().default(0),
+    /** How many of `sent` left through Rootmail's setup, which has a limit of its own. */
+    sentRootmail: integer("sent_rootmail").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -605,6 +610,8 @@ export const subTenants = pgTable(
     sesTenantArn: text("ses_tenant_arn"),
     /** Identities the tenant may send as. A new one is allowed at Amazon on first use. */
     sesTenantIdentities: jsonb("ses_tenant_identities").$type<string[]>(),
+    /** "own": the connected account (Rootmail's setup while none is). "rootmail": Rootmail's setup, by choice. */
+    sendsThrough: text("sends_through").$type<SendsThrough>().notNull().default("own"),
 
     lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
@@ -1842,6 +1849,8 @@ export const senderIdentities = pgTable(
     // The address the org sends from when a message/campaign doesn't name one.
     // At most one default per org (enforced in app code on set/verify/delete).
     isDefault: boolean("is_default").notNull().default(false),
+    /** Same choice as a client's (sub_tenants.sends_through), for one address. */
+    sendsThrough: text("sends_through").$type<SendsThrough>().notNull().default("own"),
     createdAt: createdAt(),
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
   },
