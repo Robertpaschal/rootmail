@@ -31,8 +31,10 @@ export function PreFlight({
   recipients,
   total,
   fromLabel,
+  canEdit = true,
 }: {
   campaignId: string;
+  canEdit?: boolean;
   recipients: CampaignPreviewRecipient[];
   /** How many people the campaign actually reaches (may exceed what we loaded). */
   total: number;
@@ -185,7 +187,7 @@ export function PreFlight({
                     Back to the normal copy
                   </button>
                 ) : null}
-                {!editing ? (
+                {!editing && canEdit ? (
                   <Button type="button" variant="outline" size="sm" onClick={openEditor} className="h-7 text-xs">
                     <PenLine className="size-3.5" /> Edit {current.name?.split(" ")[0] ?? "their"} copy
                   </Button>

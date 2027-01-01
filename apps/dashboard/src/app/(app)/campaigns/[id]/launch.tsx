@@ -2,11 +2,15 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, ArrowRight, CalendarClock, Check, Loader2, Send } from "lucide-react";
-import { sendCampaign } from "../actions";
-import { Button } from "@/components/ui/button";
+import { cancelCampaign, sendCampaign } from "../actions";
+import { PostalAddress } from "../../settings/sender/postal-address";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { LocalTime } from "@/components/app/local-time";
 import { SendActivity } from "@/components/app/send-activity";
+import { futureIso, toLocalInput, tomorrowMorning, WhenField } from "@/components/app/when-field";
 import { cn } from "@/lib/utils";
 import { CAMPAIGN_JOURNEY, type CampaignPhase } from "../phase";
 
@@ -30,61 +34,70 @@ import { CAMPAIGN_JOURNEY, type CampaignPhase } from "../phase";
 
 export interface Blocker {
   what: string;
-  fixHref: string;
-  fixLabel: string;
+  /** Where it is fixed, or the fix itself when it fits right here. */
+  fix: { href: string; label: string } | "postal-address";
 }
 
 const EASE = { type: "spring" as const, stiffness: 380, damping: 34, mass: 0.7 };
+const quiet = "inline-flex min-h-9 items-center rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-60";
 
 export function LaunchPanel({
   campaignId,
   audienceSize,
   fromLabel,
   blockers,
+  scheduledAt,
+  cancelled,
 }: {
   campaignId: string;
   /** How many people this send resolves to right now. */
   audienceSize: number;
   fromLabel: string;
   blockers: Blocker[];
+  /** Set when it is on the clock. */
+  scheduledAt: string | null;
+  cancelled: boolean;
 }) {
-  const [confirming, setConfirming] = useState(false);
-  const [scheduling, setScheduling] = useState(false);
+  const router = useRouter();
+  const [step, setStep] = useState<"idle" | "confirm" | "schedule">("idle");
   const [when, setWhen] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const ready = blockers.length === 0 && audienceSize > 0;
+  const people = `${audienceSize.toLocaleString("en-US")} ${audienceSize === 1 ? "person" : "people"}`;
 
-  // A local datetime-local value is wall-clock in the user's zone; the API wants
-  // an instant. new Date(value) reads it as local, so toISOString is correct.
-  const launch = (at?: string) =>
+  const run = (task: () => Promise<{ error?: string }>) =>
     start(async () => {
       setError(null);
-      const res = await sendCampaign(campaignId, at ? new Date(at).toISOString() : undefined);
-      if (res.error) {
-        setError(res.error);
-        setConfirming(false);
-        setScheduling(false);
-        return;
-      }
-      // Success: the page revalidates and this panel disappears with the draft.
+      const res = await task();
+      if (res.error) setError(res.error);
+      else setStep("idle");
+      // The page revalidates: a campaign that has gone takes this panel with it.
     });
+  const pickTime = () => {
+    setWhen(scheduledAt ? toLocalInput(new Date(scheduledAt)) : tomorrowMorning());
+    setStep("schedule");
+  };
 
   return (
-    <div className="mb-6 overflow-hidden rounded-lg border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold">
-            {ready ? "Ready to send" : "Not ready yet"}
+    <section aria-label="Send" className="mb-6 space-y-4 rounded-2xl bg-card p-5 shadow-e1">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0 flex-1 basis-64">
+          <p className="text-base font-semibold">
+            {scheduledAt ? (
+              <>Goes out <LocalTime iso={scheduledAt} /></>
+            ) : !ready ? (
+              "Not ready yet"
+            ) : cancelled ? (
+              "Stopped before it went out"
+            ) : (
+              "Ready to send"
+            )}
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 break-words text-sm text-muted-foreground">
             {audienceSize > 0 ? (
               <>
-                This goes to{" "}
-                <span className="font-medium text-foreground">
-                  {audienceSize.toLocaleString("en-US")} {audienceSize === 1 ? "person" : "people"}
-                </span>
-                , from {fromLabel}.
+                To <span className="font-medium text-foreground">{people}</span>, from {fromLabel}.
               </>
             ) : (
               "Nobody matches this campaign's audience yet."
@@ -92,127 +105,97 @@ export function LaunchPanel({
           </p>
         </div>
 
-        {ready ? (
-          <>
-            {confirming ? (
-              <div
-                key="confirm"
-                className="ui-content-enter flex flex-wrap items-center gap-2"
-              >
-                <span className="text-xs text-muted-foreground">
-                  Email {audienceSize.toLocaleString("en-US")} {audienceSize === 1 ? "person" : "people"}? This
-                  can&apos;t be undone.
-                </span>
-                <Button size="sm" aria-busy={pending} onClick={() => launch()} disabled={pending}>
-                  <SendActivity pending={pending} />
-                  {pending ? "Sending…" : "Yes, send it"}
+        {step === "idle" ? (
+          scheduledAt ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" disabled={pending} onClick={pickTime}>
+                <CalendarClock /> Change time
+              </Button>
+              <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => cancelCampaign(campaignId))}>
+                {pending ? <Loader2 className="animate-spin" /> : null}
+                Cancel this send
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" disabled={!ready} onClick={() => setStep("confirm")}>
+                <Send /> Send this campaign
+              </Button>
+              {ready ? (
+                <Button size="sm" variant="outline" onClick={pickTime}>
+                  <CalendarClock /> Schedule
                 </Button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfirming(false);
-                    setScheduling(true);
-                  }}
-                  disabled={pending}
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                >
-                  Schedule instead
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirming(false)}
-                  disabled={pending}
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                >
-                  Not yet
-                </button>
-              </div>
-            ) : scheduling ? (
-              <div
-                key="schedule"
-                className="ui-content-enter flex flex-wrap items-center gap-2"
-              >
-                <label className="text-xs text-muted-foreground" htmlFor="cmp-when">
-                  Send at
-                </label>
-                <input
-                  id="cmp-when"
-                  type="datetime-local"
-                  value={when}
-                  onChange={(e) => setWhen(e.target.value)}
-                  className="h-9 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                />
-                <Button size="sm" aria-busy={pending} onClick={() => launch(when)} disabled={pending || !when}>
-                  {pending ? <Loader2 className="size-4 animate-spin" /> : <CalendarClock className="size-3.5" />}
-                  {pending ? "Scheduling…" : "Schedule it"}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setScheduling(false)}
-                  disabled={pending}
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <div key="idle" className="ui-content-enter">
-                <Button size="sm" onClick={() => setConfirming(true)}>
-                  <Send className="size-3.5" /> Send this campaign
-                </Button>
-              </div>
-            )}
-          </>
-        ) : (
-          <Button size="sm" disabled title="Finish the steps below first">
-            <Send className="size-3.5" /> Send this campaign
-          </Button>
-        )}
-      </div>
-
-      {/* What's standing in the way, each with the door to fix it. */}
-        {blockers.length > 0 ? (
-          <div
-            className="ui-content-enter overflow-hidden border-t bg-acted/[0.04]"
-          >
-            <ul className="divide-y divide-acted/20">
-              {blockers.map((b) => (
-                <li key={b.what} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                  <span className="flex items-center gap-2 text-sm">
-                    <AlertTriangle className="size-4 shrink-0 text-acted" />
-                    {b.what}
-                  </span>
-                  <Link
-                    href={b.fixHref}
-                    className="inline-flex items-center gap-1 rounded-md border bg-background px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
-                  >
-                    {b.fixLabel} <ArrowRight className="size-3.5" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+              ) : null}
+            </div>
+          )
+        ) : step === "confirm" ? (
+          <div className="ui-content-enter flex flex-wrap items-center gap-2">
+            <span className="text-sm">Email {people}? This can&apos;t be undone.</span>
+            <Button size="sm" aria-busy={pending} disabled={pending} onClick={() => run(() => sendCampaign(campaignId))}>
+              <SendActivity pending={pending} />
+              {pending ? "Sending…" : "Yes, send it"}
+            </Button>
+            <button type="button" className={quiet} disabled={pending} onClick={() => setStep("idle")}>
+              Not yet
+            </button>
           </div>
         ) : null}
+      </div>
 
-      {/* A send the API refused used to look exactly like one that worked. */}
-        {error ? (
-          <p
-            role="alert"
-            className="overflow-hidden border-t bg-destructive/5 text-sm text-destructive"
-          >
-            <span className="block px-5 py-3">
-              <span className="font-medium">This send didn&apos;t start.</span> {error}
-            </span>
-          </p>
-        ) : null}
+      {step === "schedule" ? (
+        <form
+          className="ui-content-enter flex flex-wrap items-start gap-x-3 gap-y-3 rounded-xl bg-muted/50 p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const at = futureIso(when);
+            if (at) run(() => sendCampaign(campaignId, at));
+          }}
+        >
+          <WhenField id="cmp-when" value={when} onChange={setWhen} className="w-full sm:w-auto" />
+          <div className="flex items-center gap-1 sm:pt-[1.65rem]">
+            <Button type="submit" className="h-11" aria-busy={pending} disabled={pending || !futureIso(when)}>
+              {pending ? <Loader2 className="animate-spin" /> : null}
+              {scheduledAt ? "Move it" : "Schedule it"}
+            </Button>
+            <button type="button" className={quiet} disabled={pending} onClick={() => setStep("idle")}>
+              {scheduledAt ? "Keep the old time" : "Not now"}
+            </button>
+          </div>
+        </form>
+      ) : null}
 
-      {ready && !confirming ? (
-        <p className="flex items-center gap-1.5 border-t px-5 py-2.5 text-xs text-muted-foreground">
-          <Check className="size-3.5 text-witnessed" />
-          Audience, content and sending address all check out.
+      {/* What's standing in the way, each with the fix beside it. */}
+      {blockers.length > 0 ? (
+        <ul className="space-y-2">
+          {blockers.map((b) => (
+            <li key={b.what} className="rounded-xl bg-acted-tint/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="flex min-w-0 flex-1 basis-56 items-start gap-2.5 text-sm">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-acted" />
+                  {b.what}
+                </span>
+                {b.fix === "postal-address" ? null : (
+                  <Link href={b.fix.href} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    {b.fix.label} <ArrowRight />
+                  </Link>
+                )}
+              </div>
+              {b.fix === "postal-address" ? (
+                <div className="mt-3">
+                  <PostalAddress initial="" focus={false} onSaved={() => router.refresh()} />
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {error ? (
+        <p role="alert" className="rounded-xl bg-destructive/[0.07] p-4 text-sm text-destructive">
+          {error}
         </p>
       ) : null}
-    </div>
+    </section>
   );
 }
 
@@ -244,7 +227,7 @@ export function CampaignJourney({ phase }: { phase: CampaignPhase }) {
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium",
                 now && "bg-primary text-primary-foreground",
-                done && "bg-witnessed-tint text-witnessed",
+                done && "bg-brass-tint text-brass-text",
                 !now && !done && "bg-muted text-muted-foreground",
               )}
             >

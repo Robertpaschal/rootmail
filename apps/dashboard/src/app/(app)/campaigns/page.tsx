@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/app/action-form";
-import { ArrowRight, BarChart3, Megaphone, Plus, Send, Split, Trash2, Users } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarClock, Megaphone, Plus, Send, Split, Trash2, Users } from "lucide-react";
 import { ConnectionError as ConnectionErrorCard } from "@/components/app/connection-error";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
@@ -13,14 +13,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Campaign } from "@/lib/types";
 import { deleteCampaign } from "./actions";
-import { RelativeTime } from "@/components/app/local-time";
-
-const STATUS_VARIANT: Record<Campaign["status"], "secondary" | "warning" | "success"> = {
-  draft: "secondary",
-  scheduled: "warning",
-  sending: "warning",
-  sent: "success",
-};
+import { CAMPAIGN_STATUS, notYetSent } from "./phase";
+import { LocalTime, RelativeTime } from "@/components/app/local-time";
 
 // The campaign story in three beats — shown when there's nothing yet, so the
 // empty page teaches the flow and doubles as the call to action.
@@ -149,11 +143,14 @@ export default async function CampaignsPage() {
                         ) : null}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={STATUS_VARIANT[c.status]}>{c.status}</Badge>
+                        <Badge variant={CAMPAIGN_STATUS[c.status].badge}>{CAMPAIGN_STATUS[c.status].label}</Badge>
+                        {c.status === "scheduled" && c.scheduled_at ? (
+                          <span className="mt-1 block text-xs text-muted-foreground"><LocalTime iso={c.scheduled_at} /></span>
+                        ) : null}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {c.status === "sent"
-                          ? `${c.stats.sent} sent · ${c.stats.suppressed} suppressed`
+                        {c.sent_at
+                          ? `${c.stats.sent} sent${c.stats.suppressed ? ` · ${c.stats.suppressed} skipped` : ""}`
                           : c.stats.recipients
                             ? `${c.stats.recipients} recipients`
                             : "—"}
@@ -164,12 +161,12 @@ export default async function CampaignsPage() {
                           {/* Sending from a table row gave no audience count, no readiness
                               check and no confirm — for the one action that can't be undone.
                               It goes to the campaign, where all three live. */}
-                          {c.status === "draft" || c.status === "scheduled" ? (
+                          {notYetSent(c) ? (
                             <Link
                               href={`/campaigns/${c.id}`}
                               className={cn(buttonVariants({ size: "sm", variant: "outline" }))}
                             >
-                              <Send className="size-3.5" /> Review &amp; send
+                              {c.status === "scheduled" ? <><CalendarClock /> Change or cancel</> : <><Send /> Review &amp; send</>}
                             </Link>
                           ) : null}
                           <ActionForm action={deleteCampaign} className="inline">
