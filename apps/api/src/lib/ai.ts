@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { env } from "@rootmail/core";
+import { Errors, env } from "@rootmail/core";
 
 // AI returns editor *doc blocks* (not raw HTML), so the output always flows
 // through the dashboard's allowlist serializer (safeUrl/safeColor) — untrusted
@@ -17,7 +17,7 @@ export interface AiDocNode {
 export interface AiDraft {
   subject: string;
   blocks: AiDocNode;
-  source: "claude" | "mock";
+  source: "claude";
 }
 
 const BLOCK_TYPES = new Set([
@@ -76,37 +76,10 @@ Given a request, write a concise, friendly marketing email as a JSON document.
 Respond with ONLY a JSON object (no prose, no code fences) of the exact shape:
 {"subject": string, "blocks": {"type":"doc","content":[ ...nodes ]}}
 Allowed node types: heading (attrs.level 1-3), paragraph, bulletList/orderedList with listItem children,
-blockquote, button (attrs.label, attrs.href — use "{{action_url}}" for the CTA), horizontalRule, footer
+blockquote, button (attrs.label, attrs.href: the link the request gives, else "{{action_url}}"), horizontalRule, footer
 (attrs.text, attrs.showUnsubscribe:true). Text nodes: {"type":"text","text":...} with optional marks
-bold/italic/link (link attrs.href). Use {{name}}/{{product}} merge variables where natural. Keep it short.`;
-
-/** Deterministic, no-network draft used when ANTHROPIC_API_KEY is unset. */
-function mockDraft(prompt: string): AiDraft {
-  const topic = prompt.trim().replace(/\s+/g, " ").slice(0, 60) || "your update";
-  const title = topic.charAt(0).toUpperCase() + topic.slice(1);
-  return {
-    subject: `${title} — {{product}}`,
-    source: "mock",
-    blocks: {
-      type: "doc",
-      content: [
-        { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: `Hi {{name}}, ${title.toLowerCase()}` }] },
-        {
-          type: "paragraph",
-          content: [
-            { type: "text", text: `Here's a draft based on your request: "${topic}". Edit this copy, then add your branding, images, and a footer.` },
-          ],
-        },
-        {
-          type: "paragraph",
-          content: [{ type: "text", text: "Set ANTHROPIC_API_KEY to have Claude write this for real." }],
-        },
-        { type: "button", attrs: { label: "Get started", href: "{{action_url}}", bg: "#4f46e5" } },
-        { type: "footer", attrs: { text: "You're receiving this from {{product}}.", showUnsubscribe: true } },
-      ],
-    },
-  };
-}
+bold/italic/link (link attrs.href). Greet with {{name}} if at all. Write the product's real name when the request
+gives it and say "us" when it doesn't; use no other {{placeholders}}. No em-dashes, no emoji. Keep it short.`;
 
 function parseModelJson(text: string): unknown {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
@@ -121,12 +94,15 @@ function getClient(): Anthropic | null {
   return client;
 }
 
-/** Draft an email template from a natural-language prompt. Falls back to the
- * deterministic mock when no key is set or Claude errors — never hard-fails. */
+/** Says no before anything is counted or streamed, in words a screen can show. */
+export function assertAssistantAvailable(): void {
+  if (!env.ANTHROPIC_API_KEY) throw Errors.assistantUnavailable();
+}
+
+/** Draft an email from a sentence. When it can't, it says so: whatever this returns ends up in somebody's email. */
 export async function generateTemplateDraft(prompt: string): Promise<AiDraft> {
   const anthropic = getClient();
-  if (!anthropic) return mockDraft(prompt);
-
+  if (!anthropic) throw Errors.assistantUnavailable();
   try {
     const msg = await anthropic.messages.create({
       model: env.AI_MODEL,
@@ -136,10 +112,10 @@ export async function generateTemplateDraft(prompt: string): Promise<AiDraft> {
     });
     const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const parsed = parseModelJson(text) as { subject?: unknown; blocks?: unknown };
-    const subject = typeof parsed.subject === "string" && parsed.subject ? parsed.subject : "Your update from {{product}}";
+    const subject = typeof parsed.subject === "string" && parsed.subject ? parsed.subject : "An update";
     return { subject, blocks: normalizeDoc(parsed.blocks), source: "claude" };
   } catch (err) {
-    console.warn(`[ai] draft failed, using mock: ${String(err)}`);
-    return mockDraft(prompt);
+    console.warn(`[ai] draft failed: ${String(err)}`);
+    throw Errors.assistantUnavailable();
   }
 }

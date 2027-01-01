@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { Errors, newId } from "@rootmail/core";
+import { AppError, env, Errors, newId } from "@rootmail/core";
 import {
   type AssistantChat,
   type AssistantMessage,
@@ -9,6 +9,7 @@ import {
   assistantMessages,
   db,
 } from "@rootmail/db";
+import { assertAssistantAvailable } from "../lib/ai";
 import { generateChatTitle, type PriorTurn, runAssistant } from "../lib/assistant";
 import { loadOrg } from "../lib/features";
 import { pageOf, pageQuery } from "../lib/paging";
@@ -77,6 +78,8 @@ export async function assistantRoutes(app: FastifyInstance): Promise<void> {
     const { used, allowance } = await questionMeter(org);
     return {
       object: "ai_credits" as const,
+      // False when it can't answer at all, so a screen can say so before anyone types.
+      available: Boolean(env.ANTHROPIC_API_KEY),
       used,
       allowance,
       remaining: allowance === -1 ? -1 : Math.max(0, allowance - used),
@@ -292,6 +295,7 @@ export async function assistantRoutes(app: FastifyInstance): Promise<void> {
 
       try {
         const { result, used, allowance } = await askOneQuestion(org, async () => {
+          assertAssistantAvailable();
           openStream();
           const result = await runAssistant(app, req, prompt, history, (e) => {
             if (e.type === "delta") send("delta", { text: e.text });
@@ -337,7 +341,7 @@ export async function assistantRoutes(app: FastifyInstance): Promise<void> {
       } catch (err) {
         if (!open) throw err;
         req.log.error({ err }, "assistant stream failed");
-        send("error", { error: "The assistant couldn't finish that. Try asking again." });
+        send("error", { error: err instanceof AppError ? err.message : "The assistant couldn't finish that. Try asking again." });
       } finally {
         if (open) reply.raw.end();
       }
