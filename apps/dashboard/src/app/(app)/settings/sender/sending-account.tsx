@@ -238,13 +238,21 @@ export function SendingAccount({ current, ours }: { current: SendingProvider | n
               The domain must already be verified at Mailgun.
             </p>
             {byo ? (
-              <div className="space-y-2">
-                <Label htmlFor="webhook_signing_key">Webhook signing key</Label>
-                <Input id="webhook_signing_key" name="webhook_signing_key" type="password" autoComplete="off" />
+              <>
                 <p className="text-xs text-muted-foreground">
-                  Mailgun → Settings → Webhooks. We use it to check that bounces and complaints really came from Mailgun.
+                  We have that domain report bounces, complaints, opens and clicks back to us. Addresses you
+                  already listen on stay as they are.
                 </p>
-              </div>
+                <Disclosure label="Using a key that can only send">
+                  <div className="space-y-2">
+                    <Label htmlFor="webhook_signing_key">Webhook signing key</Label>
+                    <Input id="webhook_signing_key" name="webhook_signing_key" type="password" autoComplete="off" />
+                    <p className="text-xs text-muted-foreground">
+                      Mailgun → Settings → Webhooks. A full key reads it for you.
+                    </p>
+                  </div>
+                </Disclosure>
+              </>
             ) : null}
           </div>
 
@@ -441,12 +449,13 @@ function ByoDetails({ current }: { current: SendingProvider }) {
             <dd className="text-xs">No feedback loop. {current.feedback.note}</dd>
           </div>
         ) : null}
-        {current.webhook_url && current.provider === "mailgun" ? (
-          <div className="space-y-1">
+        {current.webhook_url && current.provider === "mailgun" && current.feedback?.automatic === false ? (
+          <div className="space-y-2">
             <dt className="text-muted-foreground">
-              Point Mailgun&apos;s permanent failure, complaint and unsubscribe webhooks at
+              This key can&apos;t set webhooks. In Mailgun, point delivered, permanent failure, spam complaint,
+              unsubscribe, opened and clicked at
             </dt>
-            <dd><Snippet text={current.webhook_url} /></dd>
+            <dd className="space-y-2"><Snippet text={current.webhook_url} />{again}</dd>
           </div>
         ) : null}
       </dl>

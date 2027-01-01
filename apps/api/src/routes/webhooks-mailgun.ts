@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { env, getRedis } from "@rootmail/core";
 import { db, messages, workspaces } from "@rootmail/db";
 import { addSuppression } from "../lib/queries";
-import { applyProviderOutcome } from "../lib/provider-events";
+import { applyEngagement, applyProviderOutcome } from "../lib/provider-events";
 
 // Mailgun delivery events.
 //
@@ -42,6 +42,8 @@ export interface MailgunEvent {
     severity?: string;
     reason?: string;
     recipient?: string;
+    url?: string;
+    "client-info"?: { "user-agent"?: string };
     message?: { headers?: { "message-id"?: string } };
     "delivery-status"?: { message?: string; description?: string };
   };
@@ -134,8 +136,13 @@ async function applyMailgunEvent(
     case "unsubscribed":
       await addSuppression(msg.workspaceId, msg.subTenantId, recipient, "unsubscribe", msg.id, scope.source);
       break;
+    case "opened":
+      await applyEngagement(msg, "opened", d["client-info"]?.["user-agent"] ? { userAgent: d["client-info"]["user-agent"] } : {});
+      break;
+    case "clicked":
+      await applyEngagement(msg, "clicked", d.url ? { url: d.url } : {});
+      break;
     default:
-      // opened / clicked come from our own tracking, not the provider's.
       break;
   }
 
