@@ -18,7 +18,7 @@
  * a customer-shaped account on purpose: rootmail's own (internal) org takes a
  * different path in the worker (the platform configuration set, untracked
  * links), so a canary sending as rootmail would not exercise what customers
- * use. It is flagged beta (every feature, BETA_DAILY_SEND_CAP a day) but has
+ * use. It is flagged beta (every feature, ROOTMAIL_ROUTE_DAILY_CAP a day) but has
  * no invite, so it never takes a tester seat. Its owner address is on our own
  * test domain, is never mailed, and has no password, so nobody can sign in.
  *

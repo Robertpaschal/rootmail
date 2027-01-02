@@ -58,7 +58,7 @@ const message = await res.json(); // 202, with the message id`,
     p(
       "Have a provider already? ", a("Connect it", "sending-provider"), " and send the same request with your live key, to anyone, up to what your plan includes.",
     ),
-    p("Through rootmail's own setup it's a few emails a day for now, to inboxes you've confirmed. Add one with your live key and open the link Amazon emails it:"),
+    p("Through rootmail's own setup it's up to 25 emails a day for now, to inboxes you've confirmed. Add one with your live key and open the link Amazon emails it:"),
     curl("POST", "/v1/testing/recipients", { body: { email: "ada@example.com" }, label: "Confirm an inbox" }),
     curl("GET", "/v1/testing/recipients", {
       comment: "status turns to verified once the link is opened. rootmail_daily_limit is how many emails rootmail's setup takes from you today.",

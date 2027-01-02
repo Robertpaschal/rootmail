@@ -35,7 +35,7 @@ export function PriceListView({ list }: { list: PriceList }) {
         </Panel>
         <Panel title="Free">
           <p className="text-sm">
-            {formatNumber(list.free.emails)} emails a month and {formatNumber(list.free.emailsPerDay)} a day, {formatNumber(list.free.people)} people, {list.free.clients} clients, {list.free.members} members.
+            {formatNumber(list.free.emails)} emails a month ({formatNumber(list.free.emailsPerDay)} a day through our setup), {formatNumber(list.free.people)} people, {list.free.clients} clients, {list.free.members} members.
           </p>
         </Panel>
         <Panel title="Yearly">

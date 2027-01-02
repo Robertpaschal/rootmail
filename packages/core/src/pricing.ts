@@ -98,6 +98,18 @@ export const FREE_LIMITS: Readonly<PlanLimits> = {
   footer: true,
 };
 
+/**
+ * What Rootmail's own setup takes while Amazon holds it at 200 emails in any 24
+ * hours. Nobody's plan: it goes the day Amazon lifts that. The environment can
+ * change what is enforced (ROOTMAIL_ROUTE_DAILY_CAP, ROOTMAIL_ROUTE_SHARED_CAP).
+ */
+export const OUR_SETUP_TODAY = {
+  /** Each account, both kinds of mail together, a day. */
+  perAccount: 25,
+  /** Everyone together, in any 24 hours. */
+  everyone: 150,
+} as const;
+
 export const PAID = {
   /** Clients in the price before the per-client charge starts. */
   clientsIncluded: 10,

@@ -247,6 +247,6 @@ export const rateLimits: DocPage = {
 }`,
       "retry.ts",
     ),
-    callout("note", "How many emails you can send comes from your plan, not from this limit. Mail through rootmail's own setup has a daily number too for now, and ", c("GET /v1/testing/recipients"), " shows it. Running out of emails is a 402, and asking too fast is a 429."),
+    callout("note", "How many emails you can send comes from your plan, not from this limit. Mail through rootmail's own setup has a daily number too for now, and ", c("GET /v1/testing/recipients"), " shows it. Everyone on that setup shares one more, and when it's full ", c("error.details.limit"), " is ", c("rootmail_setup_shared"), " and ", c("resets_at"), " says when there's room. Running out of emails is a 402, and asking too fast is a 429."),
   ],
 };

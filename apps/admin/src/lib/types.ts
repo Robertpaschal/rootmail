@@ -221,6 +221,7 @@ export interface OrgDetail {
   limits: {
     emails: number | null;
     emailsPerDay: number | null;
+    rootmailPerDay: number | null;
     people: number | null;
     marketingEmails: number | null;
     clients: number | null;
@@ -231,6 +232,8 @@ export interface OrgDetail {
   usage: {
     emails: number;
     emailsToday: number;
+    emailsRootmailToday: number;
+    marketingRootmailToday: number;
     marketing: number;
     questions: number;
     people: number;

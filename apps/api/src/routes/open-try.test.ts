@@ -114,11 +114,11 @@ describe("open try-out signup", () => {
     const org = (await orgFor(addr("open")))!;
     env.MAIL_PROVIDER = "ses";
     env.SES_SANDBOX_MODE = undefined;
-    assert.equal(resolveEntitlements(org).emailsPerDay, env.OPEN_TRY_DAILY_SEND_CAP);
-    assert.equal(resolveEntitlements(org).marketingPerDay, env.OPEN_TRY_DAILY_SEND_CAP);
-    assert.notEqual(resolveEntitlements(org, { ownProvider: "ses" }).emailsPerDay, env.OPEN_TRY_DAILY_SEND_CAP);
+    assert.equal(resolveEntitlements(org).emailsPerDay, env.ROOTMAIL_ROUTE_DAILY_CAP);
+    assert.equal(resolveEntitlements(org).marketingPerDay, env.ROOTMAIL_ROUTE_DAILY_CAP);
+    assert.notEqual(resolveEntitlements(org, { ownProvider: "ses" }).emailsPerDay, env.ROOTMAIL_ROUTE_DAILY_CAP);
     env.SES_SANDBOX_MODE = "false";
-    assert.notEqual(resolveEntitlements(org).emailsPerDay, env.OPEN_TRY_DAILY_SEND_CAP);
+    assert.notEqual(resolveEntitlements(org).emailsPerDay, env.ROOTMAIL_ROUTE_DAILY_CAP);
     env.MAIL_PROVIDER = saved.MAIL_PROVIDER;
     env.SES_SANDBOX_MODE = saved.SES_SANDBOX_MODE;
   });

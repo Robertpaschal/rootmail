@@ -141,7 +141,7 @@ describe("flag ON — SMTP", () => {
     const [org] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId));
     const e = await entitlementsFor(org);
     assert.equal(e.emailsPerDay, BYO_SMTP_DAILY_CAP);
-    assert.notEqual(e.emailsPerDay, env.BETA_DAILY_SEND_CAP);
+    assert.notEqual(e.emailsPerDay, env.ROOTMAIL_ROUTE_DAILY_CAP);
   });
 
   it("API admission: From must be on a declared domain", async () => {

@@ -68,7 +68,7 @@ it("over the daily number nobody is added without confirming", async () => {
   const open = env.OPEN_TRY;
   env.OPEN_TRY = "true";
   try {
-    for (let i = 0; i < env.OPEN_TRY_DAILY_SEND_CAP; i++) await me.call(app, "POST", "/v1/messages", { to: "ada@x.example", subject: "s", html: "<p>x</p>" });
+    for (let i = 0; i < env.ROOTMAIL_ROUTE_DAILY_CAP; i++) await me.call(app, "POST", "/v1/messages", { to: "ada@x.example", subject: "s", html: "<p>x</p>" });
     assert.equal((await signUp("late@x.example")).state, "waitlisted");
     assert.equal((await growth()).waiting.reasons[0].reason, "daily_limit");
     assert.equal(await inList(), 1);

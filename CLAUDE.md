@@ -429,9 +429,12 @@ Gotchas learned building it:
 `OPEN_TRY=true` lets anyone create an account without an invite code while
 `BETA_INVITE_REQUIRED` stays on. A codeless (or stale-code) account is an
 ordinary account, not a beta tester. While our SES account is sandboxed its
-own-route sends are held to `OPEN_TRY_DAILY_SEND_CAP` (default 3) per wing per
-day, at the same three call sites as the beta cap (API transactional, API
-marketing, worker `dailyCapOverride`). The Sandbox workspace's test recipients
+own-route sends, like a tester's, are held to `ROOTMAIL_ROUTE_DAILY_CAP` (default
+25, both kinds together, per UTC day), and every held account together to
+`ROOTMAIL_ROUTE_SHARED_CAP` (default 150 over any 24 hours, in
+`rootmail_route_hours`), so Amazon's 200 keeps room for our own mail. Both are
+reserved in one place, `reserveSends` in `packages/db/src/metering.ts`; a campaign
+reserves its whole batch in the worker or waits. The Sandbox workspace's test recipients
 work at once; an active own provider (BYO) lifts the cap, as it does for
 testers. `/v1/beta/status` reports `open_try`. The marketing nav, every
 `CtaButton` and the beta strip read that status in the browser

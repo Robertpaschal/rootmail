@@ -29,6 +29,9 @@ import {
   peopleCount,
   releaseSends,
   reserveSends,
+  roomAt,
+  routeToday,
+  sharedRouteUsed,
   type Usage,
   usageForOrg,
   users,
@@ -49,6 +52,7 @@ export type LimitName =
   | "emails_per_day"
   | "marketing_emails_per_month"
   | "marketing_emails_per_day"
+  | "rootmail_setup_shared"
   | "people"
   | "clients"
   | "members"
@@ -90,14 +94,33 @@ export function noRoomToSend(
 ) {
   const marketing = meter === "marketing";
 
-  if (which === "rootmail_day") {
+  // What Rootmail's setup takes for now. That is our provider's limit, not the
+  // product's, and saying so is the difference between a bug report and a quiet
+  // goodbye. The way past it is the same every time: a provider of their own.
+  if (which === "rootmail_day" || which === "rootmail_shared") {
+    const limit: LimitName = marketing ? "marketing_emails_per_day" : "emails_per_day";
+    const own = e.ownProviderActive
+      ? "Mail from your own provider doesn't have this limit and keeps going."
+      : "Connect your own email provider and this limit is gone.";
+    const resetsAt = roomAt(which, e, used, wanted);
+    if (which === "rootmail_shared") {
+      const shared = e.rootmailShared ?? 0;
+      const at = `${resetsAt.toISOString().slice(11, 16)} UTC`;
+      return limitReached(
+        "rootmail_setup_shared",
+        `Rootmail's setup takes ${n(shared)} emails in any 24 hours from everyone together for now, and there isn't room for ${wanted > 1 ? `these ${n(wanted)}` : "this one"} yet. Nothing was sent. There's room again at ${at}. ${own}`,
+        { used: sharedRouteUsed(used.routeHours), allowed: shared, resetsAt, raise: "/settings/sender" },
+      );
+    }
     const allowed = e.rootmailPerDay ?? 0;
+    const today = routeToday(used);
+    const left = Math.max(0, allowed - today);
     return limitReached(
-      marketing ? "marketing_emails_per_day" : "emails_per_day",
+      limit,
       wanted > 1
-        ? `This would send ${n(wanted)} emails through Rootmail's setup, which takes ${n(allowed)} a day for now. Nothing was sent. Send it from an address on your own account, which doesn't have this limit.`
-        : `That's the ${n(allowed)} emails a day that go through Rootmail's setup for now. It resets at midnight UTC. Mail from your own account doesn't have this limit and keeps going.`,
-      { used: marketing ? used.marketingRootmailToday : used.emailsRootmailToday, allowed, resetsAt: nextUtcDay(), raise: "/settings/sender" },
+        ? `This would send ${n(wanted)} emails through Rootmail's setup, and you have ${n(left)} left today, of ${n(allowed)} a day for now. Nothing was sent. ${wanted > allowed ? "It's more than a day allows, so send to fewer people." : "Send to fewer people, or wait for midnight UTC."} ${own}`
+        : `That's the ${n(allowed)} emails a day Rootmail's setup takes for now. It resets at midnight UTC. ${own}${e.dailyReason === "open_try" ? " The Sandbox keeps working too." : e.standing === "beta" ? ` If it's in your way, write to ${platformReplyTo()}.` : ""}`,
+      { used: today, allowed, resetsAt, raise: "/settings/sender" },
     );
   }
 
@@ -110,7 +133,7 @@ export function noRoomToSend(
     // be there, and waiting for midnight won't help one bigger than a whole day.
     if (wanted > 1) {
       const left = Math.max(0, allowed - usedToday);
-      const ownAccount = e.dailyReason === "beta" || e.dailyReason === "open_try" || e.dailyReason === "own_disconnected";
+      const ownAccount = e.dailyReason === "own_disconnected";
       return limitReached(
         limit,
         `This would send ${n(wanted)} emails and you have ${n(left)} left today, of ${n(allowed)} a day. Nothing was sent. ` +
@@ -120,20 +143,6 @@ export function noRoomToSend(
       );
     }
     switch (e.dailyReason) {
-      // Both of these are our provider's limits, not the product's, and saying so
-      // is the difference between a bug report and a quiet goodbye.
-      case "beta":
-        return limitReached(
-          limit,
-          `That's the ${n(allowed)} emails a day Rootmail's setup takes for now. It resets at midnight UTC. Connect your own email provider and this limit is gone. If it's in your way, write to ${platformReplyTo()}.`,
-          { ...at, raise: "/settings/sender" },
-        );
-      case "open_try":
-        return limitReached(
-          limit,
-          `That's the ${n(allowed)} emails a day Rootmail's setup takes for now. It resets at midnight UTC. Connect your own email provider and this limit is gone. The Sandbox keeps working too.`,
-          { ...at, raise: "/settings/sender" },
-        );
       case "own_smtp":
         return limitReached(
           limit,

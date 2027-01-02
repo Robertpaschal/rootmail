@@ -1,3 +1,4 @@
+import { dayRoom } from "./our-setup";
 import type { Billing } from "./types";
 
 /**
@@ -6,9 +7,10 @@ import type { Billing } from "./types";
  */
 export function runsLeft(billing: Pick<Billing, "limits" | "usage"> | null, sandbox: boolean): { text: string; none: boolean } | null {
   if (sandbox) return { text: "Runs from the sandbox are free, up to 50 a day.", none: false };
-  const limit = billing?.limits.emails_per_day ?? null;
-  if (!billing || limit === null) return null;
-  const left = Math.max(0, limit - billing.usage.emails_today);
+  const room = billing && dayRoom(billing);
+  if (!room) return null;
+  const { limit } = room;
+  const left = Math.max(0, limit - room.used);
   if (left === 0) return { text: `Each run is a real email, and you've sent all ${limit} for today. More at midnight UTC, or run them from the sandbox.`, none: true };
   return { text: `Each run is a real email, so it uses one of your ${limit} for today. ${left} left.`, none: false };
 }

@@ -10,10 +10,10 @@ import { env } from "./env";
  * This switch opens ACCOUNT CREATION only. It does not open our sandboxed
  * sending account to strangers: an account created without a code is not a
  * beta tester (`is_beta` stays false), and while our SES account is in the
- * sandbox its sends on rootmail's own route are held to `OPEN_TRY_DAILY_SEND_CAP`
- * per wing, per day. The sandbox workspace and its test recipients (the SES
- * simulator) work at once, and a connected own provider (BYO SES/Mailgun) lifts
- * the cap the same way it does for testers.
+ * sandbox its sends on rootmail's own route are held to what that route can take
+ * (`heldOnOurRoute` below). The sandbox workspace and its test recipients (the
+ * SES simulator) work at once, and mail through a connected own provider is
+ * never held.
  *
  * Off by default, like `BETA_INVITE_REQUIRED`: turning it on is a decision.
  */
@@ -41,27 +41,19 @@ export function ownRouteSandboxed(): boolean {
   return env.MAIL_PROVIDER === "ses" && env.SES_SANDBOX_MODE !== "false";
 }
 
-export interface OpenTryOrg {
-  isBeta?: boolean | null;
-  isInternal?: boolean | null;
-  byoActive?: boolean | null;
-}
-
 /**
- * The per-day cap for an account that came in through open try-out, or null
- * when it does not apply.
+ * Is this account's mail through Rootmail's setup held to what the setup takes
+ * today (ROOTMAIL_ROUTE_DAILY_CAP each, ROOTMAIL_ROUTE_SHARED_CAP together)?
+ * Null = no.
  *
- * It applies to an org that is neither a beta tester nor ours, has no own
- * provider active, while our route is sandboxed AND open try-out is on. The
- * last condition matters: with the switch off, a non-beta account can only be
- * one created before the beta closed (or on a self-hosted install), and its
- * limits must not change underneath it.
- *
- * Same three call sites as the beta cap (API transactional, API marketing,
- * worker sequences/campaigns), because there is no single send chokepoint.
+ * A tester always is. Anyone else is while our route is sandboxed AND open
+ * try-out is on. The last condition matters: with the switch off, a non-beta
+ * account can only be one created before the beta closed (or on a self-hosted
+ * install), and its limits must not change underneath it. Our own account never
+ * is: the shared number leaves room for it instead.
  */
-export function openTryDailyCap(org: OpenTryOrg): number | null {
-  if (!openTryEnabled() || !ownRouteSandboxed()) return null;
-  if (org.isBeta || org.isInternal || org.byoActive) return null;
-  return env.OPEN_TRY_DAILY_SEND_CAP;
+export function heldOnOurRoute(org: { isBeta?: boolean | null; isInternal?: boolean | null }): "beta" | "open_try" | null {
+  if (org.isInternal) return null;
+  if (org.isBeta) return "beta";
+  return openTryEnabled() && ownRouteSandboxed() ? "open_try" : null;
 }

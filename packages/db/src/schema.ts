@@ -396,6 +396,16 @@ export const marketingDailyUsage = pgTable(
   (t) => [uniqueIndex("marketing_daily_org_day_uq").on(t.organizationId, t.day)],
 );
 
+/**
+ * What every held account sent through Rootmail's setup, by hour. Amazon counts
+ * any 24 hours, not a calendar day, so the limit everyone shares does too.
+ */
+export const rootmailRouteHours = pgTable("rootmail_route_hours", {
+  hour: timestamp("hour", { withTimezone: true }).primaryKey(),
+  /** Can dip below zero in an hour that only gave sends back. */
+  sent: integer("sent").notNull().default(0),
+});
+
 /** Every other email per UTC day. */
 export const transactionalDailyUsage = pgTable(
   "transactional_daily_usage",

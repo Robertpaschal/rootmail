@@ -54,7 +54,7 @@ const previous = {
   provider: env.MAIL_PROVIDER,
   sandbox: env.SES_SANDBOX_MODE,
   platform: env.SES_PLATFORM_CONFIGURATION_SET,
-  cap: env.BETA_DAILY_SEND_CAP,
+  cap: env.STAFF_PREVIEW_DAILY_CAP,
   dash: env.DASHBOARD_URL,
 };
 
@@ -91,7 +91,7 @@ const preview = (token: string | null, payload: Record<string, unknown>) =>
 before(async () => {
   env.MAIL_PROVIDER = "mock";
   env.DASHBOARD_URL = "https://app.rootmail.io";
-  env.BETA_DAILY_SEND_CAP = 12;
+  env.STAFF_PREVIEW_DAILY_CAP = 12;
   staffId = newId("staffUser");
   supportId = newId("staffUser");
   await db.insert(staffUsers).values([
@@ -130,7 +130,7 @@ after(async () => {
     MAIL_PROVIDER: previous.provider,
     SES_SANDBOX_MODE: previous.sandbox,
     SES_PLATFORM_CONFIGURATION_SET: previous.platform,
-    BETA_DAILY_SEND_CAP: previous.cap,
+    STAFF_PREVIEW_DAILY_CAP: previous.cap,
     DASHBOARD_URL: previous.dash,
   });
   await closeDb();
@@ -193,14 +193,14 @@ describe("POST /v1/admin/system-mail/preview", () => {
   });
 
   it("respects the sandbox daily cap: refuses with a clear 402 at the cap and enqueues nothing", async () => {
-    await setCounter(env.BETA_DAILY_SEND_CAP);
+    await setCounter(env.STAFF_PREVIEW_DAILY_CAP);
     const res = await preview(staffToken, { kind: "win_back" });
     assert.equal(res.statusCode, 402, res.body);
     assert.match(res.json().error.message, /daily cap|send cap/i);
     assert.equal((await jobsTo(staffEmail)).length, 0);
-    assert.equal(await counter(), env.BETA_DAILY_SEND_CAP, "the counter is not pushed past the cap");
+    assert.equal(await counter(), env.STAFF_PREVIEW_DAILY_CAP, "the counter is not pushed past the cap");
 
-    await setCounter(env.BETA_DAILY_SEND_CAP - 1);
+    await setCounter(env.STAFF_PREVIEW_DAILY_CAP - 1);
     assert.equal((await preview(staffToken, { kind: "win_back" })).statusCode, 200, "the last slot is usable");
     assert.equal((await preview(staffToken, { kind: "win_back" })).statusCode, 402, "then refused");
     assert.equal((await jobsTo(staffEmail)).length, 1);

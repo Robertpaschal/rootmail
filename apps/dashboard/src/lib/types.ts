@@ -505,6 +505,8 @@ export interface Billing {
     people: number | null;
     marketing_emails: number | null;
     marketing_emails_per_day: number | null;
+    /** Both kinds together, through Rootmail's setup. */
+    rootmail_per_day: number | null;
     clients: number | null;
     members: number | null;
     workspaces: number | null;
@@ -518,6 +520,7 @@ export interface Billing {
     emails_today: number;
     marketing_emails: number;
     marketing_emails_today: number;
+    rootmail_today: number;
     people: number;
     clients: number;
     members: number;

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { env, Errors, newId, openTryDailyCap } from "@rootmail/core";
+import { env, Errors, heldOnOurRoute, newId } from "@rootmail/core";
 import { db, verifiedRecipients, sendingAccess } from "@rootmail/db";
 import { loadOrg } from "../lib/features";
 import { seedBetaTestKit } from "../lib/beta-test-kit";
@@ -75,7 +75,7 @@ export async function verifiedRecipientRoutes(app: FastifyInstance): Promise<voi
       ...access,
       // What goes through Rootmail's setup a day, for the screen where someone
       // picks it. Null = no limit of its own.
-      rootmail_daily_limit: org.isInternal ? null : org.isBeta ? env.BETA_DAILY_SEND_CAP : openTryDailyCap({}),
+      rootmail_daily_limit: heldOnOurRoute(org) ? env.ROOTMAIL_ROUTE_DAILY_CAP : null,
       verification_unavailable: verificationUnavailable,
       data: out,
       ...page,

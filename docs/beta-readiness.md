@@ -29,8 +29,9 @@ placement, human engagement, or organic production use. Existing testers can use
 history, resetting opt-outs, or overwriting custom audience descriptions.
 
 An active connected SES or Mailgun account uses that provider's access and rules.
-It does not remove Rootmail's account allowances. The billing note reads actual
-transactional and marketing daily counters rather than assuming one combined cap.
+It does not remove Rootmail's monthly allowances. Mail through Rootmail's own setup
+is one number a day, transactional and marketing together, and the billing note
+reads that.
 The separate application sandbox simulates ordinary mail; branded delivery
 scenarios use the configured provider path.
 

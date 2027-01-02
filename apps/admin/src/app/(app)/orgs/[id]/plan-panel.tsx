@@ -6,9 +6,11 @@ const of = (used: number, limit: number | null) => (limit === null ? formatNumbe
 /** What the account pays for beside what it has used, so one look answers a billing question. */
 export function PlanPanel({ org }: { org: OrgDetail }) {
   const { billing: b, limits: l, usage: u } = org;
+  const ours = u.emailsRootmailToday + u.marketingRootmailToday;
   const used: [string, string, number | null][] = [
     ["Emails this month", of(u.emails, l.emails), l.emails === null ? null : u.emails / Math.max(1, l.emails)],
     ["Emails today", of(u.emailsToday, l.emailsPerDay), l.emailsPerDay === null ? null : u.emailsToday / Math.max(1, l.emailsPerDay)],
+    ...(l.rootmailPerDay === null ? [] : [["Through our setup today", of(ours, l.rootmailPerDay), ours / Math.max(1, l.rootmailPerDay)] as [string, string, number]]),
     ["People", of(u.people, l.people), l.people === null ? null : u.people / Math.max(1, l.people)],
     ["Marketing emails", of(u.marketing, l.marketingEmails), l.marketingEmails === null ? null : u.marketing / Math.max(1, l.marketingEmails)],
     ["Clients", of(u.clients, l.clients), l.clients === null ? null : u.clients / Math.max(1, l.clients)],

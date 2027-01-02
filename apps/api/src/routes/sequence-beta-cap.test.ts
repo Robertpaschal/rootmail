@@ -10,7 +10,7 @@ import { checkSendCapacity } from "../../../worker/src/capacity";
 // beta daily cap the API applies at admission.
 const stamp = Date.now();
 const today = new Date().toISOString().slice(0, 10);
-const CAP = env.BETA_DAILY_SEND_CAP;
+const CAP = env.ROOTMAIL_ROUTE_DAILY_CAP;
 let a: Awaited<ReturnType<typeof provisionAccount>>;
 const prev = { enabled: env.BYO_PROVIDER_ENABLED, key: env.PROVIDER_CREDENTIALS_KEY };
 
@@ -19,7 +19,7 @@ const setOrg = (v: Partial<typeof organizations.$inferInsert>) => db.update(orga
 async function usedToday(n: number) {
   for (const t of [transactionalDailyUsage, marketingDailyUsage]) {
     await db.delete(t).where(eq(t.organizationId, a.organizationId));
-    await db.insert(t).values({ id: newId("usage"), organizationId: a.organizationId, day: today, sent: n });
+    await db.insert(t).values({ id: newId("usage"), organizationId: a.organizationId, day: today, sent: n, sentRootmail: t === marketingDailyUsage ? 0 : n });
   }
 }
 
@@ -70,11 +70,11 @@ describe("beta orgs — the API's daily cap now applies to sequence steps", () =
     await usedToday(CAP);
     const tx = await checkSendCapacity(a.organizationId, "transactional", await through());
     assert.equal(tx.ok, false);
-    assert.equal(tx.reason, "emails daily limit reached");
+    assert.match(tx.reason!, /day on Rootmail's setup/);
     assert.ok(tx.retryAt && tx.retryAt.getTime() > Date.now());
     const mk = await checkSendCapacity(a.organizationId, "marketing", await through());
     assert.equal(mk.ok, false);
-    assert.equal(mk.reason, "marketing daily limit reached");
+    assert.match(mk.reason!, /day on Rootmail's setup/, "one number for both kinds");
   });
 
   it("the worker's cap equals the API's for the same org", async () => {

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://api.rootmail.io";
 
-type Beta = { active?: boolean; daily_send_cap?: number; open_try?: boolean; open_try_daily_send_cap?: number };
+type Beta = { active?: boolean; daily_send_cap?: number };
 
 /** What the API says about the beta. Null until it answers, or if it can't. */
 function useBeta(): Beta | null {
@@ -28,8 +28,8 @@ function useBeta(): Beta | null {
 export function BetaDailyLine({ className }: { className?: string }) {
   const beta = useBeta();
   if (beta && !beta.active) return null;
-  const n = beta?.open_try ? beta.open_try_daily_send_cap : beta?.daily_send_cap;
-  return <span className={className}>Through your own provider you can send all your plan includes from day one. Our setup takes {n ?? "a few"} a day for now, to inboxes you&apos;ve confirmed.</span>;
+  const n = beta?.daily_send_cap;
+  return <span className={className}>Through your own provider you can send all your plan includes from day one. Our setup takes {n ? `up to ${n}` : "a few"} a day for now, to inboxes you&apos;ve confirmed.</span>;
 }
 
 /**

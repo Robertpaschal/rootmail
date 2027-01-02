@@ -3,8 +3,7 @@ import {
   blockedBy,
   entitlementsForId,
   meterFor,
-  nextUtcDay,
-  nextUtcMonth,
+  roomAt,
   usageForOrg,
 } from "@rootmail/db";
 
@@ -12,6 +11,13 @@ import {
 // days, so each step is checked again when its turn comes, by the same rules the
 // API uses. A step that can't send now is DEFERRED, never dropped: we return
 // when to try again, and the drip carries on by itself.
+
+const WHY = {
+  month: "the month is used up",
+  day: "the daily limit is reached",
+  rootmail_day: "this account's day on Rootmail's setup is used up",
+  rootmail_shared: "the room everyone shares on Rootmail's setup is used up",
+};
 
 export interface CapacityVerdict {
   ok: boolean;
@@ -21,15 +27,13 @@ export interface CapacityVerdict {
   reason?: string;
 }
 
-/** Can this account send one more email of `type` right now, through this setup? */
-export async function checkSendCapacity(organizationId: string, type: string, through: SendsThrough): Promise<CapacityVerdict> {
+/** Can this account send `n` more emails of `type` right now, through this setup? */
+export async function checkSendCapacity(organizationId: string, type: string, through: SendsThrough, n = 1): Promise<CapacityVerdict> {
   const found = await entitlementsForId(organizationId);
   if (!found) return { ok: true }; // no account to meter against
   const meter = meterFor(type);
   const used = await usageForOrg(organizationId);
-  const blocked = blockedBy(found.entitlements, used, meter, 1, through);
+  const blocked = blockedBy(found.entitlements, used, meter, n, through);
   if (!blocked) return { ok: true };
-  return blocked !== "month"
-    ? { ok: false, retryAt: nextUtcDay(), reason: `${meter} daily limit reached` }
-    : { ok: false, retryAt: nextUtcMonth(), reason: `${meter} for the month are used up` };
+  return { ok: false, retryAt: roomAt(blocked, found.entitlements, used, n), reason: WHY[blocked] };
 }
