@@ -21,6 +21,11 @@
 # touch) to .release-backup/<stamp>/ (0700). If the release fails they are put
 # back, so the files on disk again match what was running: a flag that was
 # just turned on fails closed. Never prints an environment value.
+#
+# Before any of that it makes room: each release leaves its predecessor's image
+# behind, and a full disk stops the pull and can stop the queue store too. It
+# removes only rootmail release images that no container uses, so what is
+# running and each service's rollback holder stay. Volumes are never touched.
 set -Eeuo pipefail
 
 log() { printf '[release] %s\n' "$*" >&2; }
@@ -54,6 +59,32 @@ if [[ -n "$OPEN_TRY_VALUE" ]]; then
   ENV_FILES=(.env.api.prod .env.worker.prod)
   for f in "${ENV_FILES[@]}"; do [[ -f "$f" ]] || die "$f is missing; refusing to create it" 2; done
 fi
+
+# Remove rootmail release images that no container (running, stopped or a
+# rollback holder) uses. Never forced, never the release being installed, never
+# a volume. An image that can't be removed is left alone.
+clear_old_images() {
+  local locks used ref id removed=0
+  locks="$(find . -maxdepth 1 -name '.deploy-*.lock' -print -quit)"
+  if [[ -n "$locks" ]]; then log "Another deployment holds $locks; leaving old images alone"; return 0; fi
+  used="$(sudo docker ps -aq --no-trunc | xargs -r sudo docker inspect --format '{{.Image}}')" || {
+    log "Could not list the containers; leaving old images alone"; return 0; }
+  # No containers at all is not this host: remove nothing on a doubtful answer.
+  [[ -n "$used" ]] || { log "No containers found; leaving old images alone"; return 0; }
+  while read -r ref id; do
+    [[ "$ref" =~ ^[a-z0-9._/-]+/rootmail-(api|worker|marketing|developers|dashboard|admin):(sha-[0-9a-f]{40}|rollback-[A-Za-z0-9-]+)$ ]] || continue
+    [[ "$ref" == *":sha-$SHA" ]] && continue
+    grep -qxF "$id" <<<"$used" && continue
+    if sudo docker image rm "$ref" >/dev/null 2>&1; then removed=$((removed + 1)); fi
+  done < <(sudo docker image ls --no-trunc --format '{{.Repository}}:{{.Tag}} {{.ID}}')
+  log "Removed $removed old release images that nothing uses"
+}
+free_mb() { df -Pm . | awk 'NR == 2 { print $4 }'; }
+MIN_FREE_MB="${RELEASE_MIN_FREE_MB:-2500}"
+clear_old_images
+FREE="$(free_mb)"
+log "Free disk: $FREE MB"
+(( FREE >= MIN_FREE_MB )) || die "Only $FREE MB free and a release needs $MIN_FREE_MB; nothing was changed"
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)-${SHA:0:8}-$$"
 BACKUP=".release-backup/$STAMP"

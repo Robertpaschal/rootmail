@@ -149,3 +149,65 @@ test('keeps only the ten newest backups', () => {
     assert.ok(left.some(n => n.includes(SHA.slice(0, 8))), 'the new backup is kept');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// A docker with one running image, one rollback holder's image and old ones.
+const A = 'a'.repeat(40), C = 'c'.repeat(40), D = 'd'.repeat(40);
+const fakeDocker = `#!/usr/bin/env bash
+shift
+case "$1 $2" in
+  "ps -aq") [[ "\${SCENARIO:-}" == nocontainers ]] || printf 'c1\nc2\n' ;;
+  "ps --format") echo 'rootmail-api-1 pachal/rootmail-api:sha-x Up' ;;
+  "inspect --format") printf 'sha256:run\nsha256:hold\n' ;;
+  "image ls") printf '%s\n' \
+    'pachal/rootmail-api:sha-${A} sha256:run' \
+    'pachal/rootmail-api:sha-${C} sha256:hold' \
+    'pachal/rootmail-api:sha-${D} sha256:old1' \
+    'pachal/rootmail-dashboard:rollback-dashboard-20260101T000000Z-7 sha256:old2' \
+    'pachal/rootmail-worker:sha-${SHA} sha256:incoming' \
+    'valkey/valkey:7.2 sha256:queue' \
+    'caddy:2 sha256:caddy' \
+    'someone/rootmail-api:latest sha256:other' ;;
+  *) echo "$*" >> docker-writes ;;
+esac
+`;
+const OLD = [`image rm pachal/rootmail-api:sha-${D}`, 'image rm pachal/rootmail-dashboard:rollback-dashboard-20260101T000000Z-7'];
+
+test('makes room first: removes only release images no container uses, never forced', () => {
+  const { dir, stage } = setup();
+  try {
+    writeFileSync(join(dir, 'sudo'), fakeDocker, { mode: 0o755 });
+    const r = run(dir, stage, { RELEASE_TARGET: 'dashboard' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(read(dir, 'docker-writes').trim().split('\n'), OLD);
+    assert.match(r.stderr, /Removed 2 old release images/);
+    assert.match(r.stderr, /Free disk: \d+ MB/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+for (const [name, prepare, env] of [
+  ['another deployment is running', dir => mkdirSync(join(dir, '.deploy-api.lock')), {}],
+  ['the container list comes back empty', () => {}, { SCENARIO: 'nocontainers' }],
+]) {
+  test(`removes no image when ${name}`, () => {
+    const { dir, stage } = setup();
+    try {
+      writeFileSync(join(dir, 'sudo'), fakeDocker, { mode: 0o755 });
+      prepare(dir);
+      const r = run(dir, stage, { RELEASE_TARGET: 'dashboard', ...env });
+      assert.equal(r.status, 0, r.stderr);
+      assert.equal(existsSync(join(dir, 'docker-writes')), false);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+
+test('stops before changing anything when the disk is still too full', () => {
+  const { dir, stage } = setup();
+  try {
+    const r = run(dir, stage, { RELEASE_TARGET: 'backend', RELEASE_MIN_FREE_MB: '999999999' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /nothing was changed/);
+    assert.equal(existsSync(join(dir, '.release-backup')), false);
+    assert.equal(existsSync(join(dir, 'deploy-calls')), false);
+    assert.equal(read(dir, 'docker-compose.prod.yml'), 'old-compose\n');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
