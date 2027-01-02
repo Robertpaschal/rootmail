@@ -9,7 +9,7 @@ import { WaitlistForm } from "./waitlist-form";
 
 const title = "Join the rootmail beta";
 const description =
-  "rootmail is in open beta. Start free without an invite, or ask for a beta seat and send more each day.";
+  "rootmail is in open beta. Start free without an invite, or ask for a beta seat and send more each day through our setup.";
 
 /**
  * The link we hand out.
@@ -67,9 +67,9 @@ const PROMISES = [
     fact: "reply-to · a person on the other end",
   },
   {
-    title: "Sending is capped",
-    body: "Our own setup sends a few emails a day for now, to people who've confirmed. Connect your own provider and you send within your limit there.",
-    fact: "daily cap · starter limits · stay until production access is approved",
+    title: "Two ways to send",
+    body: "Connect your own provider and you send from day one, up to your limit there. Our own setup takes a few emails a day for now, to people who've confirmed.",
+    fact: "your provider's limit · a few a day through ours",
   },
 ];
 
@@ -98,7 +98,7 @@ export default async function BetaPage() {
               </p>
               {beta.openTry ? (
                 <p className={`mx-auto mt-5 max-w-xl text-[15px] text-ink-muted${side}`}>
-                  You don&apos;t need an invite to try it. Ask for a beta seat below for a bigger daily sending allowance.
+                  You don&apos;t need an invite to try it. Ask for a beta seat below to send more each day through our setup.
                 </p>
               ) : null}
             </div>
@@ -141,7 +141,7 @@ export default async function BetaPage() {
           <div className="rounded-[1.75rem] bg-card/60 p-6 md:p-7">
             <p className="text-[15.5px]">
               {beta.openTry
-                ? "You don't need an invite code to try rootmail. A beta seat adds a bigger daily sending allowance."
+                ? "You don't need an invite code to try rootmail. A beta seat sends more each day through our setup."
                 : "Already have an invite code?"}
             </p>
             <a href="https://app.rootmail.io/signup" className="press mt-5 inline-flex h-11 items-center rounded-full bg-foreground px-5 text-sm font-semibold text-background">

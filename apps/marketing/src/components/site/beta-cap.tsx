@@ -1,39 +1,25 @@
 import type { BetaLimits } from "@/lib/pricing";
 
 /**
- * What an account can send today, in one sentence, from the same numbers the
- * API enforces. While open try-out is on, an account made without a code has
- * its own smaller cap, so quoting the tester cap to everyone would be untrue.
+ * How many emails a day a new account can send through Rootmail's own setup
+ * today, from the number the API enforces. Null once nothing holds it back.
+ *
+ * It is a limit on our setup, never on an account: mail through a sender's own
+ * provider isn't counted against it. So it is always said beside that.
  */
-export function betaCap(beta: BetaLimits | undefined): { lead: string; n: number; tail: string; n2?: number; tail2?: string } | null {
+export function ourDailyLimit(beta: BetaLimits | undefined): number | null {
   if (!beta?.active) return null;
-  if (beta.open_try && typeof beta.open_try_daily_send_cap === "number") {
-    return {
-      lead: "While Rootmail is in beta, a new account sends up to ",
-      n: beta.open_try_daily_send_cap,
-      tail: " emails a day to confirmed inboxes, and a beta tester up to ",
-      n2: beta.daily_send_cap,
-      tail2: ".",
-    };
-  }
-  return { lead: "During the closed beta every account can send up to ", n: beta.daily_send_cap, tail: " emails a day." };
+  return beta.open_try && typeof beta.open_try_daily_send_cap === "number" ? beta.open_try_daily_send_cap : beta.daily_send_cap;
 }
 
-/** `as` is for a place that is already inside a paragraph, like the footer's close. */
+/** The two ways to send, after a monthly amount. `as` is for a place already inside a paragraph. */
 export function BetaCapLine({ beta, className, as: Tag = "p" }: { beta: BetaLimits | undefined; className?: string; as?: "p" | "span" }) {
-  const c = betaCap(beta);
-  if (!c) return null;
+  const n = ourDailyLimit(beta);
+  if (n === null) return null;
   return (
     <Tag className={className}>
-      {c.lead}
-      <span className="font-mono text-foreground" data-fact>{c.n}</span>
-      {c.tail}
-      {c.n2 !== undefined ? (
-        <>
-          <span className="font-mono text-foreground" data-fact>{c.n2}</span>
-          {c.tail2}
-        </>
-      ) : null}
+      Through your own provider you can send from day one, up to your limit there. Our setup takes{" "}
+      <span className="font-mono text-foreground" data-fact>{n}</span> a day for now, to inboxes that have confirmed.
     </Tag>
   );
 }

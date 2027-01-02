@@ -1,6 +1,6 @@
 import { getBetaLimits } from "@/lib/pricing";
 import { fmt, MODEL } from "@/lib/plan-model";
-import { betaCap } from "../beta-cap";
+import { ourDailyLimit } from "../beta-cap";
 import { CarriersScene } from "./carriers-scene";
 
 /**
@@ -11,7 +11,7 @@ import { CarriersScene } from "./carriers-scene";
  */
 export async function Carriers() {
   const beta = await getBetaLimits();
-  const cap = betaCap(beta)?.n ?? null;
+  const cap = ourDailyLimit(beta);
   return (
     <section aria-labelledby="carriers" className="slab ground-sky relative isolate mt-3 overflow-clip rounded-[2.5rem] md:rounded-[3.5rem]">
       <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 -z-10 opacity-60 [mask-image:radial-gradient(70%_60%_at_50%_50%,black,transparent)]" />

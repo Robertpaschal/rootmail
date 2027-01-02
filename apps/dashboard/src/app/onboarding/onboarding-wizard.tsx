@@ -525,7 +525,7 @@ function FirstSend({
           </button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Free covers {FREE_LIMITS.emails.toLocaleString("en-US")} emails a month. {ourSetupLimit(ours)}
+          Free covers {FREE_LIMITS.emails.toLocaleString("en-US")} emails a month. {ourSetupLimit(ours, "Rootmail's setup")}
         </p>
       </div>
     </section>
