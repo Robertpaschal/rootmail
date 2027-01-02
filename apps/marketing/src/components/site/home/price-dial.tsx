@@ -55,7 +55,7 @@ export function PriceDial({ ours }: { ours: number | null }) {
               <span className="block">{o ? "Your provider" : "Our setup"}</span>
               {ours === null ? null : (
                 <span className={`mt-0.5 block text-balance text-xs font-normal leading-snug ${own === o ? "text-background/75" : "text-ink-muted"}`}>
-                  {o ? "From day one, up to your limit there" : <>For now <span data-fact>{ours}</span> a day, to confirmed inboxes</>}
+                  {o ? "All your plan includes, from day one" : <>For now <span data-fact>{ours}</span> a day, to confirmed inboxes</>}
                 </span>
               )}
             </button>
