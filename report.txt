@@ -1,0 +1,10 @@
+480 screenshots
+developers/docs/quickstart desktop: "curl https://api.rootmail.io/v1/sub-" is clipped by pre.overflow-x-auto.whitespace-pre-wrap, which scrolls
+developers/ phone: runs past the screen: nav.doors.container.grid -4..362
+developers/ phone: runs past the screen: a.door-card.tile-tone.group 285..545
+developers/ phone: runs past the screen: span.mt-4.block.text-base 305..525
+developers/ phone: runs past the screen: span.mt-1.block.text-[14px] 305..525
+developers/ phone: runs past the screen: a.door-card.tile-tone.group 557..818
+developers/ phone: runs past the screen: span.door-icon 577..613
+developers/ phone: runs past the screen: span.mt-4.block.text-base 577..798
+developers/ phone: runs past the screen: span.mt-1.block.text-[14px] 577..798
