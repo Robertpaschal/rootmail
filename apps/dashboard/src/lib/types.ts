@@ -317,6 +317,8 @@ export interface MeResult {
   beta?: boolean;
   /** False until the org completes the post-signup onboarding wizard. */
   onboarding_completed?: boolean;
+  /** False while paid plans are closed: nothing in the dashboard offers to sell more. */
+  purchases_open?: boolean;
   /** Our verification email couldn't be delivered yet (closed-beta provider limits). */
   email_verification_blocked?: boolean;
 }

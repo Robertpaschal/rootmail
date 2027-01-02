@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import { ArrowRight, Plus } from "lucide-react";
+import { usePurchasesOpen } from "./purchases";
 
 /**
  * The palette itself: cmdk and every destination. Loaded the first time
@@ -68,6 +69,7 @@ const groupClass =
 
 export default function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: boolean) => void }) {
   const router = useRouter();
+  const onSale = usePurchasesOpen();
   const go = (href: string) => {
     setOpen(false);
     router.push(href);
@@ -79,7 +81,7 @@ export default function CommandPalette({ open, setOpen }: { open: boolean; setOp
     { label: "New sequence", href: "/sequences/new", kw: "automation drip" },
     { label: "New template", href: "/templates/new", kw: "design studio" },
     { label: "Verify a sending address", href: "/settings/sender", kw: "from domain sender setup verify" },
-    { label: "Get more emails", href: "/billing/change", kw: "upgrade buy blocks volume limit" },
+    { label: onSale ? "Get more emails" : "See the plans", href: "/billing/change", kw: "upgrade buy blocks volume limit" },
   ];
 
   const renderGroup = (heading: string, items: Item[], icon: "go" | "action") => (

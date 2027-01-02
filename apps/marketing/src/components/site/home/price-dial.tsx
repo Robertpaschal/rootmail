@@ -72,7 +72,11 @@ export function PriceDial() {
             <p className="mt-3 inline-flex rounded-full bg-brass px-3 py-1 text-sm font-semibold text-brass-ink">
               Inside the free plan
             </p>
-          ) : null}
+          ) : (
+            <p className="mt-3 text-sm leading-snug text-white/85">
+              Paid plans aren&apos;t open yet. Nobody pays during the beta.
+            </p>
+          )}
         </div>
         <dl className="relative mt-8 space-y-2 text-sm">
           <div className="flex justify-between gap-4">

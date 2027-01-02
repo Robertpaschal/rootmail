@@ -1,4 +1,5 @@
 import { HOUSE_MUTED, type HouseHead, houseButton, houseEsc, houseMail, houseMeter, houseRows } from "./house-email";
+import { purchasesOpen } from "./env";
 import { lifecycleDashboardUrl } from "./lifecycle-email";
 import { BILLING_RULES, type BillLine, extraEmailCents, FREE_LIMITS, formatUsd } from "./pricing";
 
@@ -50,6 +51,9 @@ function mail(
 
 export function limitWarningEmail(name: string | null, w: LimitWarning): PlanEmail {
   const full = w.mark >= 100;
+  // An email must not sell what can't be bought yet.
+  const offer = (open: string, closed: string) => (purchasesOpen() ? open : closed);
+  const CLOSED = "Paid plans aren't open yet.";
   switch (w.meter) {
     case "emails":
       return mail(
@@ -61,8 +65,8 @@ export function limitWarningEmail(name: string | null, w: LimitWarning): PlanEma
           w.canPassEmails
             ? "Your mail keeps going. Emails past your plan are $0.40 per 1,000, up to your spending limit."
             : full
-              ? "Sending has stopped until the 1st. Adding a block of 25,000 starts it again right away."
-              : "Sending stops when they run out, until the 1st. Adding a block of 25,000 keeps it going.",
+              ? `Sending has stopped until the 1st. ${offer("Adding a block of 25,000 starts it again right away.", CLOSED)}`
+              : `Sending stops when they run out, until the 1st. ${offer("Adding a block of 25,000 keeps it going.", CLOSED)}`,
         ],
         { path: "/billing", label: "See your usage" },
         houseMeter({ used: w.used, allowed: w.allowed, unit: "emails" }),
@@ -89,7 +93,7 @@ export function limitWarningEmail(name: string | null, w: LimitWarning): PlanEma
         [
           `You've sent ${n(w.used)} of ${n(w.allowed)} marketing emails this month.`,
           full
-            ? "New campaigns wait until the 1st, or until you move up in people. Receipts, resets and other product mail aren't affected."
+            ? `New campaigns wait until the 1st${offer(", or until you move up in people", "")}. Receipts, resets and other product mail aren't affected.`
             : "A campaign that needs more than you have left is held before it starts, never half sent.",
         ],
         { path: "/billing", label: "See your usage" },
@@ -103,8 +107,8 @@ export function limitWarningEmail(name: string | null, w: LimitWarning): PlanEma
         [
           `You have ${n(w.used)} people and ${w.paid ? "your plan covers" : "Free covers"} ${n(w.allowed)}. Someone in several audiences counts once, and nobody who unsubscribed counts.`,
           full
-            ? "Everyone new is still saved. Past this number, new campaigns wait until you move up or remove some people."
-            : "Past that number everyone new is still saved, and new campaigns wait until you move up.",
+            ? `Everyone new is still saved. Past this number, new campaigns wait until you ${offer("move up or remove some people.", "remove some people.")}`
+            : `Past that number everyone new is still saved, and new campaigns wait until you ${offer("move up.", "remove some.")}`,
         ],
         { path: "/billing", label: "See your people" },
         houseMeter({ used: w.used, allowed: w.allowed, unit: "people" }),

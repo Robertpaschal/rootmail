@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Check, ChevronRight, ChevronsUpDown, FlaskConical, Network, Pencil, Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SheetBackdrop, useSheetDrag } from "./phone-sheet";
+import { usePurchasesOpen } from "./purchases";
 import type { Workspace, WorkspaceLimit } from "@/lib/types";
 import { createWorkspace, deleteWorkspace, renameWorkspace, switchWorkspace } from "./workspace-actions";
 import { askConfirm } from "@/components/app/ask-dialog";
@@ -31,6 +32,7 @@ export function WorkspaceSwitcher({
   viewingClient?: string | null;
   hasClients?: boolean;
 }) {
+  const onSale = usePurchasesOpen();
   const [open, setOpen] = useState(false);
   const backdropRef = useRef<HTMLDivElement>(null);
   const sheetRef = useSheetDrag({ open, onClose: () => setOpen(false), backdrop: backdropRef });
@@ -398,7 +400,7 @@ export function WorkspaceSwitcher({
               >
                 <span className="font-medium text-foreground">Free has one live workspace</span>
                 <span className="text-xs text-muted-foreground">
-                  Paid takes as many as you need
+                  {onSale ? "Paid takes as many as you need" : "Paid plans aren't open yet"}
                 </span>
               </Link>
             )}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Sparkles, Zap } from "lucide-react";
+import { usePurchasesOpen } from "@/components/app/purchases";
 import { cn } from "@/lib/utils";
 
 export interface Credits {
@@ -52,6 +53,7 @@ export function CreditMeter({ credits, className }: { credits: Credits; classNam
  * page and the global launcher so credits are honest everywhere.
  */
 export function CreditNudge({ credits, className }: { credits: Credits; className?: string }) {
+  const onSale = usePurchasesOpen();
   const out = isOutOfCredits(credits);
   const low = isLowCredits(credits);
   if (!out && !low) return null;
@@ -65,14 +67,14 @@ export function CreditNudge({ credits, className }: { credits: Credits; classNam
     >
       <span className="min-w-0">
         {out ? (
-          <>You&apos;ve asked all your questions for this month.</>
+          <>You&apos;ve asked all your questions for this month.{onSale ? "" : " They start again on the 1st."}</>
         ) : (
           <>
             <span className="font-medium">{credits.remaining}</span> {credits.remaining === 1 ? "question" : "questions"} left this month.
           </>
         )}
       </span>
-      <Link
+      {onSale ? <Link
         href={BUY_HREF}
         className={cn(
           "inline-flex shrink-0 items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium",
@@ -80,7 +82,7 @@ export function CreditNudge({ credits, className }: { credits: Credits; classNam
         )}
       >
         Get 100 more <ArrowRight className="size-3.5" />
-      </Link>
+      </Link> : null}
     </div>
   );
 }

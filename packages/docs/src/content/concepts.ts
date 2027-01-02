@@ -84,7 +84,7 @@ export const errors: DocPage = {
       `{
   "error": {
     "type": "quota_exceeded",
-    "message": "You've used your 3,000 free emails for this month. Add a block of 25,000 to keep sending, or wait for the 1st.",
+    "message": "You've used your 3,000 free emails for this month. They start again on the 1st.",
     "details": {
       "limit": "emails_per_month",
       "used": 3000,

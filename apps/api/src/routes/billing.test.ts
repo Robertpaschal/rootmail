@@ -3,7 +3,7 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import { eq, inArray } from "drizzle-orm";
 import { type ProviderEvent, useBillingProvider } from "@rootmail/billing";
 import { FakeProvider } from "@rootmail/billing/fake";
-import { closeQueues, closeRedis, env, hashApiKey, purchasesOpen } from "@rootmail/core";
+import { closeQueues, closeRedis, env, hashApiKey, limitWarningEmail, purchasesOpen } from "@rootmail/core";
 import {
   apiKeys,
   billingEvents,
@@ -117,6 +117,24 @@ describe("clients", () => {
     assert.equal(details.allowed, 3);
     assert.match(details.raise_url, /\/billing\/change$/);
     assert.match(message, /Paid includes 10/);
+  });
+
+  it("offers nothing that can't be bought while paid plans are closed", async () => {
+    const f = await account();
+    for (const i of [1, 2, 3]) assert.equal((await addClient(f, i)).statusCode, 201);
+    const was = { mode: env.NODE_ENV, key: env.STRIPE_SECRET_KEY };
+    Object.assign(env, { NODE_ENV: "production", STRIPE_SECRET_KEY: "sk_test_x" });
+    try {
+      const { message } = (await addClient(f, 4)).json().error;
+      assert.match(message, /Paid plans aren't open yet/);
+      assert.doesNotMatch(message, /\$1 each/);
+      for (const meter of ["emails", "marketing", "people"] as const) {
+        const mail = limitWarningEmail("Ada", { meter, mark: 100, used: 3000, allowed: 3000, paid: false, canPassEmails: false });
+        assert.doesNotMatch(mail.text, /block of 25,000|move up/i, meter);
+      }
+    } finally {
+      Object.assign(env, { NODE_ENV: was.mode, STRIPE_SECRET_KEY: was.key });
+    }
   });
 
   it("a beta tester has no limit", async () => {

@@ -9,6 +9,7 @@ import {
   FREE_LIMITS,
   PAID,
   platformReplyTo,
+  purchasesOpen,
   type SendsThrough,
 } from "@rootmail/core";
 import {
@@ -73,6 +74,10 @@ export function limitReached(
 }
 
 const n = (x: number) => x.toLocaleString("en-US");
+
+const CLOSED = "Paid plans aren't open yet.";
+/** What buying would change, or the plain fact that it can't be bought yet. */
+const offer = (open: string, closed = CLOSED) => (purchasesOpen() ? open : closed);
 
 /** The refusal for a send that has no room, in the words of whichever limit it is. */
 export function noRoomToSend(
@@ -150,7 +155,7 @@ export function noRoomToSend(
       default:
         return limitReached(
           limit,
-          `Free sends up to ${n(allowed)} emails a day, and you've sent ${n(usedToday)}. It resets at midnight UTC. Paid starts at 5,000 a day for each block, and has no daily limit after ${PAID.newAccountDays} days.`,
+          `Free sends up to ${n(allowed)} emails a day, and you've sent ${n(usedToday)}. It resets at midnight UTC. ${offer(`Paid starts at 5,000 a day for each block, and has no daily limit after ${PAID.newAccountDays} days.`)}`,
           at,
         );
     }
@@ -162,8 +167,8 @@ export function noRoomToSend(
     return limitReached(
       "marketing_emails_per_month",
       wanted > 1
-        ? `This needs ${n(wanted)} marketing emails and you have ${n(left)} left of ${n(allowed)} this month. Nothing was sent. Move up in people for more, or wait for the 1st.`
-        : `You've used all ${n(allowed)} marketing emails for this month. Move up in people for more, or wait for the 1st.`,
+        ? `This needs ${n(wanted)} marketing emails and you have ${n(left)} left of ${n(allowed)} this month. Nothing was sent. ${offer("Move up in people for more, or wait for the 1st.", `They start again on the 1st. ${CLOSED}`)}`
+        : `You've used all ${n(allowed)} marketing emails for this month. ${offer("Move up in people for more, or wait for the 1st.", `They start again on the 1st. ${CLOSED}`)}`,
       { used: used.marketing, allowed, resetsAt: nextUtcMonth() },
     );
   }
@@ -184,7 +189,7 @@ export function noRoomToSend(
     "emails_per_month",
     e.standing === "late"
       ? `Your account is on Free limits because a payment is still owed, and you've used the ${n(included)} emails Free includes. Paying brings your plan back at once.`
-      : `You've used your ${n(included)} free emails for this month. Add a block of 25,000 to keep sending, or wait for the 1st.`,
+      : `You've used your ${n(included)} free emails for this month. ${offer("Add a block of 25,000 to keep sending, or wait for the 1st.", `They start again on the 1st. ${CLOSED}`)}`,
     { used: used.emails, allowed: included, resetsAt: nextUtcMonth(), raise: e.standing === "late" ? "/billing" : undefined },
   );
 }
@@ -216,7 +221,7 @@ export async function releaseSend(org: Pick<Organization, "id">, type: string, t
 export function assertClientOnPlan(client: { name: string; planPausedAt: Date | null }): void {
   if (!client.planPausedAt) return;
   throw Errors.quotaExceeded(
-    `"${client.name}" isn't one of the clients kept active on this account's plan, so it can't send. Nothing was deleted. Make it active again under Clients, or move to Paid.`,
+    `"${client.name}" isn't one of the clients kept active on this account's plan, so it can't send. Nothing was deleted. Make it active again under Clients${offer(", or move to Paid.", ".")}`,
     { limit: "clients", used: null, allowed: null, resets_at: null, raise_url: dashboardUrl("/sub-tenants") },
   );
 }
@@ -244,7 +249,7 @@ export async function assertRoomForPeople(org: Organization): Promise<void> {
   if (used <= allowed) return;
   throw limitReached(
     "people",
-    `You have ${n(used)} people and ${standing === "free" ? "Free covers" : "your plan covers"} ${n(allowed)}. Everyone is saved. Move up in people, or remove some, and this campaign can go out.`,
+    `You have ${n(used)} people and ${standing === "free" ? "Free covers" : "your plan covers"} ${n(allowed)}. Everyone is saved. ${offer("Move up in people, or remove some, and this campaign can go out.", `Remove some and this campaign can go out. ${CLOSED}`)}`,
     { used, allowed },
   );
 }
@@ -317,7 +322,7 @@ export function clientsFull(e: Entitlements, used: number) {
     "clients",
     e.paid
       ? `You have ${n(used)} active clients, the most a plan can hold without talking to us. Write to ${platformReplyTo()} and we'll agree a price for more.`
-      : `${e.standing === "late" ? "Your account is on Free limits, which cover" : "Free includes"} ${allowed} clients and you have ${n(used)}. Paid includes ${PAID.clientsIncluded}, then $1 each up to $40 a month.`,
+      : `${e.standing === "late" ? "Your account is on Free limits, which cover" : "Free includes"} ${allowed} clients and you have ${n(used)}. ${offer(`Paid includes ${PAID.clientsIncluded}, then $1 each up to $40 a month.`)}`,
     { used, allowed, raise: e.paid ? null : "/billing/change" },
   );
 }
@@ -336,7 +341,7 @@ export function membersFull(e: Entitlements, used: number) {
     "members",
     e.paid
       ? `Your team is at ${n(allowed)} people, counting open invitations. Write to ${platformReplyTo()} and we'll raise it at no charge.`
-      : `Free is for ${FREE_LIMITS.members} people, counting open invitations. Paid takes as many as you need, at no extra charge.`,
+      : `Free is for ${FREE_LIMITS.members} people, counting open invitations. ${offer("Paid takes as many as you need, at no extra charge.")}`,
     { used, allowed, raise: e.paid ? null : "/billing/change" },
   );
 }
@@ -347,7 +352,7 @@ export function workspacesFull(e: Entitlements, used: number) {
     "workspaces",
     e.paid
       ? `You have ${n(allowed)} workspaces. Write to ${platformReplyTo()} and we'll raise it at no charge.`
-      : `Free has ${allowed} live workspace, plus the Sandbox. Paid takes as many as you need, at no extra charge.`,
+      : `Free has ${allowed} live workspace, plus the Sandbox. ${offer("Paid takes as many as you need, at no extra charge.")}`,
     { used, allowed, raise: e.paid ? null : "/billing/change" },
   );
 }
@@ -356,7 +361,7 @@ export function workspacesFull(e: Entitlements, used: number) {
 export function extraNeeded(id: ExtraId) {
   const x = EXTRAS[id];
   return Errors.featureLocked(id, {
-    message: `${x.name} is an extra, at ${formatUsd(x.cents)} a month.`,
+    message: `${x.name} is an extra, at ${formatUsd(x.cents)} a month.${offer("", " It isn't on sale yet.")}`,
     name: x.name,
     price_cents: x.cents,
     upgrade_url: dashboardUrl(`/billing/change?extra=${id}`),
@@ -369,7 +374,7 @@ export function extraNeeded(id: ExtraId) {
 export function questionsUsedUp(e: Entitlements, used: number) {
   return limitReached(
     "assistant_questions",
-    `You've asked the assistant ${n(used)} questions this month, which is all your plan has. Add 100 more, or wait for the 1st.`,
+    `You've asked the assistant ${n(used)} questions this month, which is all your plan has. ${offer("Add 100 more, or wait for the 1st.", "They start again on the 1st.")}`,
     { used, allowed: e.assistantQuestions ?? 0, resetsAt: nextUtcMonth(), raise: "/billing/change?extra=assistant_pack" },
   );
 }

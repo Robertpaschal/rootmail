@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { KeepList, type Choice } from "@/components/app/keep-list";
+import { usePurchasesOpen } from "@/components/app/purchases";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ import { savePlaces } from "./plan-places-actions";
  */
 export function PlanPlaces({ kind, choices, active, max }: { kind: "clients" | "members"; choices: Choice[]; active: string[]; max: number }) {
   const router = useRouter();
+  const onSale = usePurchasesOpen();
   const [kept, setKept] = useState(active);
   const [pending, start] = useTransition();
   const changed = kept.length !== active.length || kept.some((id) => !active.includes(id));
@@ -45,7 +47,7 @@ export function PlanPlaces({ kind, choices, active, max }: { kind: "clients" | "
           {pending ? "Saving…" : "Save"}
         </Button>
         <a href="/billing/change" className={cn(buttonVariants({ variant: "outline" }))}>
-          Get room for everyone
+          {onSale ? "Get room for everyone" : "See the plans"}
         </a>
       </div>
     </Card>
