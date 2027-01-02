@@ -53,8 +53,8 @@ export function PricingHero() {
         <p className="mx-auto mt-6 flex max-w-xl items-start justify-center gap-2 text-center text-[13.5px] text-ink-muted">
           <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brass" aria-hidden="true" />
           <span>
-            Open beta: nobody pays yet. Today a new account sends up to {MODEL.beta.newAccountPerDay} emails a day of each kind, a beta tester up
-            to {MODEL.beta.testerPerDay}.
+            Open beta: nobody pays yet. Through your own provider you can send from day one, up to your limit there. Our setup takes{" "}
+            {MODEL.beta.newAccountPerDay} emails a day of each kind for now.
           </span>
         </p>
       </div>

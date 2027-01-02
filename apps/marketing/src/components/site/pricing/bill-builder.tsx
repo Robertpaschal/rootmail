@@ -136,8 +136,8 @@ export function BillBuilder() {
           <div className="bill-beta mt-4">
             <span className="bill-beta-dot" aria-hidden="true" />
             <p className="text-[13px] leading-snug">
-              <strong className="font-semibold">Open beta: nobody pays today.</strong> These are the prices when paid plans open. Until then a new
-              account sends up to {MODEL.beta.newAccountPerDay} emails a day of each kind, and a beta tester up to {MODEL.beta.testerPerDay}.
+              <strong className="font-semibold">Open beta: nobody pays today.</strong> These are the prices when paid plans open. Until then your own
+              provider carries what Free includes from day one, and our setup takes {MODEL.beta.newAccountPerDay} emails a day of each kind.
             </p>
           </div>
 

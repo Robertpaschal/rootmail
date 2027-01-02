@@ -10,7 +10,7 @@ import {
 import { getBetaLimits } from "@/lib/pricing";
 import { MODEL, fmt } from "@/lib/plan-model";
 import { PriceDial } from "./price-dial";
-import { BetaCapLine } from "../beta-cap";
+import { ourDailyLimit } from "../beta-cap";
 import { CtaButton } from "../cta-button";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -46,7 +46,7 @@ export async function PriceTeaser() {
         </p>
       </div>
 
-      <PriceDial />
+      <PriceDial ours={ourDailyLimit(beta)} />
 
       <ul className="mx-auto mt-6 flex max-w-4xl flex-wrap justify-center gap-2" aria-label="Included on every plan">
         {INCLUDED.map(({ icon: Icon, label }) => (
@@ -60,8 +60,6 @@ export async function PriceTeaser() {
         ))}
         <li className="inline-flex items-center px-1 py-1.5 text-sm text-ink-muted">on every plan, the free one too</li>
       </ul>
-
-      <BetaCapLine beta={beta} className="mx-auto mt-6 max-w-xl text-center text-sm text-ink-muted" />
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <CtaButton label="Start free" size="lg" arrow />

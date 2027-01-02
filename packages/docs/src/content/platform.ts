@@ -245,7 +245,7 @@ export const sendingProvider: DocPage = {
     endpoint("DELETE", "/v1/sending-provider", "Disconnect. Sending returns to rootmail's setup."),
     h("What each one tells you"),
     list([
-      [b("Rootmail's setup"), ": nothing to connect. Deliveries, bounces, complaints, opens and clicks. During the beta it has a small daily limit and sends only to inboxes you've confirmed."],
+      [b("Rootmail's setup"), ": nothing to connect. Deliveries, bounces, complaints, opens and clicks. For now it has a small daily limit and sends only to inboxes you've confirmed. Your own provider has neither."],
       [b("Amazon SES"), ": your account and its limit. Deliveries, bounces, complaints, opens and clicks. Each client is a separate sender there too."],
       [b("Mailgun"), ": your account and its limit. Deliveries, bounces, complaints, opens and clicks, following the tracking you set on the domain. Each client has a Mailgun domain of its own."],
       [b("A mail server"), ": anything that speaks SMTP with TLS. It reports nothing back, so bounces go to your own mailbox, and it's held to 500 emails a day. Pause a client yourself, because there are no numbers to do it from."],

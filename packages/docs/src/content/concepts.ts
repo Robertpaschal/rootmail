@@ -212,7 +212,7 @@ export const sandbox: DocPage = {
     }),
     callout(
       "note",
-      "From the sandbox, test recipients still go out for real. They're free, up to 50 a day. From a live workspace each one is an ordinary email: it counts toward your plan, and toward the daily number during the beta.",
+      "From the sandbox, test recipients still go out for real. They're free, up to 50 a day. From a live workspace each one is an ordinary email: it counts toward your plan, and through rootmail's own setup toward its daily number for now.",
     ),
     callout("tip", "Point your CI's ROOTMAIL_API_KEY at a test key, and assert on real responses without emailing anyone. Reach for a test recipient when the thing under test is delivery itself."),
   ],
@@ -247,6 +247,6 @@ export const rateLimits: DocPage = {
 }`,
       "retry.ts",
     ),
-    callout("note", "How many emails you can send comes from your plan, not from this limit. During the beta a daily number applies too, and ", c("GET /v1/testing/recipients"), " shows it. Running out of emails is a 402, and asking too fast is a 429."),
+    callout("note", "How many emails you can send comes from your plan, not from this limit. Mail through rootmail's own setup has a daily number too for now, and ", c("GET /v1/testing/recipients"), " shows it. Running out of emails is a 402, and asking too fast is a 429."),
   ],
 };

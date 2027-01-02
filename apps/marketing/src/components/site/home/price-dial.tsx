@@ -9,7 +9,7 @@ import { bill, fmt, MODEL, STOPS, usd } from "@/lib/plan-model";
  * sends, how many people you write to. The sums are the ones /pricing does. Deliberately small: one state
  * hook per slider, no animation loop.
  */
-export function PriceDial() {
+export function PriceDial({ ours }: { ours: number | null }) {
   const [si, setSi] = useState<number>(1);
   const [ci, setCi] = useState<number>(0);
   const [own, setOwn] = useState(false);
@@ -43,16 +43,21 @@ export function PriceDial() {
           free={people <= MODEL.free.people}
         />
         <div className="my-9" />
-        <div role="group" aria-label="Who carries it" className="grid grid-cols-2 gap-1 rounded-full bg-well p-1 text-sm font-medium">
-          {([false, true] as const).map((o) => (
+        <div role="group" aria-label="Who carries it" className="grid grid-cols-2 gap-1 rounded-[1.4rem] bg-well p-1 text-sm font-medium">
+          {([true, false] as const).map((o) => (
             <button
               key={String(o)}
               type="button"
               aria-pressed={own === o}
               onClick={() => setOwn(o)}
-              className={`press min-h-10 rounded-full px-3 transition-colors duration-interaction ${own === o ? "bg-foreground text-background" : "text-ink-muted hover:text-foreground"}`}
+              className={`press min-h-10 rounded-[1.15rem] px-3 py-2.5 transition-colors duration-interaction ${own === o ? "bg-foreground text-background" : "text-ink-muted hover:text-foreground"}`}
             >
-              {o ? "Your provider" : "Our setup"}
+              <span className="block">{o ? "Your provider" : "Our setup"}</span>
+              {ours === null ? null : (
+                <span className={`mt-0.5 block text-balance text-xs font-normal leading-snug ${own === o ? "text-background/75" : "text-ink-muted"}`}>
+                  {o ? "From day one, up to your limit there" : <>For now <span data-fact>{ours}</span> a day, to confirmed inboxes</>}
+                </span>
+              )}
             </button>
           ))}
         </div>
