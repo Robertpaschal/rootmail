@@ -286,8 +286,13 @@ network fault and is actually a full disk. `docker image prune -a -f` reclaimed
 21 GB; running containers are never touched, and every removed image is
 re-pullable.
 
-So: check `df -h /` first when an SSM command dies for no reason. The old host had
-a prune cron; the new ARM host does not. Logs are bounded to three 10 MB files per
+The deploy workflow makes room by itself: before it changes anything,
+`release-on-host.sh` removes rootmail release images that no container uses
+(running images and each service's rollback holder stay), logs the free disk and
+stops if less than 2.5 GB is left.
+
+Check `df -h /` first when an SSM command dies for no reason. A release run by
+hand with `deploy-host.sh` does not clear anything. Logs are bounded to three 10 MB files per
 container and the new host had 14 GiB free after cutover. If image cleanup is
 needed, run it only after deployments finish: pruning between pull and container
 replacement can remove the incoming image. Preserve rollback-holder containers;
