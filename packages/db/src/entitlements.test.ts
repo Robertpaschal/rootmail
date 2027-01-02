@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { env } from "@rootmail/core";
 import { type EntitledOrg, resolveEntitlements } from "./entitlements";
-import { blockedBy, ceilings, type Usage } from "./metering";
+import { blockedBy, ceilings, roomAt, sharedRoomAt, type Usage } from "./metering";
 import type { CustomPlan } from "./schema";
 
 const NOW = new Date("2027-02-01T12:00:00Z");
@@ -40,6 +40,7 @@ const used = (u: Partial<Usage> = {}): Usage => ({
   marketingToday: 0,
   emailsRootmailToday: 0,
   marketingRootmailToday: 0,
+  routeHours: [],
   questions: 0,
   ...u,
 });
@@ -153,7 +154,7 @@ describe("limits that belong to who delivers", () => {
     const e = resolveEntitlements(org({ isBeta: true }), { now: NOW });
     assert.equal(e.standing, "beta");
     assert.deepEqual([e.clients, e.people, e.members, e.workspaces], [null, null, null, null]);
-    assert.deepEqual([e.emailsPerDay, e.marketingPerDay], [env.BETA_DAILY_SEND_CAP, env.BETA_DAILY_SEND_CAP]);
+    assert.deepEqual([e.emailsPerDay, e.marketingPerDay, e.rootmailPerDay, e.rootmailShared], [25, 25, 25, 150]);
     assert.equal(e.dailyReason, "beta");
   });
 
@@ -166,15 +167,27 @@ describe("limits that belong to who delivers", () => {
 
   it("a tester on their own Amazon account loses the beta limit", () => {
     const e = resolveEntitlements(org({ isBeta: true }), { now: NOW, ownProvider: "ses" });
-    assert.equal(e.emailsPerDay, 500);
-    assert.equal(e.marketingPerDay, null);
+    assert.deepEqual([e.emailsPerDay, e.marketingPerDay, e.dailyReason], [null, null, null]);
+    assert.deepEqual([e.emails, e.rootmailPerDay], [3_000, 25], "the month still counts, and so does our setup");
+  });
+
+  it("Free on their own account has no daily limit, only the month", () => {
+    for (const ownProvider of ["ses", "mailgun"] as const) {
+      const e = resolveEntitlements(org(), { now: NOW, ownProvider });
+      assert.deepEqual([e.emailsPerDay, e.marketingPerDay, e.emails, e.marketingEmails], [null, null, 3_000, 1_000]);
+      assert.equal(blockedBy(e, used({ emailsToday: 2_999, emails: 2_999 }), "emails", 1, "own"), null);
+      assert.equal(blockedBy(e, used({ emailsToday: 3_000, emails: 3_000 }), "emails", 1, "own"), "month");
+      assert.equal(e.rootmailPerDay, 500, "what they still send through us keeps Free's pace");
+    }
+    assert.equal(resolveEntitlements(org(), { now: NOW, ownProvider: "smtp" }).emailsPerDay, 500, "a plain server reports no bounces");
+    assert.equal(resolveEntitlements(org(), { now: NOW }).emailsPerDay, 500, "through us it stays");
   });
 
   it("while we are sandboxed an open account is held to the try-out limit, even if it has paid", () => {
     sandboxed(true);
     try {
       const e = resolveEntitlements(org({ transactionalBlocks: 4 }), { now: NOW });
-      assert.equal(e.emailsPerDay, env.OPEN_TRY_DAILY_SEND_CAP);
+      assert.equal(e.emailsPerDay, env.ROOTMAIL_ROUTE_DAILY_CAP);
       assert.equal(e.dailyReason, "open_try");
       const own = resolveEntitlements(org({ transactionalBlocks: 4, billingRoute: "own" }), { now: NOW, ownProvider: "ses" });
       assert.equal(own.emailsPerDay, null);
@@ -188,6 +201,28 @@ describe("limits that belong to who delivers", () => {
     const e = resolveEntitlements(org({ transactionalBlocks: 4 }), { now: NOW, ownProvider: "smtp" });
     assert.ok(e.emailsPerDay !== null && e.marketingPerDay !== null);
     assert.equal(e.dailyReason, "own_smtp");
+  });
+});
+
+describe("Rootmail's setup", () => {
+  const hour = (h: number, sent: number) => ({ hour: new Date(Date.UTC(2027, 1, 1, h)), sent });
+  const tester = resolveEntitlements(org({ isBeta: true }), { now: NOW });
+  const both = resolveEntitlements(org({ isBeta: true }), { now: NOW, ownProvider: "ses" });
+
+  it("is one number for both kinds of mail together", () => {
+    const u = used({ emailsRootmailToday: 15, marketingRootmailToday: 10, emailsToday: 15, marketingToday: 10 });
+    for (const e of [tester, both]) for (const m of ["emails", "marketing"] as const) assert.equal(blockedBy(e, u, m, 1, "rootmail"), "rootmail_day");
+    assert.equal(blockedBy(both, u, "emails", 500, "own"), null, "their own account carries on");
+    assert.equal(blockedBy(tester, used({ emailsRootmailToday: 24 }), "marketing", 1, "rootmail"), null);
+  });
+
+  it("stops everyone together, and says when there is room", () => {
+    const u = used({ routeHours: [hour(3, 100), hour(9, 50)] });
+    assert.equal(blockedBy(tester, u, "emails", 1, "rootmail"), "rootmail_shared");
+    assert.equal(blockedBy(both, u, "emails", 1, "own"), null);
+    assert.equal(roomAt("rootmail_shared", tester, u, 1, NOW).toISOString(), "2027-02-02T04:00:00.000Z");
+    assert.equal(sharedRoomAt([hour(3, 2), hour(9, 148)], 3, 150, NOW).toISOString(), "2027-02-02T10:00:00.000Z", "waits for enough, not for the first hour");
+    assert.equal(blockedBy(resolveEntitlements(org({ isInternal: true }), { now: NOW }), u, "emails", 50, "rootmail"), null, "our own mail has the rest");
   });
 });
 

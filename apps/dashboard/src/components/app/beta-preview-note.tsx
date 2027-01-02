@@ -1,21 +1,21 @@
 import Link from "next/link";
+import { dayRoom } from "@/lib/our-setup";
 import { api } from "@/lib/rootmail";
 
 /**
  * What a tester's limits really are. Prices and plan sizes don't apply to them,
- * and a tester who knows they have 12 emails today can plan a test around it.
+ * and a tester who knows they have 25 emails today can plan a test around it.
  * The small number belongs to Rootmail's setup: with a provider of their own
  * connected it is gone, and so is the rule about confirmed inboxes.
  */
 export async function BetaQuotaNote() {
   const billing = await api.getBilling().catch(() => null);
   const own = billing?.plan.route === "own";
-  const limit = billing?.limits.emails_per_day ?? null;
-  const left = billing && limit !== null ? Math.max(0, limit - billing.usage.emails_today) : null;
+  const room = billing && dayRoom(billing);
   return (
     <div className="mb-5 rounded-3xl bg-brass-tint p-5 sm:p-6">
       <p className="font-semibold">
-        {limit === null ? "You're testing Rootmail with no daily limit." : `You have ${left} of ${limit} emails left today.`}
+        {room ? `You have ${Math.max(0, room.limit - room.used)} of ${room.limit} emails left today.` : "You're testing Rootmail with no daily limit."}
       </p>
       <p className="mt-1 max-w-prose text-sm text-muted-foreground">
         {own

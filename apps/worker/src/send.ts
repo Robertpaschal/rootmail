@@ -41,6 +41,8 @@ export interface AutomationSendInput {
   sequenceId?: string | null;
   sequenceStep?: number | null;
   campaignId?: string | null;
+  /** Already counted with the rest of its campaign, so this must not count it again. */
+  counted?: boolean;
 }
 
 async function emitAudit(
@@ -203,7 +205,7 @@ export async function automationSend(
 
   // Room was checked for the whole campaign, or for this step, before we got
   // here, so this only counts. Suppressed mail isn't sent and isn't counted.
-  if (input.mode === "live" && input.organizationId && !suppressed) {
+  if (input.mode === "live" && input.organizationId && !suppressed && !input.counted) {
     await recordSends(input.organizationId, meterFor(input.type), 1, await sendsThrough(input.organizationId, input.fromEmail, input.subTenantId));
   }
 

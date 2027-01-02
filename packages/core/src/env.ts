@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
 import { parseDbPoolMax } from "./db-pool";
+import { OUR_SETUP_TODAY } from "./pricing";
 
 /** Walk up from `start` looking for a `.env` file (monorepo root lives above cwd). */
 function findEnvFile(start: string): string | undefined {
@@ -119,29 +120,19 @@ const EnvSchema = z.object({
   // decision. A cap rather than a boolean because an unbounded auto-admit is
   // just open signup wearing a closed beta's clothes.
   BETA_AUTO_ADMIT_LIMIT: z.coerce.number().int().min(0).default(0),
-  // Sends per beta org per day. Beta testers get every FEATURE unlocked, but
-  // not unlimited volume: while our SES account is sandboxed the whole platform
-  // shares 200 messages/day, so one enthusiastic tester could exhaust it in a
-  // minute and every other tester — plus our own invites — would start failing.
-  // Budget: 200/day total, ~50 reserved for our own mail, the rest divided by
-  // BETA_AUTO_ADMIT_LIMIT testers. Raise it the day production access lands.
-  //
-  // Sized for FEWER testers with more room each, not the reverse: at 5/day a
-  // campaign to the seeded 4-address test audience costs 4, so a tester got one
-  // action per day — enough to look at rootmail, not to use it. Someone who
-  // cannot form a habit only ever gives first-impression feedback. 8 × 12 costs
-  // the same 96/day and buys a real loop: send, read the results, change
-  // something, send again.
-  BETA_DAILY_SEND_CAP: z.coerce.number().int().min(0).default(12),
+  // What Rootmail's OWN setup takes while Amazon holds it at 200 messages in any
+  // 24 hours. Mail through a customer's own provider is never counted here.
+  // Each account, both kinds of mail together, per UTC day:
+  ROOTMAIL_ROUTE_DAILY_CAP: z.coerce.number().int().min(0).default(OUR_SETUP_TODAY.perAccount),
+  // Everyone's mail together, over any 24 hours. What is left of the 200 stays
+  // free for Rootmail's own mail: confirmations, resets, invites.
+  ROOTMAIL_ROUTE_SHARED_CAP: z.coerce.number().int().min(0).default(OUR_SETUP_TODAY.everyone),
+  // Previews of our own announcements that staff send themselves, per day.
+  STAFF_PREVIEW_DAILY_CAP: z.coerce.number().int().min(0).default(12),
   // Open try-out (see packages/core/src/open-try.ts): while "true", signup
   // needs no invite code. Accounts made that way are not beta testers; while our
-  // SES account is sandboxed their own-route sends are held to
-  // OPEN_TRY_DAILY_SEND_CAP per wing per day. Defaults OFF.
+  // SES account is sandboxed they share the two limits above. Defaults OFF.
   OPEN_TRY: z.string().optional(),
-  // Small on purpose: every own-route send to a confirmed inbox comes out of the
-  // same ~200/day sandbox allowance the beta and our own mail share. Simulator
-  // sends from the Sandbox workspace are bounded separately (50/day).
-  OPEN_TRY_DAILY_SEND_CAP: z.coerce.number().int().min(0).default(3),
   MAIL_PROVIDER: z.enum(["mock", "ses", "mailgun", "sendgrid"]).default("mock"),
   // Where rootmail's OWN mail leaves from (verification, password resets,
   // receipts, staff invites). Unset = MAIL_PROVIDER, exactly as before. Set to

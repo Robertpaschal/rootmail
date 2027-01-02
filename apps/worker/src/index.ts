@@ -1,5 +1,5 @@
 import "./db-pool";
-import { type ConnectionOptions, Worker } from "bullmq";
+import { type ConnectionOptions, DelayedError, Worker } from "bullmq";
 import {
   BULL_PREFIX,
   CAMPAIGN_QUEUE,
@@ -108,8 +108,12 @@ sequenceWorker.on("error", (err) => console.error("sequence worker error:", err.
 // Campaigns: one job fans a campaign out to its whole list.
 const campaignWorker = new Worker<CampaignJob>(
   CAMPAIGN_QUEUE,
-  async (job) => {
-    await processCampaignSend(job.data);
+  async (job, token) => {
+    const waitUntil = await processCampaignSend(job.data);
+    if (!waitUntil) return;
+    // Same job, later: a cancel or a new time still finds it.
+    await job.moveToDelayed(waitUntil.getTime(), token);
+    throw new DelayedError();
   },
   { connection: createRedis() as unknown as ConnectionOptions, prefix: BULL_PREFIX, concurrency: 3 },
 );

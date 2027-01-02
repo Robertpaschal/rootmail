@@ -55,7 +55,7 @@ export function buildSystemMailPreviewJob(
 }
 
 /**
- * Reserve ONE send against today's sandbox cap (BETA_DAILY_SEND_CAP) on our
+ * Reserve ONE send against today's sandbox cap (STAFF_PREVIEW_DAILY_CAP) on our
  * internal org's transactional daily counter, atomically. False when the cap is
  * already reached; otherwise today's count including this send. Previews are
  * the only system mail that writes this counter.
@@ -93,7 +93,7 @@ export async function sendSystemMailPreview(
   announcement?: { subject?: string; body?: string },
 ): Promise<{ to: string; subject: string; used_today: number; daily_cap: number }> {
   const to = staff.email.trim().toLowerCase();
-  const cap = env.BETA_DAILY_SEND_CAP;
+  const cap = env.STAFF_PREVIEW_DAILY_CAP;
 
   if (platformRecipientsRestricted() && !(await isTesterVerified(to))) {
     throw Errors.conflict(

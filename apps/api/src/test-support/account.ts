@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { hashApiKey } from "@rootmail/core";
-import { apiKeys, db, organizations, workspaces } from "@rootmail/db";
+import { apiKeys, db, organizations, rootmailRouteHours, workspaces } from "@rootmail/db";
 import type { buildServer } from "../server";
 
 type App = Awaited<ReturnType<typeof buildServer>>;
@@ -10,6 +10,8 @@ let n = 0;
 export async function testAccount(mode: "live" | "test" = "test", org: Partial<typeof organizations.$inferInsert> = {}) {
   const s = `acc${Date.now()}${++n}`;
   const key = `rm_${mode}_${s}`;
+  // Everyone on Rootmail's setup shares a limit: one test's mail must not stop the next.
+  await db.delete(rootmailRouteHours);
   await db.insert(organizations).values({ id: `org_${s}`, name: "Acme", slug: s, ...org });
   await db.insert(workspaces).values({ id: `ws_${s}`, organizationId: `org_${s}`, name: "Acme", slug: s, environment: mode });
   await db.insert(apiKeys).values({ id: `key_${s}`, workspaceId: `ws_${s}`, name: "k", prefix: `rm_${mode}`, last4: key.slice(-4), keyHash: hashApiKey(key), mode });

@@ -68,8 +68,8 @@ const PROMISES = [
   },
   {
     title: "Two ways to send",
-    body: "Connect your own provider and you send all your plan includes from day one. Our own setup takes a few emails a day for now, to people who've confirmed.",
-    fact: "all your plan includes · a few a day through ours",
+    body: "Connect your own provider and you send all your plan includes from day one. Our own setup takes up to 25 emails a day for now, to people who've confirmed.",
+    fact: "all your plan includes · 25 a day through ours",
   },
 ];
 

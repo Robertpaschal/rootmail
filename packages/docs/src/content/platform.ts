@@ -245,7 +245,7 @@ export const sendingProvider: DocPage = {
     endpoint("DELETE", "/v1/sending-provider", "Disconnect. Sending returns to rootmail's setup."),
     h("What each one tells you"),
     list([
-      [b("Rootmail's setup"), ": nothing to connect. Deliveries, bounces, complaints, opens and clicks. For now it has a small daily limit and sends only to inboxes you've confirmed. Your own provider has neither."],
+      [b("Rootmail's setup"), ": nothing to connect. Deliveries, bounces, complaints, opens and clicks. For now it takes up to 25 emails a day from each account, both kinds together, and 150 in any 24 hours from everyone, and sends only to inboxes you've confirmed. Your own provider has none of these limits."],
       [b("Amazon SES"), ": your account and its limit. Deliveries, bounces, complaints, opens and clicks. Each client is a separate sender there too."],
       [b("Mailgun"), ": your account and its limit. Deliveries, bounces, complaints, opens and clicks, following the tracking you set on the domain. Each client has a Mailgun domain of its own."],
       [b("A mail server"), ": anything that speaks SMTP with TLS. It reports nothing back, so bounces go to your own mailbox, and it's held to 500 emails a day. Pause a client yourself, because there are no numbers to do it from."],
@@ -263,7 +263,7 @@ export const sendingProvider: DocPage = {
       c("rootmail_daily_limit"),
       " on ",
       c("GET /v1/testing/recipients"),
-      " says what rootmail's setup takes today.",
+      " says what rootmail's setup takes from you a day.",
     ),
     h("Connect Amazon SES"),
     p("Use an access key that can only reach SES and SNS. Settings → Sending shows the exact permissions."),

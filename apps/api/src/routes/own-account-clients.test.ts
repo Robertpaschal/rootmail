@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { closeQueues, closeRedis, env, newId } from "@rootmail/core";
 import { awsAssume } from "@rootmail/core/aws-assume";
 import { sesTenantName } from "@rootmail/core/own-ses";
-import { auditEntries, closeDb, db, messages, organizations, orgSendingProviders, senderIdentities, subTenants, transactionalDailyUsage, users, verifiedRecipients } from "@rootmail/db";
+import { auditEntries, closeDb, db, messages, organizations, rootmailRouteHours, orgSendingProviders, senderIdentities, subTenants, transactionalDailyUsage, users, verifiedRecipients } from "@rootmail/db";
 import { createSession, provisionAccount } from "../lib/auth";
 import { buildServer } from "../server";
 import { FakeAws } from "../test-support/fake-aws";
@@ -302,15 +302,16 @@ describe("both setups at once", () => {
       const access = (await call("GET", "/v1/testing/recipients")).body;
       assert.equal(access.required, false);
       assert.equal(access.rootmail_required, true);
-      assert.equal(access.rootmail_daily_limit, env.BETA_DAILY_SEND_CAP);
+      assert.equal(access.rootmail_daily_limit, env.ROOTMAIL_ROUTE_DAILY_CAP);
 
       assert.match(JSON.stringify((await post(mine, "stranger@example.test")).body), /not confirmed/);
       await db.insert(verifiedRecipients).values({ id: newId("verifiedRecipient"), workspaceId: a.production.id, email: "friend@example.test", status: "verified" });
-      await db.update(transactionalDailyUsage).set({ sentRootmail: env.BETA_DAILY_SEND_CAP - 1 }).where(eq(transactionalDailyUsage.organizationId, a.organizationId));
+      await db.update(transactionalDailyUsage).set({ sentRootmail: env.ROOTMAIL_ROUTE_DAILY_CAP - 1 }).where(eq(transactionalDailyUsage.organizationId, a.organizationId));
+      await db.delete(rootmailRouteHours);
       assert.ok((await post(mine, "friend@example.test")).status < 300);
       const full = await post(mine, "friend@example.test");
       assert.equal(full.status, 402, JSON.stringify(full.body));
-      assert.match(JSON.stringify(full.body), /Mail from your own account doesn't have this limit/);
+      assert.match(JSON.stringify(full.body), /Mail from your own provider doesn't have this limit/);
       assert.ok((await post("news@platform.example", "stranger@example.test")).status < 300, "their own account isn't");
     } finally {
       env.MAIL_PROVIDER = saved.provider;

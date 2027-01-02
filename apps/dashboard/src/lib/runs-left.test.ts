@@ -4,7 +4,7 @@ import { runsLeft } from "./runs-left";
 import type { Billing } from "./types";
 
 const day = (limit: number | null, sent: number) =>
-  ({ limits: { emails_per_day: limit }, usage: { emails_today: sent } }) as unknown as Billing;
+  ({ limits: { emails_per_day: limit, rootmail_per_day: limit, daily_reason: limit === null ? null : "open_try" }, usage: { emails_today: 0, rootmail_today: sent } }) as unknown as Billing;
 
 test("a practice send says it comes out of today's emails", () => {
   assert.match(runsLeft(day(3, 1), false)!.text, /one of your 3 for today. 2 left/);

@@ -114,7 +114,7 @@ export function PlanBuilder({
           value={order.blocks > 0 ? order.blocks * EMAILS_PER_BLOCK : FREE_LIMITS.emails}
           unit="a month"
           cents={emailCents(order.blocks, route)}
-          freeNote={`Free, up to ${num(FREE_LIMITS.emailsPerDay ?? 0)} a day`}
+          freeNote="Free, no card needed"
           paidNote={`Each square is ${num(EMAILS_PER_BLOCK)} emails, at the price for its place. ${settled ? "No daily limit." : `Up to ${num(order.blocks * PAID.newAccountEmailsPerDayPerBlock)} a day for your first ${PAID.newAccountDays} days, then no daily limit.`} Past your plan, ${formatUsd(EXTRA_EMAIL_CENTS_PER_1000)} for each 1,000, up to a limit you set.`}
           stops={BLOCK_STOPS}
           at={order.blocks}

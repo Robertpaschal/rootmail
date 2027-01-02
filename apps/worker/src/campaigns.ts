@@ -1,12 +1,15 @@
 import { eq, inArray } from "drizzle-orm";
 import { CAMPAIGN_CANCEL_CHECK_EVERY, type CampaignJob, contactVariables, env } from "@rootmail/core";
-import { audienceMembers, campaignOverrides, campaigns, contacts, db, defaultFromFor, lists, savedSenderName, subTenants, templates, workspaces, workspaceSenderName, type Template } from "@rootmail/db";
+import { audienceMembers, campaignOverrides, campaigns, contacts, db, defaultFromFor, entitlementsForId, lists, releaseSends, reserveSends, roomAt, savedSenderName, sendsThrough, subTenants, templates, workspaces, workspaceSenderName, type Template, usageForOrg } from "@rootmail/db";
 import { automationSend } from "./send";
 
 /** Fan a campaign out to every contact on its list, metered + suppression-aware.
  * Honors the campaign's segment tag (only matching members receive it) and its
- * tag-targeted A/B variants (first matching variant wins; else the base message). */
-export async function processCampaignSend(data: CampaignJob): Promise<void> {
+ * tag-targeted A/B variants (first matching variant wins; else the base message).
+ *
+ * Returns a time when it has to wait until then: Rootmail's setup has no room
+ * for all of it right now, and a campaign is never half sent. */
+export async function processCampaignSend(data: CampaignJob): Promise<Date | void> {
   const [c] = await db.select().from(campaigns).where(eq(campaigns.id, data.campaignId)).limit(1);
   if (!c || c.status === "sent" || !c.listId || !c.templateId) return;
 
@@ -87,6 +90,27 @@ export async function processCampaignSend(data: CampaignJob): Promise<void> {
     ]),
   );
 
+  // Room was checked when someone pressed send. For Rootmail's setup that isn't
+  // enough: a campaign can be set for next week, and everyone shares what the
+  // setup takes. So the whole of it is counted here first, or it waits.
+  const live = ws.environment !== "test";
+  const through = live ? await sendsThrough(ws.organizationId, fromEmail, c.subTenantId) : null;
+  const account = through === "rootmail" ? await entitlementsForId(ws.organizationId) : null;
+  const held = account !== null && account.entitlements.rootmailShared !== null;
+  if (held && members.length > 0) {
+    const e = account.entitlements;
+    const full = await reserveSends(ws.organizationId, e, "marketing", members.length, "rootmail");
+    if (full) {
+      const most = Math.min(e.rootmailPerDay ?? Infinity, e.rootmailShared ?? Infinity);
+      // The audience grew past what a whole day takes: no later time helps. Back
+      // to a draft, where pressing send says so.
+      const at = members.length > most ? null : roomAt(full, e, await usageForOrg(ws.organizationId), members.length);
+      await db.update(campaigns).set({ status: at ? "scheduled" : "draft", scheduledAt: at, updatedAt: new Date() }).where(eq(campaigns.id, c.id));
+      console.warn(`[campaign] ${c.id} ${at ? `waits until ${at.toISOString()}` : "went back to a draft"}: ${full}`);
+      return at ?? undefined;
+    }
+  }
+
   let sent = 0;
   let suppressed = 0;
   let failed = 0;
@@ -139,6 +163,7 @@ export async function processCampaignSend(data: CampaignJob): Promise<void> {
         templateId: useTpl.id,
         templateVersion: useTpl.currentVersion,
         campaignId: c.id,
+        counted: held,
       });
       if (res.suppressed) suppressed += 1;
       else sent += 1;
@@ -147,6 +172,9 @@ export async function processCampaignSend(data: CampaignJob): Promise<void> {
       console.error(`[campaign] send to ${m.email} failed:`, err instanceof Error ? err.message : err);
     }
   }
+
+  // Give back what never left: people on the do-not-send list, failures, a stop.
+  if (held && members.length > sent) await releaseSends(ws.organizationId, "marketing", members.length - sent, "rootmail");
 
   await db
     .update(campaigns)

@@ -9,6 +9,7 @@ import {
   EXTRAS,
   type ExtraId,
   FREE_LIMITS,
+  OUR_SETUP_TODAY,
   PAID,
   PEOPLE_STEPS,
   PEOPLE_UNIT,
@@ -34,7 +35,6 @@ const EXTRA_WORDS: { key: string; id: ExtraId; line: string; note?: string }[] =
 export const MODEL = {
   free: {
     emailsPerMonth: FREE_LIMITS.emails,
-    emailsPerDay: FREE_LIMITS.emailsPerDay ?? 0,
     people: FREE_LIMITS.people,
     marketingEmailsPerMonth: FREE_LIMITS.marketingEmails,
     clients: FREE_LIMITS.clients,
@@ -61,8 +61,8 @@ export const MODEL = {
   clients: { perClient: dollars(CLIENT_CENTS), cap: dollars(CLIENTS_CEILING_CENTS), max: SELF_SERVE_MAX.clients },
   extras: EXTRA_WORDS.map(({ key, id, line, note }) => ({ key, name: EXTRAS[id].name, price: dollars(EXTRAS[id].cents), line, note })),
   yearlyMonths: 12 - YEARLY_FREE_MONTHS,
-  /** What an account really gets a day while Rootmail's provider limits sending. */
-  beta: { newAccountPerDay: 3, testerPerDay: 12 },
+  /** What an account really gets a day through Rootmail's setup for now. */
+  ourSetupPerDay: OUR_SETUP_TODAY.perAccount,
   bigger: { emails: SELF_SERVE_MAX.blocks * EMAILS_PER_BLOCK, people: SELF_SERVE_MAX.people, clients: SELF_SERVE_MAX.clients },
 };
 

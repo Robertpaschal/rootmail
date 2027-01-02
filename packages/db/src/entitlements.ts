@@ -8,9 +8,9 @@ import {
   type ExtraId,
   extraEmailsAllowed,
   FREE_LIMITS,
+  heldOnOurRoute,
   isPaidOrder,
   limitsForOrder,
-  openTryDailyCap,
   PAID,
   type PlanOrder,
 } from "@rootmail/core";
@@ -64,8 +64,10 @@ export interface Entitlements {
   /** Emails past that before the spending limit stops them. */
   extraEmails: number | null;
   emailsPerDay: number | null;
-  /** The part of a day that may leave through Rootmail's setup while an own account is connected. */
+  /** Both kinds of mail together that may leave through Rootmail's setup in a day. */
   rootmailPerDay: number | null;
+  /** Everyone held on Rootmail's setup shares this over any 24 hours. Null = not one of them. */
+  rootmailShared: number | null;
   people: number | null;
   marketingEmails: number | null;
   marketingPerDay: number | null;
@@ -116,7 +118,7 @@ export function resolveEntitlements(org: EntitledOrg, facts: EntitlementFacts = 
   const extras = facts.extras ?? {};
   const ownProviderActive = Boolean(facts.ownProvider);
   const route = org.billingRoute ?? "rootmail";
-  const base = { route, ownProviderActive, extras, rootmailPerDay: null as number | null };
+  const base = { route, ownProviderActive, extras, rootmailPerDay: null as number | null, rootmailShared: null as number | null };
 
   // Our own account is not a customer: we count what we send and never stop it.
   // One live workspace is a choice about how we reach customers, not a limit
@@ -217,23 +219,29 @@ export function resolveEntitlements(org: EntitledOrg, facts: EntitlementFacts = 
     };
   }
 
-  // Limits that belong to who is delivering, not to the plan.
-  const ours = org.isBeta
-    ? { cap: env.BETA_DAILY_SEND_CAP, reason: "beta" as const }
-    : (() => {
-        const cap = openTryDailyCap({ isBeta: false, isInternal: false, byoActive: false });
-        return cap === null ? null : { cap, reason: "open_try" as const };
-      })();
-  // With an account of their own connected, only what they send through us by
-  // choice is held to our limit. The half price doesn't buy our delivery either.
-  if (ownProviderActive) {
-    e.rootmailPerDay = ours?.cap ?? (e.standing === "paid" && route === "own" ? FREE_LIMITS.emailsPerDay : null);
+  // Limits that belong to who is delivering, not to the plan. What Rootmail's
+  // setup takes today is one number for an account, both kinds of mail together.
+  const held = heldOnOurRoute(org);
+  if (held) {
+    e.rootmailPerDay = env.ROOTMAIL_ROUTE_DAILY_CAP;
+    e.rootmailShared = env.ROOTMAIL_ROUTE_SHARED_CAP;
   }
-  const daily = ownProviderActive ? null : ours;
-  if (daily) {
-    e.emailsPerDay = smaller(e.emailsPerDay, daily.cap);
-    e.marketingPerDay = smaller(e.marketingPerDay, daily.cap);
-    e.dailyReason = daily.reason;
+  if (ownProviderActive) {
+    // Free's daily pace is there to protect our delivery. Mail their own account
+    // delivers goes at that account's pace; the month still counts all of it.
+    const freePace = e.dailyReason === "free";
+    if (freePace) {
+      e.emailsPerDay = null;
+      e.dailyReason = null;
+    }
+    // The half price doesn't buy our delivery either.
+    if (!held && (freePace || (e.standing === "paid" && route === "own"))) e.rootmailPerDay = FREE_LIMITS.emailsPerDay;
+  }
+  if (held && !ownProviderActive) {
+    const cap = env.ROOTMAIL_ROUTE_DAILY_CAP;
+    if (e.emailsPerDay === null || cap <= e.emailsPerDay) e.dailyReason = held;
+    e.emailsPerDay = smaller(e.emailsPerDay, cap);
+    e.marketingPerDay = smaller(e.marketingPerDay, cap);
   } else if (e.standing === "paid" && route === "own" && !ownProviderActive) {
     // The half price is for mail their own account delivers. While it is
     // disconnected we deliver it, so mail keeps moving at Free's daily pace.

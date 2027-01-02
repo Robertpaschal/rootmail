@@ -95,7 +95,7 @@ describe("flag OFF — prod behaviour preserved (characterization)", () => {
   it("the beta daily cap is untouched", async () => {
     const [org] = await db.select().from(organizations).where(eq(organizations.id, a.organizationId));
     assert.equal(await byoActiveForOrg(a.organizationId), false);
-    assert.equal((await entitlementsFor(org)).emailsPerDay, env.BETA_DAILY_SEND_CAP);
+    assert.equal((await entitlementsFor(org)).emailsPerDay, env.ROOTMAIL_ROUTE_DAILY_CAP);
   });
 
   it("per-tenant webhook routes do not exist", async () => {
@@ -182,7 +182,7 @@ describe("flag ON", () => {
     assert.equal(res.json().configuration_set, "their-set");
     assert.equal(res.json().status, "awaiting_feedback", "no sending until the SNS subscription confirms");
     const [org] = await db.select().from(organizations).where(eq(organizations.id, b.organizationId));
-    assert.equal((await entitlementsFor(org)).emailsPerDay, env.BETA_DAILY_SEND_CAP, "cap stays until feedback is live");
+    assert.equal((await entitlementsFor(org)).emailsPerDay, env.ROOTMAIL_ROUTE_DAILY_CAP, "cap stays until feedback is live");
     assert.equal(res.body.includes("secretsecretsecret1234"), false);
   });
 
@@ -191,9 +191,9 @@ describe("flag ON", () => {
     assert.equal(org.isBeta, true);
     const own = await entitlementsFor(org);
     assert.equal(own.ownProviderActive, true);
-    assert.notEqual(own.emailsPerDay, env.BETA_DAILY_SEND_CAP);
+    assert.notEqual(own.emailsPerDay, env.ROOTMAIL_ROUTE_DAILY_CAP);
     await db.update(orgSendingProviders).set({ status: "pending" }).where(eq(orgSendingProviders.organizationId, a.organizationId));
-    assert.equal((await entitlementsFor(org)).emailsPerDay, env.BETA_DAILY_SEND_CAP);
+    assert.equal((await entitlementsFor(org)).emailsPerDay, env.ROOTMAIL_ROUTE_DAILY_CAP);
     await db.update(orgSendingProviders).set({ status: "active" }).where(eq(orgSendingProviders.organizationId, a.organizationId));
   });
 

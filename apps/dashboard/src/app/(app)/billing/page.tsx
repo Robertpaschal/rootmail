@@ -8,6 +8,7 @@ import { LocalTime } from "@/components/app/local-time";
 import { PageHeader } from "@/components/app/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { dayRoom, ourSetupToday } from "@/lib/our-setup";
 import { ApiError, ConnectionError, api } from "@/lib/rootmail";
 import type { Billing, Invoice } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -116,7 +117,7 @@ export default async function BillingPage() {
               </a>
             ) : null}
           </Receipt>
-          {plan.standing === "free" ? <NextStep held={limits.daily_reason === "beta" || limits.daily_reason === "open_try"} /> : null}
+          {plan.standing === "free" ? <NextStep paced={limits.daily_reason === "free"} /> : null}
           {plan.blocks > 0 ? (
             <Card id="spending-limit" className="scroll-mt-24 p-5 sm:p-6">
               <h2 className="font-semibold tracking-tight">Extra emails</h2>
@@ -135,11 +136,12 @@ export default async function BillingPage() {
 }
 
 /** What the smallest paid plan changes, beside what Free gives. */
-function NextStep({ held }: { held: boolean }) {
+function NextStep({ paced }: { paced: boolean }) {
   const rows = [
     ["Emails a month", num(FREE_LIMITS.emails), num(EMAILS_PER_BLOCK)],
-    // Rootmail's own setup has a limit no plan lifts yet, so a daily number would be a promise.
-    ...(held ? [] : [["Emails a day", num(FREE_LIMITS.emailsPerDay ?? 0), num(PAID.newAccountEmailsPerDayPerBlock)]]),
+    // No plan lifts what Rootmail's setup takes yet, and their own provider has no
+    // daily number here, so this is only for an account on Free's own pace.
+    ...(!paced ? [] : [["Emails a day", num(FREE_LIMITS.emailsPerDay ?? 0), num(PAID.newAccountEmailsPerDayPerBlock)]]),
     ["Clients", num(FREE_LIMITS.clients), num(PAID.clientsIncluded)],
     ["Team", num(FREE_LIMITS.members), "Everyone"],
   ];
@@ -243,16 +245,24 @@ function Figure({ used, limit, unit }: { used: number; limit: number | null; uni
 }
 
 /** Today's room, and why there is a daily limit at all. */
-function Today({ used, limit, reason }: { used: number; limit: number | null; reason: Billing["limits"]["daily_reason"] }) {
-  if (limit === null) return null;
+function Today({ billing }: { billing: Billing }) {
+  const { limits, plan } = billing;
+  const own = plan.route === "own";
+  // With their own provider, what they still send through us is worth a line once there is some.
+  const ours = own && limits.daily_reason !== "own_smtp" ? ourSetupToday(billing) : null;
+  const room = ours?.used ? ours : dayRoom(billing);
+  if (!room) return null;
+  const { used, limit } = room;
+  const reason = ours?.used ? "through_ours" : (limits.daily_reason ?? "free");
   const why = {
     free: `Paid starts at ${num(PAID.newAccountEmailsPerDayPerBlock)} a day, with no daily limit after ${PAID.newAccountDays} days.`,
-    beta: "That is Rootmail's setup for now. Your own provider doesn't have this limit.",
-    open_try: "That is Rootmail's setup for now. Your own provider doesn't have this limit.",
+    beta: "That is Rootmail's setup for now, product and marketing emails together. Your own provider doesn't have this limit.",
+    open_try: "That is Rootmail's setup for now, product and marketing emails together. Your own provider doesn't have this limit.",
+    through_ours: "That is what went through Rootmail's setup. Your own provider doesn't have this limit.",
     new_account: `It lifts after your first ${PAID.newAccountDays} days.`,
     own_smtp: "A plain mail server can't report bounces, so it has one. Amazon SES and Mailgun don't.",
     own_disconnected: "Your own email provider is disconnected. Reconnect it to lift this.",
-  }[reason ?? "free"];
+  }[reason];
   return (
     <p className="mt-4 text-sm text-muted-foreground">
       <span className="font-medium text-foreground">
@@ -263,7 +273,8 @@ function Today({ used, limit, reason }: { used: number; limit: number | null; re
   );
 }
 
-function EmailsCard({ billing: { plan, limits, usage } }: { billing: Billing }) {
+function EmailsCard({ billing }: { billing: Billing }) {
+  const { plan, limits, usage } = billing;
   return (
     <Card className="p-5 sm:p-7">
       <div className="flex items-baseline justify-between gap-4">
@@ -283,7 +294,7 @@ function EmailsCard({ billing: { plan, limits, usage } }: { billing: Billing }) 
       ) : limits.emails !== null ? (
         <Level used={usage.emails} limit={limits.emails} className="mt-5 h-3" />
       ) : null}
-      <Today used={usage.emails_today} limit={limits.emails_per_day} reason={limits.daily_reason} />
+      <Today billing={billing} />
     </Card>
   );
 }

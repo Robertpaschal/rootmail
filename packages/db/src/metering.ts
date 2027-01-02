@@ -1,8 +1,8 @@
-import { and, eq, sql } from "drizzle-orm";
-import { newId, type SendsThrough } from "@rootmail/core";
+import { and, eq, gte, sql } from "drizzle-orm";
+import { newId, openTryEnabled, ownRouteSandboxed, type SendsThrough } from "@rootmail/core";
 import { db } from "./client";
 import { type Entitlements } from "./entitlements";
-import { marketingDailyUsage, transactionalDailyUsage, usageRecords } from "./schema";
+import { marketingDailyUsage, organizations, rootmailRouteHours, transactionalDailyUsage, usageRecords } from "./schema";
 
 /**
  * The meters. Product mail and marketing mail are counted apart, each by month
@@ -43,11 +43,40 @@ export interface Usage {
   /** Of today's mail, what left through Rootmail's setup. */
   emailsRootmailToday: number;
   marketingRootmailToday: number;
+  /** What everyone held on Rootmail's setup sent through it lately, by hour. */
+  routeHours: RouteHour[];
   questions: number;
 }
 
+export type RouteHour = { hour: Date; sent: number };
+
+const HOUR_MS = 3_600_000;
+const hourOf = (t: Date) => new Date(Math.floor(t.getTime() / HOUR_MS) * HOUR_MS);
+/** The oldest hour that can still hold mail from the last 24. */
+const windowStart = (now: Date) => new Date(hourOf(now).getTime() - 24 * HOUR_MS);
+
+async function routeHours(now: Date, on: Executor = db): Promise<RouteHour[]> {
+  return on.select().from(rootmailRouteHours).where(gte(rootmailRouteHours.hour, windowStart(now))).orderBy(rootmailRouteHours.hour);
+}
+
+/** What everyone together sent through Rootmail's setup in the last 24 hours. */
+export function sharedRouteUsed(hours: RouteHour[]): number {
+  return Math.max(0, hours.reduce((n, h) => n + h.sent, 0));
+}
+
+/** When `n` more fit under the limit everyone shares, as the oldest hours pass out of the 24. */
+export function sharedRoomAt(hours: RouteHour[], n: number, cap: number, now = new Date()): Date {
+  let used = sharedRouteUsed(hours);
+  for (const h of hours) {
+    if (used + n <= cap) break;
+    used -= h.sent;
+    if (used + n <= cap) return new Date(h.hour.getTime() + 25 * HOUR_MS);
+  }
+  return used + n <= cap ? now : new Date(now.getTime() + 24 * HOUR_MS);
+}
+
 export async function usageForOrg(organizationId: string, now = new Date()): Promise<Usage> {
-  const [[month], [tx], [mk]] = await Promise.all([
+  const [[month], [tx], [mk], hours] = await Promise.all([
     db
       .select({
         emails: usageRecords.emailsSent,
@@ -67,6 +96,7 @@ export async function usageForOrg(organizationId: string, now = new Date()): Pro
       .from(marketingDailyUsage)
       .where(and(eq(marketingDailyUsage.organizationId, organizationId), eq(marketingDailyUsage.day, currentDay(now))))
       .limit(1),
+    routeHours(now),
   ]);
   return {
     emails: month?.emails ?? 0,
@@ -75,6 +105,7 @@ export async function usageForOrg(organizationId: string, now = new Date()): Pro
     marketingToday: mk?.n ?? 0,
     emailsRootmailToday: tx?.ours ?? 0,
     marketingRootmailToday: mk?.ours ?? 0,
+    routeHours: hours,
     questions: month?.questions ?? 0,
   };
 }
@@ -88,8 +119,28 @@ export function ceilings(e: Entitlements, meter: Meter): { month: number | null;
   };
 }
 
-/** What can stand in the way of a send: the month, the day, or the day's share of Rootmail's setup. */
-export type Blocked = "month" | "day" | "rootmail_day";
+/**
+ * What can stand in the way of a send: the month, the day, the account's own
+ * number on Rootmail's setup, or the one everyone on it shares.
+ */
+export type Blocked = "month" | "day" | "rootmail_day" | "rootmail_shared";
+
+/** What an account sent today through Rootmail's setup, both kinds together. */
+export const routeToday = (used: Usage) => used.emailsRootmailToday + used.marketingRootmailToday;
+
+/** What `n` more would pass on Rootmail's setup alone. */
+function routeFull(e: Entitlements, today: number, shared: number, n: number): "rootmail_day" | "rootmail_shared" | null {
+  if (e.rootmailPerDay !== null && today + n > e.rootmailPerDay) return "rootmail_day";
+  if (e.rootmailShared !== null && shared + n > e.rootmailShared) return "rootmail_shared";
+  return null;
+}
+
+/** When a send that was stopped can go. */
+export function roomAt(which: Blocked, e: Entitlements, used: Usage, n = 1, now = new Date()): Date {
+  if (which === "month") return nextUtcMonth(now);
+  if (which === "rootmail_shared") return sharedRoomAt(used.routeHours, n, e.rootmailShared ?? 0, now);
+  return nextUtcDay(now);
+}
 
 /**
  * Which ceiling `n` more would pass, month first. Null = there is room.
@@ -100,11 +151,12 @@ export function blockedBy(e: Entitlements, used: Usage, meter: Meter, n: number,
   const [usedMonth, usedDay] =
     meter === "marketing" ? [used.marketing, used.marketingToday] : [used.emails, used.emailsToday];
   if (month !== null && usedMonth + n > month) return "month";
-  if (day !== null && usedDay + n > day) return "day";
-  const usedOurs = meter === "marketing" ? used.marketingRootmailToday : used.emailsRootmailToday;
-  if (through === "rootmail" && e.rootmailPerDay !== null && usedOurs + n > e.rootmailPerDay) return "rootmail_day";
-  return null;
+  const full = through === "rootmail" ? routeFull(e, routeToday(used), sharedRouteUsed(used.routeHours), n) : null;
+  if (full) return full;
+  return day !== null && usedDay + n > day ? "day" : null;
 }
+
+type Executor = Pick<typeof db, "select" | "insert" | "update" | "execute">;
 
 const monthColumn = { emails: usageRecords.emailsSent, marketing: usageRecords.marketingSent } as const;
 
@@ -141,16 +193,16 @@ async function bumpDay(
   n: number,
   through: SendsThrough,
   cap: number | null,
-  ourCap: number | null,
+  on: Executor = db,
 ): Promise<boolean> {
   const ours = through === "rootmail";
   const table = meter === "marketing" ? marketingDailyUsage : transactionalDailyUsage;
   const day = currentDay();
-  await db
+  await on
     .insert(table)
     .values({ id: newId("usage"), organizationId, day, sent: 0 })
     .onConflictDoNothing({ target: [table.organizationId, table.day] });
-  const rows = await db
+  const rows = await on
     .update(table)
     .set({
       sent: sql`greatest(0, ${table.sent} + ${n})`,
@@ -162,11 +214,41 @@ async function bumpDay(
         eq(table.organizationId, organizationId),
         eq(table.day, day),
         cap === null ? undefined : sql`${table.sent} + ${n} <= ${cap}`,
-        !ours || ourCap === null ? undefined : sql`${table.sentRootmail} + ${n} <= ${ourCap}`,
       ),
     )
     .returning({ id: table.id });
   return rows.length > 0;
+}
+
+/** Count `n` in the hour everyone on Rootmail's setup shares, when this account is held to it (`heldOnOurRoute`). */
+async function bumpRouteHour(organizationId: string, n: number, on: Executor = db): Promise<void> {
+  const everyone = openTryEnabled() && ownRouteSandboxed();
+  await on.execute(sql`
+    insert into ${rootmailRouteHours} (hour, sent)
+    select date_trunc('hour', now()), ${n}::int from ${organizations}
+    where ${organizations.id} = ${organizationId} and not ${organizations.isInternal}
+      and (${organizations.isBeta} or ${everyone}::boolean)
+    on conflict (hour) do update set sent = ${rootmailRouteHours.sent} + excluded.sent
+  `);
+}
+
+/**
+ * The same, for an account held on Rootmail's setup. Its number covers both
+ * kinds of mail and everyone shares another, so the check spans three tables:
+ * one at a time, under a lock. That is at most a few hundred sends a day.
+ */
+async function bumpHeld(organizationId: string, e: Entitlements, meter: Meter, n: number, day: number | null): Promise<Blocked | null> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('rootmail:our-route'))`);
+    const mine = (table: typeof transactionalDailyUsage | typeof marketingDailyUsage) =>
+      tx.select({ n: table.sentRootmail }).from(table).where(and(eq(table.organizationId, organizationId), eq(table.day, currentDay()))).limit(1);
+    const today = [(await mine(transactionalDailyUsage))[0], (await mine(marketingDailyUsage))[0]].reduce((t, r) => t + (r?.n ?? 0), 0);
+    const full = routeFull(e, today, e.rootmailShared === null ? 0 : sharedRouteUsed(await routeHours(new Date(), tx)), n);
+    if (full) return full;
+    if (!(await bumpDay(organizationId, meter, n, "rootmail", day, tx))) return "day";
+    await bumpRouteHour(organizationId, n, tx);
+    return null;
+  });
 }
 
 /**
@@ -179,20 +261,22 @@ export async function reserveSends(
   meter: Meter,
   n: number,
   through: SendsThrough,
-): Promise<"month" | "day" | null> {
+): Promise<Blocked | null> {
   const { month, day } = ceilings(e, meter);
   if (!(await bumpMonth(organizationId, meter, n, month))) return "month";
-  if (!(await bumpDay(organizationId, meter, n, through, day, e.rootmailPerDay))) {
-    await bumpMonth(organizationId, meter, -n, null);
-    return "day";
-  }
-  return null;
+  const full =
+    through === "rootmail" && e.rootmailPerDay !== null
+      ? await bumpHeld(organizationId, e, meter, n, day)
+      : (await bumpDay(organizationId, meter, n, through, day)) ? null : "day";
+  if (full) await bumpMonth(organizationId, meter, -n, null);
+  return full;
 }
 
 /** Count sends whose room was checked earlier, as a batch. */
 export async function recordSends(organizationId: string, meter: Meter, n: number, through: SendsThrough): Promise<void> {
   await bumpMonth(organizationId, meter, n, null);
-  await bumpDay(organizationId, meter, n, through, null, null);
+  await bumpDay(organizationId, meter, n, through, null);
+  if (through === "rootmail") await bumpRouteHour(organizationId, n);
 }
 
 /** Give a reservation back when the send never happened. */

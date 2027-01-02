@@ -163,7 +163,7 @@ Why it exists: while our SES account is in Amazon's sandbox, SES delivers only t
 addresses that confirmed with Amazon, so a stranger's verification email is refused
 until they click Amazon's own email. With `PLATFORM_MAIL_PROVIDER=mailgun` that mail
 goes out through our Mailgun account instead and reaches anyone. Customer mail on our
-route stays on SES and stays sandboxed (3 a day to confirmed inboxes on open try-out).
+route stays on SES and stays sandboxed (25 a day per account and 150 together, to confirmed inboxes).
 
 | Env (api + worker) | Value |
 |---|---|

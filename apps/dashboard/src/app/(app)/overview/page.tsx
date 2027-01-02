@@ -29,6 +29,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { loadChanges } from "@/lib/changes";
 import { recentWorkspaceActions } from "@/lib/notification-items";
+import { dayRoom } from "@/lib/our-setup";
 import { api } from "@/lib/rootmail";
 import { cn } from "@/lib/utils";
 import { RelativeTime } from "@/components/app/local-time";
@@ -116,8 +117,10 @@ export default async function OverviewPage() {
   /** Percent of a limit used; 0 when there is no limit to fill. */
   const share = (n = 0, limit: number | null = null) => (limit ? Math.min(100, Math.round((n / limit) * 100)) : 0);
   const of = (limit: number | null, noun: string) => (limit === null ? `${noun} this month` : `of ${fmt(limit)} ${noun}`);
-  const today = (n: number, limit: number | null | undefined) =>
-    limit ? { label: "Today", text: `${fmt(n)} of ${fmt(limit)} a day`, pct: share(n, limit), over: n >= limit } : null;
+  const today = (kind: "emails" | "marketing") => {
+    const room = billing && dayRoom(billing, kind);
+    return room ? { label: room.shared ? "Today, both kinds" : "Today", text: `${fmt(room.used)} of ${fmt(room.limit)} a day`, pct: share(room.used, room.limit), over: room.used >= room.limit } : null;
+  };
   // The count above leaves test addresses out, so this one does too.
   const sentCount = analytics?.funnel.sent ?? messages.length;
   const problems = messages.filter((m) => ["bounced", "complained", "failed"].includes(m.status) && !m.to.endsWith("@test.rootmail.dev")).length;
@@ -374,7 +377,7 @@ export default async function OverviewPage() {
                 }
               : null
           }
-          secondary={usage ? today(usage.emails_today, limits?.emails_per_day) : null}
+          secondary={today("emails")}
           headlineEmpty="Usage appears here once you start sending."
           stats={[
             { label: "Delivered", note: "Last 30 days, from provider confirmation", value: txStats ? pct(txDelivery) : "—" },
@@ -410,7 +413,7 @@ export default async function OverviewPage() {
                 }
               : null
           }
-          secondary={usage ? today(usage.marketing_emails_today, limits?.marketing_emails_per_day) : null}
+          secondary={today("marketing")}
           headlineEmpty="Grow an audience to start marketing."
           stats={[
             // An open rate is a tracking pixel firing. It says so, at the same

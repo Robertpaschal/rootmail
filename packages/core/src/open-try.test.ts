@@ -1,21 +1,19 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { env } from "./env";
-import { openTryDailyCap, openTryEnabled } from "./open-try";
+import { heldOnOurRoute, openTryEnabled } from "./open-try";
 
-const saved = { OPEN_TRY: env.OPEN_TRY, MAIL_PROVIDER: env.MAIL_PROVIDER, SES_SANDBOX_MODE: env.SES_SANDBOX_MODE, CAP: env.OPEN_TRY_DAILY_SEND_CAP };
+const saved = { OPEN_TRY: env.OPEN_TRY, MAIL_PROVIDER: env.MAIL_PROVIDER, SES_SANDBOX_MODE: env.SES_SANDBOX_MODE };
 afterEach(() => {
   env.OPEN_TRY = saved.OPEN_TRY;
   env.MAIL_PROVIDER = saved.MAIL_PROVIDER;
   env.SES_SANDBOX_MODE = saved.SES_SANDBOX_MODE;
-  env.OPEN_TRY_DAILY_SEND_CAP = saved.CAP;
 });
 
 function sandboxed(open: string | undefined) {
   env.OPEN_TRY = open;
   env.MAIL_PROVIDER = "ses";
   env.SES_SANDBOX_MODE = undefined;
-  env.OPEN_TRY_DAILY_SEND_CAP = 3;
 }
 
 describe("open try-out", () => {
@@ -26,29 +24,28 @@ describe("open try-out", () => {
     assert.equal(openTryEnabled(), true);
   });
 
-  it("caps a codeless account on our sandboxed route", () => {
+  it("holds a codeless account on our sandboxed route, and a tester anywhere", () => {
     sandboxed("true");
-    assert.equal(openTryDailyCap({ isBeta: false, isInternal: false }), 3);
+    assert.equal(heldOnOurRoute({ isBeta: false, isInternal: false }), "open_try");
+    assert.equal(heldOnOurRoute({ isBeta: true }), "beta");
   });
 
-  it("never touches a tester, our own account, or an org on its own provider", () => {
+  it("never holds our own account", () => {
     sandboxed("true");
-    assert.equal(openTryDailyCap({ isBeta: true }), null);
-    assert.equal(openTryDailyCap({ isInternal: true }), null);
-    assert.equal(openTryDailyCap({ isBeta: false, byoActive: true }), null);
+    assert.equal(heldOnOurRoute({ isInternal: true, isBeta: true }), null);
   });
 
   it("changes nothing while the switch is off", () => {
     sandboxed(undefined);
-    assert.equal(openTryDailyCap({ isBeta: false }), null);
+    assert.equal(heldOnOurRoute({ isBeta: false }), null);
   });
 
   it("lifts once production access lands", () => {
     sandboxed("true");
     env.SES_SANDBOX_MODE = "false";
-    assert.equal(openTryDailyCap({ isBeta: false }), null);
+    assert.equal(heldOnOurRoute({ isBeta: false }), null);
     env.SES_SANDBOX_MODE = undefined;
     env.MAIL_PROVIDER = "mock";
-    assert.equal(openTryDailyCap({ isBeta: false }), null);
+    assert.equal(heldOnOurRoute({ isBeta: false }), null);
   });
 });

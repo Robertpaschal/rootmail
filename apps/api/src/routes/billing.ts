@@ -21,7 +21,7 @@ import {
   publicPriceList,
   purchasesOpen,
 } from "@rootmail/core";
-import { currentPeriod, db, graceEndsAt, nextUtcMonth, type Organization, organizations } from "@rootmail/db";
+import { currentPeriod, db, graceEndsAt, nextUtcMonth, type Organization, organizations, routeToday } from "@rootmail/db";
 import { loadOrg } from "../lib/features";
 import { dashboardUrl, usageState } from "../lib/limits";
 import { requirePermission } from "../lib/permissions";
@@ -48,11 +48,15 @@ const keepBody = z
  * read from the settings the limit is ENFORCED from, so no page can promise more.
  */
 function betaLimits() {
+  const perDay = env.ROOTMAIL_ROUTE_DAILY_CAP;
   return {
     active: env.BETA_INVITE_REQUIRED === "true",
-    daily_send_cap: env.BETA_DAILY_SEND_CAP,
+    // One number for everyone on Rootmail's setup. The two names are what the
+    // sites built before this read.
+    daily_send_cap: perDay,
     open_try: openTryEnabled() && ownRouteSandboxed(),
-    open_try_daily_send_cap: env.OPEN_TRY_DAILY_SEND_CAP,
+    open_try_daily_send_cap: perDay,
+    shared_send_cap: env.ROOTMAIL_ROUTE_SHARED_CAP,
   };
 }
 
@@ -98,6 +102,8 @@ export async function billingPayload(org: Organization) {
       people: e.people,
       marketing_emails: e.marketingEmails,
       marketing_emails_per_day: e.marketingPerDay,
+      /** Both kinds together, through Rootmail's setup. */
+      rootmail_per_day: e.rootmailPerDay,
       clients: e.clients,
       members: e.members,
       workspaces: e.workspaces,
@@ -111,6 +117,7 @@ export async function billingPayload(org: Organization) {
       emails_today: usage.emailsToday,
       marketing_emails: usage.marketing,
       marketing_emails_today: usage.marketingToday,
+      rootmail_today: routeToday(usage),
       people: state.people,
       clients: state.clients,
       members: state.members,

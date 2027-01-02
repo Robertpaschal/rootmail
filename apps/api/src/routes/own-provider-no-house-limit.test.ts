@@ -12,7 +12,7 @@ import { testAccount } from "../test-support/account";
 // Rootmail's own setup while Amazon holds it back. They must never reach mail
 // that leaves through the account's own provider, by any way of sending.
 const prev = { provider: env.MAIL_PROVIDER, sandbox: env.SES_SANDBOX_MODE, open: env.OPEN_TRY, enabled: env.BYO_PROVIDER_ENABLED, byo: env.BYO_OPEN, key: env.PROVIDER_CREDENTIALS_KEY };
-const MORE = env.BETA_DAILY_SEND_CAP + 3; // past both daily numbers
+const MORE = env.ROOTMAIL_ROUTE_DAILY_CAP + 3; // past our daily number
 let app: Awaited<ReturnType<typeof buildServer>>;
 
 before(async () => {
@@ -83,18 +83,19 @@ for (const provider of ["ses", "mailgun", "smtp"] as const) {
       it("keeps the number and the rule for what goes through our setup, and says whose they are", async () => {
         assert.match((await post(ours, "stranger@x.example")).body.error.message, /Rootmail's setup only sends to inboxes you've confirmed/);
         await db.insert(verifiedRecipients).values({ id: newId("verifiedRecipient"), workspaceId: me.ws, email: "friend@x.example", status: "verified" });
-        const cap = isBeta ? env.BETA_DAILY_SEND_CAP : env.OPEN_TRY_DAILY_SEND_CAP;
+        const cap = env.ROOTMAIL_ROUTE_DAILY_CAP;
         for (const i of range(cap)) assert.ok((await post(ours, "friend@x.example")).status < 300, `ours ${i}`);
         const full = await post(ours, "friend@x.example");
         assert.equal(full.status, 402);
-        assert.match(full.body.error.message, /go through Rootmail's setup for now/);
+        assert.match(full.body.error.message, /Rootmail's setup takes for now.*Mail from your own provider doesn't/);
         assert.ok((await post(OWN, "another@x.example")).status < 300, "and their own carries on");
       });
 
       it("the dashboard is told the plan's limit, not ours", async () => {
         const limits = (await me.call(app, "GET", "/v1/billing")).body.limits;
-        assert.ok(limits.emails_per_day >= 500, JSON.stringify(limits));
-        assert.ok(!["beta", "open_try"].includes(limits.daily_reason));
+        // Only a plain mail server has a day of its own: it reports no bounces.
+        assert.deepEqual([limits.emails_per_day, limits.daily_reason], provider === "smtp" ? [500, "own_smtp"] : [null, null]);
+        assert.equal(limits.rootmail_per_day, env.ROOTMAIL_ROUTE_DAILY_CAP);
         assert.equal((await me.call(app, "GET", "/v1/testing/recipients")).body.required, false);
       });
     });

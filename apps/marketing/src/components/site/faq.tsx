@@ -61,7 +61,7 @@ const faqs = [
   },
   {
     q: "Does it work the same with every provider?",
-    a: "The record, replies, campaigns and controls are the same. What a provider tells us differs. Amazon SES and Mailgun report deliveries, bounces, complaints, opens and clicks back by themselves. A plain mail server reports none of those: bounces go to your own mailbox, so it's held to 500 emails a day. Rootmail's own setup has a small daily limit during the beta, and you see it before you choose.",
+    a: "The record, replies, campaigns and controls are the same. What a provider tells us differs. Amazon SES and Mailgun report deliveries, bounces, complaints, opens and clicks back by themselves. A plain mail server reports none of those: bounces go to your own mailbox, so it's held to 500 emails a day. Rootmail's own setup takes up to 25 emails a day from each account for now, and 150 from everyone together, so it can be full on a busy day. Your own provider has neither limit.",
   },
   {
     q: "Is my data safe?",
