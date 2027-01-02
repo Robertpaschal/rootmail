@@ -105,7 +105,7 @@ const SCENES: Scene[] = [
     sub: "text-[hsl(220_15%_80%/0.85)]",
     card: "bg-[hsl(222_16%_17%)] text-[hsl(40_33%_96%)] ring-1 ring-white/10",
     props: [
-      { text: "$ curl -X POST https://api.rootmail.io/v1/emails", x: "4.7%", y: "4%", depth: 60, size: "text-sm", rot: "" },
+      { text: "$ curl -X POST https://api.rootmail.io/v1/messages", x: "4.7%", y: "4%", depth: 60, size: "text-sm", rot: "" },
       { text: "202 Accepted  ·  status: queued", x: "4.7%", y: "9%", depth: 60, size: "text-sm", rot: "" },
       { text: "Idempotency-Key: signup-8f21c4", x: "58%", y: "82%", depth: 120, size: "text-sm", rot: "" },
       { Icon: Terminal, x: "82%", y: "10%", depth: 140, size: "size-16", rot: "-rotate-6" },
