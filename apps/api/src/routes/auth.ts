@@ -11,6 +11,7 @@ import {
   newId,
   openTryEnabled,
   ownRouteSandboxed,
+  purchasesOpen,
   sendSystemEmail,
   sha256Hex,
   signMfaChallenge,
@@ -435,6 +436,8 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       internal,
       beta,
       onboarding_completed: onboardingCompleted,
+      // Whether the dashboard may offer more of anything that costs money.
+      purchases_open: purchasesOpen(),
       // Our verification email was refused because the address hasn't
       // confirmed with our provider: the banner explains, not "check your inbox".
       email_verification_blocked:

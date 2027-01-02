@@ -7,6 +7,7 @@ import { GlassTouch } from "@/components/app/glass-touch";
 import { ImpersonationBanner } from "@/components/app/impersonation-banner";
 import { MobileNav, Sidebar } from "@/components/app/nav";
 import { BetaBanner } from "@/components/app/beta-banner";
+import { PurchasesProvider } from "@/components/app/purchases";
 import { SandboxBanner } from "@/components/app/sandbox-banner";
 import { SendingPausedBanner } from "@/components/app/sending-paused-banner";
 import { PeekBackdrop, ShellMain, SidebarProvider } from "@/components/app/sidebar-shell";
@@ -69,6 +70,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const live = me?.workspaces?.find((w) => w.environment === "live") ?? null;
 
   return (
+    <PurchasesProvider open={me?.purchases_open !== false}>
     <SidebarProvider>
       <div className="min-h-screen">
         <a href="#main-content" className="skip-link">Skip to content</a>
@@ -114,5 +116,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <AssistantLauncherLazy />
       <AskHost />
     </SidebarProvider>
+    </PurchasesProvider>
   );
 }

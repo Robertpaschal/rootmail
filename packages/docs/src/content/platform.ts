@@ -212,7 +212,7 @@ export const clientDomains: DocPage = {
     list([
       ["Each client's bounces and complaints are scored on their own, so a reputation problem points at the client causing it."],
       ["Everything rolls up to you for billing and oversight."],
-      ["Free includes three clients and a paid plan ten. After that each is $1 a month, and never more than $40 in all."],
+      ["Free includes three clients and a paid plan ten. After that each is $1 a month, and never more than $40 in all. Paid plans aren't open yet."],
     ]),
   ],
 };
