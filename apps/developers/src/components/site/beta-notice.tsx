@@ -29,7 +29,7 @@ export function BetaDailyLine({ className }: { className?: string }) {
   const beta = useBeta();
   if (beta && !beta.active) return null;
   const n = beta?.open_try ? beta.open_try_daily_send_cap : beta?.daily_send_cap;
-  return <span className={className}>Through your own provider you can send from day one, up to your limit there. Our setup takes {n ?? "a few"} a day for now, to inboxes you&apos;ve confirmed.</span>;
+  return <span className={className}>Through your own provider you can send all your plan includes from day one. Our setup takes {n ?? "a few"} a day for now, to inboxes you&apos;ve confirmed.</span>;
 }
 
 /**

@@ -56,7 +56,7 @@ const message = await res.json(); // 202, with the message id`,
     p("With a test key, that's it: the email is accepted, rendered and stored, and your webhooks fire. Read it under ", b("Developers → Testing"), "."),
     h("3. Send to a real inbox"),
     p(
-      "Have a provider already? ", a("Connect it", "sending-provider"), " and send the same request with your live key, to anyone, up to your limit there.",
+      "Have a provider already? ", a("Connect it", "sending-provider"), " and send the same request with your live key, to anyone, up to what your plan includes.",
     ),
     p("Through rootmail's own setup it's a few emails a day for now, to inboxes you've confirmed. Add one with your live key and open the link Amazon emails it:"),
     curl("POST", "/v1/testing/recipients", { body: { email: "ada@example.com" }, label: "Confirm an inbox" }),

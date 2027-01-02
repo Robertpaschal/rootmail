@@ -18,7 +18,7 @@ export function BetaCapLine({ beta, className, as: Tag = "p" }: { beta: BetaLimi
   if (n === null) return null;
   return (
     <Tag className={className}>
-      Through your own provider you can send from day one, up to your limit there. Our setup takes{" "}
+      Through your own provider you can send all your plan includes from day one. Our setup takes{" "}
       <span className="font-mono text-foreground" data-fact>{n}</span> a day for now, to inboxes that have confirmed.
     </Tag>
   );

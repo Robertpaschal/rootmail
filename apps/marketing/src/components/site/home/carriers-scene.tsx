@@ -57,8 +57,8 @@ export function CarriersScene({ cap, freeMonthly }: { cap: number | null; freeMo
     ) : (
       <>Nothing to connect. {freeMonthly} emails a month are free.</>
     ),
-    ses: "Your account, your limit. Deliveries, bounces, opens and clicks come back.",
-    mailgun: "Your account, your limit. Deliveries and bounces come back, and opens if you track them.",
+    ses: "Your account, your reputation. Deliveries, bounces, opens and clicks come back.",
+    mailgun: "Your account, your reputation. Deliveries and bounces come back, and opens if you track them.",
     smtp: "Any server that speaks SMTP. 500 a day, no bounce reports.",
   };
 
